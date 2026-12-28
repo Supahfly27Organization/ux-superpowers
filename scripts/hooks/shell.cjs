@@ -32,7 +32,7 @@ function dropBlocks(text) {
 
 /** What is left of quoted text: the name of a program, or the commands that a shell runs inside double quotes. */
 function reduceQuoted(text, mark) {
-  const [, program] = /(?:^|[\\/])((?:claude|gh|npm)(?:\.exe|\.cmd)?)$/i.exec(text.slice(-300)) ?? [];
+  const [, program] = /(?:^|[\\/])((?:claude|gh|npm|node)(?:\.exe|\.cmd)?|hook\.cjs|user-prompt-expansion)$/i.exec(text.slice(-300)) ?? [];
   if (program) return program;
   return mark === "'" ? "''" : `''${(text.match(/(?<!\\)\$\([^)]*/g) ?? []).map((part) => `${part} `).join('')}`;
 }
@@ -102,4 +102,18 @@ function startsApproval(command) {
   return /\/ux-superpowers:(?:approve|reject)\b/i.test(command) && CLAUDE.test(bareCommand(command));
 }
 
-module.exports = { findRelease, startsApproval };
+const APPROVAL_HOOK = /hook\.cjs[ \t]+user-prompt-expansion(?![\w.-])/gi;
+/** What stands before the call in the same command: a program that runs the file, or only its folder. */
+const RUNS_HOOK = new RegExp(`${START}(?:(?:node|bun|deno)(?:\\.exe)?[ \\t][^;&|\\n]*)?$`, 'i');
+
+/** True for a command that runs the hook for typed approvals itself. */
+function runsApprovalHook(command) {
+  if (typeof command !== 'string' || command.length > MAX_LENGTH || !/hook\.cjs[^]*user-prompt-expansion/i.test(command)) return false;
+  const text = bareCommand(command);
+  return [...text.matchAll(APPROVAL_HOOK)].some(({ index }) => {
+    const [before] = /[^;&|(){}`\n]*$/.exec(text.slice(Math.max(0, index - LOOK_BACK), index));
+    return RUNS_HOOK.test(before);
+  });
+}
+
+module.exports = { findRelease, runsApprovalHook, startsApproval };

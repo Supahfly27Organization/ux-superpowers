@@ -65,9 +65,10 @@ Type the command as a message of its own. Then this is what happens:
 | It is a scheduled prompt | Claude gets it as text. Nothing is recorded |
 | It comes from an MCP server | Nothing is recorded |
 | Claude starts another session with it, `claude -p "/ux-superpowers:approve …"` | The hook refuses the shell command |
-| Another program starts such a session | **Recorded, as if you had typed it.** See [below](#what-gets-past-the-hooks) |
+| Claude runs the hook itself in a shell, `node …/hook.cjs user-prompt-expansion` | The hook refuses the shell command |
+| Another program starts such a session, or runs the hook | **Recorded, as if you had typed it.** See [below](#what-gets-past-the-hooks) |
 
-Each row was tried in Claude Code 2.1.358. For scheduled prompts that was a wakeup in a session without a terminal, the way
+Each row was tried in Claude Code 2.1.358, except a program that runs the hook: only the tests of the hooks show that. For scheduled prompts that was a wakeup in a session without a terminal, the way
 `/loop` repeats a prompt at an interval that Claude chooses. A task with a fixed time did not run in such a session, so what
 happens with one is not known from a test. The documentation of Claude Code says that a scheduled prompt reaches Claude as
 plain text when only a person may start the command, as is the case here.
@@ -92,6 +93,8 @@ For shell commands, in `Bash`, `PowerShell` and `Monitor`:
 - `gh pr create`, `gh pr merge`, `gh release create` and `npm publish`, while a feature whose UI files Claude edited here is
   not verified: a note in `warn`, refused in `block`.
 - A command that starts `claude` with a typed approval or rejection: refused in every mode.
+- A command that runs `hook.cjs` with `user-prompt-expansion`, the hook that records a typed approval: refused in every mode.
+  To test that hook, run it in a terminal of your own.
 
 A note goes to Claude, not to you. A note about a UI file comes once per file and session. When an edit or command is refused,
 Claude gets the reason.
@@ -99,7 +102,8 @@ Claude gets the reason.
 ### PostToolUse
 
 Writes down which agent changed which file and which items in it. `ux evidence` uses this to tell whether a reviewer also
-wrote the work. When an edit makes a check result out of date, Claude gets a note, also in `off`.
+wrote the work. When an edit makes a check result out of date, Claude gets a note, also in `off`. When no component of the
+feature lists the file, the note gives the `ux evidence` command that names it, because `ux status` can miss that.
 
 ### SubagentStart
 
@@ -124,14 +128,16 @@ It stays silent while an approval request waits for you. Claude can always end i
 
 - **Edits that do not use the file tools**: shell commands such as `sed` or `echo … > file`, scripts, tools of MCP servers,
   your own editor. The CI check finds changed UI files whatever changed them.
-- **Commands that the text does not show**: a release, or a start of `claude`, in a script, an alias or a variable, or in a
+- **Records written through the shell.** A command can write a file into `decisions/` that looks like an approval of a person.
+  The CI check finds a changed or deleted record, but it cannot tell a new false one from a true one.
+- **Commands that the text does not show**: a release, a start of `claude` or a call of the approval hook in a script, an alias or a variable, or in a
   command of more than 100,000 characters.
 - **A change of the config.** Claude can edit `docs/ux-superpowers/config.json` with its file tools, for example to turn `block`
   into `warn` or to empty `ui.include`. It gets a note that asks it to tell you, and the edit goes through. **When the file is
   invalid, the defaults apply, so no file counts as UI and no edit of UI files is checked.** The overview at the start of a session
   names the error. The CI check warns about a changed config and fails on an invalid one.
 - **An approval typed by a program.** The hook sees the text of a prompt, not who typed it. When a program starts Claude Code
-  with the approval command, the approval is recorded as yours. That includes a script that Claude wrote. Look at new files in
+  with the approval command, or runs `hook.cjs` itself, the approval is recorded as yours. That includes a script that Claude wrote. Look at new files in
   `decisions/` when you review a pull request. Where you need proof, let the CI check ask for an approving review
   ([ci.md](ci.md)).
 - **Changes in `.ux-superpowers/` through the shell.** They can fake a request, the log of edits or the number of stops.
@@ -140,7 +146,8 @@ It stays silent while an approval request waits for you. Claude can always end i
   subagents, `Stop` and the check of release commands do not find the project. A typed approval gets the answer that nothing
   was recorded.
 - **A hook that fails.** When `node` is missing, or the hook has an error or runs longer than 10 seconds, the action goes on.
-  The reason is in the debug log of Claude Code (`claude --debug`).
+  The reason is in the debug log of Claude Code (`claude --debug`). With a Node.js older than 22 it is the same, but Claude
+  hears of it at the start of a session in a project, and as the answer to a typed approval.
 
 ## What it costs in time
 

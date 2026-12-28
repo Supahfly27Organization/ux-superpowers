@@ -4,6 +4,15 @@
 // Runs for every prompt and every edit, in every project. So it answers at once where there is no
 // project, and an error of its own never stops anything: it exits 0 with one line on stderr.
 
+const { explainOldNode } = require('./lib/node-version.cjs');
+
+const event = process.argv[2];
+const oldNode = explainOldNode(process.versions.node);
+if (oldNode) {
+  answerInOldNode();
+  return; // The rest cannot be loaded.
+}
+
 const path = require('node:path');
 
 const EVENTS = [
@@ -12,6 +21,23 @@ const EVENTS = [
 ];
 /** The events with something to say where there is no project. */
 const WITHOUT_PROJECT = ['user-prompt-submit', 'user-prompt-expansion'];
+
+/** Says that the plugin does not work, where somebody relies on it. Every other event passes, as after any error. */
+function answerInOldNode() {
+  const say = (hookEventName, additionalContext) =>
+    process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext } }));
+  if (event === 'user-prompt-expansion') {
+    say('UserPromptExpansion', `Nothing was recorded. ${oldNode}`);
+  } else if (event === 'session-start') {
+    let root = true; // A Node that cannot even look for the project says it everywhere.
+    try {
+      root = require('./lib/paths.cjs').findRoot(process.cwd());
+    } catch (error) { /* Said below. */ }
+    if (root) say('SessionStart', `${oldNode} Until then no edit is checked and no approval is recorded. Tell the user.`);
+  } else {
+    process.stderr.write(`ux-superpowers ${event}: ${oldNode}\n`);
+  }
+}
 
 async function readInput() {
   const chunks = [];
@@ -45,8 +71,9 @@ async function main(event) {
   if (!EVENTS.includes(event)) throw new Error('unknown event');
   const input = await readInput();
   const paths = require('./lib/paths.cjs');
-  const cwd = path.resolve(input.cwd ?? '');
-  const edited = input.tool_input?.file_path ?? input.tool_input?.notebook_path;
+  const cwd = path.resolve(input.cwd || '');
+  const tool = input.tool_input || {};
+  const edited = tool.file_path || tool.notebook_path;
   const found = findPlaces(typeof edited === 'string' ? path.resolve(cwd, edited) : cwd, paths);
   if (!found.length && !WITHOUT_PROJECT.includes(event)) return null;
 
@@ -55,16 +82,15 @@ async function main(event) {
     return { ...place, config, configErrors: errors };
   };
   const places = found.map(withConfig);
-  const { root = null, config = null, configErrors = [] } = places[0] ?? {};
+  const { root = null, config = null, configErrors = [] } = places[0] || {};
   // `places` is about the edited file, and empty for an event without one.
   const context = { root, config, configErrors, places: typeof edited === 'string' ? places : [], now: new Date() };
   return require(`./hooks/${event}.cjs`).handle(input, context);
 }
 
-const event = process.argv[2];
 process.stdout.on('error', () => {}); // Nobody reads the answer any more.
 main(event).then((output) => {
   if (output) process.stdout.write(typeof output === 'string' ? output : JSON.stringify(output));
 }).catch((error) => {
-  process.stderr.write(`ux-superpowers ${event}: ${String(error?.message ?? error).replace(/\s+/g, ' ')}\n`);
+  process.stderr.write(`ux-superpowers ${event}: ${String((error && error.message) || error).replace(/\s+/g, ' ')}\n`);
 });

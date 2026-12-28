@@ -3,6 +3,7 @@
 const { describe, it, test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { deriveFeature } = require('../scripts/lib/derive.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { placeOf } = require('../scripts/hooks/shared.cjs');
 const { makeProject, makeApprovedFeature } = require('./helpers.cjs');
@@ -123,6 +124,20 @@ describe('hooks', { concurrency: 8 }, () => {
     const text = contextOf(await edit(project, 'src/PayForm.tsx', 'export const PayForm = () => 2;\n'));
     assert.match(text, /"src\/PayForm\.tsx".*engineering-tests, frontend-review, ux-verification.*status checkout/s);
     assert.equal(await edit(project, 'src/PayForm.tsx', 'export const PayForm = () => 3;\n'), null);
+  });
+
+  it('for a file that no component lists, the note names the command that covers it', async (t) => {
+    const project = setup(t, { make: makeApprovedFeature });
+    const files = ['src/PayForm.tsx', 'src/posts.$id.tsx', 'src/b.tsx'];
+    for (const file of files.slice(1)) project.write(file, 'a\n');
+    const sources = Object.fromEntries(files.map((file) => [file, hashFile(at(project, file))]));
+    project.prove('engineering-tests', { sources });
+    const text = contextOf(await edit(project, files[1], 'b\n'));
+    // Older evidence keeps the feature verified, so the status has nothing to say.
+    assert.equal(deriveFeature(project.root, 'checkout').checkpoints.verified.status, 'passed');
+    assert.doesNotMatch(text, /status checkout/);
+    assert.match(text, /out of date: engineering-tests\..*No component lists/s);
+    assert.ok(text.endsWith("evidence checkout engineering-tests --verdict <verdict> --source 'src/posts.$id.tsx' --by <role>:<agent-id>"), text);
   });
 
   it('evidence that failed, or was renewed since, is not called out of date', async (t) => {

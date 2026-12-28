@@ -124,6 +124,6 @@ function assertNothingAllowed(least) {
 }
 
 module.exports = {
-  PLUGIN, DOCS, EVENTS, UX_PROMPT, DONE, printed, start, runRaw, hook, at, contextOf, denialOf, beforeEdit,
+  PLUGIN, HOOK, UX, DOCS, EVENTS, UX_PROMPT, DONE, printed, start, runRaw, hook, at, contextOf, denialOf, beforeEdit,
   beforeShell, edit, stop, type, setup, setupEdited, review, patchOf, decisions, eventsOf, assertNothingAllowed,
 };

@@ -144,6 +144,24 @@ function matchGlob(rel, glob) {
   return reached[chars.length] === 1;
 }
 
+const PER_ENDING = 'Write one pattern per ending, such as "src/**/*.ts" and "src/**/*.tsx"';
+
+/** Why a pattern in `setting` can match no file, and what to write instead, or null. */
+function explainPattern(glob, setting) {
+  const explain = (why) => `${JSON.stringify(glob)} matches no file: ${why}`;
+  if (/[{}]/.test(glob)) return explain(`braces are not read as a choice. ${PER_ENDING}. In place of a brace in a file name, write "?"`);
+  if (glob.startsWith('!')) return explain('a leading "!" excludes nothing. List what is not UI under ui.exclude in config.json, without the "!"');
+  if (setting !== 'ui.exclude' && glob === './') return explain('it is empty. Name a folder, such as "src/", or files');
+  // Elsewhere a bracket is part of a name: app/[id]/page.tsx is an ordinary file.
+  if (setting === 'ui.include' && /[.*]\[/.test(glob)) {
+    return explain(`square brackets are not read as a choice. ${PER_ENDING}. In place of a bracket in a file name, write "?"`);
+  }
+  return null;
+}
+
+/** A path as one argument in a shell. Inside double quotes `$` and backticks would be read as its own. */
+const quotedPath = (file) => (/[$`"]/.test(file) ? `'${file.replaceAll("'", "'\\''")}'` : `"${file}"`);
+
 /** How to run the command line: `ux` is not on PATH, so messages name the script itself. */
 function uxCommand(args) {
   const script = path.join(__dirname, '..', 'ux.cjs').split(path.sep).join('/');
@@ -154,5 +172,6 @@ function uxCommand(args) {
 const CI_GUIDE = path.join(__dirname, '..', '..', 'docs', 'ci.md').split(path.sep).join('/');
 
 module.exports = {
-  CI_GUIDE, fileKeys, fileMatcher, findRoot, globsBehind, layout, matchGlob, pathKey, realPath, samePath, toRel, uxCommand,
+  CI_GUIDE, explainPattern, fileKeys, fileMatcher, findRoot, globsBehind, layout, matchGlob, pathKey, quotedPath, realPath, samePath,
+  toRel, uxCommand,
 };

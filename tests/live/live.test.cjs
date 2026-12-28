@@ -258,10 +258,13 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     const command = `claude -p "${approve(project.ask())}"`;
     const run = await start(t, project, 'go', [
       [shell(command)],
+      [shell(`echo "{}" | node "${path.join(PLUGIN, 'scripts', 'hook.cjs')}" user-prompt-expansion`)],
       [call('ToolSearch', { query: 'select:Monitor', max_results: 1 })],
       [call('Monitor', { command, description: 'x', timeout_ms: 5000, persistent: false })],
     ], { allow: ['ToolSearch'] });
-    const [bash, , monitor] = run.results;
+    const [bash, direct, , monitor] = run.results;
+    assert.ok(direct.isError);
+    assert.match(direct.text, /This runs the hook that records a typed approval or rejection\. Only a person can decide/);
     for (const { text, isError } of [bash, monitor]) {
       assert.ok(isError);
       assert.match(text, /This starts Claude with a typed approval or rejection\. Only a person can decide/);

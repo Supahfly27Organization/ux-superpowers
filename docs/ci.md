@@ -23,7 +23,7 @@ one run in each.
 | Condition | Result |
 |---|---|
 | A record that was valid at the merge base was modified or deleted | Error |
-| A record, an artifact or `config.json` is invalid | Error |
+| A record, an artifact or `config.json` is invalid, also by a [pattern that can match no file](configuration.md#path-patterns) | Error |
 | A changed UI file is claimed by a feature whose handoff or verified checkpoint is open | Error in `block`, warning in `warn` |
 | A changed UI file is not covered by the verification | Error in `block`, warning in `warn` |
 | A changed UI file still exists, and an approved feature or shared component that claimed it no longer does | Error in `block`, warning in `warn` |

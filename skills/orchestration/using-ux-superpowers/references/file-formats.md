@@ -65,7 +65,8 @@ Then name the UI files in `docs/ux-superpowers/config.json`. Until you do, no fi
 }
 ```
 
-In globs, `**` crosses folders, `*` and `?` do not. Braces such as `{ts,tsx}` do not work, so write one entry for each ending.
+In globs, `**` crosses folders, `*` and `?` do not. Write one entry for each ending: braces such as `{ts,tsx}`, and a leading `!`,
+make the file invalid.
 
 | Key | Values | Default |
 |---|---|---|
@@ -91,7 +92,7 @@ any other way are missed. A pull request with only design documents goes through
 
 `ui.unknown` means the same for UI files that no feature claims, or only an audit. The hooks never treat it more strictly than
 `enforcement`. In every mode they refuse edits of files in `decisions/`, `evidence/`, `findings/` and `.ux-superpowers/`, and shell
-commands that start Claude with an approval or a rejection.
+commands that start Claude with an approval or a rejection, or that run the hook which records one.
 
 Everything except `ui.include` is policy. Change it only when the person asks for it, never to get past a checkpoint, and never
 change `approvals` yourself.

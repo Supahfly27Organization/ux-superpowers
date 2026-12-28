@@ -14,7 +14,7 @@ const {
   ASK_TO_REMOVE, addContext, describeUnverified, listOf, nameOf, nodesOfFile, ownersOf, placeOf, quote, recordFolder, safeOwner,
   unverified,
 } = require('./shared.cjs');
-const { findRelease, startsApproval } = require('./shell.cjs');
+const { findRelease, runsApprovalHook, startsApproval } = require('./shell.cjs');
 
 const SHELLS = ['Bash', 'PowerShell'];
 const MAX_ISSUES = 3;
@@ -251,6 +251,10 @@ function checkShell({ tool_input: input }, { root, config, limits = LIMITS }) {
   if (startsApproval(input?.command)) {
     return deny('This starts Claude with a typed approval or rejection. Only a person can decide, by typing the command in a '
       + 'session of their own, and a command that an agent runs is not that. Show the user the request and wait.');
+  }
+  if (runsApprovalHook(input?.command)) {
+    return deny('This runs the hook that records a typed approval or rejection. Only a person can decide, by typing the command in '
+      + 'Claude Code. Show the user the request and wait. To test the hook, the user can run this in a terminal of their own.');
   }
   if (config.enforcement === 'off') return null;
   const release = findRelease(input?.command);

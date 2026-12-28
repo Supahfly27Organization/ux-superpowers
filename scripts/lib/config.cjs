@@ -1,7 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
-const { layout } = require('./paths.cjs');
+const { explainPattern, layout } = require('./paths.cjs');
 const { validate } = require('./schema.cjs');
 const schema = require('../../schemas/config.schema.json');
 
@@ -49,6 +49,14 @@ function loadConfig(root) {
     (found, start, index) => `${start}${JSON.stringify(own.approvals.neverWaive[index])} is not known, it `));
   // The validator has no minimum keyword.
   if (!errors.length && own.retries?.stopBlocks < 0) errors.push('/retries/stopBlocks: must be 0 or more');
+  if (!errors.length) {
+    for (const name of ['include', 'exclude']) {
+      (own.ui?.[name] ?? []).forEach((glob, i) => {
+        const problem = explainPattern(glob, `ui.${name}`);
+        if (problem) errors.push(`/ui/${name}/${i}: ${problem}`);
+      });
+    }
+  }
   return errors.length ? fallback(errors) : { config: merge(DEFAULTS, own), errors };
 }
 

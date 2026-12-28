@@ -4,11 +4,12 @@ const path = require('node:path');
 const { PROJECT, featureDir, hashProjectFile } = require('../lib/artifacts.cjs');
 const { appendEvent } = require('../lib/events.cjs');
 const { classify } = require('../lib/mapping.cjs');
-const { fileMatcher, toRel } = require('../lib/paths.cjs');
+const { fileMatcher, quotedPath, toRel, uxCommand } = require('../lib/paths.cjs');
 const { readRecords } = require('../lib/records.cjs');
 const { takeTurn } = require('../lib/session.cjs');
 const { readEdit } = require('./edited-nodes.cjs');
-const { addContext, nameOf, ownersOf, placeOf, quote, statusCommand } = require('./shared.cjs');
+const { cleanText } = require('../lib/text.cjs');
+const { addContext, nameOf, ownersOf, placeOf, quote, safeOwner, statusCommand } = require('./shared.cjs');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
 
 /** The checks whose latest result was a pass for another version of this file, as {file, data}. */
@@ -22,6 +23,18 @@ function outdatedEvidence(root, name, file, sha256) {
   const isFile = fileMatcher(root, file);
   return [...latest.values()].filter(({ data }) =>
     data.verdict === 'pass' && Object.entries(data.sources).some(([rel, hash]) => hash !== sha256 && isFile(rel)));
+}
+
+/**
+ * How to go on when these checks are out of date. Evidence includes the files of components by itself.
+ * Any other file has to be named again, and `ux status` does not notice when it is not.
+ */
+function describeRepeat(name, checks, rel, isListed) {
+  if (isListed || !safeOwner(name)) return `Next: ${statusCommand(name)}`;
+  const check = checks.length === 1 ? checks[0] : '<check>';
+  const file = cleanText(rel) === rel ? quotedPath(rel) : '<file>';
+  return 'No component lists this file, so name it with --source, together with the other files that the results named that way.\n'
+    + `Next: ${uxCommand(`evidence ${name} ${check} --verdict <verdict> --source ${file} --by <role>:<agent-id>`)}`;
 }
 
 /** True for the place of a file that holds nodes: the shared files of the project, and those of a feature. */
@@ -38,7 +51,9 @@ function track(input, { root, files }) {
   const { session_id: session, agent_id: agent, tool_response: response } = input;
 
   const cache = {};
-  const owners = [...new Set(files.flatMap((name) => ownersOf(root, classify(root, name, cache))))];
+  const found = files.map((name) => classify(root, name, cache));
+  const owners = [...new Set(found.flatMap((item) => ownersOf(root, item)))];
+  const isListed = found.some(({ kind }) => kind === 'component');
   const place = files.map((name) => placeOf(root, toRel(root, name))).find(Boolean);
   const { edit, unseen } = readEdit(root, file, { response, isArtifact: isNodesFile(place) });
   // authorship in events.cjs reads these: it is how a reviewer who wrote the work is recognized.
@@ -56,7 +71,7 @@ function track(input, { root, files }) {
       .filter((record) => takeTurn(root, session, `outdated ${name} ${record.file}`)).map(({ data }) => data.check);
     if (!checks.length) return [];
     return `${quote(rel)} changed, so this evidence for ${nameOf(name)} is out of date: ${checks.sort().join(', ')}. `
-      + `Run these checks again when the change is complete.\nNext: ${statusCommand(name)}`;
+      + `Run these checks again when the change is complete.\n${describeRepeat(name, checks, rel, isListed)}`;
   });
 }
 

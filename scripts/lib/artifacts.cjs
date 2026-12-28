@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { canonicalJson, hashFile, normalizeText, sha256 } = require('./hash.cjs');
-const { layout, toRel } = require('./paths.cjs');
+const { explainPattern, layout, toRel } = require('./paths.cjs');
 const { validate } = require('./schema.cjs');
 const featureSchema = require('../../schemas/feature.schema.json');
 const nodesSchema = require('../../schemas/nodes.schema.json');
@@ -82,8 +82,11 @@ function createStore(root) {
     else duplicates.set(node.id, [first, node]);
   }
 
-  /** The parsed file, or null after noting why not. Error texts leave out absolute paths. */
-  function readJson(file, schema, { optional = false } = {}) {
+  /**
+   * The parsed file, or null after noting why not. `check` finds errors that the schema cannot. Error
+   * texts leave out absolute paths.
+   */
+  function readJson(file, schema, { optional = false, check = () => [] } = {}) {
     let text;
     try {
       text = fs.readFileSync(file, 'utf8');
@@ -97,6 +100,7 @@ function createStore(root) {
     try {
       const data = JSON.parse(text.replace(/^\uFEFF/, ''));
       errors = validate(schema, data);
+      if (!errors.length) errors = check(data);
       if (!errors.length) return data;
     } catch (error) {
       errors = [`is not valid JSON: ${error.message.replace(/\s+/g, ' ')}`];
@@ -141,6 +145,11 @@ function addProject(root, store) {
   if (fs.existsSync(file)) store.addDocument({ ...ARCHITECTURE, path: toRel(root, file) }, 'project');
 }
 
+const findPatternErrors = ({ sources }) => sources.flatMap((glob, i) => {
+  const problem = explainPattern(glob, 'sources');
+  return problem ? [`/sources/${i}: ${problem}`] : [];
+});
+
 function artifactNames(dir) {
   try {
     return fs.readdirSync(dir).sort().filter((name) => name.endsWith('.json') && !name.startsWith('.'));
@@ -171,7 +180,7 @@ function loadFeature(root, slug, { withProject = true } = {}) {
     invalid.push({ file: toRel(root, layout(root).features), message: `${JSON.stringify(slug)} is not a feature name` });
     return { feature: null, nodes, invalid, duplicates };
   }
-  const feature = store.readJson(path.join(dir, 'feature.json'), featureSchema);
+  const feature = store.readJson(path.join(dir, 'feature.json'), featureSchema, { check: findPatternErrors });
   if (feature && feature.slug !== slug) {
     const file = toRel(root, path.join(dir, 'feature.json'));
     invalid.push({ file, message: `the slug is "${feature.slug}", but the folder is called "${slug}"` });

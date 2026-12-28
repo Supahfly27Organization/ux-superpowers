@@ -8,7 +8,7 @@ const { hashFile } = require('../scripts/lib/hash.cjs');
 const { appendEvent } = require('../scripts/lib/events.cjs');
 const { quickest } = require('./helpers.cjs');
 const preToolUse = require('../scripts/hooks/pre-tool-use.cjs');
-const { findRelease, startsApproval } = require('../scripts/hooks/shell.cjs');
+const { findRelease, runsApprovalHook, startsApproval } = require('../scripts/hooks/shell.cjs');
 const {
   DOCS, at, contextOf, denialOf, beforeShell, edit, setup, setupEdited, eventsOf, assertNothingAllowed,
 } = require('./hooks-helpers.cjs');
@@ -55,6 +55,13 @@ describe('hooks', { concurrency: 8 }, () => {
     const outputs = await Promise.all(['off', 'warn'].map((enforcement) =>
       beforeShell(setup(t, { config: { enforcement } }), command)));
     for (const output of outputs) assert.match(denialOf(output), /person/);
+  });
+
+  it('calling the hook for typed approvals is denied in every mode', async (t) => {
+    const command = 'echo "{}" | node "/p/scripts/hook.cjs" user-prompt-expansion';
+    const outputs = await Promise.all(['off', 'warn'].map((enforcement) =>
+      beforeShell(setup(t, { config: { enforcement } }), command)));
+    for (const output of outputs) assert.match(denialOf(output), /typed approval.*person.*terminal/s);
   });
 
   it('a release command prints nothing when every feature is verified', async (t) => {
@@ -184,6 +191,34 @@ test('a call of claude with a typed approval is told from text about it', () => 
     'git commit -m "claude cannot type /ux-superpowers:approve"', undefined,
   ]) {
     assert.equal(startsApproval(command), false, String(command));
+  }
+});
+
+test('a call of the hook for typed approvals is told from text about it', () => {
+  const HOOK = '/p/scripts/hook.cjs';
+  for (const command of [
+    `node ${HOOK} user-prompt-expansion`, `echo '{"command_args":"abc234"}' | node "${HOOK}" user-prompt-expansion`,
+    'node "C:\\my plugins\\ux\\scripts\\hook.cjs" "user-prompt-expansion" < in.json', `cd x && CI=1 node.exe --no-warnings ${HOOK} 'user-prompt-expansion'`,
+    '"C:\\Program Files\\nodejs\\node.exe" hook.cjs user-prompt-expansion', `${HOOK} user-prompt-expansion`,
+    `bash -c "node ${HOOK} user-prompt-expansion < in.json"`, `node \\\n  ${HOOK} \\\n  user-prompt-expansion`,
+    'node "$CLAUDE_PLUGIN_ROOT/scripts/hook.cjs" user-prompt-expansion',
+  ]) {
+    assert.equal(runsApprovalHook(command), true, command);
+  }
+  for (const command of [
+    `node ${HOOK} session-start`, 'grep -rn "hook.cjs user-prompt-expansion" docs', 'grep -n hook.cjs user-prompt-expansion.cjs',
+    'echo node hook.cjs user-prompt-expansion', 'git commit -m "node hook.cjs user-prompt-expansion"', 'cat scripts/hooks/user-prompt-expansion.cjs',
+    'node --test tests/hooks.test.cjs && git log -S user-prompt-expansion', undefined,
+  ]) {
+    assert.equal(runsApprovalHook(command), false, String(command));
+  }
+});
+
+test('a long command is searched for that hook quickly', async () => {
+  for (const part of ['node ', 'hook.cjs user-prompt-expansion ', 'then node ', 'sudo ', '/', ';a=;(', '"', 'node hook.cjs user-prompt-expansio ']) {
+    const command = `hook.cjs user-prompt-expansion ${part.repeat(Math.floor(99_000 / part.length))}`;
+    const ms = await quickest(() => runsApprovalHook(command));
+    assert.ok(ms < 300, `${JSON.stringify(part)} took ${ms} ms`);
   }
 });
 

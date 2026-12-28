@@ -7,7 +7,7 @@ const { statusCommand } = require('./check-repairs.cjs');
 const { DESIGNED, REPAIRS, VERIFIED_CHECKS, isSettled } = require('./gates.cjs');
 const { isUiFile, openIssues, unknownLevel } = require('./mapping.cjs');
 const { docsFolder } = require('./merge-base.cjs');
-const { CI_GUIDE, fileKeys, pathKey, uxCommand } = require('./paths.cjs');
+const { CI_GUIDE, fileKeys, pathKey, quotedPath, uxCommand } = require('./paths.cjs');
 const { readFolder } = require('./support.cjs');
 
 const INCLUDE_IT = 'Add it to ui.include in config.json, or take it out of ui.exclude';
@@ -106,11 +106,8 @@ function isCovered(root, item, head, namedBy) {
 
 // ---- Messages
 
-/** For a shell: inside double quotes it would read `$` and backticks as its own. */
-const quoted = (file) => (/[$`]/.test(file) ? `'${file.replaceAll("'", "'\\''")}'` : `"${file}"`);
-
 function uncoveredMessage({ file }, slug) {
-  const command = `evidence ${slug ?? '<feature>'} engineering-tests --verdict <verdict> --source ${quoted(file)} `
+  const command = `evidence ${slug ?? '<feature>'} engineering-tests --verdict <verdict> --source ${quotedPath(file)} `
     + '--by <role>:<agent-id>';
   return `${file}: changed but not covered by the verification: no current, passing evidence names it. `
     + `Next: ${uxCommand(command)}`;

@@ -29,7 +29,8 @@ This is an early version, 0.1.0.
 ## Requirements
 
 - Claude Code 2.1.334 or later. It was tested with 2.1.358 on Windows only.
-- Node.js 22 or later, with `node` on the `PATH`. The hooks run with it. If it is missing, they do nothing.
+- Node.js 22 or later, with `node` on the `PATH`. The hooks run with it. If it is missing, they do nothing. If it is
+  older, they do nothing either, but Claude is told at the start of a session.
 - Git, for the installation below and for the CI check.
 
 The plugin has no other dependencies and sends nothing over the network.

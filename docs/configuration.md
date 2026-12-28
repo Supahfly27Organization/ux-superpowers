@@ -41,7 +41,7 @@ Every key is optional. An empty object gives these defaults:
 
 Your keys are laid over the defaults one by one. A list replaces the default list; it does not add to it.
 
-**If the file is invalid** (not JSON, an unknown key, a wrong value), all of it is ignored and the defaults apply. Then:
+**If the file is invalid** (not JSON, an unknown key, a wrong value, a [pattern that can match no file](#path-patterns)), all of it is ignored and the defaults apply. Then:
 
 - no file counts as UI, so no edit is checked;
 - only a person can approve, and approvals by agents stop counting;
@@ -56,9 +56,19 @@ Your keys are laid over the defaults one by one. A list replaces the default lis
 folder, with `/` between folders.
 
 - `**` matches any number of folders. `*` and `?` stay within one name.
-- All other characters are literal. `{ts,tsx}` and `[ab]` do not work: write one pattern for each.
+- All other characters are literal, so `app/[id]/page.tsx` names a file of Next.js.
 - A leading `./` is ignored. A trailing `/` means everything below that folder.
 - Windows and macOS ignore letter case. Linux does not.
+
+Some patterns can match no file. They would switch the checks off without a word, so they make `config.json` or `feature.json`
+invalid, and the error says what to write instead:
+
+| Pattern | Refused in | Write |
+|---|---|---|
+| Braces, such as `src/**/*.{ts,tsx}` | All three lists | One pattern per ending. `?` in place of a brace in a file name |
+| A leading `!`, such as `!src/generated/**` | All three lists | The pattern without `!`, in `ui.exclude` |
+| Only `./` | `ui.include`, `sources` | A folder, such as `src/` |
+| `[` directly after `.` or `*`, such as `*.[jt]sx` | `ui.include` | One pattern per ending. `?` in place of a bracket in a file name |
 
 ### `schema`
 

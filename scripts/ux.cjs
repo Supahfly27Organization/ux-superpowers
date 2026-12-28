@@ -1,6 +1,15 @@
 #!/usr/bin/env node
 'use strict';
 
+const { explainOldNode } = require('./lib/node-version.cjs');
+
+const oldNode = explainOldNode(process.versions.node);
+if (oldNode) {
+  process.stderr.write(`${oldNode}\n`);
+  process.exitCode = 2;
+  return; // The rest cannot be loaded.
+}
+
 const { parseArgs } = require('node:util');
 const { request, requestException, show, waive } = require('./commands/ask.cjs');
 const { approve, createFeature, init, printId } = require('./commands/basics.cjs');
@@ -87,7 +96,7 @@ function parse({ args: [fewest, most], options: types = {}, required = [] }, arg
     else target = types[token.name] === 'list' ? values[token.name] : args;
   }
   if (args.length < fewest) {
-    const greedy = Object.keys(types).find((name) => types[name] === 'list' && values[name]?.length > 1);
+    const greedy = Object.keys(types).find((name) => types[name] === 'list' && (values[name] || []).length > 1);
     throw misuse(greedy
       ? `An argument is missing. --${greedy} takes every value after it up to the next option: put the arguments first`
       : 'An argument is missing');
@@ -136,5 +145,5 @@ try {
 } catch (error) {
   process.stderr.write(`${error.message}\n`);
   // Without an exit code of its own it is a file that could not be read or written.
-  process.exitCode = error.exitCode ?? 2;
+  process.exitCode = error.exitCode || 2;
 }
