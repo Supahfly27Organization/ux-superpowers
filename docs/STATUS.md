@@ -1,0 +1,69 @@
+# Project status
+
+Last updated: 2026-12-28. Update this file at the end of each work session.
+
+## Where we are
+
+Research, architecture and the milestone 1 plan are finished. **No plugin code exists yet.** The next step is Task 1 of the
+[milestone 1 plan](superpowers/plans/2026-12-28-milestone-1-core.md).
+
+| Stage | State |
+|---|---|
+| Specs | Done |
+| Upstream research and skill matrix | Done |
+| Architecture | Approved 2026-12-28 |
+| Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
+| Milestone 1 build | Not started |
+| Milestones 2 to 6 | Not planned in detail. Outline in the architecture, "Roadmap" |
+
+## What the project owner decided
+
+- The architecture, with recommendations 1 to 8, and the milestone 1 plan are approved.
+- **Build method: subagent-driven.** A fresh agent builds each task and another agent reviews it before the next task, using
+  `superpowers:subagent-driven-development`. An independent review of the whole branch comes at the end.
+- Run work in parallel as much as possible.
+- No skill may depend on a third-party system, such as Figma (D1).
+- The interface must look good, not look AI-made, and have personality (D2).
+
+Details are in [decisions.md](../spec/decisions.md).
+
+## What to read, in order
+
+1. This file
+2. [Decisions](../spec/decisions.md)
+3. [Milestone 1 plan](superpowers/plans/2026-12-28-milestone-1-core.md)
+4. [Architecture](architecture.md), the design the plan implements
+
+Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
+[frontend extension](../spec/frontend-engineering-extension.md) (the extension wins where they differ), the
+[research findings](upstream-research.md), the [skill matrix](skill-selection-matrix.md) and the
+[detailed notes](research/README.md). For tasks 2 and 3 use [note 11](research/11-state-and-gates.md). For tasks 7 and 9 use
+[note 13](research/13-live-hooks.md) and the [live test harness](research/live-test-harness/README.md).
+
+## Facts that are easy to get wrong
+
+- **Task order.** The owner was told that tasks 4 and 5 could run in parallel. The plan lists task 4 as an input to task 5, and
+  the execution skill does not run two implementers at once. Building in order is the safe reading. Parallel work still fits
+  separate reviews, research and test runs.
+- **Test command.** `node --test tests/` fails on Node 22. Use the quoted glob in the plan.
+- **Skill folders.** Nested skill folders load only if `plugin.json` lists each module folder. Otherwise no skill loads and
+  `claude plugin validate` still passes, so tests count the skills.
+- **No lockfile.** `package.json` with a lockfile makes Claude Code install packages.
+- **Stop hook.** Claude Code's own limit on repeated stops resets after every tool call, so the plugin keeps its own counter.
+- **Git Bash on Windows** rewrites arguments that start with `/`. Use `MSYS_NO_PATHCONV=1` for arguments such as `/compact`.
+
+## Open points
+
+- **Can a scheduled task or nested session trigger the approval command?** Unknown. Task 9 tests it and documents the result.
+- **Paid evaluation budget.** Not decided. Needed before milestone 2.
+- **Model runs in milestone 1.** Task 8 includes four short runs, which the owner accepted with the plan. The plan says to ask
+  before running more.
+- **Not tested so far:** macOS and Linux, real-model reactions to hook messages, and the output quality of any upstream skill.
+- **Before adapting framework skills (milestone 3 onward):** most were only partly read and need a full read first.
+- **Evaluation note 12 is older than D1.** Where they differ, the skill matrix is right.
+
+## Repository
+
+- `Supahfly27Organization/ux-superpowers` on GitHub, private, branch `main`. Only documents so far.
+- Milestone 1 has no branch or worktree yet. The execution skill sets one up at the start.
+- The upstream clones were temporary. The skill matrix lists each repository with its exact commit, so they can be cloned again.
