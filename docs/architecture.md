@@ -104,11 +104,12 @@ count as unverified.
 - **A material change** is any change to a field that the schema does not mark as editorial. No model decides this.
 - **Invalidation stops early.** Only direct dependents need review. Later items wait, and clear themselves if nothing they
   use changed. A change in something that a later checkpoint signs does not reopen an item of an earlier one.
-- **Code changes invalidate test evidence, not the design approval.** They also end a waiver of checkpoint 4. If code and
-  design differ, that is a finding or a design change request.
+- **Code changes invalidate test evidence, not the design approval.** A change in a file that a
+  component contract lists also ends a waiver of checkpoint 4. If code and design differ, that is a finding or a design change
+  request.
 
 **Traceability:** requirement → story → flow → screen → component → acceptance criterion → production component → test →
-evidence. The first release needs requirement, screen, acceptance criterion, component file and evidence. Stories, flows and API
+evidence. The first release needs requirement, screen or flow, acceptance criterion, component file and evidence. Stories and API
 contracts can be recorded and are approved with the rest, but no rule asks for them yet. Tasks join with the frontend module.
 
 ## 5. Gates and checkpoints
@@ -176,8 +177,9 @@ SubagentStop (ux-agent-validation, frontend-review-gate) is not registered yet. 
 checks their output against its schema and records failures. TaskCompleted is not used, because it rarely fires on current
 models.
 
-- **Modes:** `warn` is the default and gives notes, `block` refuses, and `off` silences the checks. Edits of records and of the
-  local folder are refused in every mode.
+- **Modes:** `warn` is the default and gives notes, `block` refuses, and `off` stops the checks of edits and release
+  commands. The session overview and the note about outdated evidence stay. Edits of records and of the local folder are
+  refused in every mode.
 - **UI files** are those that `ui.include` in the configuration names. The list starts empty, and then no UI file is checked.
 - **Cost:** 90 to 165 ms per hook call in a small project on the test machine, and up to 0.8 s in the largest one tried.
 - **Failure:** if the hook crashes or Node is missing, work continues and the CI check catches the gap. Failing closed would
@@ -269,9 +271,9 @@ the person decide.
 | frontend-qa | Tests and release evidence | Tests only | Yes |
 
 - Each agent loads only its own skills.
-- **Independence is checked:** a review is refused if the reviewer wrote any version of the work. Reviewers start with a fresh
-  context, and their verdict is tied to a content hash. The review is marked "independence unverified" when the log does not
-  know the reviewer, or when the content was changed unseen, as through a shell. Such a review still counts, and the approval
+- **Independence is checked:** a review is refused if the log knows the reviewer as an author of any version of the work. Reviewers start with a fresh
+  context, and their verdict is tied to a content hash. The review is marked "independence unverified" when no
+  agent ID is given or the log does not know it, or when the content was changed unseen, as through a shell. Such a review still counts, and the approval
   request shows the mark.
 - "Tests only" and "cannot edit" are working rules. An agent with command access can still write files, which hashes will show.
 

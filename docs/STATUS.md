@@ -4,7 +4,8 @@ Last updated: 2026-12-28. Update this file at the end of each work session.
 
 ## Where we are
 
-Milestone 1 is being built on the branch `milestone-1-core`, which is pushed. Nothing is merged into `main`.
+Milestone 1 is built and reviewed on the branch `milestone-1-core`, which is pushed. Whether it is merged into `main` is the
+owner's decision.
 
 | Stage | State |
 |---|---|
@@ -12,7 +13,7 @@ Milestone 1 is being built on the branch `milestone-1-core`, which is pushed. No
 | Upstream research and skill matrix | Done |
 | Architecture | Approved 2026-12-28 |
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
-| Milestone 1 build | In progress, see below |
+| Milestone 1 build | Done and reviewed, see below |
 | Milestones 2 to 6 | Not planned in detail. Outline in the architecture, "Roadmap" |
 
 ### Milestone 1 tasks
@@ -28,7 +29,7 @@ Milestone 1 is being built on the branch `milestone-1-core`, which is pushed. No
 | 7. Hooks | Done and reviewed |
 | 8. Entry skill | Done and reviewed, four model runs done |
 | 9. Live checks, documentation, release package | Done and reviewed. Installed through the marketplace from a local clone on Windows. A clone from GitHub and an update are still to be tried |
-| Independent review of the whole branch | Done: ready with fixes. The fixes are being made |
+| Independent review of the whole branch | Done. The fixes are made and were reviewed again |
 
 All tasks are merged into `milestone-1-core`. The decisions made during the build are in [decisions.md,
 D4](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28). Progress and review results are in the
@@ -81,6 +82,13 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
   decided these, and the owner can change them.
 - **For milestone 2: the event log of the hooks only grows.** Every edit reads all of it, and nothing removes old events. After
   roughly ten weeks of heavy use, an edit takes about 0.7 s.
+- **For milestone 2, first: say when an entry of `ui.include` matches no file.** `src`, `/src/**` or a backslash on Linux and
+  macOS match nothing, and no command reports it. Such files are then not checked.
+- **For milestone 2: small gaps of the CI check.** An exception does not help when a second repair or emergency is in the same
+  pull request. An entry of `ui.exclude` that goes through a link can exclude the real folder too.
+- **For milestone 2: two time limits in tests are too loose** to notice slow code (`routing` and `check-unknown`).
+- **For the owner: a separate signature for the brief of a new product.** The architecture asked for one and the plan left it
+  out. Today the brief is signed together with the structure.
 - **For milestone 2: the CI check has never run as a GitHub workflow.** Only its shell script was tried locally.
 - **Local status can miss a changed file** that no component lists. Only the CI check reports it.
 - **Not tested so far:** real-model reactions to hook messages, and the output quality of any upstream skill.

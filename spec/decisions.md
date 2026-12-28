@@ -80,8 +80,9 @@ log. Decisions about the build itself, tests and wording are left out.
 
 - **A person can approve content that was rejected before, unchanged.** The request says so, and the new record names the
   rejection it overrides. Otherwise a rejection by mistake could be settled only by changing the design (R8).
-- **A code is bound to what the person was shown.** It stops working when the content, the missing points or the open critical
-  findings change, so nobody signs something they have not seen (R36).
+- **A code is bound to the content, the missing points and the critical findings.** It stops working when one of them changes.
+  Reviews and other findings are shown as of the request and do not end it. A new review should not void a code that the person
+  already has (R36, R89).
 - **A waiver covers a whole checkpoint.** It lets through everything that is open there, and the request names each open
   critical finding. The architecture had critical findings waived one at a time, but the command works on checkpoints (R32).
 - **A waiver ends early** when the content it covers changes or a new critical finding is recorded. A waiver of `verified` also
@@ -201,9 +202,10 @@ The rules themselves:
 
 - **Every setting is optional, and an unknown key is an error,** so that a typo is noticed. The same goes for unknown names in
   `neverWaive`, which would protect nothing (R1, R61).
-- **Patterns that cannot match make the file invalid:** braces and a leading `!`; in `ui.include` and `sources` a pattern that
+- **These patterns make the file invalid, because they cannot match:** braces and a leading `!`; in `ui.include` and `sources` a pattern that
   is empty after `./`; and in `ui.include` also `[` directly after `.` or `*`. One such pattern would switch every check off
   silently. Other square brackets are literal, because `app/[id]/page.tsx` is an ordinary file name in Next.js (R84).
+  Other patterns that match nothing, such as `src` or `/src/**`, are not reported yet.
 - **A pattern may start with `./`, and a trailing `/` means everything below that folder.** People write both (R18).
 - **Prototypes belong under `docs/ux-superpowers/` or in a folder that `ui.exclude` names.** A general exception for prototype
   files would open an easy way around the check (R27).
