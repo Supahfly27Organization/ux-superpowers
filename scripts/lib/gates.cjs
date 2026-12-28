@@ -359,7 +359,7 @@ const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
 
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
-  checkRule, checkpointOf, createNeed, explainUncovered, isAudit, isExceptionInForce, isOpenCritical, isSettled, judgedType, neverWaivedBy,
-  nodesForCheck, latest, openCriticalFindings, openOtherFindings, rulesOf, shownCheckpoints, signersOf, stateProblems,
-  typeOf,
+  checkRule, checkpointOf, createNeed, explainUncovered, isAudit, isExceptionInForce, isOpenCritical, isSettled, judgedType,
+  neverWaivedBy, nodesForCheck, latest, openCriticalFindings, openOtherFindings, rulesOf, shownCheckpoints, signersOf,
+  stateProblems, typeOf,
 };

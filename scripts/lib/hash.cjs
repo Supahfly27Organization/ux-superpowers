@@ -57,4 +57,4 @@ function hashLoosely(buf) {
   return sha256(buf.toString('utf8').normalize('NFC').replace(/[\s'"`,;()]+/g, ''));
 }
 
-module.exports = { normalizeText, canonicalJson, sha256, hashBuffer, hashFile, hashLoosely, isBinary };
+module.exports = { BINARY_SNIFF_BYTES, normalizeText, canonicalJson, sha256, hashBuffer, hashFile, hashLoosely, isBinary };

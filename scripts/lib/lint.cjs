@@ -5,30 +5,45 @@ const path = require('node:path');
 const { PROJECT, limitErrors, loadFeature, loadProject, resolveProjectFile } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { explainUncovered } = require('./gates.cjs');
-const { isBinary } = require('./hash.cjs');
+const { BINARY_SNIFF_BYTES, isBinary } = require('./hash.cjs');
 const { layout, toRel } = require('./paths.cjs');
 const { cleanText } = require('./text.cjs');
 
 /** Every .cjs file here is a rule. */
 const RULES = path.join(__dirname, 'lint');
 const PLUGIN = path.join(__dirname, '..', '..');
-/** Larger files are data or generated code. */
-const MAX_TEXT_BYTES = 1024 * 1024;
+/** Room for a design that was exported as one file, with its images in it. */
+const MAX_TEXT_BYTES = 5 * 1024 * 1024;
 
 const isError = ({ severity }) => severity === 'error';
 const isText = (value) => typeof value === 'string' && cleanText(value) !== '';
 
 // ---- What a rule gets
 
-/** The text of a file, or null when it is not a regular file, too large or binary. */
-function readPlainText(file) {
-  const stat = fs.statSync(file);
-  if (!stat.isFile() || stat.size > MAX_TEXT_BYTES) return null;
-  const buf = fs.readFileSync(file);
-  return isBinary(buf) ? null : buf.toString('utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
+const NO_TEXT = { text: null, isTooLarge: false };
+
+/** The start of a file, as much as tells whether it is binary. */
+function readStart(file) {
+  const handle = fs.openSync(file, 'r');
+  try {
+    const buf = Buffer.alloc(BINARY_SNIFF_BYTES);
+    return buf.subarray(0, fs.readSync(handle, buf));
+  } finally {
+    fs.closeSync(handle);
+  }
 }
 
-/** The function readText of the context. It reads each file once, so a run sees one version of it. */
+/** The text of a file as {text, isTooLarge}. The text is null for a binary or too large file and for a folder. */
+function readPlainText(file) {
+  const stat = fs.statSync(file);
+  if (!stat.isFile()) return NO_TEXT;
+  if (stat.size > MAX_TEXT_BYTES) return { text: null, isTooLarge: !isBinary(readStart(file)) };
+  const buf = fs.readFileSync(file);
+  if (isBinary(buf)) return NO_TEXT;
+  return { text: buf.toString('utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n'), isTooLarge: false };
+}
+
+/** A function that gives readPlainText for a project file. It reads each file once, so a run sees one version of it. */
 function createReader(root) {
   const base = fs.realpathSync.native(root);
   const known = new Map();
@@ -36,11 +51,11 @@ function createReader(root) {
     try {
       const real = fs.realpathSync.native(resolveProjectFile(root, rel));
       // A link can lead out of the project.
-      if (!resolveProjectFile(base, path.relative(base, real))) return null;
+      if (!resolveProjectFile(base, path.relative(base, real))) return NO_TEXT;
       if (!known.has(real)) known.set(real, readPlainText(real));
       return known.get(real);
     } catch {
-      return null;
+      return NO_TEXT;
     }
   };
 }
@@ -72,7 +87,9 @@ function explainUnusable(problem) {
   const { id, file, line, message, severity } = problem;
   if (!isText(message)) return 'message must be a text';
   if (!['error', 'note'].includes(severity)) return 'severity must be "error" or "note"';
-  for (const [name, value] of Object.entries({ id, file })) if (value !== null && !isText(value)) return `${name} must be a text or null`;
+  for (const [name, value] of Object.entries({ id, file })) {
+    if (value !== null && !isText(value)) return `${name} must be a text or null`;
+  }
   if ((line ?? null) === null) return null;
   if (!Number.isInteger(line) || line < 1) return 'line must be a whole number from 1, or null';
   return file === null ? 'a line needs a file' : null;
@@ -105,20 +122,27 @@ function runRule(file, context) {
 
 // ---- Lint
 
+/** The files that a node lists, or the file of a document. */
+const filesOf = ({ kind, file, data }) => (kind === 'DOC' ? [file] : data.files ?? []);
+
 /** What is wrong with the files themselves. The rules see nothing of it, or not all. */
-function fileProblems(root, { changeType, nodes, invalid, duplicates }, configErrors, scope) {
+function fileProblems(root, { changeType, nodes, invalid, duplicates }, { configErrors, scope, read }) {
   const error = (id, file, message) => ({ ...failure('files', message), id, file });
   const config = toRel(root, layout(root).config);
-  const uncovered = [...nodes.values()].filter((node) => node.scope === scope).flatMap((node) => {
+  const own = [...nodes.values()].filter((node) => node.scope === scope);
+  const uncovered = own.flatMap((node) => {
     const message = explainUncovered(node, changeType);
     return message ? [error(node.id, node.file, message)] : [];
   });
+  const tooLarge = own.flatMap((node) => filesOf(node).filter((file) => read(file).isTooLarge).map((file) => error(node.id, file,
+    `is too large, so no rule has checked it: split it, or bring it down to ${MAX_TEXT_BYTES / 1024 / 1024} MiB`)));
   return [
     ...limitErrors(configErrors).map((text) => error(null, config, text.replace(/^config\.json: /, ''))),
     ...invalid.map(({ file, message }) => error(null, file, message)),
     ...[...duplicates].map(([id, list]) => error(id, list[0].file,
       `is defined more than once, in ${list.map(({ file }) => file).join(' and ')}: keep one definition`)),
     ...uncovered,
+    ...tooLarge,
   ];
 }
 
@@ -133,7 +157,8 @@ function lint(root, slug, { folder = RULES } = {}) {
   const loaded = slug === PROJECT ? loadProject(root) : loadFeature(root, slug);
   const { feature, changeType, nodes } = loaded;
   const { config, errors } = loadConfig(root);
-  const context = { root, slug, changeType, feature, nodes, config, readText: createReader(root) };
+  const read = createReader(root);
+  const context = { root, slug, changeType, feature, nodes, config, readText: (rel) => read(rel).text };
   let names;
   try {
     names = fs.readdirSync(folder).filter((name) => name.endsWith('.cjs')).sort();
@@ -141,7 +166,7 @@ function lint(root, slug, { folder = RULES } = {}) {
     throw new Error(`the rules cannot be read (${error.code})`);
   }
   return [
-    ...fileProblems(root, loaded, errors, slug === PROJECT ? 'project' : 'feature'),
+    ...fileProblems(root, loaded, { configErrors: errors, scope: slug === PROJECT ? 'project' : 'feature', read }),
     ...names.flatMap((name) => runRule(path.join(folder, name), context)),
   ];
 }
@@ -152,4 +177,4 @@ function describeProblem({ rule, id, file, line, message }) {
   return `${cleanText(rule)}: ${place ? `${place}: ` : ''}${cleanText(message, 600)}`;
 }
 
-module.exports = { describeProblem, isError, lint };
+module.exports = { MAX_TEXT_BYTES, describeProblem, isError, lint };

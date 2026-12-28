@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { deriveFeature, deriveProject } = require('../scripts/lib/derive.cjs');
+const { describeProblem, isError, lint } = require('../scripts/lib/lint.cjs');
 
 const EXAMPLE = path.join(__dirname, '..', 'examples', 'checkout');
 const FEATURE = 'docs/ux-superpowers/features/checkout';
@@ -44,6 +45,13 @@ test('the example is what its README says: everything passed', () => {
   const shown = status(EXAMPLE);
   assert.equal(shown.status, 0, shown.stderr);
   assert.match(shown.stdout, /Next: nothing is open/);
+});
+
+// Whoever adds a rule that the example breaks extends the example.
+test('no rule of ux lint finds an error in the example', () => {
+  for (const owner of ['checkout', 'project']) {
+    assert.deepEqual(lint(EXAMPLE, owner).filter(isError).map(describeProblem), [], owner);
+  }
 });
 
 test('the config and the README are what the tests and the reader rely on', () => {

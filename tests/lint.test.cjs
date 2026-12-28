@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { deriveFeature } = require('../scripts/lib/derive.cjs');
 const { DESIGNED } = require('../scripts/lib/gates.cjs');
-const { describeProblem, lint } = require('../scripts/lib/lint.cjs');
+const { MAX_TEXT_BYTES, describeProblem, lint } = require('../scripts/lib/lint.cjs');
 const { decideByHuman } = require('../scripts/lib/requests.cjs');
 const { ALL_STATES, makeNode, nodesFile } = require('./helpers.cjs');
 const { setup, has } = require('./derive-helpers.cjs');
@@ -27,6 +27,20 @@ function ruleFolder(t, files) {
   const folder = tempFolder(t);
   for (const [name, source] of Object.entries(files)) fs.writeFileSync(path.join(folder, name), source);
   return folder;
+}
+
+// These tests are about lint itself, so they never use the folder of real rules: a new rule there must break none of them.
+const noRules = (t) => ruleFolder(t, {});
+const statesRule = (t) =>
+  ruleFolder(t, { 'states.cjs': `module.exports = require(${JSON.stringify(path.join(REPO, 'scripts/lib/lint/states.cjs'))});` });
+
+/** A copy of the plugin whose folder of rules a test may change. It has only the rule about states. */
+function copyPlugin(t) {
+  const plugin = tempFolder(t);
+  for (const name of ['scripts', 'schemas']) fs.cpSync(path.join(REPO, name), path.join(plugin, name), { recursive: true });
+  const rules = path.join(plugin, 'scripts/lib/lint');
+  for (const name of fs.readdirSync(rules)) if (name !== 'states.cjs') fs.rmSync(path.join(rules, name));
+  return { plugin, rules };
 }
 
 const run = (cwd, args, plugin = REPO) =>
@@ -79,12 +93,13 @@ test('an unknown state is an error, and the message lists the names', (t) => {
 
 test('lint and the checkpoint say the same about the states, in every type of work', (t) => {
   const broken = { ...ALL_STATES, offline: ' ', busy: 'x' };
+  const folder = statesRule(t);
   for (const changeType of [...DESIGNED, 'bugfix', 'audit']) {
     const f = setup(t, { changeType });
-    assert.deepEqual(lint(f.root, 'checkout'), [], changeType);
+    assert.deepEqual(lint(f.root, 'checkout', { folder }), [], changeType);
     f.addNodes('screens.json', [makeNode('SCR-done-aaaa', ['FLOW-pay-aaaa'])]);
     setStates(f, broken);
-    const problems = lint(f.root, 'checkout');
+    const problems = lint(f.root, 'checkout', { folder });
     const needs = f.checkpoint('structure').needs.filter(({ kind }) => kind === 'requirement');
     assert.deepEqual(problems.map(({ id, file, message }) => `${id} in ${file} ${message}`), messagesOf(needs), changeType);
     assert.equal(problems.length, DESIGNED.includes(changeType) ? 1 : 0, changeType);
@@ -188,8 +203,8 @@ test('readText gives plain text with LF, and null for anything that is no text o
   const f = setup(t);
   f.write('src/windows.css', '\uFEFFa {\r\n}\r\n');
   f.write('src/picture.png', Buffer.from([0x89, 0x50, 0x00, 0x01]));
-  f.write('src/large.css', 'x'.repeat(1024 * 1024));
-  f.write('src/too-large.css', 'x'.repeat(1024 * 1024 + 1));
+  f.write('src/large.css', 'x'.repeat(MAX_TEXT_BYTES));
+  f.write('src/too-large.css', 'x'.repeat(MAX_TEXT_BYTES + 1));
   const elsewhere = tempFolder(t);
   fs.writeFileSync(path.join(elsewhere, 'secret.css'), 'secret');
   fs.symlinkSync(elsewhere, path.join(f.root, 'linked'), 'junction');
@@ -198,7 +213,8 @@ test('readText gives plain text with LF, and null for anything that is no text o
   const { readText } = contextOf(t, f);
   assert.equal(readText('prototype/pay.html'), '<form>Pay</form>\n');
   assert.equal(readText('src/windows.css'), 'a {\n}\n');
-  assert.equal(readText('src/large.css').length, 1024 * 1024);
+  assert.equal(readText('src/large.css').length, MAX_TEXT_BYTES);
+  assert.equal(MAX_TEXT_BYTES, 5 * 1024 * 1024);
   assert.equal(readText('app/windows.css'), 'a {\n}\n');
   for (const rel of ['src/picture.png', 'src/too-large.css', 'none.css', 'src', 'linked/secret.css', '', undefined,
     path.relative(f.root, path.join(elsewhere, 'secret.css')), path.join(f.root, 'src/windows.css')]) {
@@ -219,7 +235,7 @@ test('readText reads a file once in a run, however its path is written', (t) => 
 test('a file that cannot be used is an error, because no rule has seen what is in it', (t) => {
   const f = setup(t);
   f.write(`${f.dir}/screens.json`, '{');
-  const [problem, ...others] = lint(f.root, 'checkout');
+  const [problem, ...others] = lint(f.root, 'checkout', { folder: noRules(t) });
   assert.deepEqual(others, []);
   assert.deepEqual([problem.rule, problem.id, problem.file, problem.severity], ['files', null, `${f.dir}/screens.json`, 'error']);
   assert.match(problem.message, /not valid JSON/);
@@ -229,26 +245,54 @@ test('an invalid config and an ID with two definitions are errors', (t) => {
   const f = setup(t);
   f.write('docs/ux-superpowers/config.json', { schema: 'ux/config@1', enforcement: 'maybe' });
   f.write(`${f.dir}/zz.json`, nodesFile(makeNode(SCREEN)));
-  const problems = lint(f.root, 'checkout');
+  const folder = noRules(t);
+  const problems = lint(f.root, 'checkout', { folder });
   assert.deepEqual(problems.map(({ rule, id, file, severity }) => [rule, id, file, severity]), [
     ['files', null, 'docs/ux-superpowers/config.json', 'error'], ['files', SCREEN, `${f.dir}/screens.json`, 'error'],
   ]);
   assert.match(problems[0].message, /^\/enforcement: must be one of/);
   assert.match(problems[1].message, /more than once.*screens\.json.*zz\.json/);
   assert.equal(run(f.root, ['lint', 'checkout']).status, 1);
-  assert.deepEqual(lint(f.root, 'project').map(({ file }) => file), ['docs/ux-superpowers/config.json']);
+  assert.deepEqual(lint(f.root, 'project', { folder }).map(({ file }) => file), ['docs/ux-superpowers/config.json']);
 });
 
 test('a kind that nobody can approve in project/ is an error there', (t) => {
   const f = setup(t);
   f.addNodes('components.json', [makeNode('SCR-stray-aaaa')], 'project');
-  const [problem, ...others] = lint(f.root, 'project');
+  const folder = noRules(t);
+  const [problem, ...others] = lint(f.root, 'project', { folder });
   assert.deepEqual(others, []);
   assert.deepEqual([problem.rule, problem.id, problem.file, problem.severity],
     ['files', 'SCR-stray-aaaa', 'docs/ux-superpowers/project/components.json', 'error']);
   assert.match(problem.message, /SCR.*cannot be approved/);
   // It is no problem of the feature.
-  assert.deepEqual(lint(f.root, 'checkout'), []);
+  assert.deepEqual(lint(f.root, 'checkout', { folder }), []);
+});
+
+test('a listed file that is too large for the rules is an error, unless it is binary', (t) => {
+  const f = setup(t);
+  const folder = noRules(t);
+  const large = Buffer.alloc(MAX_TEXT_BYTES + 1, 'x');
+  const picture = Buffer.from(large);
+  picture[100] = 0;
+  f.write('prototype/pay.png', picture);
+  f.write('wireframes/pay.html', '<p>Pay</p>\n');
+  f.addNodes('screens.json', [makeNode('WIRE-pay-aaaa', [SCREEN], { files: ['wireframes/pay.html'] })]);
+  f.editNode('design.json', 'PROTO-pay-aaaa', { files: ['prototype/pay.html', 'prototype/pay.png'] });
+  f.write('prototype/pay.html', large.subarray(1));
+  assert.deepEqual(lint(f.root, 'checkout', { folder }), []);
+
+  for (const file of ['wireframes/pay.html', 'prototype/pay.html', 'src/PayForm.tsx', `${f.dir}/brief.md`]) f.write(file, large);
+  const problems = lint(f.root, 'checkout', { folder });
+  assert.deepEqual(problems.map(({ rule, id, file, severity }) => [rule, id, file, severity]).sort(), [
+    ['files', 'DOC-brief-aaaa', `${f.dir}/brief.md`, 'error'],
+    ['files', 'PCMP-payform-aaaa', 'src/PayForm.tsx', 'error'],
+    ['files', 'PROTO-pay-aaaa', 'prototype/pay.html', 'error'],
+    ['files', 'WIRE-pay-aaaa', 'wireframes/pay.html', 'error'],
+  ]);
+  for (const { message } of problems) assert.match(message, /too large.*no rule has checked it/);
+  // The files of a feature are no problem of the project.
+  assert.deepEqual(lint(f.root, 'project', { folder }), []);
 });
 
 test('a line is printed after its file', () => {
@@ -259,7 +303,7 @@ test('a line is printed after its file', () => {
 
 test('the example in docs/lint-rules.md works, and so does its test', (t) => {
   const guide = fs.readFileSync(path.join(REPO, 'docs/lint-rules.md'), 'utf8').replaceAll('\r\n', '\n');
-  assert.ok(guide.split(/\s+/).filter(Boolean).length < 700);
+  assert.ok(guide.split(/\s+/).filter(Boolean).length <= 800);
   const [rule, itsTest, ...others] = [...guide.matchAll(/^```js\n([\s\S]*?)^```$/gm)].map(([, code]) => code);
   assert.deepEqual(others, []);
   const { plugin, rules } = copyPlugin(t);
@@ -271,6 +315,9 @@ test('the example in docs/lint-rules.md works, and so does its test', (t) => {
     const { NODE_TEST_CONTEXT, ...env } = process.env;
     return spawnSync(process.execPath, ['--test', 'tests/example.test.cjs'], { cwd: plugin, env, encoding: 'utf8' });
   };
+  // Another rule that always finds something does not matter to it.
+  fs.writeFileSync(path.join(rules, 'other.cjs'),
+    `module.exports = { rule: 'other', check: () => [{ id: null, file: null, message: 'x', severity: 'error' }] };`);
   assert.equal(runTest().status, 1);
   fs.writeFileSync(path.join(rules, 'todo.cjs'), rule);
   const { status, stdout } = runTest();
@@ -281,23 +328,24 @@ test('the example in docs/lint-rules.md works, and so does its test', (t) => {
 
 test('ux lint exits with 1 when it finds errors, and with 0 when it finds none', (t) => {
   const f = setup(t);
+  const { plugin } = copyPlugin(t);
   for (const owner of ['checkout', 'project']) {
-    const clean = run(f.root, ['lint', owner]);
+    const clean = run(f.root, ['lint', owner], plugin);
     assert.deepEqual([clean.status, clean.stderr], [0, '']);
     assert.match(clean.stdout, new RegExp(`no problems.*${owner}`, 'i'));
   }
-  assert.deepEqual(JSON.parse(run(f.root, ['lint', 'checkout', '--json']).stdout), []);
+  assert.deepEqual(JSON.parse(run(f.root, ['lint', 'checkout', '--json'], plugin).stdout), []);
 
   const { offline, ...rest } = ALL_STATES;
   setStates(f, rest);
-  const text = run(f.root, ['lint', 'checkout']);
+  const text = run(f.root, ['lint', 'checkout'], plugin);
   assert.deepEqual([text.status, text.stderr], [1, '']);
   assert.match(text.stdout, /states: SCR-pay-aaaa in .*screens\.json.*offline/);
-  const json = run(f.root, ['lint', 'checkout', '--json']);
+  const json = run(f.root, ['lint', 'checkout', '--json'], plugin);
   assert.equal(json.status, 1);
-  assert.deepEqual(JSON.parse(json.stdout), lint(f.root, 'checkout'));
+  assert.deepEqual(JSON.parse(json.stdout), lint(f.root, 'checkout', { folder: statesRule(t) }));
   // The shared files have no screens.
-  assert.equal(run(f.root, ['lint', 'project']).status, 0);
+  assert.equal(run(f.root, ['lint', 'project'], plugin).status, 0);
 });
 
 test('ux lint refuses a feature that does not exist or cannot be read', (t) => {
@@ -311,13 +359,6 @@ test('ux lint refuses a feature that does not exist or cannot be read', (t) => {
   assert.match(broken.stderr, /Repair .*feature\.json/);
 });
 
-/** A copy of the plugin whose folder of rules a test may change. */
-function copyPlugin(t) {
-  const plugin = tempFolder(t);
-  for (const name of ['scripts', 'schemas']) fs.cpSync(path.join(REPO, name), path.join(plugin, name), { recursive: true });
-  return { plugin, rules: path.join(plugin, 'scripts/lib/lint') };
-}
-
 const approve = (f, { stdout }) => {
   const [, code] = /^ {2}\/ux-superpowers:approve ([a-z2-7]{6})$/m.exec(stdout) ?? assert.fail(stdout);
   return decideByHuman(f.root, { code, action: 'approve' });
@@ -326,9 +367,8 @@ const approve = (f, { stdout }) => {
 test('ux request shows the errors of lint and works all the same', (t) => {
   const f = setup(t);
   f.passUpTo('foundation');
-  assert.doesNotMatch(run(f.root, ['request', 'checkout', 'structure']).stdout, /ux lint/);
-
   const { plugin, rules } = copyPlugin(t);
+  assert.doesNotMatch(run(f.root, ['request', 'checkout', 'structure'], plugin).stdout, /ux lint/);
   const found = (severity) => `{ rule: 'made-up', id: '${SCREEN}', file: 'a.json', message: 'an ${severity}', severity: '${severity}' }`;
   fs.writeFileSync(path.join(rules, 'made-up.cjs'),
     `module.exports = { rule: 'made-up', check: () => [${found('error')}, ${found('note')}] };`);
@@ -343,16 +383,17 @@ test('ux request shows the errors of lint and works all the same', (t) => {
 
 test('a request says only once what is wrong with the files', (t) => {
   const f = setup(t);
+  const { plugin } = copyPlugin(t);
   const { offline, ...rest } = ALL_STATES;
   setStates(f, rest);
   f.write(`${f.dir}/zz.json`, nodesFile(makeNode('US-pay-aaaa')));
-  const structure = run(f.root, ['request', 'checkout', 'structure']).stdout;
+  const structure = run(f.root, ['request', 'checkout', 'structure'], plugin).stdout;
   assert.match(structure, /Still missing[^]*SCR-pay-aaaa.*offline/);
   assert.equal(structure.match(/does not mention these states/g).length, 1);
   assert.equal(structure.match(/is defined more than once/g).length, 1);
   assert.doesNotMatch(structure, /ux lint/);
   // The design does not ask for the states, so there it is said by lint.
-  const design = run(f.root, ['request', 'checkout', 'design']).stdout;
+  const design = run(f.root, ['request', 'checkout', 'design'], plugin).stdout;
   assert.match(design, /ux lint[^]*states: SCR-pay-aaaa.*offline/);
   assert.equal(design.match(/does not mention these states/g).length, 1);
 });

@@ -28,14 +28,15 @@ Lint adds the name of the rule. A problem in another form and a rule that throws
 | `root` | The project folder. Never put it in a message |
 
 **A node** has `id`, `kind`, `deps`, `file` (where it is defined), `scope` (`feature` or `project`) and `data`. `data` holds the
-fields as written, such as `data.files` or `data.strings`. Only fields that `schemas/nodes.schema.json` names have a known form:
-check any other before you use it.
+fields as written, such as `data.files` or `data.strings`. Only fields in `schemas/nodes.schema.json` have a known form: check
+any other before you use it. `deps` names other nodes, such as the screen of a `WIRE`: see the [table of
+kinds](../skills/orchestration/using-ux-superpowers/references/file-formats.md#kinds-and-dependencies).
 
 A document has the kind `DOC`, its type in `data.kind`, such as `brief`, and its own path in `file`. The personality is the node
 `DOC-personality-root`, if there is one.
 
-**Report only what the run is about.** In a run for a feature, these are the nodes with the scope `feature` and the files they
-list; project nodes are context. In a run for `project`, they are the project's nodes.
+**Report only what the run is about.** For a feature, that is the nodes with the scope `feature` and the files they list; project
+nodes are context. For `project`, it is the project's nodes.
 
 **`changeType`** is one of:
 
@@ -45,11 +46,20 @@ list; project nodes are context. In a run for `project`, they are the project's 
 - `project`: the shared files.
 
 **`readText`** gives the text without a byte order mark and with LF line ends. It gives `null` for a file that does not exist, is
-binary, is larger than 1,048,576 bytes or lies outside the project, also behind a link. Skip such a file.
+binary, is larger than 5 MiB or lies outside the project, also behind a link.
 
 **Already reported** under the rule `files`: an invalid configuration, unusable artifact files, IDs with two definitions, kinds in the
-wrong place, and missing documents, prototype files and wireframe files. Not reported: a missing file of a `PCMP`, whose
-code may not be written yet.
+wrong place, missing documents, prototype files and wireframe files, and listed text files that are too large. A run for a feature
+also reports a broken configuration or project file.
+
+**Not reported:** a missing file of a `PCMP`, whose code may not be written yet, and a dependency on a node that does not exist.
+Leave that one to `ux status`, also in a rule that follows the chain of nodes.
+
+## Tests
+
+A new rule changes no result of another rule's tests, so look only at the problems of your own.
+`tests/helpers.cjs` has `makeFeature`, a complete feature with `addNodes` and `editNode`, and `makeNode`. `examples/checkout` stays
+without errors: if your rule finds one there, extend the example.
 
 ## Example
 
@@ -85,9 +95,10 @@ const { makeFeature } = require('./helpers.cjs');
 test('a TODO in a prototype is an error at its line', (t) => {
   const { root, write, cleanup } = makeFeature();
   t.after(cleanup);
-  assert.deepEqual(lint(root, 'checkout'), []);
+  const found = () => lint(root, 'checkout').filter(({ rule }) => rule === 'todo');
+  assert.deepEqual(found(), []);
   write('prototype/pay.html', '<form>\n<!-- TODO: label -->\n</form>\n');
-  const [{ rule, id, file, line }] = lint(root, 'checkout');
-  assert.deepEqual([rule, id, file, line], ['todo', 'PROTO-pay-aaaa', 'prototype/pay.html', 2]);
+  const [{ id, file, line }] = found();
+  assert.deepEqual([id, file, line], ['PROTO-pay-aaaa', 'prototype/pay.html', 2]);
 });
 ```
