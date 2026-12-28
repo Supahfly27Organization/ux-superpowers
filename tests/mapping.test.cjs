@@ -304,6 +304,8 @@ test('an open redesign of an approved shared component is reported', (t) => {
 
 test('a redesign whose handoff has passed is not reported', (t) => {
   const feature = withSecondFeature(t, 'redesign');
+  const contract = makeNode('PCMP-refresh-aaaa', ['CMP-payform-aaaa'], { files: ['src/PayForm.tsx'] });
+  feature.addNodes('handoff.json', [contract], 'refresh');
   feature.passUpTo('handoff', 'refresh');
   assert.deepEqual(issuesFor(feature, 'src/PayForm.tsx'), []);
 });

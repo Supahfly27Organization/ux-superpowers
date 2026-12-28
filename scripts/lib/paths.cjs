@@ -52,9 +52,10 @@ function toRel(root, absPath) {
   return path.relative(root, absPath).split(path.sep).join('/');
 }
 
-function samePath(a, b) {
-  return fold(path.resolve(a)) === fold(path.resolve(b));
-}
+/** A text that is equal for two spellings of the same path. Only for comparing. */
+const pathKey = (file) => fold(path.resolve(file));
+
+const samePath = (a, b) => pathKey(a) === pathKey(b);
 
 /**
  * The positions in `chars` that a match can have reached after `token`, given those before it.
@@ -95,4 +96,4 @@ function uxCommand(args) {
   return `node "${script}" ${args}`;
 }
 
-module.exports = { findRoot, layout, toRel, samePath, matchGlob, uxCommand };
+module.exports = { findRoot, layout, toRel, pathKey, samePath, matchGlob, uxCommand };

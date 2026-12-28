@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { coversFor, deriveFeature, deriveProject } = require('../scripts/lib/derive.cjs');
 const { canonicalJson, hashFile, sha256 } = require('../scripts/lib/hash.cjs');
-const { NEED_KINDS } = require('../scripts/lib/gates.cjs');
+const { NEED_KINDS, checkRule } = require('../scripts/lib/gates.cjs');
 const { makeFeature, makeApprovedFeature, makeNode, nodesFile, AGENT } = require('./helpers.cjs');
 
 const NOW = new Date('2026-12-28T12:00:00Z');
@@ -388,7 +388,8 @@ test('an architecture document in a feature is reported and approves nothing', (
 });
 
 test('a gate with nothing to judge follows its checkpoint', (t) => {
-  const { checkpoint, removeNode, passUpTo } = setup(t);
+  const { checkpoint, removeNode, passUpTo, write } = setup(t);
+  write(CONFIG, { modules: ['ux'] });
   removeNode('handoff.json', 'PCMP-payform-aaaa');
   assert.equal(checkpoint('handoff').gates.F1, false);
   passUpTo('handoff');
@@ -594,7 +595,8 @@ test('a bug fix needs only engineering-tests', (t) => {
 test('a bug fix in an approved component also needs ux-verification', (t) => {
   const { root, checkpoint, addNodes, decide, prove, edit, editNode } = setup(t, { changeType: 'bugfix' });
   fs.rmSync(path.join(root, 'docs/ux-superpowers/features/checkout/handoff.json'));
-  prove('engineering-tests', { covers: {}, sources: { 'src/PayForm.tsx': hashFile(path.join(root, 'src/PayForm.tsx')) } });
+  // Not a component file, so only the source globs decide.
+  prove('engineering-tests', { covers: {}, sources: { 'prototype/pay.html': hashFile(path.join(root, 'prototype/pay.html')) } });
   addNodes('components.json', [makeNode('PCMP-button-aaaa', [], { files: ['src/PayForm.tsx'] })], 'project');
   assert.equal(checkpoint('verified').status, 'passed');
   decide('project', 'foundation');
@@ -852,7 +854,7 @@ test('a bug fix elsewhere is not affected by the components and broken files of 
   fs.rmSync(path.join(root, 'docs/ux-superpowers/features/fix-pay/handoff.json'));
   edit('feature.json', (data) => { data.sources = ['api/**']; }, 'fix-pay');
   write(`${dir}/extra.json`, '{');
-  prove('engineering-tests', { sources: { 'src/PayForm.tsx': hashFile(path.join(root, 'src/PayForm.tsx')) } }, 'fix-pay');
+  prove('engineering-tests', { sources: { 'prototype/pay.html': hashFile(path.join(root, 'prototype/pay.html')) } }, 'fix-pay');
   assert.equal(derive(NOW, 'fix-pay').checkpoints.verified.status, 'passed');
 });
 
@@ -911,11 +913,64 @@ test('a waiver of verified ends when a component file changes, and when a contra
   }
 });
 
-test('a waiver that is bound to nothing does not count', (t) => {
+test('a waiver of verified that is bound to nothing does not count, and missing says so', (t) => {
   const { checkpoint, edit, decide } = setup(t, { changeType: 'bugfix' });
   edit('handoff.json', (data) => { data.nodes = []; });
   decide('checkout', 'verified', { decision: 'waive', reason: 'demo', expires: LATER });
-  assert.equal(checkpoint('verified').status, 'open');
+  const { status, missing, needs } = checkpoint('verified');
+  assert.equal(status, 'open');
+  has(missing, /waiver of verified does not count/, /bound to/);
+  assert.ok(needs.some(({ kind, id }) => kind === 'requirement' && id === 'verified'));
+});
+
+test('a waiver of a checkpoint that covers nothing counts until a node is added', (t) => {
+  const { checkpoint, edit, addNodes, decide, passUpTo } = setup(t);
+  edit('handoff.json', (data) => { data.nodes = []; });
+  passUpTo('design');
+  decide('checkout', 'handoff', { decision: 'waive', reason: 'demo', expires: LATER });
+  assert.equal(checkpoint('handoff').status, 'waived');
+  addNodes('handoff.json', [makeNode('AC-pay-aaaa', ['REQ-pay-aaaa'])]);
+  assert.equal(checkpoint('handoff').status, 'open');
+});
+
+test('no waiver counts while the feature has a damaged record', (t) => {
+  for (const folder of ['decisions', 'evidence', 'findings']) {
+    const { dir, checkpoint, decide, write } = setup(t);
+    decide('checkout', 'structure', { decision: 'waive', reason: 'demo', expires: LATER });
+    assert.equal(checkpoint('structure').status, 'waived');
+    write(`${dir}/${folder}/m1-000000000000.json`, '{');
+    assert.equal(checkpoint('structure').status, 'open', folder);
+    has(checkpoint('structure').missing, /waiver of structure does not count/, /m1-000000000000\.json/);
+  }
+});
+
+test('a finding that ended a waiver still does when its file is damaged', (t) => {
+  const { dir, checkpoint, decide, find, write } = setup(t);
+  decide('checkout', 'structure', { decision: 'waive', reason: 'demo', expires: LATER });
+  const file = find();
+  assert.equal(checkpoint('structure').status, 'awaiting-approval');
+  write(`${dir}/findings/${file}`, '{');
+  assert.equal(checkpoint('structure').status, 'open');
+});
+
+test('a damaged project record ends a waiver of the foundation, not one of a feature', (t) => {
+  const { root, derive, decide, write } = setup(t);
+  const waiver = { decision: 'waive', reason: 'demo', expires: LATER };
+  decide('project', 'foundation', waiver);
+  decide('checkout', 'structure', waiver);
+  const holdsUp = () => derive().checkpoints.design.needs.some(({ message }) => /waits for CMP-button-aaaa/.test(message));
+  decide('checkout', 'design');
+  for (const folder of ['decisions', 'findings']) {
+    const damaged = `docs/ux-superpowers/project/${folder}/m1-000000000000.json`;
+    assert.equal(holdsUp(), false);
+    write(damaged, '{');
+    assert.equal(derive().checkpoints.structure.status, 'waived');
+    assert.equal(deriveProject(root, { now: NOW }).checkpoints.foundation.status, 'open');
+    assert.equal(holdsUp(), true, folder);
+    fs.rmSync(path.join(root, damaged));
+  }
+  write('docs/ux-superpowers/features/checkout/findings/m1-000000000000.json', '{');
+  assert.equal(holdsUp(), false);
 });
 
 test('a critical finding recorded after a waiver ends it, one that was known does not', (t) => {
@@ -1120,14 +1175,14 @@ test('deleting everything a checkpoint covered is not settled by separate approv
   for (const id of Object.keys(covers)) has(checkpoint('handoff').missing, new RegExp(id), /removed/);
 });
 
-/** An approved checkout and a bug fix over its component file, with only engineering-tests. */
-function withBugFix(t) {
+/** An approved checkout and a bug fix over src/, with only engineering-tests of the given file. */
+function withBugFix(t, file = 'src/PayForm.tsx') {
   const feature = approved(t);
   feature.addFeature('fix-pay', 'bugfix');
   for (const name of ['requirements', 'screens', 'design', 'handoff']) {
     fs.rmSync(path.join(feature.root, `docs/ux-superpowers/features/fix-pay/${name}.json`));
   }
-  feature.prove('engineering-tests', { sources: { 'src/PayForm.tsx': hashFile(path.join(feature.root, 'src/PayForm.tsx')) } }, 'fix-pay');
+  feature.prove('engineering-tests', { sources: { [file]: hashFile(path.join(feature.root, file)) } }, 'fix-pay');
   return { ...feature, verified: () => feature.derive(NOW, 'fix-pay').checkpoints.verified.status };
 }
 
@@ -1142,11 +1197,74 @@ test('a bug fix sees a component whose path starts with ./, or whose decision ca
 });
 
 test('a bug fix ignores a deleted screen in another feature that has a broken file', (t) => {
-  const { dir, write, edit, removeNode, verified } = withBugFix(t);
+  const { dir, write, edit, removeNode, verified } = withBugFix(t, 'prototype/pay.html');
   edit('feature.json', (data) => { data.sources = ['api/**']; }, 'fix-pay');
   removeNode('screens.json', 'SCR-pay-aaaa');
   write(`${dir}/extra.json`, '{');
   assert.equal(verified(), 'passed');
+});
+
+test('with the frontend module, handoff needs a component contract in the feature', (t) => {
+  const { root, checkpoint, addNodes, removeNode, passUpTo, prove, write } = setup(t);
+  removeNode('handoff.json', 'PCMP-payform-aaaa');
+  addNodes('components.json', [makeNode('PCMP-shared-aaaa', [], { files: ['src/PayForm.tsx'] })], 'project');
+  write('README.md', 'x');
+  passUpTo('handoff');
+  const sources = { 'README.md': hashFile(path.join(root, 'README.md')) };
+  for (const name of ['engineering-tests', 'frontend-review', 'ux-verification']) prove(name, { sources });
+  assert.equal(checkpoint('handoff').status, 'open');
+  has(checkpoint('handoff').missing, /PCMP/);
+  assert.notEqual(checkpoint('verified').status, 'passed');
+  write(CONFIG, { modules: ['ux'] });
+  assert.equal(checkpoint('handoff').status, 'passed');
+});
+
+test('without component contracts, evidence for the built interface must name a file', (t) => {
+  const { root, checkpoint, removeNode, passUpTo, prove, write } = setup(t);
+  write(CONFIG, { modules: ['ux'] });
+  removeNode('handoff.json', 'PCMP-payform-aaaa');
+  passUpTo('handoff');
+  const checks = ['engineering-tests', 'frontend-review', 'ux-verification'];
+  const screen = { covers: { 'SCR-pay-aaaa': coversFor(root, 'checkout', 'structure')['SCR-pay-aaaa'].own } };
+  prove('engineering-tests');
+  prove('frontend-review', screen);
+  prove('ux-verification');
+  assert.equal(checkpoint('verified').status, 'open');
+  for (const name of checks) has(checkpoint('verified').missing, new RegExp(name), /source file/);
+  const sources = { 'src/PayForm.tsx': hashFile(path.join(root, 'src/PayForm.tsx')) };
+  for (const name of checks) prove(name, { sources });
+  assert.equal(checkpoint('verified').status, 'passed');
+});
+
+test('a bug fix without source globs touches the components that its evidence names', (t) => {
+  for (const [file, expected] of [['./src/PayForm.tsx', 'open'], ['README.md', 'passed']]) {
+    const { root, derive, addFeature, edit, prove, write } = approved(t);
+    write('README.md', 'x');
+    addFeature('fix-pay', 'bugfix');
+    fs.rmSync(path.join(root, 'docs/ux-superpowers/features/fix-pay/handoff.json'));
+    edit('feature.json', (data) => { data.sources = []; }, 'fix-pay');
+    prove('engineering-tests', { covers: {}, sources: { [file]: hashFile(path.join(root, file)) } }, 'fix-pay');
+    assert.equal(derive(NOW, 'fix-pay').checkpoints.verified.status, expected, file);
+  }
+});
+
+test('evidence with thousands of sources is compared quickly', () => {
+  const files = Array.from({ length: 3000 }, (_, i) => `src/components/part-${i}/Component.tsx`);
+  const nodes = files.slice(-200).map((file, i) => ({
+    id: `PCMP-n${i}-aaaa`, kind: 'PCMP', scope: 'feature', own: 'a', deps: [], data: { files: [`./${file}`] },
+  }));
+  const record = {
+    check: 'frontend-review', verdict: 'pass', at: '2026-12-01T00:00:00Z',
+    covers: Object.fromEntries(nodes.map((node) => [node.id, 'a'])),
+    sources: Object.fromEntries(files.map((file) => [file, 'h'])),
+  };
+  const state = {
+    changeType: 'feature', now: NOW.getTime(), evidence: [record], fileHash: () => 'h',
+    nodes: new Map(nodes.map((node) => [node.id, node])),
+  };
+  const start = performance.now();
+  assert.deepEqual(checkRule({ check: 'evidence', name: 'frontend-review' }, state).needs, []);
+  assert.ok(performance.now() - start < 500, `took ${performance.now() - start} ms`);
 });
 
 // ---- Needs as data

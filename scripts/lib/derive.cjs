@@ -9,7 +9,7 @@ const { loadConfig } = require('./config.cjs');
 const { CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, rulesOf, typeOf } = require('./gates.cjs');
 const { canonicalJson, sha256 } = require('./hash.cjs');
 const { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes } = require('./node-status.cjs');
-const { layout, matchGlob, toRel } = require('./paths.cjs');
+const { layout, matchGlob, pathKey, toRel } = require('./paths.cjs');
 const { readRecords } = require('./records.cjs');
 const decisionSchema = require('../../schemas/decision.schema.json');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
@@ -58,15 +58,19 @@ function loadState(root, owner, scope, now) {
   const isPolicyKnown = !configErrors.length;
   const approvals = isPolicyKnown ? config.approvals : {};
 
+  // What is wrong with the records of the project and with the decisions of the feature.
+  const projectDamage = [];
+  const decisionDamage = [];
   const decisions = [...new Set([PROJECT, owner])]
-    .flatMap((name) => readOwn(root, name, 'decisions', decisionSchema, invalid))
+    .flatMap((name) =>
+      readOwn(root, name, 'decisions', decisionSchema, name === PROJECT ? projectDamage : decisionDamage))
     .filter(({ data }) => isAllowed(data, approvals));
   const recordProblems = [];
   const read = (folder, schema) => readOwn(root, owner, folder, schema, recordProblems).map(({ data }) => data);
   const evidence = read('evidence', evidenceSchema);
   const findings = read('findings', findingSchema);
   const projectFindings = scope === 'project' ? findings
-    : readOwn(root, PROJECT, 'findings', findingSchema, invalid).map(({ data }) => data);
+    : readOwn(root, PROJECT, 'findings', findingSchema, projectDamage).map(({ data }) => data);
 
   const dependents = new Map([...nodes.keys()].map((id) => [id, []]));
   for (const node of nodes.values()) {
@@ -87,8 +91,13 @@ function loadState(root, owner, scope, now) {
     projectFindings,
     isPolicyKnown,
     neverWaive: config.approvals.neverWaive,
-    invalid: [...invalid, ...recordProblems],
+    invalid: [...invalid, ...projectDamage, ...decisionDamage, ...recordProblems],
     recordProblems,
+    // Those that may have ended or rejected a waiver of the checkpoint.
+    damagedRecords: (checkpoint) => [
+      ...(checkpoint === 'foundation' ? projectDamage : decisionDamage),
+      ...(checkpoint === 'foundation' && scope !== 'project' ? [] : recordProblems),
+    ],
     configErrors,
     dependents: (id) => dependents.get(id) ?? [],
     dependencies: (id) => nodes.get(id)?.deps ?? [],
@@ -244,13 +253,15 @@ function describeProblems(state, checkpoints) {
 
 /**
  * True when a bug fix or refactor touches a component that some decision names: one of its own, or
- * one of the project or another feature that lists a file matching `sources`. Also true when a file
- * that cannot be read may hold such a component.
+ * one of the project or another feature with a file that matches `sources` or that evidence of this
+ * change names. Also true when a file that cannot be read may hold such a component.
  */
 function touchesComponent(root, owner, state) {
   if (!REPAIRS.includes(state.changeType)) return false;
   if (state.invalid.length) return true;
-  const isTouched = (file) => state.sources.some((glob) => matchGlob(path.posix.normalize(file), glob));
+  const checked = new Set(state.evidence.flatMap((record) => Object.keys(record.sources)).map(pathKey));
+  const isTouched = (file) =>
+    checked.has(pathKey(file)) || state.sources.some((glob) => matchGlob(path.posix.normalize(file), glob));
 
   return [PROJECT, ...featureSlugs(root)].some((name) => {
     const { nodes, duplicates, invalid } =
