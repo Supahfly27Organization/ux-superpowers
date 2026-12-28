@@ -148,13 +148,12 @@ function explain(node, checkpoint, state) {
   return `${name} waits for ${state.holdersOf(node.id).join(', ')}: settle that first`;
 }
 
-/** The need of a covered node that is not approved. */
+/** The need of a covered node that is not approved, with what an approval of the checkpoint does not settle. */
 function needFor(node, checkpoint, state) {
-  const { status, rank, open } = state.results.get(node.id);
-  // One approval covers the whole checkpoint, so only something outside it still stands in the way.
-  const signatureIsEnough = open >= rank && !state.looped.has(node.id) && node.deps.every((id) => state.nodes.has(id));
-  const kind = status === 'draft' && signatureIsEnough ? 'signature' : status;
-  return createNeed(kind, node.id, explain(node, checkpoint, state));
+  const { status } = state.results.get(node.id);
+  const waitsFor = state.waitsFor(node.id);
+  const kind = status === 'draft' && !waitsFor.length ? 'signature' : status;
+  return { ...createNeed(kind, node.id, explain(node, checkpoint, state)), waitsFor };
 }
 
 const NOT_APPLICABLE = { status: 'not-applicable', gates: {}, missing: [], needs: [] };
