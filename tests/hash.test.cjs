@@ -43,7 +43,27 @@ test('a NUL byte after the first 8,000 bytes does not make a file binary', () =>
   assert.equal(hashBuffer(Buffer.from(late + '\r\n')), hashBuffer(Buffer.from(late + '\n')));
 });
 
-test('files that are not valid UTF-8 are hashed raw', () => {
+test('a byte order mark does not change a hash', () => {
+  assert.equal(normalizeText('\uFEFFa\n'), 'a\n');
+  assert.equal(hashBuffer(Buffer.from('\uFEFFa\n')), hashBuffer(Buffer.from('a\n')));
+});
+
+test('line endings and trailing spaces do not change the hash of a non-UTF-8 text file', () => {
+  const windows = Buffer.from('caf\u00e9 \t\r\nb\r\n', 'latin1');
+  const unix = Buffer.from('caf\u00e9\nb\n', 'latin1');
+  assert.equal(hashBuffer(windows), hashBuffer(unix));
+});
+
+test('a non-UTF-8 file keeps bytes that are not ASCII whitespace', () => {
+  // 0xA0 can be half of a character in another encoding.
+  assert.notEqual(hashBuffer(Buffer.from([0xe9, 0xa0, 0x0a])), hashBuffer(Buffer.from([0xe9, 0x0a])));
+});
+
+test('the same letters in another encoding hash differently', () => {
+  assert.notEqual(hashBuffer(Buffer.from('caf\u00e9', 'latin1')), hashBuffer(Buffer.from('caf\u00e9', 'utf8')));
+});
+
+test('different bytes that are not valid UTF-8 hash differently', () => {
   // Decoding would turn both bytes into the same replacement character.
   assert.notEqual(hashBuffer(Buffer.from([0x61, 0xe9])), hashBuffer(Buffer.from([0x61, 0xe8])));
 });

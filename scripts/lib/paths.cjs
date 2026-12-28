@@ -58,9 +58,14 @@ function samePath(a, b) {
 
 const WILDCARDS = { '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' };
 
-/** `**` crosses folders, `*` and `?` do not; every other character is literal. */
+/**
+ * `**` crosses folders, `*` and `?` do not; every other character is literal.
+ * A leading `./` is ignored and a trailing `/` means everything below that folder.
+ */
 function matchGlob(rel, glob) {
   const source = fold(glob)
+    .replace(/^\.\//, '')
+    .replace(/\/$/, '/**')
     .split(/(\*\*\/|\*\*|\*|\?)/)
     .map((token) => WILDCARDS[token] ?? token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('');

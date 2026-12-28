@@ -70,6 +70,18 @@ test('a leading or middle **/ also matches no folder', () => {
   assert.ok(!matchGlob('src/xa.tsx', 'src/**/a.tsx'));
 });
 
+test('a glob may start with ./', () => {
+  assert.ok(matchGlob('src/a.tsx', './src/*.tsx'));
+  assert.ok(matchGlob('a.tsx', './**/*.tsx'));
+});
+
+test('a trailing slash means everything below that folder', () => {
+  assert.ok(matchGlob('src/ui/a/b.tsx', 'src/ui/'));
+  assert.ok(matchGlob('apps/web/generated/a.ts', './**/generated/'));
+  assert.ok(!matchGlob('src/uix/a.tsx', 'src/ui/'));
+  assert.ok(!matchGlob('src/ui', 'src/ui/'));
+});
+
 test('* and ? stay inside one folder', () => {
   assert.ok(matchGlob('src/a.tsx', 'src/*.tsx'));
   assert.ok(!matchGlob('src/ui/a.tsx', 'src/*.tsx'));
