@@ -90,3 +90,9 @@ test('a feature file lists its sources and documents', () => {
     '/documents/0/deps: is required',
   ]);
 });
+
+test('the project scope cannot be the slug of a feature', () => {
+  const slug = (value) => validate(load('feature').properties.slug, value);
+  for (const bad of ['project', 'Not a slug', '../x', 'a_b']) assert.equal(slug(bad).length, 1, bad);
+  for (const good of ['checkout', 'project-settings', 'my-project', 'v2']) assert.deepEqual(slug(good), [], good);
+});

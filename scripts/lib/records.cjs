@@ -10,8 +10,14 @@ const RENAME_ATTEMPTS = 60;
 const MAX_DELAY_MS = 30;
 // Files that operating systems and editors create on their own. Dot files are skipped too.
 const SYSTEM_FILES = new Set(['Thumbs.db', 'desktop.ini']);
-// Conditions that the schema validator cannot express.
-const NEEDED_BY_DECISION = { reject: ['reason'], waive: ['reason', 'expires'], exception: ['reason', 'expires'] };
+const RECORD_NAME = /^[0-9a-z]+-[0-9a-f]{12}\.json$/;
+// Conditions that the schema validator cannot express. A Map, so "constructor" is just an unknown decision.
+const NEEDED_BY_DECISION = new Map([
+  ['reject', ['reason']],
+  ['waive', ['reason', 'expires']],
+  ['exception', ['reason', 'expires']],
+]);
+const DATE_FIELDS = ['at', 'expires'];
 
 const contentHash = (record) => sha256(canonicalJson(record)).slice(0, 12);
 
@@ -31,6 +37,17 @@ function rename(from, to) {
   }
 }
 
+/** Writes a new file and waits until it is on disk. */
+function writeDurably(file, text) {
+  const handle = fs.openSync(file, 'wx');
+  try {
+    fs.writeFileSync(handle, text);
+    fs.fsyncSync(handle);
+  } finally {
+    fs.closeSync(handle);
+  }
+}
+
 /** Adds one record that is never changed again. Returns its file name. */
 function writeRecord(dir, record) {
   const name = `${Date.now().toString(36)}-${contentHash(record)}.json`;
@@ -39,34 +56,53 @@ function writeRecord(dir, record) {
   const temporary = `${target}.${randomBytes(6).toString('hex')}.tmp`;
   fs.mkdirSync(dir, { recursive: true });
   try {
-    fs.writeFileSync(temporary, `${JSON.stringify(record, null, 2)}\n`, { flag: 'wx', flush: true });
+    writeDurably(temporary, `${JSON.stringify(record, null, 2)}\n`);
     rename(temporary, target);
   } catch (error) {
-    fs.rmSync(temporary, { force: true });
+    try {
+      fs.rmSync(temporary, { force: true });
+    } catch {
+      // The leftover .tmp file is ignored by readers. The first error is the one that matters.
+    }
     throw error;
   }
   return name;
 }
 
+/** Date.parse reads 31 February as 3 March, which would make a waiver last longer than written. */
+function isImpossibleDate(value) {
+  const date = String(value).slice(0, 10);
+  const day = new Date(`${date}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && !day.toISOString().startsWith(date);
+}
+
 function check(schema, data) {
   const errors = validate(schema, data);
   if (data?.schema === 'ux/decision@1') {
-    for (const field of NEEDED_BY_DECISION[data.decision] ?? []) {
+    for (const field of NEEDED_BY_DECISION.get(data.decision) ?? []) {
       if (!Object.hasOwn(data, field)) errors.push(`/${field}: is required`);
+    }
+  }
+  for (const field of DATE_FIELDS) {
+    if (typeof data?.[field] === 'string' && isImpossibleDate(data[field])) {
+      errors.push(`/${field}: is not a date in the calendar`);
     }
   }
   return errors;
 }
 
 function readRecord(dir, file, schema) {
-  if (!file.endsWith('.json')) return { errors: ['is not a record file'] };
+  if (!RECORD_NAME.test(file)) return { errors: ['is not a record file'] };
   let data;
+  let hash;
   try {
     data = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8').replace(/^\uFEFF/, ''));
+    // Recurses over the whole value, so a file nested too deeply fails here.
+    hash = contentHash(data);
   } catch (error) {
     return { errors: [`cannot be read: ${error.message.replace(/\s+/g, ' ')}`] };
   }
-  if (!file.endsWith(`-${contentHash(data)}.json`)) return { errors: ['content does not match its name'] };
+  if (!file.endsWith(`-${hash}.json`)) return { errors: ['content does not match its name'] };
   return { data, errors: check(schema, data) };
 }
 
@@ -83,8 +119,9 @@ function readRecords(dir, schema) {
   for (const file of names.sort()) {
     if (file.startsWith('.') || file.endsWith('.tmp') || SYSTEM_FILES.has(file)) continue;
     const { data, errors } = readRecord(dir, file, schema);
-    if (errors.length) problems.push(...errors.map((error) => `${file}: ${error}`));
-    else records.push({ file, data });
+    // One at a time: spreading a very long list into push() overflows the stack.
+    for (const error of errors) problems.push(`${file}: ${error}`);
+    if (!errors.length) records.push({ file, data });
   }
   return { records, problems };
 }

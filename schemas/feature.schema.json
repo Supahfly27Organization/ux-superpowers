@@ -17,7 +17,7 @@
     },
     "slug": {
       "type": "string",
-      "minLength": 1
+      "pattern": "^(?!project$)[a-z0-9]+(-[a-z0-9]+)*$"
     },
     "title": {
       "type": "string",

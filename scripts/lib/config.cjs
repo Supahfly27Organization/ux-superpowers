@@ -45,6 +45,8 @@ function loadConfig(root) {
     return error.code === 'ENOENT' ? { config: structuredClone(DEFAULTS), errors: [] } : fallback([error.message]);
   }
   const errors = validate(schema, own);
+  // The validator has no minimum keyword.
+  if (!errors.length && own.retries?.stopBlocks < 0) errors.push('/retries/stopBlocks: must be 0 or more');
   return errors.length ? fallback(errors) : { config: merge(DEFAULTS, own), errors };
 }
 

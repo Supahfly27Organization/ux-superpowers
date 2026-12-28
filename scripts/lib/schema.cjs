@@ -35,7 +35,9 @@ function assertSupported(schema) {
 
 function check(schema, value, at, errors) {
   const fail = (message, where = at) => errors.push(`${where || '/'}: ${message}`);
-  const same = (other) => canonicalJson(other) === canonicalJson(value);
+  // Plain values are compared directly: walking a deeply nested value would overflow the stack.
+  const same = (other) =>
+    other === value || (typeof other === 'object' && other !== null && canonicalJson(other) === canonicalJson(value));
 
   if (schema.type !== undefined && !TYPES[schema.type](value)) return fail(`must be of type ${schema.type}`);
   if (schema.const !== undefined && !same(schema.const)) fail(`must be ${JSON.stringify(schema.const)}`);

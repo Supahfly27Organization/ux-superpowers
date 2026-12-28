@@ -323,3 +323,121 @@ test('a rename that stays refused is an error and leaves no file behind', (t) =>
   assert.throws(() => writeRecord(dir, decision), { code: 'EPERM' });
   assert.deepEqual(fs.readdirSync(dir), []);
 });
+
+const nested = (levels) => `${'['.repeat(levels)}${']'.repeat(levels)}`;
+
+/** One bad record must be named in problems while the good one next to it still loads. */
+function assertOnlyTheBadOneIsLeftOut(t, file, text, problem) {
+  const dir = recordDir(t);
+  const good = writeRecord(dir, decision);
+  fs.writeFileSync(path.join(dir, file), text);
+  const { records, problems } = readRecords(dir, decisionSchema);
+  assert.deepEqual(records.map((r) => r.file), [good]);
+  assert.ok(problems.length > 0);
+  assert.ok(problems.every((p) => p.startsWith(`${file}: `)));
+  assert.match(problems.join('\n'), problem);
+}
+
+test('a record nested too deeply to hash is reported', (t) => {
+  for (const levels of [2000, 100_000]) {
+    const text = `{"schema": "ux/decision@1", "extra": ${nested(levels)}}`;
+    assertOnlyTheBadOneIsLeftOut(t, 'lz-000000000000.json', text, /cannot be read|does not match/);
+  }
+});
+
+test('a decision named like a member of every object is reported', (t) => {
+  for (const kind of ['constructor', 'toString', '__proto__', { toString: null, valueOf: null }]) {
+    const record = { ...decision, decision: kind };
+    const file = `lz-${sha256(canonicalJson(record)).slice(0, 12)}.json`;
+    assertOnlyTheBadOneIsLeftOut(t, file, JSON.stringify(record), /\/decision: must be one of/);
+  }
+});
+
+test('a record with a very large number of errors is reported', (t) => {
+  const record = { ...decision, supersedes: new Array(200_000).fill(0) };
+  const file = `lz-${sha256(canonicalJson(record)).slice(0, 12)}.json`;
+  assertOnlyTheBadOneIsLeftOut(t, file, JSON.stringify(record), /\/supersedes\/199999: /);
+});
+
+test('only a whole record name is accepted', (t) => {
+  const dir = recordDir(t);
+  const good = writeRecord(dir, decision);
+  const copies = [`copy of ${good}`, `x-${good}`, `Copy_${good}`];
+  for (const copy of copies) fs.copyFileSync(path.join(dir, good), path.join(dir, copy));
+  const { records, problems } = readRecords(dir, decisionSchema);
+  assert.deepEqual(records.map((r) => r.file), [good]);
+  assert.equal(problems.length, copies.length);
+  assert.ok(problems.every((p) => p.endsWith(': is not a record file')));
+});
+
+test('a feature that is not a slug is invalid in every kind of record', (t) => {
+  const samples = [[decisionSchema, decision], [evidenceSchema, evidence], [findingSchema, finding]];
+  for (const [schema, record] of samples) {
+    const dir = recordDir(t);
+    for (const feature of ['../../Not a slug', 'Checkout', 'a--b', '-a', 'a-']) writeRecord(dir, { ...record, feature });
+    writeRecord(dir, { ...record, feature: 'project' });
+    const { records, problems } = readRecords(dir, schema);
+    assert.equal(records.length, 1);
+    assert.equal(problems.filter((p) => p.includes('/feature: must match')).length, 5);
+  }
+});
+
+test('a date that is not in the calendar is invalid', (t) => {
+  const dir = recordDir(t);
+  writeRecord(dir, { ...waiver, expires: '2027-02-31T00:00:00Z' });
+  writeRecord(dir, { ...waiver, expires: '2027-02-29T00:00:00Z' });
+  writeRecord(dir, { ...decision, at: '2027-04-31T10:00:00+02:00' });
+  writeRecord(dir, { ...waiver, expires: '2028-02-29T23:30:00-05:00' });
+  const { records, problems } = readRecords(dir, decisionSchema);
+  assert.equal(records.length, 1);
+  assert.deepEqual(problems.map((p) => p.replace(/^[^:]+: /, '')).sort(), [
+    '/at: is not a date in the calendar',
+    '/expires: is not a date in the calendar',
+    '/expires: is not a date in the calendar',
+  ]);
+
+  for (const [schema, record] of [[evidenceSchema, evidence], [findingSchema, finding]]) {
+    const other = recordDir(t);
+    writeRecord(other, { ...record, at: '2027-02-31T00:00:00Z' });
+    assert.equal(readRecords(other, schema).records.length, 0);
+  }
+});
+
+test('a failed cleanup does not hide why the record was not written', (t) => {
+  const dir = recordDir(t);
+  refuseRenames(t, Infinity);
+  t.mock.method(fs, 'rmSync', () => {
+    throw new Error('cleanup failed');
+  }, { times: 1 });
+  assert.throws(() => writeRecord(dir, decision), { code: 'EPERM' });
+});
+
+test('a record is flushed to disk before it gets its name', (t) => {
+  const dir = recordDir(t);
+  const calls = [];
+  for (const name of ['fsyncSync', 'renameSync']) {
+    const real = fs[name];
+    t.mock.method(fs, name, (...args) => {
+      calls.push(name);
+      return real(...args);
+    });
+  }
+  writeRecord(dir, decision);
+  assert.deepEqual(calls, ['fsyncSync', 'renameSync']);
+});
+
+test('a config nested too deeply is reported', (t) => {
+  for (const levels of [2000, 50_000]) {
+    const { config, errors } = configOf(t, `{"enforcement": ${nested(levels)}}`);
+    assert.deepEqual(config, defaults);
+    assert.equal(errors.length, 1);
+    assert.match(errors[0], /^config\.json: /);
+  }
+});
+
+test('the number of stop blocks cannot be negative', (t) => {
+  const { config, errors } = configOf(t, { retries: { stopBlocks: -1 } });
+  assert.deepEqual(config, defaults);
+  assert.deepEqual(errors, ['config.json: /retries/stopBlocks: must be 0 or more']);
+  assert.equal(configOf(t, { retries: { stopBlocks: 0 } }).config.retries.stopBlocks, 0);
+});
