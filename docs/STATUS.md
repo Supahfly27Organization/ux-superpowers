@@ -4,8 +4,7 @@ Last updated: 2026-12-28. Update this file at the end of each work session.
 
 ## Where we are
 
-Research, architecture and the milestone 1 plan are finished. **No plugin code exists yet.** The next step is Task 1 of the
-[milestone 1 plan](superpowers/plans/2026-12-28-milestone-1-core.md).
+Milestone 1 is being built on the branch `milestone-1-core`, which is pushed. Nothing is merged into `main`.
 
 | Stage | State |
 |---|---|
@@ -13,8 +12,25 @@ Research, architecture and the milestone 1 plan are finished. **No plugin code e
 | Upstream research and skill matrix | Done |
 | Architecture | Approved 2026-12-28 |
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
-| Milestone 1 build | Not started |
+| Milestone 1 build | In progress, see below |
 | Milestones 2 to 6 | Not planned in detail. Outline in the architecture, "Roadmap" |
+
+### Milestone 1 tasks
+
+| Task | State |
+|---|---|
+| 1. Package skeleton, hashing, paths | Done and reviewed |
+| 2. Schemas, configuration, records | Done and reviewed |
+| 3. Invalidation and checkpoint status | Built, in review |
+| 4. Map files to components | Being built |
+| 5. Approval requests and command line | Not started |
+| 6. CI check | Not started |
+| 7. Hooks | Prompt routing done and reviewed, the rest not started |
+| 8. Entry skill | Not started |
+| 9. Live checks, documentation, release package | Scripted model for live tests done and reviewed, the rest not started |
+
+Tasks 6, 7 and 8 will be built at the same time after Task 5. Progress, review results and every decision made during the build are
+in the local ledger `.superpowers/sdd/2026-12-28-milestone-1-core/progress.md`, which is not committed.
 
 ## What the project owner decided
 
@@ -42,9 +58,6 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 
 ## Facts that are easy to get wrong
 
-- **Task order.** The owner was told that tasks 4 and 5 could run in parallel. The plan lists task 4 as an input to task 5, and
-  the execution skill does not run two implementers at once. Building in order is the safe reading. Parallel work still fits
-  separate reviews, research and test runs.
 - **Test command.** `node --test tests/` fails on Node 22. Use the quoted glob in the plan.
 - **Skill folders.** Nested skill folders load only if `plugin.json` lists each module folder. Otherwise no skill loads and
   `claude plugin validate` still passes, so tests count the skills.
@@ -55,6 +68,8 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 ## Open points
 
 - **Can a scheduled task or nested session trigger the approval command?** Unknown. Task 9 tests it and documents the result.
+- **The prompt hint misses most UX requests.** On prompts it was not built on, it found 11 of 30 clearly worded and 8 of 100
+  indirect ones, with 1 false alarm in 170. Claude has to pick up the skill from its description. Measure this in milestone 2.
 - **Paid evaluation budget.** Not decided. Needed before milestone 2.
 - **Model runs in milestone 1.** Task 8 includes four short runs, which the owner accepted with the plan. The plan says to ask
   before running more.
@@ -64,6 +79,6 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 
 ## Repository
 
-- `Supahfly27Organization/ux-superpowers` on GitHub, private, branch `main`. Only documents so far.
-- Milestone 1 has no branch or worktree yet. The execution skill sets one up at the start.
+- `Supahfly27Organization/ux-superpowers` on GitHub, private, branch `main`, which has only documents so far.
+- Milestone 1 is on the branch `milestone-1-core`. Merging into `main` needs the owner's approval.
 - The upstream clones were temporary. The skill matrix lists each repository with its exact commit, so they can be cloned again.
