@@ -31,21 +31,50 @@ function dropBlocks(text) {
 }
 
 /** What is left of quoted text: the name of a program, or the commands that a shell runs inside double quotes. */
-function reduceQuoted(whole, single, double) {
-  const text = single ?? double;
+function reduceQuoted(text, mark) {
   const [, program] = /(?:^|[\\/])((?:claude|gh|npm)(?:\.exe|\.cmd)?)$/i.exec(text.slice(-300)) ?? [];
   if (program) return program;
-  return double === undefined ? "''" : `''${(double.match(/(?<!\\)\$\([^)]*/g) ?? []).map((part) => `${part} `).join('')}`;
+  return mark === "'" ? "''" : `''${(text.match(/(?<!\\)\$\([^)]*/g) ?? []).map((part) => `${part} `).join('')}`;
+}
+
+// A shell that is told to run the quoted text that comes next. Elsewhere `-c` means other things.
+const RUNS_TEXT = new RegExp('(?:^|[\\s;&|()\'"\\\\/])(?:bash|sh|zsh|pwsh|powershell|cmd)(?:\\.exe)?["\']?[ \\t]+'
+  + '(?:-[^\\s;&|]+(?:[ \\t]+[^\\s;&|-][^\\s;&|]*)?[ \\t]+){0,5}(?:-[a-z]*c|-Command|/[ck])[ \\t]+$|(?:^|[\\s;&|(])eval[ \\t]+$', 'i');
+/** How much of the text before a quotation is looked at. */
+const LOOK_BACK = 200;
+
+/** Where the double quote at `start` is closed, or -1. */
+function findClosing(text, start) {
+  for (let i = start + 1; i < text.length; i += 1) {
+    if (text[i] === '\\') i += 1;
+    else if (text[i] === '"') return i;
+  }
+  return -1;
+}
+
+/** Replaces what is quoted, in one pass. Text that a shell is told to run becomes commands of its own. */
+function dropQuoted(text, depth = 0) {
+  const parts = [];
+  const isOpen = {}; // A kind of quote that is not closed is not closed further on either: it is ordinary text.
+  let from = 0;
+  for (const { index, 0: mark } of text.matchAll(/['"]/g)) {
+    if (index < from || isOpen[mark]) continue;
+    const end = mark === "'" ? text.indexOf(mark, index + 1) : findClosing(text, index);
+    if (end < 0) {
+      isOpen[mark] = true;
+      continue;
+    }
+    const inside = text.slice(index + 1, end);
+    const isCommand = depth < 3 && RUNS_TEXT.test(text.slice(Math.max(0, index - LOOK_BACK), index));
+    const command = mark === '"' ? inside.replaceAll('\\"', '"') : inside;
+    parts.push(text.slice(from, index), isCommand ? `\n${dropQuoted(command, depth + 1)}\n` : reduceQuoted(inside, mark));
+    from = end + 1;
+  }
+  return parts.join('') + text.slice(from);
 }
 
 /** The command with everything replaced that is content, so that what is left can be searched for commands. */
-function bareCommand(command) {
-  return dropBlocks(command.replace(/[\\`]\r?\n/g, ' '))
-    // What another shell is told to run is a command again.
-    .replace(/(\s-(?:l?c|Command)|\beval)[ \t]+(?:'([^']*)'|"((?:\\[\s\S]|[^"\\])*)")/gi,
-      (whole, option, single, double) => `${option}\n${single ?? double.replaceAll('\\"', '"')}\n`)
-    .replace(/'([^']*)'|"((?:\\[\s\S]|[^"\\])*)"/g, reduceQuoted);
-}
+const bareCommand = (command) => dropQuoted(dropBlocks(command.replace(/[\\`]\r?\n/g, ' ')));
 
 // Where a program name can stand: at the start of a command, after assignments and words that run another command.
 const START = '(?:^|[;&|(){}`\\n]|\\b(?:then|do|else)\\s)[ \\t]*'

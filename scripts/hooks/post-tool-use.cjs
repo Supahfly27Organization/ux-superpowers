@@ -4,10 +4,10 @@ const path = require('node:path');
 const { featureDir, hashProjectFile } = require('../lib/artifacts.cjs');
 const { appendEvent } = require('../lib/events.cjs');
 const { classify } = require('../lib/mapping.cjs');
-const { samePath, toRel } = require('../lib/paths.cjs');
+const { fileKeys, pathKey, toRel } = require('../lib/paths.cjs');
 const { readRecords } = require('../lib/records.cjs');
 const { takeTurn } = require('../lib/session.cjs');
-const { editedNodes } = require('./edited-nodes.cjs');
+const { readEdit } = require('./edited-nodes.cjs');
 const { addContext, nameOf, ownersOf, placeOf, quote, statusCommand } = require('./shared.cjs');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
 
@@ -20,28 +20,31 @@ function outdatedEvidence(root, name, file, sha256) {
     if (!known || Date.parse(known.data.at) <= Date.parse(record.data.at)) latest.set(record.data.check, record);
   }
   return [...latest.values()].filter(({ data }) => data.verdict === 'pass' && Object.entries(data.sources)
-    .some(([rel, hash]) => hash !== sha256 && samePath(path.resolve(root, rel), file)));
+    .some(([rel, hash]) => hash !== sha256 && fileKeys(root, rel).includes(pathKey(file))));
 }
 
-function handle(input, { root, file }) {
-  const rel = file && toRel(root, file);
-  const sha256 = file && hashProjectFile(root, rel);
-  if (!sha256) return null; // Already gone again.
-  const nodes = editedNodes(root, file, input.tool_response);
-  if (!nodes) return null;
+/** Logs the edit in one project and returns what to say about it. `files[0]` is the real path. */
+function track(input, { root, files }) {
+  const [file] = files;
+  const [rel, typed] = files.map((name) => toRel(root, name));
+  const sha256 = hashProjectFile(root, rel);
+  if (!sha256) return []; // Already gone again.
+  const { session_id: session, agent_id: agent, tool_response: response } = input;
+  const { nodes, unseen } = readEdit(root, file, response);
 
-  const { session_id: session, agent_id: agent } = input;
-  const owners = ownersOf(root, classify(root, file));
-  // authorship in events.cjs reads this: it is how a reviewer who wrote the work is recognized.
-  appendEvent(root, {
-    type: input.tool_response?.type === 'create' ? 'artifact.created' : 'artifact.revised',
-    feature: placeOf(root, rel)?.owner ?? owners[0],
-    subject: rel,
-    actor: { type: 'agent', id: agent ?? `main:${session}` },
-    data: { sha256, ...(Object.keys(nodes).length && { nodes }) },
+  const cache = {};
+  const owners = [...new Set(files.flatMap((name) => ownersOf(root, classify(root, name, cache))))];
+  const feature = files.map((name) => placeOf(root, toRel(root, name))?.owner).find(Boolean) ?? owners[0];
+  // authorship in events.cjs reads these: it is how a reviewer who wrote the work is recognized.
+  const log = (event, data) => appendEvent(root, {
+    ...event, feature, subject: rel, data: { typed, sha256: data.sha256, ...(Object.keys(data.nodes).length && { nodes: data.nodes }) },
   });
+  if (unseen) log({ type: 'artifact.revised' }, unseen);
+  if (!nodes) return [];
+  const type = response?.type === 'create' ? 'artifact.created' : 'artifact.revised';
+  log({ type, actor: { type: 'agent', id: agent ?? `main:${session}` } }, { sha256, nodes });
 
-  const texts = owners.flatMap((name) => {
+  return owners.flatMap((name) => {
     // For the Stop hook: this session worked on the feature.
     takeTurn(root, session, `edited ${name}`);
     const checks = outdatedEvidence(root, name, file, sha256)
@@ -50,6 +53,10 @@ function handle(input, { root, file }) {
     return `${quote(rel)} changed, so this evidence for ${nameOf(name)} is out of date: ${checks.sort().join(', ')}. `
       + `Run these checks again when the change is complete.\nNext: ${statusCommand(name)}`;
   });
+}
+
+function handle(input, { places }) {
+  const texts = places.flatMap((place) => track(input, place));
   return texts.length ? addContext('PostToolUse', texts.join('\n')) : null;
 }
 

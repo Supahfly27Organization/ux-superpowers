@@ -4,7 +4,7 @@ const path = require('node:path');
 const { PROJECT, featureSlugs, loadFeature } = require('../lib/artifacts.cjs');
 const { deriveFeature } = require('../lib/derive.cjs');
 const { typeOf } = require('../lib/gates.cjs');
-const { layout, samePath, uxCommand } = require('../lib/paths.cjs');
+const { fileKeys, layout, pathKey, samePath, uxCommand } = require('../lib/paths.cjs');
 const { cleanText } = require('../lib/text.cjs');
 const featureSchema = require('../../schemas/feature.schema.json');
 
@@ -58,18 +58,18 @@ const ASK_TO_REMOVE = 'No hook or command repairs a file between the records: a 
 /** True when the file defines the node or, for a prototype, is one of its files. */
 function holdsFile(root, node, absPath) {
   const files = [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])];
-  return files.some((file) => samePath(path.resolve(root, file), absPath));
+  return files.some((file) => fileKeys(root, file).includes(pathKey(absPath)));
 }
 
 /**
  * The features whose own work a classified UI file is. A redesign that only claims a listed
- * component is not one of them.
+ * component is not one of them. A caller that asks often passes `nodesOf`, which remembers what it read.
  */
-function ownersOf(root, { kind, features, components }) {
+function ownersOf(root, { kind, features, components }, nodesOf = (name) => loadFeature(root, name).nodes) {
   if (kind === 'feature') return features;
   if (kind !== 'component') return [];
   return features.filter((name) => {
-    const { nodes } = loadFeature(root, name);
+    const nodes = nodesOf(name);
     return components.some((id) => nodes.get(id)?.scope === 'feature');
   });
 }

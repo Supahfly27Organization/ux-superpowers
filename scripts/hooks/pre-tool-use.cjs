@@ -20,8 +20,8 @@ const SHELLS = ['Bash', 'PowerShell'];
 const MAX_ISSUES = 3;
 /** The settings that decide what these hooks check and who may approve. */
 const GUARDING = ['enforcement', 'ui', 'approvals'];
-/** Looking through a very long log stops here, well before the time limit of the hook. */
-const SEARCH_MS = 4000;
+/** When looking through the log and when the whole release check stops, well before the time limit of the hook. */
+const LIMITS = { log: 4000, all: 7000 };
 
 const note = (text) => addContext('PreToolUse', text);
 const deny = (permissionDecisionReason) => ({
@@ -43,13 +43,12 @@ function recordCommand(root, rel) {
 }
 
 /** Why nobody may edit this file by hand, or null. */
-function findProtection({ root, file }) {
-  const rel = toRel(root, file);
+function findProtection(root, { rel, found }) {
   if (matchGlob(rel, '.ux-superpowers/**')) {
     return `${quote(rel)} belongs to the local state of UX Superpowers, which only the ux command line and the hooks write: `
       + `open requests decide what a code approves.\nNext: ${uxCommand('status')}`;
   }
-  if (classify(root, file).kind !== 'record') return null;
+  if (found.kind !== 'record') return null;
   return `${quote(rel)} is in a folder for records, which only the ux command line and typed approvals write. `
     + `${ASK_TO_REMOVE}\nTo record something: ${recordCommand(root, rel)}`;
 }
@@ -158,66 +157,114 @@ function findProblem(root, config, found, rel) {
   return { mode: config.enforcement, text: `${quote(rel)}: ${texts.join('\n')}` };
 }
 
-function checkFile({ session_id: session, tool_input: input }, { root, config, configErrors, file, typed }) {
-  const protection = findProtection({ root, file }) ?? (typed && typed.file !== file ? findProtection(typed) : null);
+/** What to tell about a file that may be edited. */
+function collectNotes({ session_id: session, tool_input: input }, { root, config, configErrors, paths }, problem) {
+  const notes = [];
+  const settings = paths.find(({ file }) => samePath(file, layout(root).config));
+  if (settings) notes.push(describeConfigEdit(settings.file, input));
+  if (config.enforcement === 'off') return notes;
+  if (configErrors.length && takeTurn(root, session, 'invalid config')) {
+    notes.push('The UX Superpowers config is invalid, so the defaults apply, no file counts as UI and no edit is checked. '
+      + `To repair: ${quote(configErrors.join('; '))}`);
+  }
+  for (const { file, rel, found } of paths) {
+    if (found.kind !== 'approved-artifact') continue;
+    const text = describeReopening(root, found.features[0], file, rel);
+    if (takeTurn(root, session, `reopen ${sha256(text)}`)) notes.push(text);
+  }
+  if (problem?.mode === 'warn' && takeTurn(root, session, `edit ${problem.rel}`)) notes.push(problem.text);
+  return notes;
+}
+
+/** The strictest problem of a file under all its paths, as {mode, text, rel}, or null. */
+function findStrictest({ root, config, paths }) {
+  if (config.enforcement === 'off') return null;
+  const problems = paths.map(({ rel, found }) => ({ ...findProblem(root, config, found, rel), rel }));
+  return problems.find(({ mode }) => mode === 'block') ?? problems.find(({ mode }) => mode === 'warn') ?? null;
+}
+
+function checkFile(input, touched) {
+  const places = touched.map((place) => {
+    const cache = {};
+    const look = (file) => ({ file, rel: toRel(place.root, file), found: classify(place.root, file, cache) });
+    return { ...place, paths: place.files.map(look) };
+  });
+  const [protection] = places.flatMap(({ root, paths }) => paths.map((item) => findProtection(root, item))).filter(Boolean);
   if (protection) return deny(protection);
 
-  const notes = [];
-  if (samePath(file, layout(root).config)) notes.push(describeConfigEdit(file, input));
-  if (config.enforcement !== 'off') {
-    const rel = toRel(root, file);
-    const found = classify(root, file);
-    const problem = findProblem(root, config, found, rel);
-    if (problem?.mode === 'block') return deny(problem.text);
-    if (configErrors.length && takeTurn(root, session, 'invalid config')) {
-      notes.push('The UX Superpowers config is invalid, so the defaults apply, no file counts as UI and no edit is checked. '
-        + `To repair: ${quote(configErrors.join('; '))}`);
-    }
-    if (found.kind === 'approved-artifact') {
-      const text = describeReopening(root, found.features[0], file, rel);
-      if (takeTurn(root, session, `reopen ${sha256(text)}`)) notes.push(text);
-    }
-    if (problem?.mode === 'warn' && takeTurn(root, session, `edit ${rel}`)) notes.push(problem.text);
-  }
-  const text = notes.filter(Boolean).join('\n');
+  const problems = places.map(findStrictest);
+  const blocking = problems.find((problem) => problem?.mode === 'block');
+  if (blocking) return deny(blocking.text);
+  const text = places.flatMap((place, i) => collectNotes(input, place, problems[i])).filter(Boolean).join('\n');
   return text ? note(text) : null;
 }
 
 // ---- Shell
 
-/** Those of the features for which the event log has an edit of a UI file. */
-function withLoggedCode(root, names) {
-  const subjects = readEvents(root)
+/**
+ * The features for which the event log has an edit of a UI file, as {built, isComplete}. The search ends
+ * at `end`, and then it is not complete.
+ */
+function findBuilt(root, names, end) {
+  const paths = readEvents(root)
     .filter(({ type, subject }) => ['artifact.created', 'artifact.revised'].includes(type) && typeof subject === 'string')
-    .map(({ subject }) => subject);
-  const found = new Set();
-  const end = Date.now() + SEARCH_MS;
-  for (const subject of new Set(subjects.reverse())) {
-    if (names.every((name) => found.has(name)) || Date.now() > end) break;
+    .flatMap(({ subject, data }) => (typeof data?.typed === 'string' ? [subject, data.typed] : [subject]));
+  const nodes = new Map();
+  const nodesOf = (name) => {
+    if (!nodes.has(name)) nodes.set(name, loadFeature(root, name).nodes);
+    return nodes.get(name);
+  };
+  const cache = {};
+  const built = new Set();
+  for (const rel of new Set(paths.reverse())) {
+    if (names.every((name) => built.has(name))) break;
+    if (Date.now() >= end) return { built, isComplete: false };
     // Not the feature in the event: a file can belong to several, and to others than on that day.
-    for (const name of ownersOf(root, classify(root, path.resolve(root, subject)))) found.add(name);
+    for (const name of ownersOf(root, classify(root, path.resolve(root, rel), cache), nodesOf)) built.add(name);
   }
-  return names.filter((name) => found.has(name));
+  return { built, isComplete: true };
 }
 
-function checkShell({ tool_input: input }, { root, config }) {
+/** The features with code that lack verified, as `held`, and those for which there was no time, as `unknown`. */
+function findUnreleasable(root, limits) {
+  const start = Date.now();
+  const names = featureSlugs(root);
+  const { built, isComplete } = findBuilt(root, names, start + limits.log);
+  const held = [];
+  const unknown = [];
+  for (const name of [...names].sort((a, b) => built.has(b) - built.has(a))) {
+    if (!built.has(name) && isComplete) continue;
+    const isLate = Date.now() >= start + limits.all;
+    const [status] = isLate ? [] : unverified(root, [name]);
+    if (status && built.has(name)) held.push(status);
+    else if (status || isLate) unknown.push(name);
+  }
+  return { held, unknown };
+}
+
+const describeUnchecked = (names) =>
+  `The check ran out of time, so it is not known whether these features have code that is not verified. They were not checked: ${
+    listOf(names.map(nameOf))}. Complete verified for them, or tell the user, who can run this command themselves.\n`
+  + `Next: ${uxCommand('status')}`;
+
+function checkShell({ tool_input: input }, { root, config, limits = LIMITS }) {
   if (startsApproval(input?.command)) {
     return deny('This starts Claude with a typed approval or rejection. Only a person can decide, by typing the command in a '
       + 'session of their own, and a command that an agent runs is not that. Show the user the request and wait.');
   }
   if (config.enforcement === 'off') return null;
   const release = findRelease(input?.command);
-  const open = release ? unverified(root, featureSlugs(root)) : [];
-  const built = new Set(withLoggedCode(root, open.map(({ feature }) => feature)));
-  const held = open.filter(({ feature }) => built.has(feature));
-  if (!held.length) return null;
-  const text = `${release}: ${describeUnverified(held)}`;
+  if (!release) return null;
+  const { held, unknown } = findUnreleasable(root, limits);
+  const texts = [...(held.length ? [describeUnverified(held)] : []), ...(unknown.length ? [describeUnchecked(unknown)] : [])];
+  if (!texts.length) return null;
+  const text = `${release}: ${texts.join('\n')}`;
   return config.enforcement === 'block' ? deny(text) : note(text);
 }
 
-function handle(input, ctx) {
-  if (SHELLS.includes(input.tool_name)) return checkShell(input, ctx);
-  return ctx.file ? checkFile(input, ctx) : null;
+function handle(input, context) {
+  if (SHELLS.includes(input.tool_name)) return checkShell(input, context);
+  return checkFile(input, context.places);
 }
 
 module.exports = { handle };

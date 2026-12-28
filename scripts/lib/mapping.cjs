@@ -5,7 +5,7 @@ const { PROJECT, featureSlugs, loadFeature, loadProject } = require('./artifacts
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
 const { checkpointOf, typeOf } = require('./gates.cjs');
-const { layout, matchGlob, samePath, toRel, uxCommand } = require('./paths.cjs');
+const { fileKeys, layout, matchGlob, pathKey, samePath, toRel, uxCommand } = require('./paths.cjs');
 
 const DOCS = 'docs/ux-superpowers';
 // Where the files that only the plugin writes are kept. Elsewhere these are ordinary names, also for a feature.
@@ -35,7 +35,7 @@ function isApproved(root, owner, absPath) {
   const isProject = owner === PROJECT;
   const { nodes } = isProject ? loadProject(root) : loadFeature(root, owner);
   const holds = (node) => [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])]
-    .some((file) => samePath(path.resolve(root, file), absPath));
+    .some((file) => fileKeys(root, file).includes(pathKey(absPath)));
   const held = [...nodes.values()].filter(holds);
   if (!held.length) return false;
   const status = isProject ? deriveProject(root) : deriveFeature(root, owner);
@@ -49,27 +49,27 @@ function classifyDocs(root, absPath, rel) {
   return classification('not-ui');
 }
 
+/** Which components list which files, and the features. Reading them once is enough for any number of files. */
+function readClaims(root) {
+  const listsOf = (nodes, slug) => [...nodes.values()].filter(({ kind }) => kind === 'PCMP').map(({ id, scope, data }) => ({
+    id, owner: scope === 'feature' ? slug : null, keys: new Set((data.files ?? []).flatMap((file) => fileKeys(root, file))),
+  }));
+  const features = featureSlugs(root).map((slug) => ({ slug, ...loadFeature(root, slug) }));
+  const lists = [...listsOf(loadProject(root).nodes), ...features.flatMap(({ slug, nodes }) => listsOf(nodes, slug))];
+  return { lists, features: features.map(({ slug, feature }) => ({ slug, feature })) };
+}
+
 /**
  * The components that list the file, else the features whose sources match it. A redesign of an
  * existing component has no component of its own yet, so it is named after the owners.
  */
-function classifyUi(root, absPath, rel) {
-  const components = new Set();
-  const owners = new Set();
+function classifyUi({ lists, features }, absPath, rel) {
+  const listing = lists.filter(({ keys }) => keys.has(pathKey(absPath)));
+  const components = new Set(listing.map(({ id }) => id));
+  const owners = new Set(listing.map(({ owner }) => owner).filter(Boolean));
   const matching = [];
   const redesigns = [];
-  const isListed = (node) => node.kind === 'PCMP'
-    && (node.data.files ?? []).some((file) => samePath(path.resolve(root, file), absPath));
-  const addListed = (nodes) => {
-    const listed = [...nodes.values()].filter(isListed);
-    for (const node of listed) components.add(node.id);
-    return listed;
-  };
-
-  addListed(loadProject(root).nodes);
-  for (const slug of featureSlugs(root)) {
-    const { feature, nodes } = loadFeature(root, slug);
-    if (addListed(nodes).some((node) => node.scope === 'feature')) owners.add(slug);
+  for (const { slug, feature } of features) {
     if (!feature?.sources.some((glob) => matchGlob(rel, glob))) continue;
     matching.push(slug);
     if (feature.changeType === 'redesign') redesigns.push(slug);
@@ -85,17 +85,18 @@ function classifyUi(root, absPath, rel) {
  * What a file is to the workflow. `components` holds PCMP node IDs. `root` must be the project that
  * holds the file, so pass findRoot(absPath): a worktree has its own. A file that is not UI is
  * answered from the config and its path alone, because every edit in a project asks.
+ * A caller that asks about many files passes one object as `cache`, so that everything is read once.
  */
-function classify(root, absPath) {
+function classify(root, absPath, cache = {}) {
   const rel = toRel(root, absPath);
   // Outside the root: a glob that starts with `**/` would still match such a path.
   if (isOutside(rel)) return classification('not-ui');
   if (matchGlob(rel, `${DOCS}/**`)) return classifyDocs(root, absPath, rel);
 
-  const { include, exclude } = loadConfig(root).config.ui;
+  const { include, exclude } = (cache.ui ??= loadConfig(root).config.ui);
   const matches = (glob) => matchGlob(rel, glob);
   if (!include.some(matches) || exclude.some(matches)) return classification('not-ui');
-  return classifyUi(root, absPath, rel);
+  return classifyUi(cache.claims ??= readClaims(root), absPath, rel);
 }
 
 /**

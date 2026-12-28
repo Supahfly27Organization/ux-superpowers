@@ -11,7 +11,7 @@ const refuse = (why) => answer(`Nothing was recorded. ${why}`);
 
 /** True when the reason holds a second decision, as when two commands were pasted together. */
 function holdsAnotherDecision(root, reason, now) {
-  if (/\/ux-superpowers:(?:approve|reject)\b/i.test(reason)) return true;
+  if (/\/ux-superpowers:(?:approve|reject)\s+[a-z2-7]{6}(?![\w-])/i.test(reason)) return true;
   const first = reason.split(/\s/, 1)[0].toLowerCase();
   return pendingRequests(root, { now }).some(({ code }) => code === first);
 }
@@ -26,14 +26,7 @@ function storedReason(root, file) {
   }
 }
 
-/**
- * The only place that records a decision of a person. Claude Code runs it when a command is typed,
- * and Claude cannot start these commands itself. Every typed command gets an answer.
- */
-function handle(input, { root, now }) {
-  const [, action] = /^ux-superpowers:(approve|reject)$/.exec(input.command_name) ?? [];
-  // A subagent is never the person.
-  if (!action || input.agent_id) return null;
+function decide(input, action, { root, now }) {
   if (input.expansion_type === 'mcp_prompt' || input.command_source === 'mcp') {
     return refuse('This command came from an MCP server, and only a command that a person types counts.');
   }
@@ -55,6 +48,22 @@ function handle(input, { root, now }) {
   const end = text.lastIndexOf(' Details: '); // Ends every message, so the last one is ours.
   const [outcome, details] = end < 0 ? [text, ''] : [text.slice(0, end), text.slice(end + 1)];
   return answer([`Recorded: ${quote(outcome, 2000)}`, ...storedReason(root, file), details].filter(Boolean).join('\n') + record);
+}
+
+/**
+ * The only place that records a decision of a person. Claude Code runs it when a command is typed,
+ * and Claude cannot start these commands itself. Every typed command gets an answer.
+ */
+function handle(input, context) {
+  const [, action] = /^ux-superpowers:(approve|reject)$/.exec(input.command_name) ?? [];
+  // A subagent is never the person.
+  if (!action || input.agent_id) return null;
+  try {
+    return decide(input, action, context);
+  } catch (error) {
+    // decideByHuman never throws, so this happened before it.
+    return refuse(`The command could not be checked: ${quote(error.message)}`);
+  }
 }
 
 module.exports = { handle };

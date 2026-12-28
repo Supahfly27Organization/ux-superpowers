@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { featureSlugs, hashProjectFile, loadFeature, loadProject } = require('./artifacts.cjs');
-const { layout, samePath } = require('./paths.cjs');
+const { fileKeys, layout, pathKey } = require('./paths.cjs');
 
 // The files that these nodes list are part of what a reviewer judges.
 const LISTS_FILES = ['PROTO', 'PCMP'];
@@ -24,8 +24,9 @@ function ensureLocal(root) {
 /**
  * Adds one line to the local event log. The log is a hint about who did what, never the status.
  * One write that starts and ends with a newline: a line torn by a crash cannot damage the next one.
- * An edit has `subject` = the project-relative path, `data.sha256` = the file hash afterwards and,
- * for an artifact file, `data.nodes` = {node ID: own}.
+ * An edit has `subject` = the project-relative path behind links, `data.typed` = the path as it was
+ * typed when that differs, `data.sha256` = the file hash afterwards and, for an artifact file,
+ * `data.nodes` = {node ID: own}. An edit that nobody saw has no actor.
  */
 function appendEvent(root, { type, feature, subject, actor, data }) {
   const at = new Date().toISOString();
@@ -82,8 +83,8 @@ function authorship(root, covers, files = []) {
     return { edits, isLogged: edits.some(({ data }) => data.nodes[id] === own) };
   };
   const editsOfFile = (rel, hash) => {
-    const file = path.resolve(root, rel);
-    const edits = [...bySubject].filter(([subject]) => samePath(path.resolve(root, subject), file)).flatMap(([, list]) => list);
+    const keys = fileKeys(root, rel);
+    const edits = [...bySubject].filter(([subject]) => keys.includes(pathKey(path.resolve(root, subject)))).flatMap(([, list]) => list);
     return { edits, isLogged: hash !== null && edits.some(({ data }) => data?.sha256 === hash) };
   };
 

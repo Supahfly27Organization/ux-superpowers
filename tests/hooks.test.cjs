@@ -6,11 +6,14 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { loadConfig } = require('../scripts/lib/config.cjs');
 const { deriveFeature } = require('../scripts/lib/derive.cjs');
-const { hashFile } = require('../scripts/lib/hash.cjs');
+const { hashFile, normalizeText, sha256 } = require('../scripts/lib/hash.cjs');
+const { appendEvent } = require('../scripts/lib/events.cjs');
 const { readRecords } = require('../scripts/lib/records.cjs');
 const { createRequest } = require('../scripts/lib/requests.cjs');
 const { routePrompt } = require('../scripts/lib/routing.cjs');
+const preToolUse = require('../scripts/hooks/pre-tool-use.cjs');
 const { placeOf } = require('../scripts/hooks/shared.cjs');
 const { findRelease, startsApproval } = require('../scripts/hooks/shell.cjs');
 const { claimsCompletion } = require('../scripts/hooks/stop.cjs');
@@ -102,8 +105,8 @@ async function setupEdited(t, { config, ...options } = {}) {
   return project;
 }
 
-const review = ({ root }, id) =>
-  start([UX, 'evidence', 'checkout', 'ux-critique', '--verdict', 'pass', '--by', `reviewer:${id}`], root, '');
+const review = ({ root }, id, check = 'ux-critique') =>
+  start([UX, 'evidence', 'checkout', check, '--verdict', 'pass', '--by', `reviewer:${id}`], root, '');
 
 /** What Claude Code reports after an edit: the changed lines, here with the whole file as one part. */
 function patchOf(before, after) {
@@ -373,6 +376,57 @@ describe('hooks', { concurrency: 8 }, () => {
     assert.ok(event.data.nodes['SCR-pay-aaaa']);
   });
 
+  it('a UI file behind a linked folder is judged by the path as typed and by the real one', async (t) => {
+    const project = setup(t, { config: { enforcement: 'block' } });
+    fs.mkdirSync(at(project, 'client'));
+    fs.renameSync(at(project, 'src'), at(project, 'client/src'));
+    fs.symlinkSync(at(project, 'client/src'), at(project, 'src'), 'junction');
+    fs.symlinkSync(at(project, 'client'), at(project, 'api'), 'junction');
+    // Only the typed path matches the settings and the sources.
+    assert.match(denialOf(await beforeEdit(project, 'src/PayForm.tsx')), /checkout is not ready for code/);
+    project.passUpTo('handoff');
+    const outputs = await Promise.all(['src/PayForm.tsx', 'src/New.tsx', 'api/server.ts'].map((rel) => beforeEdit(project, rel)));
+    assert.deepEqual(outputs, [null, null, null]);
+
+    await edit(project, 'src/New.tsx', 'x\n');
+    assert.equal(eventsOf(project)[0].subject, 'client/src/New.tsx');
+    assert.match(denialOf(await beforeShell(project, 'gh pr create')), /checkout has not passed/);
+    assert.equal((await stop(project)).decision, 'block');
+  });
+
+  it('a project that is reached through a link is one project', async (t) => {
+    const project = setup(t);
+    const elsewhere = makeProject();
+    t.after(elsewhere.cleanup);
+    fs.symlinkSync(project.root, at(elsewhere, 'link'), 'junction');
+    const linked = { root: at(elsewhere, 'link') };
+    await edit(linked, 'src/PayForm.tsx');
+    assert.deepEqual(eventsOf(project).map(({ subject, data }) => [subject, data.typed]), [['src/PayForm.tsx', undefined]]);
+    assert.equal(contextOf(await beforeEdit(linked, 'src/PayForm.tsx')).match(/is not ready for code/g).length, 1);
+    assert.equal(await beforeEdit(project, 'src/PayForm.tsx'), null);
+  });
+
+  it('a component that lists its file through a linked folder still owns it', async (t) => {
+    const project = setup(t, { config: { enforcement: 'block', ui: { unknown: 'block' } } });
+    fs.symlinkSync(at(project, 'src'), at(project, 'app'), 'junction');
+    project.edit('feature.json', (data) => { data.sources = []; });
+    project.editNode('handoff.json', 'PCMP-payform-aaaa', { files: ['app/PayForm.tsx'] });
+    project.passUpTo('handoff');
+    const outputs = await Promise.all(['src/PayForm.tsx', 'app/PayForm.tsx'].map((rel) => beforeEdit(project, rel)));
+    assert.deepEqual(outputs, [null, null]);
+    // The stricter of the two results counts: nobody claims src/Other.tsx, whatever its other path is.
+    assert.match(denialOf(await beforeEdit(project, 'app/Other.tsx')), /"src\/Other\.tsx".*no feature or component claims it/s);
+
+    await edit(project, 'src/PayForm.tsx', 'export const PayForm = () => 1;\n', { agent_id: 'author' });
+    assert.match(denialOf(await beforeShell(project, 'gh pr create')), /checkout has not passed/);
+    assert.equal((await stop(project)).decision, 'block');
+    await edit(project, `${project.dir}/handoff.json`, undefined, { agent_id: 'lead' });
+    await hook(project, 'subagent-start', { agent_id: 'other', agent_type: 'reviewer' });
+    const [author, other] = await Promise.all(['author', 'other'].map((id) => review(project, id, 'frontend-review')));
+    assert.match(author.stderr, /author wrote part of what this review covers/);
+    assert.match(other.stdout, /reviewer: verified/);
+  });
+
   it('the local folder is protected like the records', async (t) => {
     const project = setup(t, { config: { enforcement: 'off' } });
     const text = denialOf(await beforeEdit(project, '.ux-superpowers/requests/abc234.json'));
@@ -616,6 +670,84 @@ describe('hooks', { concurrency: 8 }, () => {
     for (const { data } of eventsOf(project)) assert.deepEqual(Object.keys(data.nodes), ['FLOW-pay-aaaa', 'SCR-pay-aaaa']);
   });
 
+  it('the repair of a file that could not be used counts for all of its nodes', async (t) => {
+    const project = setup(t);
+    const rel = `${project.dir}/screens.json`;
+    const good = project.read(rel);
+    project.editNode('screens.json', 'SCR-pay-aaaa', { deps: 'none' });
+    const bad = project.read(rel);
+    await edit(project, rel, undefined, { agent_id: 'a', tool_response: { type: 'create', originalFile: null } });
+    assert.equal(eventsOf(project)[0].data.nodes, undefined);
+    await edit(project, rel, good, { agent_id: 'a', tool_response: { originalFile: bad } });
+    assert.deepEqual(Object.keys(eventsOf(project)[1].data.nodes), ['FLOW-pay-aaaa', 'SCR-pay-aaaa']);
+  });
+
+  it('a change that no hook saw has no known author', async (t) => {
+    const project = setup(t);
+    project.passUpTo('handoff');
+    const { dir } = project;
+    const screens = `${dir}/screens.json`;
+    const form = 'src/PayForm.tsx';
+    const pay = 'prototype/pay.html';
+    const asLead = (rel, before) =>
+      edit(project, rel, undefined, { agent_id: 'lead', tool_response: { originalFile: before } });
+    // The lead writes everything, and two others only exist.
+    for (const rel of [screens, `${dir}/design.json`, `${dir}/handoff.json`, pay, form]) await edit(project, rel, undefined, { agent_id: 'lead' });
+    for (const id of ['r', 'other']) await hook(project, 'subagent-start', { agent_id: id, agent_type: 'reviewer' });
+
+    // Edits that follow each other without a gap add nothing.
+    const seen = project.read(form);
+    project.write(form, 'export const PayForm = () => 1;\n');
+    const seenScreens = project.read(screens);
+    project.editNode('screens.json', 'FLOW-pay-aaaa', { title: 'Pay' });
+    await asLead(form, seen);
+    await asLead(screens, seenScreens.replaceAll('\n', '\r\n'));
+    assert.ok(eventsOf(project).every(({ actor }) => actor));
+    for (const check of ['ux-critique', 'frontend-review']) {
+      assert.match((await review(project, 'other', check)).stdout, /reviewer: verified/);
+    }
+
+    // Now "r" writes through a shell, and the lead edits a little afterwards.
+    project.write(form, 'export const PayForm = () => 2;\n');
+    const shellForm = project.read(form);
+    project.write(form, 'export const PayForm = () => 3;\n');
+    await asLead(form, shellForm);
+    project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'By r' });
+    const shellScreens = project.read(screens);
+    project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'By r!' });
+    await asLead(screens, shellScreens);
+    const unseen = eventsOf(project).filter(({ actor }) => !actor);
+    assert.deepEqual(unseen.map(({ subject }) => subject), [form, screens]);
+    assert.equal(unseen[0].data.sha256, sha256(normalizeText(shellForm)));
+    assert.deepEqual(Object.keys(unseen[1].data.nodes), ['SCR-pay-aaaa']);
+    for (const check of ['ux-critique', 'frontend-review']) {
+      assert.match((await review(project, 'r', check)).stdout, /reviewer: unverified/);
+    }
+
+    // The prototype is a node of design.json, but its content is in a file of its own.
+    project.write(pay, '<form>r</form>\n');
+    project.write(pay, '<form>lead</form>\n');
+    await asLead(pay, '<form>r</form>\n');
+    assert.deepEqual(Object.keys(eventsOf(project).at(-2).data.nodes), ['PROTO-pay-aaaa']);
+  });
+
+  it('text that is not exactly that of the file is no proof of an unseen change', async (t) => {
+    const project = setup(t);
+    const [before, after] = ['\tconst a = 1;\n', '\tconst a = 2;\n'];
+    await edit(project, 'src/Tabs.tsx', before);
+    const structuredPatch = [{ oldStart: 1, oldLines: 1, newStart: 1, newLines: 1, lines: ['-  const a = 1;', '+  const a = 2;'] }];
+    await edit(project, 'src/Tabs.tsx', after, { tool_response: { originalFile: null, structuredPatch } });
+    // Neither is text that was decoded wrongly, because the file is not in UTF-8.
+    const latin = (text) => Buffer.from(text, 'latin1');
+    await edit(project, 'src/Latin.tsx', latin('// \u00e9 1'));
+    await edit(project, 'src/Latin.tsx', latin('// \u00e9 2'), { tool_response: { originalFile: '// \ufffd 1' } });
+    assert.equal(eventsOf(project).length, 4);
+    assert.ok(eventsOf(project).every(({ actor }) => actor));
+    // An exact one is.
+    await edit(project, 'src/Tabs.tsx', 'const a = 4;\n', { tool_response: { structuredPatch: patchOf('const a = 3;', 'const a = 4;') } });
+    assert.equal(eventsOf(project).filter(({ actor }) => !actor).length, 1);
+  });
+
   it('a feature is named as its folder is spelled on disk', { skip: process.platform === 'linux' && 'case matters here' }, async (t) => {
     const project = setup(t);
     const rel = `${DOCS}/features/CHECKOUT`;
@@ -777,6 +909,19 @@ describe('hooks', { concurrency: 8 }, () => {
     assert.equal(decisions(project).length + decisions(project, 'project').length, 0);
   });
 
+  it('a reason may talk about the command, and a typed command is answered whatever is broken', async (t) => {
+    const [project, spoken, broken] = [setup(t), setup(t), setup(t)];
+    const { code } = createRequest(spoken.root, { feature: 'checkout', checkpoint: 'structure', kind: 'approve' });
+    const talk = await type(spoken, 'ux-superpowers:approve', `${code} the /ux-superpowers:approve text was clear`);
+    assert.match(contextOf(talk), /Reason on record: "the \/ux-superpowers:approve text was clear"/);
+    // The second command counts also when its code is not known here.
+    const other = createRequest(project.root, { feature: 'checkout', checkpoint: 'structure', kind: 'approve' }).code;
+    const two = await type(project, 'ux-superpowers:approve', `${other} fine\n/ux-superpowers:reject abc234 no`);
+    assert.match(contextOf(two), /Nothing was recorded.*one at a time/s);
+    broken.write('.ux-superpowers/requests', 'a file where the folder should be');
+    assert.match(contextOf(await type(broken, 'ux-superpowers:approve', 'abc234 fine')), /Nothing was recorded/);
+  });
+
   it('a typed command is answered without a project, and an MCP prompt is refused', async (t) => {
     const empty = makeProject();
     t.after(empty.cleanup);
@@ -914,6 +1059,59 @@ test('processes that take turns at the same time never take more than there are'
   assert.deepEqual(perRound, Array(rounds).fill(2));
 });
 
+/** Ten features that are ready for code, and a log with an edit of `files` UI files of the first one. */
+function makeBusyProject(t, enforcement, files) {
+  const project = setup(t, { config: { enforcement } });
+  for (let i = 1; i < 10; i += 1) {
+    project.addFeature(`f${i}`);
+    project.edit('feature.json', (data) => { data.sources = [`other${i}/**`]; }, `f${i}`);
+    project.edit('handoff.json', (data) => { data.nodes.at(-1).files = [`other${i}/A.tsx`]; }, `f${i}`);
+  }
+  for (let i = 0; i < files; i += 1) {
+    appendEvent(project.root, {
+      type: 'artifact.revised', subject: `src/x${i}.tsx`, actor: { type: 'agent', id: 'a' }, data: { sha256: 'x' },
+    });
+  }
+  return project;
+}
+
+test('a release check looks through a long log quickly', async (t) => {
+  const project = makeBusyProject(t, 'warn', 600);
+  const started = Date.now();
+  const text = contextOf(await beforeShell(project, 'gh pr create'));
+  const ms = Date.now() - started;
+  assert.match(text, /checkout has not passed/);
+  assert.doesNotMatch(text, /ran out of time/);
+  // About 0.4 s on an idle computer. The time limit would end it after 4 s.
+  assert.ok(ms < 3000, `${ms} ms`);
+});
+
+test('a release check that runs out of time names what it did not check', (t) => {
+  const input = { session_id: 's-1', tool_name: 'Bash', tool_input: { command: 'gh pr create' } };
+  const check = (enforcement, limits, change = () => {}) => {
+    const project = makeBusyProject(t, enforcement, 1);
+    change(project);
+    const { config } = loadConfig(project.root);
+    return preToolUse.handle(input, { root: project.root, config, configErrors: [], places: [], limits });
+  };
+  const noted = check('warn', { log: 0, all: 0 });
+  assert.equal(denialOf(noted), undefined);
+  assert.match(contextOf(noted), /ran out of time.*not checked: checkout, f1, .*\nNext: node .* status$/s);
+  assert.match(denialOf(check('block', { log: 0, all: 0 })), /ran out of time.*the user.*themselves/s);
+  // With time left for the status, what is verified needs no further check.
+  const verified = (project) => {
+    project.passUpTo('verified');
+    for (let i = 1; i < 10; i += 1) fs.rmSync(at(project, `${DOCS}/features/f${i}`), { recursive: true });
+  };
+  assert.equal(check('block', { log: 0, all: 60_000 }, verified), null);
+  assert.match(denialOf(check('block', { log: 0, all: 60_000 })), /not checked: checkout, f1/);
+  assert.match(denialOf(check('block', { log: 0, all: 0 }, verified)), /not checked: checkout\./);
+  // A complete search says nothing about time.
+  const whole = denialOf(check('block', { log: 60_000, all: 60_000 }));
+  assert.match(whole, /checkout has not passed/);
+  assert.doesNotMatch(whole, /ran out of time|f1/);
+});
+
 test('release commands are found where a command starts, and nowhere else', () => {
   const found = {
     'gh pr create': 'gh pr create',
@@ -928,6 +1126,11 @@ test('release commands are found where a command starts, and nowhere else', () =
     'echo hi\ngh pr \\\n  create': 'gh pr create',
     'gh pr new --fill': 'gh pr new',
     'cat <<< x\ngh pr create': 'gh pr create',
+    'bash -eo pipefail -c "gh pr create"': 'gh pr create',
+    'pwsh -NoProfile -Command "gh pr create"': 'gh pr create',
+    'cmd /c "gh pr create"': 'gh pr create',
+    '"C:\\Program Files\\Git\\bin\\bash.exe" -lc \'echo "a b" && gh pr create\'': 'gh pr create',
+    'echo "an open quote; gh pr merge 1': 'gh pr merge',
     'URL=$(gh pr create --fill)': 'gh pr create',
     'echo "made $(gh pr create --title "x y")"': 'gh pr create',
     'timeout 60 gh pr create': 'gh pr create',
@@ -940,7 +1143,8 @@ test('release commands are found where a command starts, and nowhere else', () =
   for (const command of [
     'gh pr view 1', 'npm run publish', 'echo gh pr create', 'git commit -m "docs; gh pr create"', 'grep -rn "npm publish" .',
     "git commit -F - <<'EOF'\ngh pr create is blocked now\nEOF", "git commit -m @'\ngh pr create\n'@", 'my-npm publish',
-    '# gh pr create', 'npm publish --dry-run', 'npm --dry-run publish', 'npm publish --help', 'gh pr create -h',
+    'grep -c "gh pr create" README.md', "bash -c \"git commit -m 'a; gh pr create'\"", "git -c 'x=\ngh pr create' status", 'python -c "\nnpm publish"',
+    'bash -c "grep -c \\"gh pr create\\" README.md"', '# gh pr create', 'npm publish --dry-run', 'npm --dry-run publish', 'npm publish --help', 'gh pr create -h',
     'gh pr create --dry-run | cat', 'git commit -m "docs: \\$(gh pr create)"', 'gh pr list && echo create', '', undefined,
   ]) {
     assert.equal(findRelease(command), null, command);
@@ -948,7 +1152,8 @@ test('release commands are found where a command starts, and nowhere else', () =
 });
 
 test('long commands take no noticeable time, and very long ones are not checked', () => {
-  for (const part of [';a=;(', '<<a\n', '"', "'", '@"\n', 'npm publish -h;', '-c "', 'timeout 1 ', '$(', '/', 'sudo ']) {
+  for (const part of [';a=;(', '<<a\n', '"', "'", '@"\n', 'npm publish -h;', '-c "', 'timeout 1 ', '$(', '/', 'sudo ', '"\\', '\\"', '\'"', 'bash -c "',
+    'bash -c \'"', 'bash -a ']) {
     const started = Date.now();
     findRelease(`gh ${part.repeat(Math.floor(99_000 / part.length))}`);
     assert.ok(Date.now() - started < 300, `${JSON.stringify(part)} took ${Date.now() - started} ms`);
