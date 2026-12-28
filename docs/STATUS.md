@@ -27,11 +27,12 @@ Milestone 1 is being built on the branch `milestone-1-core`, which is pushed. No
 | 6. CI check | Done and reviewed. Never run as a GitHub workflow |
 | 7. Hooks | Done and reviewed |
 | 8. Entry skill | Done and reviewed, four model runs done |
-| 9. Live checks, documentation, release package | Done and reviewed. Installation through the marketplace still to be tried |
-| Independent review of the whole branch | Next |
+| 9. Live checks, documentation, release package | Done and reviewed. Installed through the marketplace from a local clone on Windows. A clone from GitHub and an update are still to be tried |
+| Independent review of the whole branch | Done: ready with fixes. The fixes are being made |
 
-All tasks are merged into `milestone-1-core`. Progress, review results and every decision made during the build are
-in the local ledger `.superpowers/sdd/2026-12-28-milestone-1-core/progress.md`, which is not committed.
+All tasks are merged into `milestone-1-core`. The decisions made during the build are in [decisions.md,
+D4](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28). Progress and review results are in the
+local ledger `.superpowers/sdd/2026-12-28-milestone-1-core/progress.md`, which is not committed.
 
 ## What the project owner decided
 
@@ -68,16 +69,19 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 
 ## Open points
 
-- **Approvals by a program.** A script that starts Claude Code with the approval command is recorded as a person. Scheduled wakeups
-  and subagents record nothing. Tasks made with `CronCreate` are not known in interactive sessions. See [hooks](hooks.md).
+- **Approvals by a program.** A script that starts Claude Code with the approval command is recorded as a person. Scheduled
+  wakeups and subagents record nothing. Tasks made with `CronCreate` are not known in interactive sessions. See
+  [hooks](hooks.md).
 - **The prompt hint misses most UX requests.** On prompts it was not built on, it found 11 of 30 clearly worded and 8 of 100
   indirect ones, with 1 false alarm in 170. Claude has to pick up the skill from its description. Measure this in milestone 2.
 - **Paid evaluation budget.** Not decided. Needed before milestone 2.
-- **Model runs in milestone 1.** Task 8 includes four short runs, which the owner accepted with the plan. The plan says to ask
-  before running more.
-- **Changed from the plan during the build:** among others, a changed UI file must be named in current evidence, a waiver of
-  `verified` ends when the code changes, and Stop blocks at most three times per feature and session. The ledger lists every
-  decision; the final report will too.
+- **Model runs.** The four short runs that the owner accepted with the plan are used. Ask before running more.
+- **Changed from the plan and the architecture during the build:** see
+  [decisions.md, D4](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28). The agent leading the build
+  decided these, and the owner can change them.
+- **For milestone 2: the event log of the hooks only grows.** Every edit reads all of it, and nothing removes old events. After
+  roughly ten weeks of heavy use, an edit takes about 0.7 s.
+- **For milestone 2: the CI check has never run as a GitHub workflow.** Only its shell script was tried locally.
 - **Local status can miss a changed file** that no component lists. Only the CI check reports it.
 - **Not tested so far:** real-model reactions to hook messages, and the output quality of any upstream skill.
 - **Before adapting framework skills (milestone 3 onward):** most were only partly read and need a full read first.
