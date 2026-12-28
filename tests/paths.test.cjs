@@ -103,3 +103,22 @@ test('composed and decomposed accents name the same path', { skip: !ignoresCase 
   assert.ok(samePath('src/e\u0301.tsx', 'src/\u00e9.tsx'));
   assert.ok(matchGlob('src/e\u0301.tsx', 'src/\u00e9.tsx'));
 });
+
+test('repeated wildcards stay fast', () => {
+  const deep = `${'a/'.repeat(60)}b.ts`;
+  const globs = [`${'**/'.repeat(9)}x.tsx`, `${'**/a/'.repeat(9)}x.tsx`, `${'**'.repeat(9)}x`, `${'*a'.repeat(9)}x`,
+    `${'**a'.repeat(9)}x`];
+  for (const glob of globs) {
+    const start = performance.now();
+    assert.equal(matchGlob(deep, glob), false);
+    assert.equal(matchGlob('a'.repeat(120), glob), false);
+    assert.ok(performance.now() - start < 200, `${glob} took ${performance.now() - start} ms`);
+  }
+});
+
+test('repeated folder wildcards mean the same as one', () => {
+  for (const rel of ['x.tsx', 'a/x.tsx', 'a/b/x.tsx']) assert.equal(matchGlob(rel, '**/**/**/x.tsx'), true, rel);
+  assert.equal(matchGlob('a/yx.tsx', '**/**/x.tsx'), false);
+  assert.equal(matchGlob('src/x.tsx', 'src/**/**/x.tsx'), true);
+  assert.equal(matchGlob('src/\u{1F600}.tsx', 'src/?.tsx'), true);
+});

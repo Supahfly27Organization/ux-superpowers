@@ -20,10 +20,28 @@ const EDITORIAL = new Set(
     .map(([name]) => name),
 );
 
+const MAX_ERRORS = 20;
+
+/** The first errors of a long list, and how many there are besides them. */
+function limitErrors(errors) {
+  if (errors.length <= MAX_ERRORS) return errors;
+  return [...errors.slice(0, MAX_ERRORS), `and ${errors.length - MAX_ERRORS} more errors`];
+}
+
 /** The folder of a feature, or null when the name cannot be one. */
 function featureDir(root, slug) {
   const valid = typeof slug === 'string' && /^[^/\\\0]+$/.test(slug) && !['.', '..', PROJECT].includes(slug);
   return valid ? path.join(layout(root).features, slug) : null;
+}
+
+/** The names of all feature folders, as they are spelled on disk. */
+function featureSlugs(root) {
+  try {
+    const entries = fs.readdirSync(layout(root).features, { withFileTypes: true });
+    return entries.filter((entry) => entry.isDirectory() && featureDir(root, entry.name)).map((entry) => entry.name).sort();
+  } catch {
+    return [];
+  }
 }
 
 /** The hash of a file given relative to the root. Null when it is outside the root or cannot be read. */
@@ -46,8 +64,9 @@ function createStore(root) {
 
   function add(node) {
     const first = nodes.get(node.id);
-    if (first) duplicates.set(node.id, [...(duplicates.get(node.id) ?? [first.file]), node.file]);
-    else nodes.set(node.id, node);
+    if (!first) nodes.set(node.id, node);
+    else if (duplicates.has(node.id)) duplicates.get(node.id).push(node);
+    else duplicates.set(node.id, [first, node]);
   }
 
   /** The parsed file, or null after noting why not. Error texts leave out absolute paths. */
@@ -69,7 +88,7 @@ function createStore(root) {
     } catch (error) {
       errors = [`is not valid JSON: ${error.message.replace(/\s+/g, ' ')}`];
     }
-    invalid.push(...errors.map((message) => ({ file: toRel(root, file), message })));
+    for (const message of limitErrors(errors)) invalid.push({ file: toRel(root, file), message });
     return null;
   }
 
@@ -132,12 +151,13 @@ function loadProject(root) {
 }
 
 /**
- * The nodes of a feature and of the project. `feature` is null when feature.json cannot be used.
- * `duplicates` maps an ID to the files that define it; the node of the first file is kept.
+ * The nodes of a feature and, unless told otherwise, of the project. `feature` is null when
+ * feature.json cannot be used. `duplicates` maps an ID that is defined more than once to all its
+ * nodes; `nodes` has the first of them.
  */
-function loadFeature(root, slug) {
+function loadFeature(root, slug, { withProject = true } = {}) {
   const store = createStore(root);
-  addProject(root, store);
+  if (withProject) addProject(root, store);
   const { nodes, invalid, duplicates } = store;
   const dir = featureDir(root, slug);
   if (!dir) {
@@ -145,6 +165,10 @@ function loadFeature(root, slug) {
     return { feature: null, nodes, invalid, duplicates };
   }
   const feature = store.readJson(path.join(dir, 'feature.json'), featureSchema);
+  if (feature && feature.slug !== slug) {
+    const file = toRel(root, path.join(dir, 'feature.json'));
+    invalid.push({ file, message: `the slug is "${feature.slug}", but the folder is called "${slug}"` });
+  }
   for (const document of feature?.documents ?? []) store.addDocument(document, 'feature');
   for (const name of artifactNames(dir)) {
     if (name !== 'feature.json') store.addNodesFile(path.join(dir, name), 'feature');
@@ -152,4 +176,6 @@ function loadFeature(root, slug) {
   return { feature, nodes, invalid, duplicates };
 }
 
-module.exports = { PROJECT, ARCHITECTURE_FILE, featureDir, hashProjectFile, loadFeature, loadProject };
+module.exports = {
+  PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashProjectFile, limitErrors, loadFeature, loadProject,
+};

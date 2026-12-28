@@ -120,7 +120,7 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
   const prove = (check, extra = {}, owner = slug) => {
     const nodes = [...loadFeature(root, owner).nodes.values()];
     const checked = nodesForCheck(check, nodes);
-    const files = checked.filter((node) => node.kind === 'PCMP').flatMap((node) => node.data.files);
+    const files = checked.filter((node) => node.kind === 'PCMP').flatMap((node) => node.data.files ?? []);
     return put(owner, 'evidence', {
       schema: 'ux/evidence@1',
       check,

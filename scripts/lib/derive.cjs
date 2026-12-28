@@ -1,19 +1,19 @@
 'use strict';
 
+const fs = require('node:fs');
 const path = require('node:path');
-const { PROJECT, ARCHITECTURE_FILE, featureDir, hashProjectFile, loadFeature, loadProject } = require('./artifacts.cjs');
+const {
+  PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashProjectFile, limitErrors, loadFeature, loadProject,
+} = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
-const { CHECKPOINTS, DESIGNED, checkNeed, checkpointOf, needsOf, typeOf } = require('./gates.cjs');
+const { CHECKPOINTS, DESIGNED, REPAIRS, checkNeed, checkpointOf, needsOf, typeOf } = require('./gates.cjs');
 const { canonicalJson, sha256 } = require('./hash.cjs');
+const { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes } = require('./node-status.cjs');
 const { layout, matchGlob, toRel } = require('./paths.cjs');
 const { readRecords } = require('./records.cjs');
 const decisionSchema = require('../../schemas/decision.schema.json');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
 const findingSchema = require('../../schemas/finding.schema.json');
-
-const DECIDES_NODES = ['approve', 'reject'];
-const RANK = Object.fromEntries(Object.keys(CHECKPOINTS).map((name, i) => [name, i]));
-const time = (record) => Date.parse(record.at);
 
 // ---- Reading
 
@@ -23,9 +23,11 @@ function readOwn(root, owner, folder, schema, invalid) {
   if (!base) return [];
   const dir = path.join(base, folder);
   const { records, problems } = readRecords(dir, schema);
-  for (const problem of problems) {
-    const [name, ...rest] = problem.split(': ');
-    invalid.push({ file: toRel(root, name === folder ? dir : path.join(dir, name)), message: rest.join(': ') });
+  const errors = Map.groupBy(problems, (problem) => problem.split(': ', 1)[0]);
+  for (const [name, list] of errors) {
+    const file = toRel(root, name === folder ? dir : path.join(dir, name));
+    const messages = list.map((problem) => problem.slice(name.length + 2));
+    for (const message of limitErrors(messages)) invalid.push({ file, message });
   }
   return records.filter(({ file, data }) => {
     const level = !data.checkpoint || (data.checkpoint === 'foundation') === (owner === PROJECT);
@@ -51,8 +53,10 @@ const load = (root, owner, scope) => (scope === 'project' ? loadProject(root) : 
 function loadState(root, owner, scope, now) {
   const { feature, nodes, invalid, duplicates } = load(root, owner, scope);
   const { config, errors } = loadConfig(root);
+  const configErrors = fs.existsSync(layout(root).config) ? limitErrors(errors) : ['config.json: does not exist'];
   // The defaults may be looser than the policy that cannot be read, so then only people can approve.
-  const approvals = errors.length ? {} : config.approvals;
+  const isPolicyKnown = !configErrors.length;
+  const approvals = isPolicyKnown ? config.approvals : {};
 
   const decisions = [...new Set([PROJECT, owner])]
     .flatMap((name) => readOwn(root, name, 'decisions', decisionSchema, invalid))
@@ -61,6 +65,8 @@ function loadState(root, owner, scope, now) {
   const read = (folder, schema) => readOwn(root, owner, folder, schema, recordProblems).map(({ data }) => data);
   const evidence = read('evidence', evidenceSchema);
   const findings = read('findings', findingSchema);
+  const projectFindings = scope === 'project' ? findings
+    : readOwn(root, PROJECT, 'findings', findingSchema, invalid).map(({ data }) => data);
 
   const dependents = new Map([...nodes.keys()].map((id) => [id, []]));
   for (const node of nodes.values()) {
@@ -78,9 +84,12 @@ function loadState(root, owner, scope, now) {
     decisions,
     evidence,
     findings,
+    projectFindings,
+    isPolicyKnown,
+    neverWaive: config.approvals.neverWaive,
     invalid: [...invalid, ...recordProblems],
     recordProblems,
-    configErrors: errors,
+    configErrors,
     dependents: (id) => dependents.get(id) ?? [],
     dependencies: (id) => nodes.get(id)?.deps ?? [],
     fileHash: (rel) => {
@@ -90,133 +99,26 @@ function loadState(root, owner, scope, now) {
   };
 }
 
-// ---- Nodes
-
-/** The hashes a decision about these nodes records. A missing dependency has no hash. */
-function hashesOf(nodes, checkpoint, scope) {
-  const covered = [...nodes.values()].filter((node) => node.scope === scope && checkpointOf(node) === checkpoint);
-  return Object.fromEntries(covered.map((node) => {
-    const deps = node.deps.filter((id) => nodes.has(id)).map((id) => [id, nodes.get(id).own]);
-    return [node.id, { own: node.own, deps: Object.fromEntries(deps) }];
-  }));
-}
-
-/** The dependencies whose hash differs from the one a decision recorded, added and removed ones included. */
-function changedDeps(node, recorded, nodes) {
-  const ids = new Set([...node.deps, ...Object.keys(recorded)]);
-  return [...ids].filter((id) => {
-    const current = node.deps.includes(id) ? nodes.get(id)?.own : null;
-    return current !== (Object.hasOwn(recorded, id) ? recorded[id] : null);
-  });
-}
-
-/**
- * The status that follows from the node's own decisions. Decisions are matched by hash, never by
- * time: two merged branches give the same result in any order.
- */
-function judge(node, decisions, nodes) {
-  if (!decisions.length) return { status: 'draft', rejections: [] };
-  const everApproved = decisions.some(({ data }) => data.decision === 'approve');
-  const about = decisions
-    .filter(({ data }) => data.covers[node.id].own === node.own)
-    .map((record) => ({ ...record, changed: changedDeps(node, record.data.covers[node.id].deps, nodes) }));
-  if (!about.length) return { status: 'changed', everApproved, rejections: [] };
-  const same = about.filter(({ changed }) => !changed.length);
-  if (!same.length) return { status: 'suspect', everApproved, changed: about.at(-1).changed, rejections: [] };
-
-  const overridden = new Set(same
-    .filter(({ data }) => data.decision === 'approve' && data.approver.type === 'human')
-    .flatMap(({ data }) => data.supersedes ?? []));
-  const rejections = same.filter(({ file, data }) => data.decision === 'reject' && !overridden.has(file));
-  return { status: rejections.length ? 'rejected' : 'approved', everApproved, rejections };
-}
-
-/** Node IDs with dependencies first. `looped` holds those that are in a cycle or depend on one. */
-function sortByDependency({ nodes, dependents }) {
-  const waiting = new Map([...nodes.values()].map((node) =>
-    [node.id, new Set(node.deps.filter((id) => nodes.has(id))).size]));
-  const sorted = [...nodes.keys()].filter((id) => !waiting.get(id));
-  for (const id of sorted) {
-    for (const other of dependents(id)) {
-      waiting.set(other, waiting.get(other) - 1);
-      if (!waiting.get(other)) sorted.push(other);
-    }
-  }
-  const done = new Set(sorted);
-  return { sorted, looped: new Set([...nodes.keys()].filter((id) => !done.has(id))) };
-}
-
-/** One example per group of looped nodes, such as [A, B, A]. */
-function findCycles(looped, dependencies) {
-  const seen = new Set();
-  const cycles = [];
-  for (const start of looped) {
-    const walk = [];
-    let id = start;
-    while (!seen.has(id)) {
-      seen.add(id);
-      walk.push(id);
-      // A looped node always has a looped dependency.
-      id = dependencies(id).find((dep) => looped.has(dep));
-    }
-    if (walk.includes(id)) cycles.push([...walk.slice(walk.indexOf(id)), id]);
-  }
-  return cycles;
-}
-
-/** An unexpired waiver of exactly the current content that also names every rejection of it. */
-function hasWaiver(checkpoint, state, results) {
-  const covers = hashesOf(state.nodes, checkpoint, CHECKPOINTS[checkpoint].scope);
-  const rejections = Object.keys(covers).flatMap((id) => results.get(id).rejections.map(({ file }) => file));
-  return state.decisions.some(({ data }) =>
-    data.decision === 'waive' && data.checkpoint === checkpoint && Date.parse(data.expires) > state.now
-      && canonicalJson(data.covers) === canonicalJson(covers)
-      && rejections.every((file) => data.supersedes?.includes(file)));
-}
-
-function judgeNodes(state) {
-  const { nodes, decisions, duplicates } = state;
-  const { sorted, looped } = sortByDependency(state);
-  const signed = decisions.filter(({ data }) => DECIDES_NODES.includes(data.decision));
-  const results = new Map();
-  for (const node of nodes.values()) {
-    const checkpoint = checkpointOf(node);
-    const own = signed.filter(({ data }) => data.checkpoint === checkpoint && Object.hasOwn(data.covers, node.id));
-    results.set(node.id, { ...judge(node, own, nodes), rank: checkpoint ? RANK[checkpoint] : -1 });
-  }
-  const waived = new Set(Object.keys(CHECKPOINTS).filter((name) => hasWaiver(name, state, results)).map((name) => RANK[name]));
-
-  // `open` is the earliest checkpoint with an unsettled node among everything a node depends on.
-  // Only nodes of the same or an earlier checkpoint hold a node: later ones wait for it instead.
-  for (const id of [...sorted, ...looped]) {
-    const result = results.get(id);
-    result.open = Infinity;
-    for (const dep of nodes.get(id).deps) {
-      const other = results.get(dep);
-      if (!other) continue;
-      const unsettled = other.status !== 'approved' && !waived.has(other.rank);
-      result.open = Math.min(result.open, other.open ?? Infinity, unsettled ? other.rank : Infinity);
-    }
-    const ambiguous = looped.has(id) || duplicates.has(id);
-    if (result.status === 'approved' && (ambiguous || result.open <= result.rank)) result.status = 'held';
-  }
-  return { results, waived, looped };
-}
-
 // ---- Checkpoints
 
-/** Nodes that a decision covered and that are gone or belong elsewhere now, with no later approval. */
+/**
+ * Nodes that a decision covered and that are gone or belong elsewhere now. A removal is settled by an
+ * approval of all that is left which does not name the node. No clock is involved, so merged branches
+ * cannot hide a removal from each other.
+ */
 function removedNodes(checkpoint, state) {
-  const decisions = state.decisions.filter(({ data }) =>
-    data.checkpoint === checkpoint && DECIDES_NODES.includes(data.decision));
-  const approvals = decisions.filter(({ data }) => data.decision === 'approve');
-  const lastApproval = Math.max(...approvals.map(({ data }) => time(data)));
+  if (!Object.keys(CHECKPOINTS[checkpoint].covers).length) return [];
+  const signed = state.decisions.filter(({ data }) => data.checkpoint === checkpoint && isSigned({ data }));
+  const left = [...state.nodes.values()].filter((node) => checkpointOf(node) === checkpoint);
+  const complete = signed.filter(({ data }) =>
+    data.decision === 'approve' && left.length && left.every((node) => data.covers[node.id]?.own === node.own));
   const isGone = ([id, { own }]) => {
     const node = state.nodes.get(id);
+    if (state.duplicates.has(id)) return false; // Reported as a duplicate.
     return !node || (node.own !== own && checkpointOf(node) !== checkpoint);
   };
-  const recent = decisions.filter(({ data }) => !(time(data) < lastApproval));
-  return [...new Set(recent.flatMap(({ data }) => Object.entries(data.covers).filter(isGone).map(([id]) => id)))].sort();
+  const gone = new Set(signed.flatMap(({ data }) => Object.entries(data.covers).filter(isGone).map(([id]) => id)));
+  return [...gone].filter((id) => complete.every(({ data }) => Object.hasOwn(data.covers, id))).sort();
 }
 
 /** What a person must do about a covered node that is not approved. */
@@ -230,12 +132,11 @@ function explain(node, checkpoint, state) {
       + `check that it still fits, then request approval for ${checkpoint}`;
   }
   if (status === 'rejected') {
-    return `${name} was rejected (${rejections.at(-1).data.reason}): change it, then request approval again`;
+    return `${name} was rejected (${rejections.at(-1).data.reason}): change it and request approval again, `
+      + 'or have a person approve it as it is, which overrides the rejection';
   }
-  if (state.duplicates.has(node.id)) return `${name} is defined more than once: keep one definition`;
   if (state.looped.has(node.id)) return `${name} is in a dependency cycle or depends on one: break the cycle`;
-  const open = [...new Set(node.deps)].filter((id) => state.results.get(id).status !== 'approved');
-  return `${name} waits for ${open.join(', ') || 'an indirect dependency'}: settle that first`;
+  return `${name} waits for ${state.holdersOf(node.id).join(', ')}: settle that first`;
 }
 
 /** The status of one checkpoint. `done` holds the statuses of the earlier ones. */
@@ -249,30 +150,39 @@ function judgeCheckpoint(checkpoint, state, done) {
 
   const before = done[rule.after]?.status;
   const isBlocked = before !== undefined && !['passed', 'waived', 'not-applicable'].includes(before);
-  const missing = isBlocked ? [`The checkpoint ${rule.after} must pass first`] : [];
 
   // An unreadable record matters to every change, an unreadable artifact only to designed work.
   const isDesigned = type === PROJECT || DESIGNED.includes(type);
-  const invalid = (isDesigned ? state.invalid : state.recordProblems).map(({ file, message }) => `Repair ${file}: ${message}`);
+  const invalid = isDesigned ? state.invalid : state.recordProblems;
   const needs = needsOf(checkpoint, state).map((need) => ({ need, ...checkNeed(need, state) }));
   for (const { need, missing: list } of needs) mark(need.gates, !list.length);
-  const unmet = [...invalid, ...needs.flatMap((need) => need.missing)];
 
   const covered = [...state.nodes.values()].filter((node) => checkpointOf(node) === checkpoint);
-  const removed = removedNodes(checkpoint, state);
-  if (checkpoint === 'foundation' && !covered.length && !invalid.length && !removed.length) {
+  const duplicates = duplicatesIn(checkpoint, state);
+  if (checkpoint === 'foundation' && !covered.length && !invalid.length) {
     return { status: 'not-applicable', gates: {}, missing: [] };
   }
-  if (!covered.length && Object.keys(rule.covers).length) unmet.push(`There is nothing to approve for ${checkpoint} yet`);
+  const isEmpty = !covered.length && Object.keys(rule.covers).length > 0;
   const open = covered.filter((node) => state.results.get(node.id).status !== 'approved');
   for (const node of covered) mark(rule.covers[typeOf(node)], !open.includes(node));
 
-  missing.push(
+  const unmet = [
+    ...invalid.map(({ file, message }) => `Repair ${file}: ${message}`),
+    ...duplicates.map(([id, nodes]) =>
+      `${id} is defined more than once, in ${nodes.map((node) => node.file).join(' and ')}: keep one definition`),
+    ...needs.flatMap((need) => need.missing),
+    ...(isEmpty ? [`There is nothing to approve for ${checkpoint} yet`] : []),
+  ];
+  const removed = removedNodes(checkpoint, state);
+  const missing = [
+    ...(isBlocked ? [`The checkpoint ${rule.after} must pass first`] : []),
     ...unmet,
     ...removed.map((id) =>
       `${id} was removed after a decision for ${checkpoint}: restore it, or request approval for ${checkpoint} again`),
-    ...open.map((node) => explain(node, checkpoint, state)),
-  );
+    ...open.filter((node) => !state.duplicates.has(node.id)).map((node) => explain(node, checkpoint, state)),
+  ];
+  const { isWaived, note } = state.waivers[checkpoint];
+  if (missing.length && note) missing.push(note);
 
   // A gate with nothing to judge follows the checkpoint, so that a passed one has no open gate.
   for (const name of Object.values(rule.covers).flat()) gates[name] ??= !missing.length;
@@ -283,7 +193,7 @@ function judgeCheckpoint(checkpoint, state, done) {
   let status = 'awaiting-approval';
   if (isBlocked) status = 'blocked';
   else if (!missing.length) status = 'passed';
-  else if (state.waived.has(RANK[checkpoint])) status = 'waived';
+  else if (isWaived) status = 'waived';
   else if (checkpoint === 'verified' && hasException(state)) status = 'waived';
   else if (open.some((node) => statusOf(node).status === 'rejected')) status = 'rejected';
   else if (lapsed) status = 'stale';
@@ -315,7 +225,7 @@ function describeProblems(state, checkpoints) {
   });
   return [
     ...state.configErrors,
-    ...[...duplicates].map(([id, files]) => `duplicate ID ${id} in ${files.join(', ')}`),
+    ...[...duplicates].map(([id, list]) => `duplicate ID ${id} in ${list.map((node) => node.file).join(', ')}`),
     ...missingDeps,
     ...findCycles(looped, dependencies).map((cycle) => `dependency cycle: ${cycle.join(' -> ')}`),
     ...uncovered,
@@ -325,25 +235,42 @@ function describeProblems(state, checkpoints) {
 }
 
 /**
- * True when a PCMP node has a decision and is in this feature, or is in the project and lists a file
- * that the feature touches. Also true when a file is invalid, because it may hold such a component.
+ * True when a bug fix or refactor touches a component that some decision names: one of its own, or
+ * one of the project or another feature that lists a file matching `sources`. Also true when a file
+ * that cannot be read may hold such a component.
  */
-function touchesComponent({ nodes, sources, results, invalid }) {
-  const isTouched = (file) => sources.some((glob) => matchGlob(file, glob));
-  return invalid.length > 0 || [...nodes.values()].some((node) =>
-    node.kind === 'PCMP' && results.get(node.id).status !== 'draft'
-      && (node.scope === 'feature' || (node.data.files ?? []).some(isTouched)));
+function touchesComponent(root, owner, state) {
+  if (!REPAIRS.includes(state.changeType)) return false;
+  if (state.invalid.length) return true;
+  const isTouched = (file) => state.sources.some((glob) => matchGlob(path.posix.normalize(file), glob));
+
+  return [PROJECT, ...featureSlugs(root)].some((name) => {
+    const { nodes, duplicates, invalid } =
+      name === PROJECT ? loadProject(root) : loadFeature(root, name, { withProject: false });
+    const components = [...nodes.values(), ...[...duplicates.values()].flat()].filter((node) =>
+      node.kind === 'PCMP' && (name === owner || (node.data.files ?? []).some(isTouched)));
+    if (!components.length && !invalid.length) return false;
+
+    const unreadable = [];
+    const decisions = readOwn(root, name, 'decisions', decisionSchema, unreadable).map(({ data }) => data);
+    if (components.length && unreadable.length) return true;
+    const isDecided = (node) => decisions.some((data) => Object.hasOwn(data.covers, node.id));
+    const isLost = (id) => !nodes.has(id);
+    return components.some(isDecided) || (invalid.length > 0 && decisions.some((data) =>
+      ['foundation', 'handoff'].includes(data.checkpoint) && Object.keys(data.covers).some(isLost)));
+  });
 }
 
 function derive(root, owner, scope, now) {
   const state = loadState(root, owner, scope, now);
   Object.assign(state, judgeNodes(state));
-  state.touchesComponent = touchesComponent(state);
+  state.touchesComponent = touchesComponent(root, owner, state);
 
   const names = Object.keys(CHECKPOINTS).filter((name) => CHECKPOINTS[name].scope === scope);
   const checkpoints = {};
   for (const name of names) checkpoints[name] = judgeCheckpoint(name, state, checkpoints);
-  const applicable = names.filter((name) => checkpoints[name].status !== 'not-applicable');
+  // Deleting all project files makes the foundation not-applicable, but a person should hear of it.
+  const judged = names.filter((name) => name === 'foundation' || checkpoints[name].status !== 'not-applicable');
   const status = {
     feature: String(owner),
     changeType: state.changeType,
@@ -351,7 +278,7 @@ function derive(root, owner, scope, now) {
     checkpoints,
     owed: owedChecks(state, checkpoints),
     invalid: state.invalid,
-    problems: describeProblems(state, applicable),
+    problems: describeProblems(state, judged),
   };
   return { ...status, digest: sha256(canonicalJson(status)).slice(0, 12) };
 }
@@ -362,10 +289,13 @@ const deriveFeature = (root, slug, { now = new Date() } = {}) => derive(root, sl
 /** The status of the project-wide files: the same form with only the checkpoint "foundation". */
 const deriveProject = (root, { now = new Date() } = {}) => derive(root, PROJECT, 'project', now);
 
-/** The `covers` of a decision about everything that the checkpoint covers now. `owner` is a slug or "project". */
+/**
+ * The `covers` of a decision about everything that the checkpoint covers now. `owner` is a slug or
+ * "project". For "verified", which only a waiver can cover: the handoff nodes and their files.
+ */
 function coversFor(root, owner, checkpoint) {
   const scope = owner === PROJECT ? 'project' : 'feature';
-  return hashesOf(load(root, owner, scope).nodes, checkpoint, scope);
+  return coversOf(checkpoint, scope, load(root, owner, scope).nodes, (rel) => hashProjectFile(root, rel));
 }
 
 module.exports = { coversFor, deriveFeature, deriveProject };

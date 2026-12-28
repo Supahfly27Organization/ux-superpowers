@@ -1,8 +1,7 @@
 'use strict';
 
-const fs = require('node:fs');
 const path = require('node:path');
-const { PROJECT, featureDir, loadFeature, loadProject } = require('./artifacts.cjs');
+const { PROJECT, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
 const { checkpointOf, typeOf } = require('./gates.cjs');
@@ -17,15 +16,6 @@ const BEFORE_CODE = ['structure', 'design', 'handoff'];
 const SETTLED = ['passed', 'waived', 'not-applicable'];
 
 const classification = (kind, features = [], components = []) => ({ kind, features, components });
-
-function featureSlugs(root) {
-  try {
-    const entries = fs.readdirSync(layout(root).features, { withFileTypes: true });
-    return entries.filter((entry) => entry.isDirectory() && featureDir(root, entry.name)).map((entry) => entry.name).sort();
-  } catch {
-    return [];
-  }
-}
 
 /** True for a result of toRel that does not name something below the root. */
 const isOutside = (rel) => rel === '' || rel === '..' || rel.startsWith('../') || path.isAbsolute(rel);

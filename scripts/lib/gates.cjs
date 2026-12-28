@@ -1,6 +1,7 @@
 'use strict';
 
 const { ARCHITECTURE_FILE } = require('./artifacts.cjs');
+const { samePath } = require('./paths.cjs');
 
 const DESIGNED = ['greenfield', 'feature', 'redesign'];
 const REPAIRS = ['bugfix', 'refactor'];
@@ -52,6 +53,7 @@ const CHECKPOINTS = {
     needs: [
       { check: 'requirementsReached', by: ['AC'], gates: ['G5'] },
       { check: 'screensHaveComponents', gates: ['G5'] },
+      { check: 'componentsHaveFiles', gates: ['G5'] },
       { check: 'architecture', module: 'frontend', gates: ['F0'] },
     ],
   },
@@ -79,6 +81,9 @@ const EVIDENCE_COVERS = {
   'frontend-review': ['PCMP'],
   'ux-verification': ['SCR', 'PROTO', 'prototype', 'AC', 'PCMP'],
 };
+
+/** Checks of the built interface. Their evidence must name the files of the components it covers. */
+const NEEDS_FILES = new Set(['engineering-tests', 'frontend-review', 'ux-verification']);
 
 const typeOf = (node) => (node.kind === 'DOC' ? node.data.kind : node.kind);
 
@@ -120,38 +125,58 @@ function outdated(record, state) {
 
 const namesNothing = (record) => !Object.keys(record.covers).length && !Object.keys(record.sources).length;
 
-function checkEvidence({ name }, state) {
-  const records = state.evidence.filter((record) => record.check === name && !namesNothing(record));
-  const isPass = (record) => record.verdict === 'pass';
-  const current = records.filter((record) => !outdated(record, state).length);
-  const required = DESIGNED.includes(state.changeType) ? nodesForCheck(name, [...state.nodes.values()]) : [];
-  const uncovered = (record) => required.filter((node) => !Object.hasOwn(record.covers, node.id));
-  const passes = current.filter(isPass);
-  const others = current.filter((record) => !isPass(record));
+/** The nodes and files that evidence of this check must name and that the record leaves out. */
+function gapsIn(record, check, required) {
+  const nodes = required.filter((node) => !Object.hasOwn(record.covers, node.id)).map((node) => node.id);
+  if (!NEEDS_FILES.has(check)) return nodes;
+  const sources = Object.keys(record.sources);
+  const files = required.filter((node) => node.kind === 'PCMP').flatMap((node) => node.data.files ?? []);
+  return [...nodes, ...new Set(files.filter((file) => !sources.some((source) => samePath(source, file))))];
+}
 
-  if (outlasts(passes.filter((record) => !uncovered(record).length), others)) return { missing: [] };
-  if (others.length && !outlasts(passes, others)) {
-    return { missing: [`The latest ${name} result is "${latest(others).verdict}": solve the cause and run it again`] };
+/** Explains why a record cannot be closed yet. Otherwise empty. */
+const futureNote = (record, state) =>
+  (Date.parse(record.at) > state.now ? `. It is dated ${record.at}, in the future, so only a record after that date closes it` : '');
+
+/** A failure counts until a later pass, also when the content it was about has changed since. */
+function checkEvidence({ name }, state) {
+  const records = state.evidence.filter((record) => record.check === name);
+  const failures = records.filter((record) => record.verdict !== 'pass');
+  const passes = records.filter((record) => record.verdict === 'pass' && !namesNothing(record) && outlasts([record], failures));
+  const required = DESIGNED.includes(state.changeType) ? nodesForCheck(name, [...state.nodes.values()]) : [];
+  const current = passes.filter((record) => !outdated(record, state).length);
+
+  if (current.some((record) => !gapsIn(record, name, required).length)) return { missing: [] };
+  if (current.length) {
+    const names = gapsIn(latest(current), name, required).join(', ');
+    return { missing: [`The ${name} evidence does not cover ${names}: run it again for everything`] };
   }
   if (passes.length) {
-    const ids = uncovered(latest(passes)).map((node) => node.id).join(', ');
-    return { missing: [`The ${name} evidence does not cover ${ids}: run it again for everything`] };
-  }
-  const old = records.filter(isPass);
-  if (old.length) {
-    const names = outdated(latest(old), state).join(', ');
+    const names = outdated(latest(passes), state).join(', ');
     return { missing: [`The ${name} evidence is out of date, because this changed: ${names}. Run it again`], lapsed: true };
+  }
+  if (failures.length) {
+    const last = latest(failures);
+    return { missing: [`The latest ${name} result is "${last.verdict}": solve the cause and run it again${futureNote(last, state)}`] };
   }
   return { missing: [`There is no ${name} evidence for the current content: run the check and record its result`] };
 }
 
+const isOpenCritical = (finding) => finding.severity === 'critical' && finding.status !== 'fixed';
+
 /** A critical finding is closed only by a later record that says it is fixed or no longer critical. */
 function openCriticalFindings(findings) {
-  const isOpen = (record) => record.severity === 'critical' && record.status !== 'fixed';
   return [...Map.groupBy(findings, (record) => record.id).values()].flatMap((records) => {
-    const open = records.filter(isOpen);
-    return open.length && !outlasts(records.filter((record) => !isOpen(record)), open) ? [latest(open)] : [];
+    const open = records.filter(isOpenCritical);
+    const isClosed = outlasts(records.filter((record) => !isOpenCritical(record)), open);
+    return open.length && !isClosed ? [latest(open)] : [];
   });
+}
+
+/** The entry of `neverWaive` that forbids a waiver of the checkpoint: its name or that of a check it needs. */
+function neverWaivedBy(checkpoint, neverWaive) {
+  const names = [checkpoint, ...CHECKPOINTS[checkpoint].needs.map((need) => need.name)];
+  return neverWaive.find((name) => names.includes(name)) ?? null;
 }
 
 const ofType = (state, ...types) =>
@@ -163,7 +188,8 @@ const CHECKS = {
 
   noCriticalFinding: (need, state) => ({
     missing: openCriticalFindings(state.findings).map((finding) =>
-      `Critical finding ${finding.id} is open for ${finding.nodes.join(', ') || 'this feature'}: ${finding.recommendation}`),
+      `Critical finding ${finding.id} is open for ${finding.nodes.join(', ') || 'this feature'}: `
+        + `${finding.recommendation}${futureNote(finding, state)}`),
   }),
 
   requirement: (need, state) => ({
@@ -176,7 +202,9 @@ const CHECKS = {
 
   prototype: (need, state) => {
     const empty = ofType(state, 'PROTO').filter((node) => !node.data.files?.length);
-    if (empty.length) return { missing: empty.map((node) => `${node.id} in ${node.file} lists no files: add the prototype files`) };
+    if (empty.length) {
+      return { missing: empty.map((node) => `${node.id} in ${node.file} lists no files: add the prototype files`) };
+    }
     const found = ofType(state, 'PROTO', 'prototype').length;
     return { missing: found ? [] : ['There is no prototype: add a PROTO node with its files'] };
   },
@@ -201,6 +229,11 @@ const CHECKS = {
     return { missing: bare.map((node) => `${node.id} in ${node.file} has no component: connect a CMP node with it`) };
   },
 
+  componentsHaveFiles: (need, state) => ({
+    missing: ofType(state, 'PCMP').filter((node) => !node.data.files?.length)
+      .map((node) => `${node.id} in ${node.file} lists no files: add the source files of the component`),
+  }),
+
   architecture: (need, state) => {
     const documents = [...state.nodes.values()].filter((node) => node.scope === 'project' && typeOf(node) === 'architecture');
     if (!documents.length) return { missing: [`There is no project/${ARCHITECTURE_FILE}: write it and have it approved`] };
@@ -221,5 +254,6 @@ function needsOf(checkpoint, { changeType, modules, touchesComponent }) {
 const checkNeed = (need, state) => CHECKS[need.check](need, state);
 
 module.exports = {
-  CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, checkNeed, checkpointOf, needsOf, nodesForCheck, openCriticalFindings, typeOf,
+  CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS,
+  checkNeed, checkpointOf, isOpenCritical, needsOf, neverWaivedBy, nodesForCheck, openCriticalFindings, typeOf,
 };

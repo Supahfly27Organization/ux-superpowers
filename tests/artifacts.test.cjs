@@ -169,11 +169,35 @@ test('the first definition of a duplicate ID is kept and both files are named', 
   write(`${dir}/zz.json`, nodesFile(makeNode('SCR-pay-aaaa', [], { title: 'Copy' })));
   const { nodes, duplicates } = load();
   assert.equal(nodes.get('SCR-pay-aaaa').data.title, 'SCR-pay-aaaa');
-  assert.deepEqual([...duplicates], [['SCR-pay-aaaa', [`${dir}/screens.json`, `${dir}/zz.json`]]]);
+  assert.deepEqual([...duplicates.keys()], ['SCR-pay-aaaa']);
+  const definitions = duplicates.get('SCR-pay-aaaa');
+  assert.deepEqual(definitions.map((node) => node.file), [`${dir}/screens.json`, `${dir}/zz.json`]);
+  assert.equal(definitions[0], nodes.get('SCR-pay-aaaa'));
 });
 
 test('hidden files in the feature folder are ignored', (t) => {
   const { load, write, dir } = setup(t);
   write(`${dir}/._screens.json`, 'binary');
   assert.deepEqual(load().invalid, []);
+});
+
+test('a file with very many errors does not overflow the stack, and lists a limited number', (t) => {
+  const { load, write, dir } = setup(t);
+  write(`${dir}/extra.json`, { schema: 'ux/nodes@1', nodes: Array.from({ length: 40_000 }, () => ({})) });
+  const feature = { schema: 'ux/feature@1', slug: 'checkout', title: 'x', changeType: 'feature', sources: [] };
+  write(`${dir}/feature.json`, { ...feature, documents: Array.from({ length: 60_000 }, () => ({})) });
+  const { invalid } = load();
+  for (const name of ['extra.json', 'feature.json']) {
+    const listed = invalid.filter((entry) => entry.file === `${dir}/${name}`);
+    assert.ok(listed.length > 1 && listed.length < 50, `${name}: ${listed.length}`);
+    assert.match(listed.at(-1).message, /\d+ more/);
+  }
+});
+
+test('a slug that differs from the folder name is reported', (t) => {
+  const { load, edit, dir } = setup(t);
+  edit('feature.json', (data) => { data.slug = 'payment'; });
+  const { invalid } = load();
+  assert.deepEqual(invalid.map((entry) => entry.file), [`${dir}/feature.json`]);
+  assert.match(invalid[0].message, /payment.*checkout/);
 });

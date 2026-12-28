@@ -56,20 +56,37 @@ function samePath(a, b) {
   return fold(path.resolve(a)) === fold(path.resolve(b));
 }
 
-const WILDCARDS = { '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' };
+/**
+ * The positions in `chars` that a match can have reached after `token`, given those before it.
+ * Working on all positions at once keeps the time proportional to path length times glob length;
+ * a regular expression tries every combination of repeated wildcards.
+ */
+function advance(token, chars, before) {
+  const after = new Uint8Array(before.length);
+  let started = false; // Some position at or before i was reached before a `**`.
+  for (let i = 0; i < before.length; i += 1) {
+    const previous = chars[i - 1];
+    if (token === '**') after[i] = started || before[i] ? 1 : 0;
+    else if (token === '**/') after[i] = before[i] || (started && previous === '/') ? 1 : 0;
+    else if (token === '*') after[i] = before[i] || (i > 0 && after[i - 1] && previous !== '/') ? 1 : 0;
+    else if (token === '?') after[i] = i > 0 && before[i - 1] && previous !== '/' ? 1 : 0;
+    else after[i] = i > 0 && before[i - 1] && previous === token ? 1 : 0;
+    started ||= before[i] === 1;
+  }
+  return after;
+}
 
 /**
  * `**` crosses folders, `*` and `?` do not; every other character is literal.
  * A leading `./` is ignored and a trailing `/` means everything below that folder.
  */
 function matchGlob(rel, glob) {
-  const source = fold(glob)
-    .replace(/^\.\//, '')
-    .replace(/\/$/, '/**')
-    .split(/(\*\*\/|\*\*|\*|\?)/)
-    .map((token) => WILDCARDS[token] ?? token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('');
-  return new RegExp(`^${source}$`, 'su').test(fold(rel));
+  const tokens = fold(glob).replace(/^\.\//, '').replace(/\/$/, '/**').match(/\*\*\/|\*\*|./gsu) ?? [];
+  const chars = [...fold(rel)];
+  let reached = new Uint8Array(chars.length + 1);
+  reached[0] = 1;
+  for (const token of tokens) reached = advance(token, chars, reached);
+  return reached[chars.length] === 1;
 }
 
 /** How to run the command line: `ux` is not on PATH, so messages name the script itself. */
