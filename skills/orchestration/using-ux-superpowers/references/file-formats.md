@@ -471,3 +471,4 @@ A decision covers a node together with the current content of its `deps`. That i
 | `The config is invalid`, `Files to repair` | Repair these files first. Until then the rest of the output is not reliable |
 | `Repair ...` | The file is not valid. The text after its name says what is wrong |
 | `was removed after a decision` | Restore the node, or request approval for the checkpoint again |
+| `was part of ... and is signed at ... now` | The kind of the item or the type of work changed. Request approval for both checkpoints |

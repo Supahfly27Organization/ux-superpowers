@@ -462,6 +462,17 @@ describe('ux', { concurrency: 8 }, () => {
     }
   });
 
+  it('request tells an item that moved to another checkpoint from one that was removed', async (t) => {
+    const feature = setup(t);
+    feature.addNodes('requirements.json', [makeNode('US-gone-aaaa')]);
+    feature.passUpTo('structure');
+    feature.removeNode('requirements.json', 'US-gone-aaaa');
+    feature.edit('feature.json', (data) => { data.changeType = 'greenfield'; });
+    const { out } = await ux(feature.root, 'request', 'checkout', 'structure');
+    assert.match(out, /Removed since the last decision:\n  - US-gone-aaaa\n/);
+    assert.match(out, /No longer part of this checkpoint:\n  - DOC-brief-aaaa\n/);
+  });
+
   it('status shows the brief as a checkpoint only for a new product', async (t) => {
     const feature = setup(t);
     feature.addFeature('shop', 'greenfield');

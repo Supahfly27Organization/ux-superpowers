@@ -65,7 +65,8 @@ function judge(node, signed, state) {
     .filter(({ data }) => data.covers[node.id].own === node.own)
     .map((record) => ({ ...record, changed: changedDeps(node, record.data, state) }));
   const same = about.filter(({ changed }) => !changed.length);
-  const overridden = new Set(same
+  // Also when something the node depends on has changed since: the person knew the rejection.
+  const overridden = new Set(about
     .filter(({ data }) => data.decision === 'approve' && data.approver.type === 'human')
     .flatMap(({ data }) => data.supersedes ?? []));
   const rejections = same.filter(({ file, data }) => data.decision === 'reject' && !overridden.has(file));

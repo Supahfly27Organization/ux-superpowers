@@ -682,21 +682,60 @@ test('a waiver that does not name the type of work does not hold', (t) => {
   assert.equal(deriveProject(root, { now: NOW }).checkpoints.foundation.status, 'waived');
 });
 
-test('an approved feature that becomes a new product needs only the signature of its brief', (t) => {
+test('an approved feature that becomes a new product needs signatures for its brief and for what is left of structure', (t) => {
   const feature = approved(t);
   const { derive, decide, write, dir, slug } = feature;
   setType(feature, 'greenfield');
   assert.deepEqual(statuses(derive()),
     { brief: 'awaiting-approval', structure: 'blocked', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
-  decide(slug, 'brief');
-  assert.deepEqual(statuses(derive()),
-    { brief: 'passed', structure: 'passed', design: 'passed', handoff: 'passed', verified: 'passed' });
-
-  // The brief is another one now, but it is still there.
   write(`${dir}/brief.md`, '# Another brief\n');
   decide(slug, 'brief');
+  const { checkpoints, problems } = derive();
+  assert.deepEqual([checkpoints.brief.status, checkpoints.structure.status], ['passed', 'stale']);
+  // The brief has moved, so nothing may say that it is gone.
+  has(checkpoints.structure.missing, /DOC-brief-aaaa .*is signed at brief now.*request approval for structure again/);
+  has(problems, /DOC-brief-aaaa .*structure.*is signed at brief now/);
+  const about = [...checkpoints.structure.missing, ...problems].filter((text) => text.startsWith(BRIEF));
+  assert.ok(about.every((text) => !/was removed|no longer exists/.test(text)));
+  decide(slug, 'structure');
+  assert.equal(derive().checkpoints.verified.status, 'passed');
   assert.deepEqual(derive().problems, []);
-  assert.deepEqual(derive().checkpoints.structure.needs.map(({ kind, id }) => [kind, id]), [['suspect', 'DOC-blueprint-aaaa']]);
+});
+
+test('an unchanged brief that moves to a checkpoint of its own also reopens structure', (t) => {
+  const feature = approved(t);
+  setType(feature, 'greenfield');
+  feature.decide(feature.slug, 'brief');
+  assert.equal(feature.checkpoint('structure').status, 'stale');
+});
+
+test('a signed requirements document cannot leave structure by becoming research', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const { checkpoint, decide, edit, passUpTo, write, dir, slug } = feature;
+  const id = 'DOC-prd-aaaa';
+  write(CONFIG, { schema: 'ux/config@1', approvals: { brief: 'agent' } });
+  write(`${dir}/prd.md`, '# Requirements\n');
+  edit('feature.json', (data) => { data.documents.push({ id, kind: 'requirements', path: `${dir}/prd.md`, deps: [] }); });
+  passUpTo('verified');
+  assert.equal(checkpoint('verified').status, 'passed');
+
+  edit('feature.json', (data) => { data.documents.find((document) => document.id === id).kind = 'research'; });
+  write(`${dir}/prd.md`, '# Other requirements\n');
+  decide(slug, 'brief', { approver: AGENT });
+  assert.deepEqual([checkpoint('brief').status, checkpoint('structure').status], ['passed', 'stale']);
+  has(checkpoint('structure').missing, /DOC-prd-aaaa .*is signed at brief now/);
+});
+
+test('an overridden rejection does not come back when something the brief depends on changes', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  setBriefDeps(feature, ['REQ-pay-aaaa']);
+  const { derive, decide, editNode, slug } = feature;
+  const file = decide(slug, 'brief', REJECT);
+  setType(feature, 'feature');
+  decide(slug, 'structure', { supersedes: [file] });
+  assert.equal(derive().nodes[BRIEF], 'approved');
+  editNode('requirements.json', 'REQ-pay-aaaa', { title: 'Changed' });
+  assert.equal(derive().nodes[BRIEF], 'suspect');
 });
 
 test('an approved new product that becomes a feature needs its brief signed with structure', (t) => {

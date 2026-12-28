@@ -370,8 +370,9 @@ Which checkpoints apply.
 `redesign` that changes to any other type loses its claims: a UI file of it that changes in the same pull request is then
 reported, as an error with `block`.
 
-A change of the type ends every waiver of the feature, and its brief may need a new signature, because a new product has it
-signed on its own. A rejection stays until the content changes or a person approves the same content after all.
+A change of the type ends every waiver of the feature. A new product has its brief signed on its own, so a change to or from
+`greenfield` asks for new signatures: for the brief, and for `structure`, which loses or gains it. A rejection stays
+until the content changes or a person approves the same content after all.
 
 ### `sources`
 

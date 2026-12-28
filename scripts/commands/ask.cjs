@@ -91,6 +91,9 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
   const covered = Object.entries(covers).map(([id, value]) => describeCovered(nodes, id, value));
   const isEmpty = !covered.length && kind === 'waive';
   const idsOf = (name) => shown.needs.filter((need) => need.kind === name).map(({ id }) => cleanText(id));
+  /** The IDs that the checkpoint covered before, of nodes that exist or that do not. */
+  const goneIds = (exists) => shown.needs.filter((need) => need.kind === 'removed' && nodes.has(need.id) === exists)
+    .map(({ id }) => cleanText(id));
   const settled = kind === 'approve' ? shown.needs.filter((need) => need.kind === 'held' && isSettledByApproval(need)) : [];
 
   return [
@@ -101,7 +104,8 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
     ...section(words.covers, isEmpty ? ['nothing yet: it ends as soon as something is added'] : covered),
     ...section('New since the last decision:', newItems(covers, shown.needs).map((id) => cleanText(id))),
     ...section('Changed since the last decision:', idsOf('changed')),
-    ...section('Removed since the last decision:', idsOf('removed')),
+    ...section('Removed since the last decision:', goneIds(false)),
+    ...section('No longer part of this checkpoint:', goneIds(true)),
     ...section('Not changed, but depends on something that changed:', idsOf('suspect')),
     ...section('Approved before, waiting only for others in this list, and settled by this approval:',
       settled.map(({ id }) => cleanText(id))),

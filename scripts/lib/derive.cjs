@@ -113,10 +113,9 @@ function loadState(root, owner, scope, now) {
 // ---- Checkpoints
 
 /**
- * Nodes that a decision covered and that are gone, or have another kind which the checkpoint never covers.
- * A brief that another checkpoint signs since the type of work changed is still there. A removal is settled by an
- * approval of all that is left which does not name the node. No clock is involved, so merged branches
- * cannot hide a removal from each other.
+ * Nodes that a decision covered and that the checkpoint does not cover any more: they are gone, or their
+ * kind or the type of work changed. A removal is settled by an approval of all that is left which does not
+ * name the node. No clock is involved, so merged branches cannot hide a removal from each other.
  */
 function removedNodes(checkpoint, state) {
   if (!Object.keys(CHECKPOINTS[checkpoint].covers).length) return [];
@@ -128,10 +127,25 @@ function removedNodes(checkpoint, state) {
   const isGone = ([id, { own }]) => {
     const node = state.nodes.get(id);
     if (state.duplicates.has(id)) return false; // Reported as a duplicate.
-    return !node || (node.own !== own && !signersOf(node).includes(checkpoint));
+    if (!node) return true;
+    // A record may also name a node that this checkpoint never covers. That means nothing while it is unchanged.
+    return !isHere(node) && (node.own !== own || signersOf(node).includes(checkpoint));
   };
   const gone = new Set(signed.flatMap(({ data }) => Object.entries(data.covers).filter(isGone).map(([id]) => id)));
   return [...gone].filter((id) => complete.every(({ data }) => Object.hasOwn(data.covers, id))).sort();
+}
+
+/** The checkpoint that signs a node which left another one, or null when the node is gone. */
+function newSigner(id, { nodes, changeType }) {
+  return nodes.has(id) ? checkpointOf(nodes.get(id), changeType) : null;
+}
+
+/** What a person must do about a node that the checkpoint does not cover any more. */
+function explainRemoval(id, checkpoint, state) {
+  const signer = newSigner(id, state);
+  const again = `request approval for ${checkpoint} again`;
+  if (!signer) return `${id} was removed after a decision for ${checkpoint}: restore it, or ${again}`;
+  return `${id} was part of ${checkpoint} and is signed at ${signer} now: ${again}`;
 }
 
 /** What a person must do about a covered node that is not approved. */
@@ -199,8 +213,7 @@ function judgeCheckpoint(checkpoint, state, done) {
   const needsIn = (view) => [
     ...(isBlocked ? [createNeed('blocked', rule.after, `The checkpoint ${rule.after} must pass first`)] : []),
     ...unmet,
-    ...removed.map((id) => createNeed('removed', id,
-      `${id} was removed after a decision for ${checkpoint}: restore it, or request approval for ${checkpoint} again`)),
+    ...removed.map((id) => createNeed('removed', id, explainRemoval(id, checkpoint, state))),
     ...openIn(view).filter((node) => !state.duplicates.has(node.id)).map((node) => needFor(node, checkpoint, view)),
   ];
   // A person who renews a waiver must see all that it lets through, so `needs` looks at the nodes without it.
@@ -252,8 +265,10 @@ function describeProblems(state, checkpoints) {
     ...missingDeps,
     ...findCycles(looped, dependencies).map((cycle) => `dependency cycle: ${cycle.join(' -> ')}`),
     ...uncovered,
-    ...checkpoints.flatMap((name) =>
-      removedNodes(name, state).map((id) => `${id} was covered by a decision for ${name} and no longer exists`)),
+    ...checkpoints.flatMap((name) => removedNodes(name, state).map((id) => {
+      const signer = newSigner(id, state);
+      return `${id} was covered by a decision for ${name} and ${signer ? `is signed at ${signer} now` : 'no longer exists'}`;
+    })),
   ];
 }
 
