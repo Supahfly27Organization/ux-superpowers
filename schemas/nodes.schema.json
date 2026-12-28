@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ux/nodes@1",
+  "title": "Nodes",
+  "type": "object",
+  "required": [
+    "schema",
+    "nodes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ux/nodes@1"
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "deps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z]+-[a-z0-9-]+-[a-z2-7]{4}$"
+          },
+          "kind": {
+            "enum": [
+              "REQ",
+              "US",
+              "FLOW",
+              "SCR",
+              "CMP",
+              "TOK",
+              "PROTO",
+              "AC",
+              "PCMP",
+              "API",
+              "DOC"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "deps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "outOfScope": {
+            "type": "boolean"
+          },
+          "notes": {
+            "x-ux-editorial": true
+          },
+          "rationale": {
+            "x-ux-editorial": true
+          },
+          "comment": {
+            "x-ux-editorial": true
+          }
+        }
+      }
+    }
+  }
+}
