@@ -169,8 +169,9 @@ Then you can delete the folder you cloned. This stays in each project that used 
 | `.ux-superpowers/`: open requests, the log of edits, notes about sessions | At any time. It is local |
 | The CI workflow, if you added one | Together with `docs/ux-superpowers/`. Without the project files the check fails |
 
-Without `docs/ux-superpowers/config.json` a folder is no longer a project. The plugin, if still installed, then does nothing
-there except the hint on prompts that ask for UI work.
+Without `docs/ux-superpowers/config.json` a folder is no longer a project. The plugin, if still installed, then does only two
+things there: it gives Claude the hint on prompts that ask for UI work, and it answers a typed approval by saying that nothing
+was recorded.
 
 ## Read on
 

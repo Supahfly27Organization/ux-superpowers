@@ -19,7 +19,7 @@ exceptions: the hint on a prompt, and the answer to a typed approval.
 |---|---|---|---|
 | `SessionStart` | When a session starts or is resumed, and after its context was compacted | No | Nothing |
 | `UserPromptSubmit` | On every prompt, in every folder | No | Nothing |
-| `UserPromptExpansion` | When someone types `/ux-superpowers:approve` or `/ux-superpowers:reject` | No | The decision |
+| `UserPromptExpansion` | When someone types `/ux-superpowers:approve` or `/ux-superpowers:reject` | No | The decision and one line in the log. It also marks the code as used and removes the request |
 | `PreToolUse` | Before Claude edits a file or runs a shell command | **Yes** | Notes about the session |
 | `PostToolUse` | After Claude edited a file | No, the edit is done | The log of edits, notes about the session |
 | `SubagentStart` | When Claude starts a subagent | No | One line in the log |
@@ -126,6 +126,10 @@ It stays silent while an approval request waits for you. Claude can always end i
   your own editor. The CI check finds changed UI files whatever changed them.
 - **Commands that the text does not show**: a release, or a start of `claude`, in a script, an alias or a variable, or in a
   command of more than 100,000 characters.
+- **A change of the config.** Claude can edit `docs/ux-superpowers/config.json` with its file tools, for example to turn `block`
+  into `warn` or to empty `ui.include`. It gets a note that asks it to tell you, and the edit goes through. **When the file is
+  invalid, the defaults apply, so no file counts as UI and no edit of UI files is checked.** The overview at the start of a session
+  names the error. The CI check warns about a changed config and fails on an invalid one.
 - **An approval typed by a program.** The hook sees the text of a prompt, not who typed it. When a program starts Claude Code
   with the approval command, the approval is recorded as yours. That includes a script that Claude wrote. Look at new files in
   `decisions/` when you review a pull request. Where you need proof, let the CI check ask for an approving review
@@ -161,12 +165,16 @@ About 40 ms of each call is the start of Node.js. Where there is no project, a h
 
 ## How to turn them off
 
-| What | How |
-|---|---|
-| The rules in one project | `"enforcement": "off"` in `docs/ux-superpowers/config.json`. Records and `.ux-superpowers/` stay protected, typed approvals still work, and the overview, the log and the note about outdated results stay. The hint stops |
-| The plugin in one project, for you only | `{ "enabledPlugins": { "ux-superpowers@ux-superpowers": false } }` in `.claude/settings.local.json` of the project |
-| The plugin everywhere | `claude plugin disable ux-superpowers@ux-superpowers` |
-| All hooks of all plugins | `"disableAllHooks": true` in your Claude Code settings |
+| What | How | Tried? |
+|---|---|---|
+| The rules in one project | `"enforcement": "off"` in `docs/ux-superpowers/config.json`. Records and `.ux-superpowers/` stay protected, typed approvals still work, and the overview, the log and the note about outdated results stay. The hint stops | Yes, in the tests of the hooks. Typed approvals once by hand |
+| The plugin in one project, for you only | `{ "enabledPlugins": { "ux-superpowers@ux-superpowers": false } }` in `.claude/settings.local.json` of the project | Only in `.claude/settings.json`, for a plugin loaded with `--plugin-dir` (`ux-superpowers@inline`). The rest is from the documentation |
+| The plugin everywhere | `claude plugin disable ux-superpowers@ux-superpowers` | No, from the documentation |
+| All hooks | `"disableAllHooks": true` in a Claude Code settings file | Only in `.claude/settings.json` of a project. Other files: from the documentation |
+
+`disableAllHooks` stops **your own hooks and those of all other plugins too**. According to the
+[documentation](https://code.claude.com/docs/en/hooks.md#disable-or-remove-hooks), a `false` in the settings of a project overrides
+a `true` in your user settings, and hooks from the managed settings of an organization keep running.
 
 A single hook cannot be turned off. **Without the hooks, typed approvals record nothing.** The `ux` commands and the CI check
 still work.

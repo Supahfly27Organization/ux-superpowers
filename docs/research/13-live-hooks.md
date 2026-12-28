@@ -173,15 +173,21 @@ runs. The limits of section 0 hold here too: nothing shows what a real model doe
 
 - **Denial**: the tool result is an error with the text `PreToolUse:<tool> hook error: ` and then the reason. Section 2 said that
   there is no prefix.
-- **`Monitor` reaches hooks for `Bash`** (test). A hook with the matcher `Bash` runs for a `Monitor` call and gets
-  `tool_name: "Bash"` with `command` and `description`. A hook with the matcher `Monitor` runs as well and gets
-  `tool_name: "Monitor"`. So a matcher needs no `Monitor`, and with both names one call is checked twice. `hook_name` in the event
-  stream says `PreToolUse:Monitor` both times. Seen in 2.1.358 only; the documentation does not describe it.
+- **`Monitor` reaches `PreToolUse` hooks for `Bash`** (test). This is documented, in
+  [Match Monitor commands](https://code.claude.com/docs/en/hooks.md#match-monitor-commands): since 2.1.314, `PreToolUse` and
+  `PermissionRequest` hooks with a `Bash` matcher such as `Bash|PowerShell` also run for shell commands of `Monitor`.
+  `PostToolUse` hooks with one do not, and neither does any for a WebSocket watch. The hook gets a `Bash` call and can deny it; its
+  `allow` and `updatedInput` have no effect. A matcher that names `Monitor` gets the input of the `Monitor` call instead. Seen in
+  2.1.358: `tool_name: "Bash"` with `command` and `description` for the matcher `Bash`, `tool_name: "Monitor"` for the matcher
+  `Monitor`, and `PreToolUse:Monitor` as `hook_name` in the event stream for both. Our matcher needs no `Monitor`.
 - **`tool_response` of `Write`** (new file: test): `type: "create"`, `filePath`, `content`, `structuredPatch: []`,
   `originalFile: null`, `userModified`. For an existing file `type: "update"`, `originalFile` with the old text and a filled
   `structuredPatch`.
 - **`tool_response` of `Edit`** (test): no `type`. `filePath`, `oldString`, `newString`, `originalFile` (whole file),
   `structuredPatch`, `userModified`, `replaceAll`. A tab shows as two spaces in the patch.
+- **Turned off** (test, both in `.claude/settings.json` of the project): with `disableAllHooks: true` no hook of any plugin ran, the
+  commands stayed, and a typed approval only put the text of the command before the model. With the plugin's ID set to `false` under
+  `enabledPlugins`, its commands and hooks were gone and those of another plugin still ran.
 - A file reached through a linked folder keeps the typed path in `tool_input.file_path`.
 
 ### Subagents
@@ -201,8 +207,13 @@ runs. The limits of section 0 hold here too: nothing shows what a real model doe
 
 ### Test setup
 
-- **Claude Code looks for project skills in all folders above the working folder, up to the top of the repository.** The folder for
-  temporary files on Windows is below the home folder, so a test project there found the skills in `~/.claude/skills`, in spite of an
-  empty configuration folder. `git init` in the test project stops that.
+- **Text from the folders above the project reaches a run, in spite of an empty configuration folder.** The folder for temporary
+  files on Windows is below the home folder, so a test project there finds what is in `~/.claude`. Two searches do this:
+  - Project skills, agents and commands: up to the top of the repository. `git init` in the test project stops it.
+  - `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/rules/*.md`: past the top of the repository. All three kinds arrived in the request
+    from above a project with `git init`. `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1` in the environment stops it (test).
+- Claude Code leaves `<temp>/claude/<id>/<session>/` behind after a headless run. The harness gives each run a temp folder of its own
+  and removes it (test). On macOS that takes `CLAUDE_CODE_TMPDIR`, because the default there is `/tmp`
+  ([environment variables](https://code.claude.com/docs/en/env-vars.md)). Not tried on macOS.
 - `claude plugin validate` was not run on the finished plugin: neither its `--help` nor the documentation says that it needs no login and no
   network. Instead the test checks that the `init` message has no plugin errors and lists the skill and both commands.
