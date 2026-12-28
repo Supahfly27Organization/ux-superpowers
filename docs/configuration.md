@@ -41,14 +41,15 @@ Every key is optional. An empty object gives these defaults:
 
 Your keys are laid over the defaults one by one. A list replaces the default list; it does not add to it.
 
-**If the file is invalid** (not JSON, an unknown key, a wrong value, a [pattern that can match no file](#path-patterns)), all of it is ignored and the defaults apply. Then:
+**If the file is invalid** (not JSON, an unknown key, a wrong value, a [pattern that can match no file](#path-patterns)), all of
+it is ignored and the defaults apply. Then:
 
 - no file counts as UI, so no edit is checked;
 - only a person can approve, and approvals by agents stop counting;
 - no waiver counts, and no new waiver or exception can be requested;
 - `ux check` reports the error and exits 1, whatever `enforcement` the file says.
 
-`ux status <feature>` names the error under `Problems`.
+`ux status` names the error first, and suggests no request or approval until the file is repaired.
 
 ### Path patterns
 

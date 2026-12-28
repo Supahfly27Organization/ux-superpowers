@@ -1,0 +1,163 @@
+'use strict';
+
+// What `ux status` says first when files are broken, and what the person who signs sees of reviews and findings.
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const { decideByHuman } = require('../scripts/lib/requests.cjs');
+const { uxCommand } = require('../scripts/lib/paths.cjs');
+const { makeFeature, makeApprovedFeature } = require('./helpers.cjs');
+const { UX, contextOf, hook, start } = require('./hooks-helpers.cjs');
+
+const CONFIG = 'docs/ux-superpowers/config.json';
+
+function setup(t, { make = makeFeature, ...options } = {}) {
+  const feature = make(options);
+  t.after(feature.cleanup);
+  feature.write(CONFIG, { schema: 'ux/config@1', ui: { include: ['src/**'] } });
+  return feature;
+}
+
+async function ux({ root }, ...args) {
+  const { exit, stdout, stderr } = await start([UX, ...args], root, '');
+  assert.equal(exit, 0, stderr);
+  return stdout;
+}
+
+const codeIn = (text) => /^ {2}\/ux-superpowers:approve ([a-z2-7]{6})$/m.exec(text)[1];
+/** The lines of a section, without the bullets. */
+const sectionOf = (text, title) => {
+  const lines = text.split('\n');
+  const from = lines.findIndex((line) => line.startsWith(title));
+  assert.ok(from >= 0, `no "${title}" in:\n${text}`);
+  const rest = lines.slice(from + 1);
+  return rest.slice(0, rest.findIndex((line) => !line.startsWith('  - '))).map((line) => line.slice(4));
+};
+
+const major = (feature, extra) => feature.find({
+  id: 'FND-label-bbbb', severity: 'major', evidence: 'The amount has no label', recommendation: 'Add one', ...extra,
+});
+
+describe('overview', { concurrency: 8 }, () => {
+  // ---- Broken files
+
+  it('a config that cannot be read comes first, and nobody is sent for a signature', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('design');
+    assert.match(await ux(feature, 'status'), /approve checkout handoff/);
+    feature.write(CONFIG, '<<<<<<< HEAD\n{}\n=======\n');
+    const [all, one, started] = await Promise.all([
+      ux(feature, 'status'), ux(feature, 'status', 'checkout'), hook(feature, 'session-start'),
+    ]);
+    for (const text of [all, one]) {
+      assert.match(text, /^The config is invalid[^]*\n {2}- config\.json: .*JSON/);
+      assert.equal(text.match(/config\.json: /g).length, 1);
+      assert.match(text, /Next: repair docs\/ux-superpowers\/config\.json, then /);
+    }
+    for (const text of [all, one, contextOf(started)]) assert.doesNotMatch(text, /ux\.cjs" (request|approve)/);
+  });
+
+  it('the overview lists broken files first, and names the command that shows what is open', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('structure');
+    feature.write(`${feature.dir}/screens.json`, '{');
+    feature.write('docs/ux-superpowers/project/tokens.json', '{');
+    const text = await ux(feature, 'status');
+    const files = sectionOf(text, 'Files to repair:');
+    assert.ok(text.startsWith('Files to repair:'));
+    assert.equal(files.length, 2);
+    assert.ok(files.some((line) => line.startsWith(`${feature.dir}/screens.json: `)));
+    assert.doesNotMatch(text, /points above/);
+    assert.ok(text.includes(`Next: see what is open: ${uxCommand('status checkout')}`), text);
+
+    const passed = setup(t, { make: makeApprovedFeature, changeType: 'bugfix' });
+    passed.write(`${passed.dir}/screens.json`, '{');
+    assert.doesNotMatch(await ux(passed, 'status', 'checkout'), /nothing is open/);
+  });
+
+  // ---- Reviews and findings
+
+  it('a request shows the reviews and every open finding', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('structure');
+    const details = { independence: 'unverified', reason: '--by has no agent ID' };
+    const producer = { type: 'agent', id: '', role: 'author' };
+    feature.prove('ux-critique', { verdict: 'fail', producer, details });
+    feature.prove('ux-critique', { producer, details });
+    feature.prove('accessibility-design', { producer: { ...producer, role: 'ux-qa' }, details: { independence: 'verified' } });
+    major(feature, { id: 'FND-small-cccc', severity: 'minor' });
+    major(feature);
+    major(feature, { id: 'FND-old-dddd' });
+    major(feature, { id: 'FND-old-dddd', status: 'fixed' });
+    major(feature, { id: 'FND-aside-eeee' });
+    major(feature, { id: 'FND-aside-eeee', status: 'wont-fix' });
+    feature.find();
+    const text = await ux(feature, 'request', 'checkout', 'design');
+    assert.deepEqual(sectionOf(text, 'Reviews, as of now:'), [
+      'ux-critique by author: pass. Independence: unverified, because --by has no agent ID',
+      'accessibility-design by ux-qa: pass. Independence: verified',
+    ]);
+    assert.match(sectionOf(text, 'Open critical findings:').join(), /^FND-focus-aaaa/);
+    assert.deepEqual(sectionOf(text, 'Other open findings, as of now:'), [
+      'FND-label-bbbb, major (SCR-pay-aaaa): The amount has no label. Recommended: Add one',
+      'FND-small-cccc, minor (SCR-pay-aaaa): The amount has no label. Recommended: Add one',
+    ]);
+    // A checkpoint without reviews has no such section.
+    assert.doesNotMatch(await ux(feature, 'request', 'checkout', 'structure'), /Reviews, as of now/);
+  });
+
+  it('a major finding recorded after the request leaves the code valid, a critical one does not', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('structure');
+    feature.prove('ux-critique');
+    feature.prove('accessibility-design');
+    const text = await ux(feature, 'request', 'checkout', 'design');
+    assert.match(text, /while the content it covers, the missing points and the critical findings stay the same/);
+    assert.match(text, /Reviews and other findings.*do not end it/);
+    assert.doesNotMatch(text, /everything above/);
+    const code = codeIn(text);
+    const now = () => ({ now: new Date().toISOString() });
+    major(feature, { at: now().now });
+    feature.prove('ux-critique', { at: now().now });
+    assert.match(sectionOf(await ux(feature, 'show', code), 'Other open findings').join(), /FND-label-bbbb/);
+    feature.find();
+    const refused = decideByHuman(feature.root, { code, action: 'approve' });
+    assert.equal(refused.ok, false);
+    assert.match(refused.message, /critical finding FND-focus-aaaa/);
+
+    const other = setup(t);
+    other.passUpTo('structure');
+    const second = codeIn(await ux(other, 'request', 'checkout', 'design'));
+    major(other);
+    assert.equal(decideByHuman(other.root, { code: second, action: 'approve' }).ok, true);
+  });
+
+  it('the status lists open findings, and an audit with one is not finished', async (t) => {
+    const audit = setup(t, { changeType: 'audit' });
+    assert.match(await ux(audit, 'status', 'checkout'), /Next: nothing is open/);
+    major(audit);
+    const [one, all] = await Promise.all([ux(audit, 'status', 'checkout'), ux(audit, 'status')]);
+    assert.match(sectionOf(one, 'Open findings:').join(), /^FND-label-bbbb, major .*no label/);
+    assert.ok(one.includes(uxCommand('finding checkout --id <finding-id> --status fixed')), one);
+    assert.ok(all.includes(`Next: see the open findings: ${uxCommand('status checkout')}`), all);
+    for (const text of [one, all]) assert.doesNotMatch(text.split('checkout (audit)')[1], /nothing is open/);
+    major(audit, { status: 'fixed' });
+    const done = await ux(audit, 'status', 'checkout');
+    assert.match(done, /Next: nothing is open/);
+    assert.doesNotMatch(done, /Open findings/);
+
+    const verified = setup(t, { make: makeApprovedFeature });
+    major(verified);
+    verified.find();
+    const lines = sectionOf(await ux(verified, 'status', 'checkout'), 'Open findings:');
+    assert.deepEqual(lines.map((line) => line.split(' (')[0]), ['FND-focus-aaaa, critical', 'FND-label-bbbb, major']);
+  });
+
+  it('a finished fix that is out of date may be retired', async (t) => {
+    const fix = setup(t, { make: makeApprovedFeature, changeType: 'bugfix' });
+    assert.doesNotMatch(await ux(fix, 'status', 'checkout'), /finished/);
+    fix.write('src/PayForm.tsx', 'export const PayForm = () => 1;\n');
+    const text = await ux(fix, 'status', 'checkout');
+    assert.match(text, /Next: run engineering-tests, then .*If this fix is finished and other work claims its files/);
+    assert.match(text, /features\/checkout\/.*docs\/ci\.md/);
+  });
+});

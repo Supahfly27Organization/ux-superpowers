@@ -131,8 +131,8 @@ function unknownMessage(file) {
 }
 
 const unlistedMessage = (file, slug) =>
-  `${file}: this new UI file is in no component contract, so no approval names it. List it under files in a PCMP node and `
-    + `have the handoff approved again. Next: ${statusCommand(slug)}`;
+  `${file}: this new UI file is in no component contract, so no approval names it. List it under files in a PCMP node of a `
+    + `feature, and have its handoff approved. Next: ${statusCommand(slug)}`;
 
 // ---- The judgement
 
@@ -145,7 +145,6 @@ function checkUi(root, ui, change, head, config, report) {
   const namedBy = once((slug) => verifiedFiles(root, slug, head));
   const touched = new Set([...head.features.keys()].filter((slug) =>
     change.changed.some(({ path: file }) => file.startsWith(`${docsFolder(slug)}/`))));
-
   const arrived = new Set(change.renamed.values());
 
   for (const item of ui) {

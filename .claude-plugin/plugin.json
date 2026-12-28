@@ -1,6 +1,10 @@
 {
   "name": "ux-superpowers",
   "version": "0.1.0",
+  "description": "Keeps design approvals and check results for UI work in the project, with hooks and a CI check as a workflow guard",
+  "author": {
+    "name": "UX Superpowers contributors"
+  },
   "license": "MIT",
   "engines": {
     "claude-code": ">=2.1.334"

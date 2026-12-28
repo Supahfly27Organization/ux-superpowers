@@ -113,6 +113,11 @@ function describeNeed(need, needs) {
   return cleanText(need.message, 600) + more;
 }
 
+/** One line about a finding: what was seen and what to do. */
+const describeFinding = ({ id, severity, nodes, evidence, recommendation }) =>
+  `${cleanText(id)}, ${severity} (${cleanText(nodes.join(', ')) || 'this feature'}): ${cleanText(evidence)}. `
+    + `Recommended: ${cleanText(recommendation)}`;
+
 /** True for the need that says why an existing waiver of the checkpoint does not count. Nobody has to settle it. */
 const isWaiverNote = ({ kind, id }, checkpoint) => kind === 'requirement' && id === checkpoint;
 
@@ -123,6 +128,6 @@ function isOpenToAgents(root, checkpoint) {
 }
 
 module.exports = {
-  assertOneOf, assertValidRecord, bullets, describeNeed, describeWaits, isBlank, isOpenToAgents, isSettledByApproval,
+  assertOneOf, assertValidRecord, bullets, describeFinding, describeNeed, describeWaits, isBlank, isOpenToAgents, isSettledByApproval,
   isWaiverNote, misuse, newId, now, randomChars, readFeature, readFolder, recordDir, refusal, requireOptions, saveRecord,
 };

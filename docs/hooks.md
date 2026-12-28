@@ -68,8 +68,9 @@ Type the command as a message of its own. Then this is what happens:
 | Claude runs the hook itself in a shell, `node …/hook.cjs user-prompt-expansion` | The hook refuses the shell command |
 | Another program starts such a session, or runs the hook | **Recorded, as if you had typed it.** See [below](#what-gets-past-the-hooks) |
 
-Each row was tried in Claude Code 2.1.358, except a program that runs the hook: only the tests of the hooks show that. For scheduled prompts that was a wakeup in a session without a terminal, the way
-`/loop` repeats a prompt at an interval that Claude chooses. A task with a fixed time did not run in such a session, so what
+Each row was tried in Claude Code 2.1.358, except a program that runs the hook: only the tests of the hooks show that. For
+scheduled prompts that was a wakeup in a session without a terminal, the way `/loop` repeats a prompt at an interval that
+Claude chooses. A task with a fixed time did not run in such a session, so what
 happens with one is not known from a test. The documentation of Claude Code says that a scheduled prompt reaches Claude as
 plain text when only a person may start the command, as is the case here.
 
@@ -176,7 +177,7 @@ About 40 ms of each call is the start of Node.js. Where there is no project, a h
 |---|---|---|
 | The rules in one project | `"enforcement": "off"` in `docs/ux-superpowers/config.json`. Records and `.ux-superpowers/` stay protected, typed approvals still work, and the overview, the log and the note about outdated results stay. The hint stops | Yes, in the tests of the hooks. Typed approvals once by hand |
 | The plugin in one project, for you only | `{ "enabledPlugins": { "ux-superpowers@ux-superpowers": false } }` in `.claude/settings.local.json` of the project | Only in `.claude/settings.json`, for a plugin loaded with `--plugin-dir` (`ux-superpowers@inline`). The rest is from the documentation |
-| The plugin everywhere | `claude plugin disable ux-superpowers@ux-superpowers` | No, from the documentation |
+| The plugin everywhere | `claude plugin disable ux-superpowers@ux-superpowers` | No, from the documentation. Removing the plugin as the [README](../README.md#uninstall) says was tried |
 | All hooks | `"disableAllHooks": true` in a Claude Code settings file | Only in `.claude/settings.json` of a project. Other files: from the documentation |
 
 `disableAllHooks` stops **your own hooks and those of all other plugins too**. According to the

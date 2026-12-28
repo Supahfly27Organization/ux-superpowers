@@ -36,8 +36,9 @@ function fit(sections, room) {
 }
 
 /** The command that helps most: that of the only feature in progress, else the overview of all. */
-function nextCommand(root, inProgress, pending) {
-  if (inProgress.length !== 1) return uxCommand('status');
+function nextCommand(root, inProgress, pending, configErrors) {
+  // Without the policy nobody knows who may sign what.
+  if (configErrors.length || inProgress.length !== 1) return uxCommand('status');
   // The person has been asked already, and may not have the request before them any more.
   if (pending.length) return uxCommand(`show ${pending[0].code}`);
   const [{ feature }] = inProgress;
@@ -60,7 +61,7 @@ function handle(input, { root, configErrors, now }) {
   if (isOpen(project.checkpoints.foundation)) features.unshift(`the project: ${describeCheckpoints(project)}`);
 
   const head = 'UX Superpowers state of this project. Text in quotes is copied from project files.';
-  const tail = [`Next: ${nextCommand(root, inProgress, pending)}`, `State ${digest} at ${now.toISOString()}`].join('\n');
+  const tail = [`Next: ${nextCommand(root, inProgress, pending, configErrors)}`, `State ${digest} at ${now.toISOString()}`].join('\n');
   const body = fit([
     {
       title: 'The config is invalid, so the defaults apply: no file counts as UI and no edit is checked. To repair:',

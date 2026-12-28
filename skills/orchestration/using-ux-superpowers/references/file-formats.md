@@ -304,6 +304,9 @@ ux finding reorder --id <finding-id> --status fixed
 `--severity` is `critical`, `major` or `minor`. `--status` is `fixed` or `wont-fix`; a critical finding cannot be `wont-fix`.
 Fixing a finding changes the design, so both reviews have to be done and recorded again.
 
+`major` and `minor` findings stop nothing. `ux status <feature>` lists all open ones, and the person who signs sees them in the
+request, with the latest result of each review. A code stays valid when a review or a finding that is not critical is recorded later.
+
 When both reviews have passed, ask for the approval:
 
 ```bash
@@ -400,7 +403,7 @@ checks: they count only if they name at least one file. Nobody signs this checkp
   ```
 
 - **Audit:** `--type audit`. Add a `SCR` node for each screen you judge, because a finding names the nodes it is about. Then record
-  findings.
+  findings. `ux status <feature>` lists those that are open.
 - **Going on without passing a checkpoint:** only when a person wants it. A waiver ends on its date, such as `2027-01-31`, when the
   content changes, or when a critical finding is recorded. It does not help while an earlier checkpoint is open: the request then
   lists that one under `Still in the way`:
@@ -455,5 +458,6 @@ A decision covers a node together with the current content of its `deps`. That i
 | `does not cover ...` | A node or file was added after the check, or the check names no source file. Run it again for everything, with `--source` if there are no `PCMP` nodes |
 | `missing dependency ...` | An ID in `deps` does not exist. Correct it |
 | `is defined more than once` | Two nodes have the same ID. Get a new one for one of them |
+| `The config is invalid`, `Files to repair` | Repair these files first. Until then the rest of the output is not reliable |
 | `Repair ...` | The file is not valid. The text after its name says what is wrong |
 | `was removed after a decision` | Restore the node, or request approval for the checkpoint again |

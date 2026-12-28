@@ -202,7 +202,7 @@ describe('ux', { concurrency: 8 }, () => {
     assert.match(exception.out, /never waives[^]*- engineering-tests/);
     assert.doesNotMatch(exception.out, /- ux-critique/);
     for (const { out } of [approval, waiver, exception]) {
-      assert.match(out, /works once, and only while everything above is still the same, until \d{4}-/);
+      assert.match(out, /works once, until \d{4}-.*, while the content it covers, the missing points and the critical findings/);
       assert.doesNotMatch(out, /exactly this content/);
     }
   });
@@ -355,7 +355,7 @@ describe('ux', { concurrency: 8 }, () => {
     const result = await ux(feature.root, 'request', 'checkout', 'design');
     assertExit(result, 0, /overrides[^]*The form is too long/);
     assert.match(result.out, /FND-focus-aaaa[^]*The focus order skips the amount field/);
-    assert.doesNotMatch(result.out, /A small thing/);
+    assert.match(result.out, /Other open findings, as of now:\n  - FND-small-aaaa, minor .*A small thing/);
     assert.equal(result.out.split('FND-focus-aaaa').length, 2, 'the finding is listed once');
   });
 

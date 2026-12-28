@@ -153,8 +153,9 @@ function openRejections(root, owner, checkpoint, covers) {
 }
 
 /**
- * Everything a person is shown before deciding. A request stores it, and its code works only while
- * all of it is still the same. `exempt` names what an exception lets through although the policy
+ * What a person is shown before deciding and what the code is bound to. A request stores it, and its
+ * code works only while all of it is still the same. Reviews and findings that are not critical are shown
+ * as well, but not here: one recorded in the meantime must not void a code that the person has. `exempt` names what an exception lets through although the policy
  * never waives it. Why an older waiver does not count is left out: it changes with the time alone.
  */
 function lookAt(root, { feature, checkpoint, kind }, now) {

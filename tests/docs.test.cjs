@@ -136,8 +136,16 @@ test('the marketplace offers this plugin from its own folder', () => {
   assert.ok(marketplace.description);
   assert.equal(marketplace.owner.email, undefined);
   assert.deepEqual(marketplace.plugins.map(({ name, source }) => [name, source]), [[plugin.name, './']]);
+  assert.equal(plugin.description, marketplace.plugins[0].description);
+  assert.ok(read('LICENSE').includes(plugin.author.name));
   // plugin.json has these, and says which one counts if both do.
   assert.equal(marketplace.plugins[0].version, undefined);
+});
+
+test('what a code is bound to reads the same everywhere', () => {
+  for (const file of ['README.md', 'skills/orchestration/using-ux-superpowers/SKILL.md', 'scripts/commands/ask.cjs']) {
+    assert.match(read(file).replace(/\s+/g, ' '), /content[^.]*missing points and (?:the )?critical findings stay the same/, file);
+  }
 });
 
 test('nothing of another project is shipped, as the notices say', () => {

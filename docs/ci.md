@@ -112,7 +112,7 @@ node <plugin>/scripts/ux.cjs exception <feature> --reason <reason> --until <date
 
 A repair whose folder is not in the diff is finished business: it is not asked again about a file that a designed feature
 claims, although its evidence can still cover that file. Retire a finished repair by removing its folder, and it is not asked
-about its other files either. The check suggests that only when a greenfield, feature or redesign, or a component contract
+about its other files either. `ux status` mentions this when the results of a repair are out of date. The check suggests that only when a greenfield, feature or redesign, or a component contract
 of the project, claims every changed UI file of the repair. Another repair is not enough.
 
 A feature that stops being a greenfield, feature or redesign keeps its approved items: changing or removing one is an

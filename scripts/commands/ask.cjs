@@ -1,9 +1,10 @@
 'use strict';
 
 const { PROJECT, loadFeature, loadProject } = require('../lib/artifacts.cjs');
+const { CHECKPOINTS, latest, openOtherFindings } = require('../lib/gates.cjs');
 const { FILE_PREFIX } = require('../lib/events.cjs');
 const { assertRequestable, assertWaivable, createRequest, openRejections, openRequest } = require('../lib/requests.cjs');
-const { bullets, describeNeed, describeWaits, isSettledByApproval } = require('../lib/support.cjs');
+const { bullets, describeFinding, describeNeed, describeWaits, isSettledByApproval, readFolder } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 
 /** What each kind of request is, what happens to unmet needs, and what ends the decision. */
@@ -70,10 +71,23 @@ function newItems(covers, needs) {
   return hasDecision ? fresh : [];
 }
 
+/** The latest result of each check that the checkpoint needs, and whether its reviewer was somebody else. */
+function describeReviews(checkpoint, evidence) {
+  return CHECKPOINTS[checkpoint].needs.flatMap(({ name }) => {
+    const records = evidence.filter(({ check }) => name && check === name);
+    if (!records.length) return [];
+    const { verdict, producer, details } = latest(records);
+    const reason = details?.reason ? `, because ${cleanText(details.reason)}` : '';
+    return `${name} by ${cleanText(producer.role)}: ${verdict}. Independence: `
+      + `${cleanText(details?.independence) || 'not recorded'}${reason}`;
+  });
+}
+
 /** Everything the person who signs needs to see, then the code. It says exactly what the code is bound to. */
 function describe(root, { code, feature, checkpoint, kind, covers, shown, reason, until, expires }) {
   const words = KINDS[kind];
   const { nodes } = feature === PROJECT ? loadProject(root) : loadFeature(root, feature);
+  const dataIn = (folder) => readFolder(root, feature, folder).map(({ data }) => data);
   const covered = Object.entries(covers).map(([id, value]) => describeCovered(nodes, id, value));
   const isEmpty = !covered.length && kind === 'waive';
   const idsOf = (name) => shown.needs.filter((need) => need.kind === name).map(({ id }) => cleanText(id));
@@ -93,9 +107,9 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
       settled.map(({ id }) => cleanText(id))),
     ...section(words.rejections, openRejections(root, feature, checkpoint, covers).map(({ data }) =>
       `${cleanText(data.reason)} (${cleanText(data.approver.id)}, ${data.at})`)),
-    ...section(words.findings, shown.findings.map(({ id, nodes: about, evidence, recommendation }) =>
-      `${cleanText(id)} (${cleanText(about.join(', ')) || feature}): ${cleanText(evidence)}. `
-        + `Recommended: ${cleanText(recommendation)}`)),
+    ...section('Reviews, as of now:', describeReviews(checkpoint, dataIn('evidence'))),
+    ...section(words.findings, shown.findings.map(describeFinding)),
+    ...section('Other open findings, as of now:', openOtherFindings(dataIn('findings')).map(describeFinding)),
     ...section(words.unmet, describeUnmet(kind, shown.needs)),
     ...section('Still in the way, and this decision does not change it:',
       kind === 'approve' ? [] : shown.needs.filter((need) => need.kind === 'blocked').map(({ message }) => cleanText(message))),
@@ -106,7 +120,8 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
     `  /ux-superpowers:approve ${code}`,
     'or refuse, by typing:',
     `  /ux-superpowers:reject ${code} <reason>`,
-    `The code works once, and only while everything above is still the same, until ${expires}.`,
+    `The code works once, until ${expires}, while the content it covers, the missing points and the critical findings stay the same.`,
+    'Reviews and other findings that are recorded later do not end it. Run the request again to see them.',
   ];
 }
 

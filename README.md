@@ -47,6 +47,9 @@ claude plugin install ux-superpowers@ux-superpowers
 
 Claude Code then loads the plugin from this folder, so keep it. Start a new Claude Code session to use the plugin.
 
+The two `claude` commands, and those under [Uninstall](#uninstall), were tried on Windows with Claude Code 2.1.358 and a clone on
+the same computer. Cloning from GitHub and the update by `git pull` were not tried.
+
 To try the plugin without installing it, start Claude Code with the folder:
 
 ```bash
@@ -106,8 +109,9 @@ depends on it.
 ux request checkout structure
 ```
 
-This prints what the approval covers and a line such as `/ux-superpowers:approve k7q2mz`. The code is different each time.
-It works once, and only while the content stays the same.
+This prints what the approval covers, the results of the reviews, the open findings and a line such as
+`/ux-superpowers:approve k7q2mz`. The code is different each time. It works once, for 72 hours, while the content, the missing
+points and the critical findings stay the same.
 
 **4. Approve.** Start Claude Code in the folder `shop`. If you did not install the plugin, add
 `--plugin-dir ../ux-superpowers`.

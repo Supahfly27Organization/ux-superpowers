@@ -198,13 +198,23 @@ function checkEvidence({ name }, state) {
 
 const isOpenCritical = (finding) => finding.severity === 'critical' && finding.status !== 'fixed';
 
-/** A critical finding is closed only by a later record that says it is fixed or no longer critical. */
-function openCriticalFindings(findings) {
+/** The findings with a record for which isOpen holds and no later one for which it does not. */
+function selectOpen(findings, isOpen) {
   return [...Map.groupBy(findings, (record) => record.id).values()].flatMap((records) => {
-    const open = records.filter(isOpenCritical);
-    const isClosed = outlasts(records.filter((record) => !isOpenCritical(record)), open);
+    const open = records.filter(isOpen);
+    const isClosed = outlasts(records.filter((record) => !isOpen(record)), open);
     return open.length && !isClosed ? [latest(open)] : [];
   });
+}
+
+/** A critical finding is closed only by a later record that says it is fixed or no longer critical. */
+const openCriticalFindings = (findings) => selectOpen(findings, isOpenCritical);
+
+/** The other findings that are open, the major ones first. They keep no checkpoint from passing. */
+function openOtherFindings(findings) {
+  const critical = new Set(openCriticalFindings(findings).map(({ id }) => id));
+  const others = selectOpen(findings, ({ status }) => status === 'open').filter(({ id }) => !critical.has(id));
+  return ['critical', 'major', 'minor'].flatMap((severity) => others.filter((finding) => finding.severity === severity));
 }
 
 /** The entry of `neverWaive` that forbids a waiver of the checkpoint: its name or that of a check it needs. */
@@ -294,5 +304,5 @@ const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
   checkRule, checkpointOf, createNeed, isAudit, isExceptionInForce, isOpenCritical, isSettled, neverWaivedBy, nodesForCheck,
-  openCriticalFindings, rulesOf, typeOf,
+  latest, openCriticalFindings, openOtherFindings, rulesOf, typeOf,
 };
