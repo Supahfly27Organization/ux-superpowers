@@ -32,7 +32,7 @@ One machine, warm cache; up to six sessions ran at once during the in-CLI sample
 
 Runs m1, m2, f1, c3.
 
-- **JSON deny works.** File not created; the tool result is an error whose text is exactly `permissionDecisionReason`, no prefix. High.
+- **JSON deny works.** File not created; the tool result is an error whose text is `permissionDecisionReason`. High. Corrected in section 12: there is a short prefix.
 - **A Bash redirect reaches the Bash matcher, not Write.** Input: `{"command":"echo viabash > blocked.txt","description":"redirect"}`. No file path field; the target is only in the command text.
   - `default` mode: refused by the permission system even with `--allowedTools "Bash(echo *)"`: `Output redirection to '...' needs approval`.
   - `acceptEdits` mode: **it ran and wrote the same file the Write deny had protected.** `bashEditDiff` was absent from `tool_response` in this one sample.
@@ -144,3 +144,76 @@ Also: unknown hook event = warning, exit 0. Invalid `onFailure` = error, exit 1.
 5. `bashEditDiff` beyond one sample.
 
 Leftover outside work-13: the one real run left its normal session transcript under `~/.claude/projects/` (folder name ending `work-13-p1`). Not removed.
+
+## 12. Live checks of the finished plugin
+
+Date 2026-12-28, Claude Code 2.1.358, Windows 11. All runs went through `tests/live/mock-api.cjs`: a scripted API on 127.0.0.1, a
+dummy key, an empty configuration folder. Rows marked (test) are repeated by `npm run test:live`; the others were seen in single
+runs. The limits of section 0 hold here too: nothing shows what a real model does.
+
+### Typed commands
+
+| How the text arrives | `UserPromptExpansion` | Fields |
+|-|-|-|
+| Plugin command typed as the prompt (test) | fires, after `UserPromptSubmit` | `expansion_type: "slash_command"`, `command_source: "plugin"`, `command_name: "ux-superpowers:approve"`, `command_args`: the rest as typed, quotes kept |
+| Command of the project, `.claude/commands/` | fires | `slash_command`, `command_source: "projectSettings"` |
+| Prompt of an MCP server (test) | fires | `mcp_prompt`, `command_source: "mcp"`, `command_name: "mcp__<server>__<prompt>"` |
+| Command inside a message, or on its second line (first case: test) | does not fire | |
+| Task of a subagent (test) | does not fire | |
+| `ScheduleWakeup` with the command as its prompt (test) | does not fire. `UserPromptSubmit` fires with the full text, and the model gets it as plain text | |
+
+- `CronCreate` in a headless session: the task never ran, in 3 runs that stayed open past its time. An interactive session was not tried.
+- **Skill tool.** Unasked, it refuses a command with `disable-model-invocation`: "cannot be used with Skill tool due to
+  disable-model-invocation". When the user's message mentions the command, the tool runs it ("Launching skill"), still without
+  `UserPromptExpansion` (both: test).
+- A headless session cannot be told from a person who types: same event, same fields.
+- `additionalContext` reaches the model as a system-role message `UserPromptExpansion hook additional context: ...` (test).
+
+### Tools
+
+- **Denial**: the tool result is an error with the text `PreToolUse:<tool> hook error: ` and then the reason. Section 2 said that
+  there is no prefix.
+- **`Monitor` reaches `PreToolUse` hooks for `Bash`** (test). This is documented, in
+  [Match Monitor commands](https://code.claude.com/docs/en/hooks.md#match-monitor-commands): since 2.1.314, `PreToolUse` and
+  `PermissionRequest` hooks with a `Bash` matcher such as `Bash|PowerShell` also run for shell commands of `Monitor`.
+  `PostToolUse` hooks with one do not, and neither does any for a WebSocket watch. The hook gets a `Bash` call and can deny it; its
+  `allow` and `updatedInput` have no effect. A matcher that names `Monitor` gets the input of the `Monitor` call instead. Seen in
+  2.1.358: `tool_name: "Bash"` with `command` and `description` for the matcher `Bash`, `tool_name: "Monitor"` for the matcher
+  `Monitor`, and `PreToolUse:Monitor` as `hook_name` in the event stream for both. Our matcher needs no `Monitor`.
+- **`tool_response` of `Write`** (new file: test): `type: "create"`, `filePath`, `content`, `structuredPatch: []`,
+  `originalFile: null`, `userModified`. For an existing file `type: "update"`, `originalFile` with the old text and a filled
+  `structuredPatch`.
+- **`tool_response` of `Edit`** (test): no `type`. `filePath`, `oldString`, `newString`, `originalFile` (whole file),
+  `structuredPatch`, `userModified`, `replaceAll`. A tab shows as two spaces in the patch.
+- **Turned off** (test, both in `.claude/settings.json` of the project): with `disableAllHooks: true` no hook of any plugin ran, the
+  commands stayed, and a typed approval only put the text of the command before the model. With the plugin's ID set to `false` under
+  `enabledPlugins`, its commands and hooks were gone and those of another plugin still ran.
+- A file reached through a linked folder keeps the typed path in `tool_input.file_path`.
+
+### Subagents
+
+- `agent_id` is the same in `SubagentStart`, in `PreToolUse` and `PostToolUse` inside the agent, and in the `agentId: ...` that the
+  main model is told (test). It is absent in the main session. `ux evidence --by reviewer:<id>` therefore works with what Claude sees.
+- The end of a background agent arrives as `UserPromptSubmit` with a `<task-notification>` text.
+
+### Stop, compaction and resume
+
+- The reason of a block arrives as a user message `Stop hook feedback:` (test). `systemMessage` shows up as an informational event
+  for the person (test).
+- `/compact`: `PreCompact` has `trigger: "manual"`, and its plain text is in the summary request under "Additional Instructions".
+  `SessionStart` then has `source: "compact"`. An automatic compaction does the same with `trigger: "auto"`.
+- With a time in the text, the state was there again after the compaction and after every resume (test). This settles the
+  "inferred" of section 5.
+
+### Test setup
+
+- **Text from the folders above the project reaches a run, in spite of an empty configuration folder.** The folder for temporary
+  files on Windows is below the home folder, so a test project there finds what is in `~/.claude`. Two searches do this:
+  - Project skills, agents and commands: up to the top of the repository. `git init` in the test project stops it.
+  - `CLAUDE.md`, `.claude/CLAUDE.md` and `.claude/rules/*.md`: past the top of the repository. All three kinds arrived in the request
+    from above a project with `git init`. `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1` in the environment stops it (test).
+- Claude Code leaves `<temp>/claude/<id>/<session>/` behind after a headless run. The harness gives each run a temp folder of its own
+  and removes it (test). On macOS that takes `CLAUDE_CODE_TMPDIR`, because the default there is `/tmp`
+  ([environment variables](https://code.claude.com/docs/en/env-vars.md)). Not tried on macOS.
+- `claude plugin validate` was not run on the finished plugin: neither its `--help` nor the documentation says that it needs no login and no
+  network. Instead the test checks that the `init` message has no plugin errors and lists the skill and both commands.
