@@ -4,8 +4,8 @@ Last updated: 2026-12-28. Update this file at the end of each work session.
 
 ## Where we are
 
-Milestone 1 is built, reviewed and, with the owner's approval, merged into `main` (2026-12-28). Next is the plan for milestone 2,
-which needs the owner's approval before anything is built.
+Milestone 1 is built, reviewed and, with the owner's approval, merged into `main` (2026-12-28). The plan for
+milestones 2 and 3 is written and waits for the owner's approval. Nothing of it is built.
 
 | Stage | State |
 |---|---|
@@ -14,7 +14,7 @@ which needs the owner's approval before anything is built.
 | Architecture | Approved 2026-12-28 |
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
 | Milestone 1 build | Done and reviewed, see below |
-| Milestones 2 and 3 plan | Being written, one plan for both ([D5](../spec/decisions.md#d5-next-milestones-2026-12-28)) |
+| Milestones 2 and 3 plan (24 tasks) | [Written](superpowers/plans/2026-12-28-milestones-2-3-ux-and-frontend.md), waits for approval |
 
 ### Milestone 1 tasks
 
@@ -75,7 +75,7 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
   [hooks](hooks.md).
 - **The prompt hint misses most UX requests.** On prompts it was not built on, it found 11 of 30 clearly worded and 8 of 100
   indirect ones, with 1 false alarm in 170. Claude has to pick up the skill from its description. Measure this in milestone 2.
-- **Paid evaluation budget.** Not decided. Needed before milestone 2.
+- **Paid evaluation budget.** The plan proposes a limit of $200, with a pilot of $25 first. Not decided. Only Task 23 needs it.
 - **Model runs.** The four short runs that the owner accepted with the plan are used. Ask before running more.
 - **Changed from the plan and the architecture during the build:** see
   [decisions.md, D4](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28). The agent leading the build
