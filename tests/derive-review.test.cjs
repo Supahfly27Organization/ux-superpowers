@@ -7,7 +7,7 @@ const path = require('node:path');
 const { coversFor, deriveProject } = require('../scripts/lib/derive.cjs');
 const { canonicalJson, hashFile, sha256 } = require('../scripts/lib/hash.cjs');
 const { checkRule } = require('../scripts/lib/gates.cjs');
-const { makeNode, nodesFile, quickest } = require('./helpers.cjs');
+const { makeNode, nodesFile, assertGrowsInProportion } = require('./helpers.cjs');
 const { NOW, LATER, CONFIG, setup, approved, statuses, has } = require('./derive-helpers.cjs');
 
 // ---- Cases from the review: each of them once passed
@@ -469,21 +469,23 @@ test('a bug fix without source globs touches the components that its evidence na
   }
 });
 
-test('evidence with thousands of sources is compared quickly', async () => {
-  const files = Array.from({ length: 3000 }, (_, i) => `src/components/part-${i}/Component.tsx`);
-  const nodes = files.slice(-200).map((file, i) => ({
-    id: `PCMP-n${i}-aaaa`, kind: 'PCMP', scope: 'feature', own: 'a', deps: [], data: { files: [`./${file}`] },
-  }));
-  const record = {
-    check: 'frontend-review', verdict: 'pass', at: '2026-12-01T00:00:00Z',
-    covers: Object.fromEntries(nodes.map((node) => [node.id, 'a'])),
-    sources: Object.fromEntries(files.map((file) => [file, 'h'])),
+test('evidence with thousands of sources is compared quickly', async (t) => {
+  /** Compares the evidence about `size` files, a fifteenth of which have a component. */
+  const comparison = (size) => {
+    const files = Array.from({ length: size }, (_, i) => `src/components/part-${i}/Component.tsx`);
+    const nodes = files.slice(-size / 15).map((file, i) => ({
+      id: `PCMP-n${i}-aaaa`, kind: 'PCMP', scope: 'feature', own: 'a', deps: [], data: { files: [`./${file}`] },
+    }));
+    const record = {
+      check: 'frontend-review', verdict: 'pass', at: '2026-12-01T00:00:00Z',
+      covers: Object.fromEntries(nodes.map((node) => [node.id, 'a'])),
+      sources: Object.fromEntries(files.map((file) => [file, 'h'])),
+    };
+    const state = {
+      changeType: 'feature', now: NOW.getTime(), evidence: [record], fileHash: () => 'h',
+      nodes: new Map(nodes.map((node) => [node.id, node])),
+    };
+    return () => assert.deepEqual(checkRule({ check: 'evidence', name: 'frontend-review' }, state).needs, []);
   };
-  const state = {
-    changeType: 'feature', now: NOW.getTime(), evidence: [record], fileHash: () => 'h',
-    nodes: new Map(nodes.map((node) => [node.id, node])),
-  };
-  const ms = await quickest(() =>
-    assert.deepEqual(checkRule({ check: 'evidence', name: 'frontend-review' }, state).needs, []));
-  assert.ok(ms < 500, `took ${ms} ms`);
+  await assertGrowsInProportion(t, '3000 sources', comparison(3000), comparison(6000), 300);
 });

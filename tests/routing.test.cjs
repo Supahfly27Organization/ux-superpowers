@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { routePrompt } = require('../scripts/lib/routing.cjs');
-const { quickest } = require('./helpers.cjs');
+const { assertGrowsInProportion } = require('./helpers.cjs');
 const prompts = require('./fixtures/prompts.json');
 
 const ux = prompts.filter((p) => p.kind === 'ux');
@@ -59,13 +59,17 @@ test('commands and agent messages are not routed', () => {
   }
 });
 
-test('empty, missing and very long input is handled quickly', async () => {
+test('empty, missing and very long input is handled quickly', async (t) => {
   for (const text of ['', '   ', undefined, null, 42]) {
     assert.deepEqual(routePrompt(text), { route: 'none', confidence: 'low' });
   }
-  const huge = 'add a new '.repeat(100_000);
-  const ms = await quickest(() => routePrompt(huge));
-  assert.ok(ms < 50, `routing a 1 MB prompt took ${ms} ms`);
+  const route = (length) => {
+    const prompt = 'add a new '.repeat(length / 10);
+    return () => routePrompt(prompt);
+  };
+  await assertGrowsInProportion(t, 'a prompt of 2,000 characters', route(2_000), route(4_000), 5);
+  // Only the start is routed, but all of it is searched for signs that no person wrote it.
+  await assertGrowsInProportion(t, 'a prompt of 500,000 characters', route(500_000), route(1_000_000), 5);
   const late = `${'x '.repeat(2000)}redesign the login page`;
   assert.deepEqual(routePrompt(late), { route: 'none', confidence: 'low' }, 'text after 4,000 characters is ignored');
 });

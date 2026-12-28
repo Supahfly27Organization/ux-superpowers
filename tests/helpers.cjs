@@ -1,5 +1,6 @@
 'use strict';
 
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -34,6 +35,65 @@ async function quickest(run) {
     times.push(performance.now() - start);
   }
   return Math.round(Math.min(...times));
+}
+
+/** A sample is at least this long, so that one interruption by another program does not decide it. */
+const SAMPLE_MS = 20;
+/** Between work that grows in proportion, which gives about 2, and with the square, which gives about 4. */
+const GROWTH_LIMIT = 3;
+const ROUNDS = 20;
+
+async function timeRuns(run, count) {
+  const start = performance.now();
+  for (let i = 0; i < count; i += 1) await run();
+  return performance.now() - start;
+}
+
+/** How often `run` has to be run to take SAMPLE_MS. One interruption must not make a short run look long. */
+async function runsPerSample(run, count = 1) {
+  for (let i = 0; i < 3; i += 1) {
+    if (await timeRuns(run, count) < SAMPLE_MS) return runsPerSample(run, 2 * count);
+  }
+  return count;
+}
+
+/**
+ * How many times longer the work takes at twice the size: `small` does it at size n, `large` at size 2n.
+ * The two take turns, so a busy computer slows both, and the fastest sample of each counts. A sample of
+ * the small size runs it twice as often as one of the large size, so both samples are about as long and
+ * equally likely to be interrupted. The rounds end early once nothing speaks against the code any more: one
+ * run of `large` under `limit` ms, or after three rounds a ratio that is not too high. A busy computer can
+ * keep either from showing for many rounds.
+ */
+async function growth(small, large, limit) {
+  const count = Math.ceil(await runsPerSample(small) / 2);
+  let [best, bestLarge] = [Infinity, Infinity];
+  const isDoubted = (round) => bestLarge >= limit && (round < 3 || bestLarge / best >= GROWTH_LIMIT);
+  for (let round = 0; round < ROUNDS && isDoubted(round); round += 1) {
+    const turns = [
+      async () => { best = Math.min(best, await timeRuns(small, 2 * count) / (2 * count)); },
+      async () => { bestLarge = Math.min(bestLarge, await timeRuns(large, count) / count); },
+    ];
+    for (const turn of round % 2 ? turns.reverse() : turns) await turn();
+  }
+  return { ratio: bestLarge / best, small: best, large: bestLarge };
+}
+
+/**
+ * Passes when a run of `large` takes less than `limit` ms: well above what it takes on an idle computer, and
+ * below what a quadratic step takes. After three runs over it, the growth decides as well: see growth().
+ */
+async function assertGrowsInProportion(t, what, small, large, limit) {
+  let fastest = Infinity;
+  for (let i = 0; i < 3 && fastest >= limit; i += 1) fastest = Math.min(fastest, await timeRuns(large, 1));
+  t.diagnostic(`${what}: ${fastest.toFixed(2)} ms, limit ${limit} ms`);
+  if (fastest < limit) return;
+  const found = await growth(small, large, limit);
+  if (found.large < limit) return;
+  const text = `${what}: over ${limit} ms, and ${found.small.toFixed(2)} ms grows to ${found.large.toFixed(2)} ms `
+    + `at twice the size, ratio ${found.ratio.toFixed(2)}`;
+  t.diagnostic(text);
+  assert.ok(found.ratio < GROWTH_LIMIT, text);
 }
 
 const BASE = 'docs/ux-superpowers';
@@ -240,5 +300,6 @@ function makeApprovedFeature(options) {
 }
 
 module.exports = {
-  makeProject, quickest, authorsOf, makeFeature, makeApprovedFeature, makeNode, nodesFile, ALL_STATES, HUMAN, AGENT,
+  makeProject, quickest, assertGrowsInProportion, authorsOf, makeFeature, makeApprovedFeature, makeNode, nodesFile, ALL_STATES,
+  HUMAN, AGENT,
 };
