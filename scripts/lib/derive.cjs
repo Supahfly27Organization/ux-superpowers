@@ -7,7 +7,8 @@ const {
 } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const {
-  CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, isExceptionInForce, isSettled, rulesOf, typeOf,
+  CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, isExceptionInForce, isSettled, judgedType, rulesOf,
+  signersOf, typeOf,
 } = require('./gates.cjs');
 const { canonicalJson, sha256 } = require('./hash.cjs');
 const { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes } = require('./node-status.cjs');
@@ -53,7 +54,7 @@ function isAllowed({ decision, checkpoint, approver }, approvals) {
 const load = (root, owner, scope) => (scope === 'project' ? loadProject(root) : loadFeature(root, owner));
 
 function loadState(root, owner, scope, now) {
-  const { feature, nodes, invalid, duplicates } = load(root, owner, scope);
+  const { feature, changeType, nodes, invalid, duplicates } = load(root, owner, scope);
   const { config, errors } = loadConfig(root);
   const configErrors = fs.existsSync(layout(root).config) ? limitErrors(errors) : ['config.json: does not exist'];
   // The defaults may be looser than the policy that cannot be read, so then only people can approve.
@@ -81,8 +82,7 @@ function loadState(root, owner, scope, now) {
   const hashes = new Map();
   return {
     now: now.getTime(),
-    // An unreadable feature.json gets the strictest rules.
-    changeType: scope === 'project' ? PROJECT : feature?.changeType ?? 'unknown',
+    changeType,
     sources: feature?.sources ?? [],
     modules: config.modules,
     nodes,
@@ -113,23 +113,39 @@ function loadState(root, owner, scope, now) {
 // ---- Checkpoints
 
 /**
- * Nodes that a decision covered and that are gone or belong elsewhere now. A removal is settled by an
- * approval of all that is left which does not name the node. No clock is involved, so merged branches
- * cannot hide a removal from each other.
+ * Nodes that a decision covered and that the checkpoint does not cover any more: they are gone, or their
+ * kind or the type of work changed. A removal is settled by an approval of all that is left which does not
+ * name the node. No clock is involved, so merged branches cannot hide a removal from each other.
  */
 function removedNodes(checkpoint, state) {
   if (!Object.keys(CHECKPOINTS[checkpoint].covers).length) return [];
   const signed = state.decisions.filter(({ data }) => data.checkpoint === checkpoint && isSigned({ data }));
-  const left = [...state.nodes.values()].filter((node) => checkpointOf(node) === checkpoint);
+  const isHere = (node) => checkpointOf(node, state.changeType) === checkpoint;
+  const left = [...state.nodes.values()].filter(isHere);
   const complete = signed.filter(({ data }) =>
     data.decision === 'approve' && left.length && left.every((node) => data.covers[node.id]?.own === node.own));
   const isGone = ([id, { own }]) => {
     const node = state.nodes.get(id);
     if (state.duplicates.has(id)) return false; // Reported as a duplicate.
-    return !node || (node.own !== own && checkpointOf(node) !== checkpoint);
+    if (!node) return true;
+    // A record may also name a node that this checkpoint never covers. That means nothing while it is unchanged.
+    return !isHere(node) && (node.own !== own || signersOf(node).includes(checkpoint));
   };
   const gone = new Set(signed.flatMap(({ data }) => Object.entries(data.covers).filter(isGone).map(([id]) => id)));
   return [...gone].filter((id) => complete.every(({ data }) => Object.hasOwn(data.covers, id))).sort();
+}
+
+/** The checkpoint that signs a node which left another one, or null when the node is gone. */
+function newSigner(id, { nodes, changeType }) {
+  return nodes.has(id) ? checkpointOf(nodes.get(id), changeType) : null;
+}
+
+/** What a person must do about a node that the checkpoint does not cover any more. */
+function explainRemoval(id, checkpoint, state) {
+  const signer = newSigner(id, state);
+  const again = `request approval for ${checkpoint} again`;
+  if (!signer) return `${id} was removed after a decision for ${checkpoint}: restore it, or ${again}`;
+  return `${id} was part of ${checkpoint} and is signed at ${signer} now: ${again}`;
 }
 
 /** What a person must do about a covered node that is not approved. */
@@ -163,7 +179,7 @@ const NOT_APPLICABLE = { status: 'not-applicable', gates: {}, missing: [], needs
 /** The status of one checkpoint. `done` holds the statuses of the earlier ones. */
 function judgeCheckpoint(checkpoint, state, done) {
   const rule = CHECKPOINTS[checkpoint];
-  const type = state.changeType === 'unknown' ? 'feature' : state.changeType;
+  const type = judgedType(state.changeType);
   if (!rule.appliesTo.includes(type)) return structuredClone(NOT_APPLICABLE);
 
   const gates = {};
@@ -178,7 +194,7 @@ function judgeCheckpoint(checkpoint, state, done) {
   const checked = rulesOf(checkpoint, state).map((item) => ({ gates: item.gates, ...checkRule(item, state) }));
   for (const item of checked) mark(item.gates, !item.needs.length);
 
-  const covered = [...state.nodes.values()].filter((node) => checkpointOf(node) === checkpoint);
+  const covered = [...state.nodes.values()].filter((node) => checkpointOf(node, state.changeType) === checkpoint);
   if (checkpoint === 'foundation' && !covered.length && !invalid.length) return structuredClone(NOT_APPLICABLE);
   const isEmpty = !covered.length && Object.keys(rule.covers).length > 0;
   const openIn = ({ results }) => covered.filter((node) => results.get(node.id).status !== 'approved');
@@ -197,8 +213,7 @@ function judgeCheckpoint(checkpoint, state, done) {
   const needsIn = (view) => [
     ...(isBlocked ? [createNeed('blocked', rule.after, `The checkpoint ${rule.after} must pass first`)] : []),
     ...unmet,
-    ...removed.map((id) => createNeed('removed', id,
-      `${id} was removed after a decision for ${checkpoint}: restore it, or request approval for ${checkpoint} again`)),
+    ...removed.map((id) => createNeed('removed', id, explainRemoval(id, checkpoint, state))),
     ...openIn(view).filter((node) => !state.duplicates.has(node.id)).map((node) => needFor(node, checkpoint, view)),
   ];
   // A person who renews a waiver must see all that it lets through, so `needs` looks at the nodes without it.
@@ -240,7 +255,7 @@ function describeProblems(state, checkpoints) {
   const { nodes, duplicates, looped, dependencies } = state;
   const missingDeps = [...nodes.values()].flatMap((node) =>
     [...new Set(node.deps)].filter((id) => !nodes.has(id)).map((id) => `${node.id} in ${node.file}: missing dependency ${id}`));
-  const uncovered = [...nodes.values()].filter((node) => !checkpointOf(node)).map((node) => {
+  const uncovered = [...nodes.values()].filter((node) => !checkpointOf(node, state.changeType)).map((node) => {
     const hint = typeOf(node) === 'architecture' ? `: the architecture belongs in project/${ARCHITECTURE_FILE}` : '';
     return `${node.id} in ${node.file} has the kind ${typeOf(node)}, which cannot be approved at this level${hint}`;
   });
@@ -250,8 +265,10 @@ function describeProblems(state, checkpoints) {
     ...missingDeps,
     ...findCycles(looped, dependencies).map((cycle) => `dependency cycle: ${cycle.join(' -> ')}`),
     ...uncovered,
-    ...checkpoints.flatMap((name) =>
-      removedNodes(name, state).map((id) => `${id} was covered by a decision for ${name} and no longer exists`)),
+    ...checkpoints.flatMap((name) => removedNodes(name, state).map((id) => {
+      const signer = newSigner(id, state);
+      return `${id} was covered by a decision for ${name} and ${signer ? `is signed at ${signer} now` : 'no longer exists'}`;
+    })),
   ];
 }
 
@@ -318,7 +335,7 @@ const deriveProject = (root, { now = new Date() } = {}) => derive(root, PROJECT,
  */
 function coversFor(root, owner, checkpoint) {
   const scope = owner === PROJECT ? 'project' : 'feature';
-  return coversOf(checkpoint, scope, load(root, owner, scope).nodes, (rel) => hashProjectFile(root, rel));
+  return coversOf(checkpoint, scope, { ...load(root, owner, scope), fileHash: (rel) => hashProjectFile(root, rel) });
 }
 
 module.exports = { coversFor, deriveFeature, deriveProject };

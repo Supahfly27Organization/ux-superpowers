@@ -805,3 +805,68 @@ test('a typed decision is logged with its session', (t) => {
   assert.equal(event.actor.type, 'human');
   assert.deepEqual(event.data, { decision: 'approve', checkpoint: 'structure', request: code, session: 's-1' });
 });
+
+test('the brief of a new product is requested and signed on its own', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const { code, covers } = createRequest(feature.root, { ...structure, checkpoint: 'brief' });
+  assert.deepEqual(Object.keys(covers), ['DOC-brief-aaaa']);
+  assert.equal(approve(feature, code).ok, true);
+  assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.brief.status, 'passed');
+});
+
+test('a rejected brief of a new product is overridden by a later request', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const ask = () => createRequest(feature.root, { ...structure, checkpoint: 'brief' }).code;
+  const status = () => deriveFeature(feature.root, 'checkout').checkpoints.brief.status;
+  assert.equal(reject(feature, ask(), { reason: 'Too vague' }).ok, true);
+  assert.equal(status(), 'rejected');
+  assert.equal(approve(feature, ask()).ok, true);
+  assert.equal(status(), 'passed');
+});
+
+test('work without a signature for the brief is sent to structure, or told that there is nothing to sign', (t) => {
+  const ask = (changeType, more) => {
+    const { root } = setup(t, { changeType });
+    return () => createRequest(root, { ...structure, checkpoint: 'brief', ...more });
+  };
+  for (const changeType of ['feature', 'redesign']) {
+    assert.throws(ask(changeType), { exitCode: 1, message: /brief is signed with structure.*request checkout structure/ });
+  }
+  assert.throws(ask('feature', { ...waiver, checkpoint: 'brief' }), { exitCode: 1, message: /waive checkout structure/ });
+  assert.throws(ask('bugfix'), { exitCode: 1, message: /nothing to sign there/ });
+});
+
+const setType = ({ edit }, type) => edit('feature.json', (data) => { data.changeType = type; });
+
+test('a request after a change of the type names the earlier rejection and overrides it', (t) => {
+  for (const [from, first, to, second] of [
+    ['greenfield', 'brief', 'feature', 'structure'], ['feature', 'structure', 'greenfield', 'brief'],
+  ]) {
+    const feature = setup(t, { changeType: from });
+    const ask = (checkpoint) => createRequest(feature.root, { ...structure, checkpoint }).code;
+    const { file } = reject(feature, ask(first), { reason: 'Too vague' });
+    setType(feature, to);
+    const code = ask(second);
+    assert.deepEqual(openRequest(feature.root, code).supersedes, [path.basename(file)]);
+    assert.match(approve(feature, code).message, /overrides 1 earlier rejection/);
+    assert.equal(deriveFeature(feature.root, 'checkout').nodes['DOC-brief-aaaa'], 'approved');
+  }
+});
+
+test('a waiver records the type of work, and its code ends when that changes', (t) => {
+  const feature = setup(t);
+  const typesOf = (owner) => decisions(feature, owner).map(({ data }) => data.changeType);
+  assert.equal(approve(feature, createRequest(feature.root, waiver).code).ok, true);
+  assert.deepEqual(typesOf(), ['feature']);
+  assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.structure.status, 'waived');
+  const shared = createRequest(feature.root, { ...waiver, feature: 'project', checkpoint: 'foundation' });
+  assert.equal(approve(feature, shared.code).ok, true);
+  assert.deepEqual(typesOf('project'), ['project']);
+
+  // Nothing else that the person was shown differs between these two types.
+  const other = setup(t);
+  const { code } = createRequest(other.root, designs.waive);
+  setType(other, 'redesign');
+  assertRefused(other, approve(other, code), /type of checkout changed from feature to redesign.*waive checkout design/s);
+  assert.deepEqual(pendingRequests(other.root), []);
+});

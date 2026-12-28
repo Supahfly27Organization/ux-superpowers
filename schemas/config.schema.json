@@ -53,6 +53,12 @@
     "approvals": {
       "type": "object",
       "properties": {
+        "brief": {
+          "enum": [
+            "human",
+            "agent"
+          ]
+        },
         "structure": {
           "enum": [
             "human",
@@ -86,6 +92,7 @@
           "items": {
             "enum": [
               "foundation",
+              "brief",
               "structure",
               "design",
               "ux-critique",

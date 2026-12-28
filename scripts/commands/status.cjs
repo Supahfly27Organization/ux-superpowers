@@ -4,7 +4,7 @@ const { PROJECT, loadFeature } = require('../lib/artifacts.cjs');
 const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames } = require('../lib/events.cjs');
-const { REPAIRS, isSettled, openCriticalFindings, openOtherFindings } = require('../lib/gates.cjs');
+const { REPAIRS, isSettled, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
 const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
 const { NAMES, pendingRequests } = require('../lib/requests.cjs');
 const {
@@ -79,7 +79,7 @@ function describeStatus(status, view) {
   const isProject = status.feature === PROJECT;
   const title = isProject ? '' : cleanText(loadFeature(root, status.feature).feature?.title);
   const lines = [isProject ? 'Project' : `${cleanText(status.feature)} (${status.changeType})${title && `: ${title}`}`];
-  for (const [name, { status: state, needs }] of Object.entries(status.checkpoints)) {
+  for (const [name, { status: state, needs }] of shownCheckpoints(status)) {
     lines.push(`  ${name.padEnd(10)} ${state}`);
     // A blocked checkpoint waits for the one above it, so its own list can wait too. A waived one needs nothing.
     if (['blocked', 'waived'].includes(state)) continue;
@@ -94,7 +94,7 @@ function describeStatus(status, view) {
 }
 
 function summarize(status, view) {
-  const states = Object.entries(status.checkpoints).map(([name, { status: state }]) => `${name} ${state}`);
+  const states = shownCheckpoints(status).map(([name, { status: state }]) => `${name} ${state}`);
   const name = status.feature === PROJECT ? 'Project' : `${cleanText(status.feature)} (${status.changeType})`;
   return [`${name}: ${states.join(', ')}`, `  Next: ${nextStep(status, view)}`];
 }

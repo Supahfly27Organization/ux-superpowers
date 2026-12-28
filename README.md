@@ -9,8 +9,8 @@ This is an early version, 0.1.0.
 
 ## What it does
 
-- **Status.** Each feature has checkpoints: structure, design, handoff to code, and verified. A command line shows which have
-  passed, what is missing and what to do next.
+- **Status.** Each feature has checkpoints: structure, design, handoff to code, and verified. In a new product, the brief is
+  signed before them. A command line shows which have passed, what is missing and what to do next.
 - **Approvals.** You approve by typing a command with a code. Claude cannot run that command to approve for you.
 - **Hooks.** They tell Claude the state of the project, and warn about edits of UI files whose design is not approved. Set
   to `block`, they refuse such edits.

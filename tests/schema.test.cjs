@@ -96,3 +96,7 @@ test('the project scope cannot be the slug of a feature', () => {
   for (const bad of ['project', 'Not a slug', '../x', 'a_b']) assert.equal(slug(bad).length, 1, bad);
   for (const good of ['checkout', 'project-settings', 'my-project', 'v2']) assert.deepEqual(slug(good), [], good);
 });
+
+test('a waiver can name every type of work, and the project', () => {
+  assert.deepEqual(load('decision').properties.changeType.enum, ['project', ...load('feature').properties.changeType.enum]);
+});

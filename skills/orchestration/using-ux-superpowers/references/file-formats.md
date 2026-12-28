@@ -75,7 +75,7 @@ make the file invalid.
 | `ui.include` | Globs of UI files | none |
 | `ui.exclude` | Globs of files that never count as UI. Your list replaces the default, so repeat what you want to keep | `**/*.test.*`, `**/*.spec.*`, `**/*.stories.*` |
 | `ui.unknown` | What to do about UI files that belong to no feature: `off`, `warn`, `block` | `warn` |
-| `approvals.structure`, `approvals.design` | Who signs: `human`, `agent` | `human` |
+| `approvals.brief`, `approvals.structure`, `approvals.design` | Who signs: `human`, `agent` | `human` |
 | `approvals.handoff` | Who signs: `human`, `agent` | `agent` |
 | `approvals.neverWaive` | Checkpoints or checks that nobody can waive | none |
 
@@ -168,6 +168,7 @@ The name uses lowercase letters, digits and single hyphens. It cannot be `projec
 - `sources`: globs of the code that belongs to this feature. The code may not exist yet.
 - `documents`: each has an `id` (`ux id DOC brief`), a `kind`, a `path` from the project root, and `deps`. The kind is one of:
   - `brief` and `blueprint`: see step 4. Every feature needs both.
+  - `research`: what is known about the people and the problem, and where it comes from. Optional.
   - `requirements`: a PRD or a stories file. Leave it where it is and give its path. A file from outside the project has to be
     copied into it.
   - `prototype`: a single file that serves as the prototype, instead of the `PROTO` node in step 5.
@@ -178,6 +179,15 @@ Needed: a brief, a blueprint, at least one requirement, and for every requiremen
 directly or through other nodes.
 
 `brief.md`: the problem, for whom, the outcome that shows success, and what is out of scope. Mark assumptions as such.
+
+**A new product** (`--type greenfield`) has a checkpoint of its own for the brief, before `structure`. Write the brief first,
+and a `research` document if there is one, and have a person sign them before you write the rest:
+
+```bash
+ux request <feature> brief
+```
+
+For a `feature` or a `redesign`, both are signed together with the structure.
 
 `blueprint.md`: the screens, how people get from one to the next, and what each screen shows in every state.
 
@@ -405,8 +415,8 @@ checks: they count only if they name at least one file. Nobody signs this checkp
 - **Audit:** `--type audit`. Add a `SCR` node for each screen you judge, because a finding names the nodes it is about. Then record
   findings. `ux status <feature>` lists those that are open.
 - **Going on without passing a checkpoint:** only when a person wants it. A waiver ends on its date, such as `2027-01-31`, when the
-  content changes, or when a critical finding is recorded. It does not help while an earlier checkpoint is open: the request then
-  lists that one under `Still in the way`:
+  content or the type of work changes, or when a critical finding is recorded. It does not help while an earlier
+  checkpoint is open: the request then lists that one under `Still in the way`:
 
   ```bash
   ux waive reorder design --reason "Reviewer is away" --until <date>
@@ -428,7 +438,7 @@ checks: they count only if they name at least one file. Nobody signs this checkp
 | `AC` | Acceptance criterion | The `REQ` it proves, and its screen | handoff |
 | `API` | Contract with the backend | The `REQ` it serves | handoff |
 | `PCMP` | Component in the code. Needs `files` | The `CMP` it builds, and its `API` | handoff |
-| `DOC` | Document | Only in `documents` of `feature.json`, never in a nodes file | design for a prototype, structure for the others |
+| `DOC` | Document | Only in `documents` of `feature.json`, never in a nodes file | design for a prototype, structure for the others. A new product signs its brief and research at `brief` |
 
 In `project/`, the kinds `TOK`, `CMP`, `PCMP` and `API` are allowed and belong to `foundation`.
 
@@ -461,3 +471,4 @@ A decision covers a node together with the current content of its `deps`. That i
 | `The config is invalid`, `Files to repair` | Repair these files first. Until then the rest of the output is not reliable |
 | `Repair ...` | The file is not valid. The text after its name says what is wrong |
 | `was removed after a decision` | Restore the node, or request approval for the checkpoint again |
+| `was part of ... and is signed at ... now` | The kind of the item or the type of work changed. Request approval for both checkpoints |

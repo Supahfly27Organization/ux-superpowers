@@ -90,7 +90,9 @@ function isReleased(root, item, slug, head) {
   if (head.hasException(slug) && speakers(item, head).every((other) => other === slug)) return true;
   const names = ([name, { own }]) => name.startsWith('file:')
     && fileKeys(root, name.slice(5)).includes(item.key) && own === hashProjectFile(root, item.file);
+  const { changeType } = head.features.get(slug);
   return readFolder(root, slug, 'decisions').some(({ data }) => data.decision === 'waive' && data.checkpoint === 'verified'
+    && data.changeType === changeType
     && data.approver.type === 'human' && Date.parse(data.expires) > Date.now() && Object.entries(data.covers).some(names));
 }
 

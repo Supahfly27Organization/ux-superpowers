@@ -309,3 +309,18 @@ test('a redesign whose handoff has passed is not reported', (t) => {
   feature.passUpTo('handoff', 'refresh');
   assert.deepEqual(issuesFor(feature, 'src/PayForm.tsx'), []);
 });
+
+test('a new product is asked for its brief first, and a signed brief alone opens no code', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const [first] = issuesFor(feature, 'src/New.tsx');
+  assert.match(first.message, /its brief checkpoint is awaiting-approval/);
+  assert.equal(first.next, uxCommand('request checkout brief'));
+
+  feature.decide('checkout', 'brief');
+  const [second] = issuesFor(feature, 'src/New.tsx');
+  assert.match(second.message, /its structure checkpoint is awaiting-approval/);
+  // The screen uses a shared button that nobody has signed yet.
+  assert.equal(second.next, uxCommand('request project foundation'));
+  feature.decide('project', 'foundation');
+  assert.equal(issuesFor(feature, 'src/New.tsx')[0].next, uxCommand('request checkout structure'));
+});

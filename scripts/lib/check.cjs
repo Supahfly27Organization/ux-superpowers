@@ -36,11 +36,12 @@ function componentFiles(root, nodes, scope) {
 }
 
 /** Every definition of each ID that belongs to the level itself: its hash, and whether a checkpoint covers it. */
-function definitionsIn({ nodes, duplicates }, scope) {
+function definitionsIn({ changeType, nodes, duplicates }, scope) {
   const byId = new Map();
   for (const node of [...nodes.values(), ...[...duplicates.values()].flat()]) {
     if (node.scope !== scope) continue;
-    byId.set(node.id, [...(byId.get(node.id) ?? []), { own: node.own, isCovered: checkpointOf(node) !== null }]);
+    const isCovered = checkpointOf(node, changeType) !== null;
+    byId.set(node.id, [...(byId.get(node.id) ?? []), { own: node.own, isCovered }]);
   }
   return byId;
 }
@@ -49,8 +50,8 @@ function definitionsIn({ nodes, duplicates }, scope) {
 function readHead(root) {
   const slugs = featureSlugs(root).filter((slug) => hasFiles(featureDir(root, slug)));
   const loaded = new Map(slugs.map((slug) => [slug, loadFeature(root, slug)]));
-  const features = new Map([...loaded].map(([slug, { feature, nodes }]) => [slug, {
-    changeType: feature?.changeType ?? 'unknown',
+  const features = new Map([...loaded].map(([slug, { feature, changeType, nodes }]) => [slug, {
+    changeType,
     sources: feature?.sources ?? [],
     globs: (feature?.sources ?? []).flatMap((glob) => globsBehind(root, glob)),
     files: componentFiles(root, nodes, 'feature'),

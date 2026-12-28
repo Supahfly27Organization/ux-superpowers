@@ -447,6 +447,46 @@ describe('ux', { concurrency: 8 }, () => {
     assert.deepEqual(records(feature, 'decisions', 'project'), []);
   });
 
+  it('approve is refused for a brief that a person rejected before the type changed', async (t) => {
+    for (const [from, first, to, second] of [
+      ['greenfield', 'brief', 'feature', 'structure'], ['feature', 'structure', 'greenfield', 'brief'],
+    ]) {
+      const feature = setup(t, { changeType: from });
+      feature.write(CONFIG, { schema: 'ux/config@1', approvals: { brief: 'agent', structure: 'agent' } });
+      feature.decide('checkout', first, { decision: 'reject', reason: 'Too vague' });
+      feature.edit('feature.json', (data) => { data.changeType = to; });
+      assertExit(await ux(feature.root, 'approve', 'checkout', second, '--by', 'lead'), 1, /was rejected \(Too vague\)/);
+      assert.equal(records(feature, 'decisions').length, 1);
+      const request = await ux(feature.root, 'request', 'checkout', second);
+      assertExit(request, 0, /Confirming overrides the earlier rejection[^]*Too vague/);
+    }
+  });
+
+  it('request tells an item that moved to another checkpoint from one that was removed', async (t) => {
+    const feature = setup(t);
+    feature.addNodes('requirements.json', [makeNode('US-gone-aaaa')]);
+    feature.passUpTo('structure');
+    feature.removeNode('requirements.json', 'US-gone-aaaa');
+    feature.edit('feature.json', (data) => { data.changeType = 'greenfield'; });
+    const { out } = await ux(feature.root, 'request', 'checkout', 'structure');
+    assert.match(out, /Removed since the last decision:\n  - US-gone-aaaa\n/);
+    assert.match(out, /No longer part of this checkpoint:\n  - DOC-brief-aaaa\n/);
+  });
+
+  it('status shows the brief as a checkpoint only for a new product', async (t) => {
+    const feature = setup(t);
+    feature.addFeature('shop', 'greenfield');
+    const [all, one, shop, json] = await Promise.all([
+      ux(feature.root, 'status'), ux(feature.root, 'status', 'checkout'), ux(feature.root, 'status', 'shop'),
+      ux(feature.root, 'status', 'checkout', '--json'),
+    ]);
+    assert.match(all.out, /^checkout \(feature\): structure /m);
+    assert.match(all.out, /^shop \(greenfield\): brief awaiting-approval, structure blocked/m);
+    assert.doesNotMatch(one.out, /^ +brief /m);
+    assert.match(shop.out, /^ +brief +awaiting-approval/m);
+    assert.equal(JSON.parse(json.out).checkpoints.brief.status, 'not-applicable');
+  });
+
   it('approve and the other commands accept only the exact name of a feature', async (t) => {
     const feature = setup(t);
     const before = fs.readdirSync(path.join(feature.root, feature.dir));

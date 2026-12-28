@@ -43,11 +43,14 @@ const REQUEST = {
     },
     expires: decisionSchema.properties.expires,
     reason: decisionSchema.properties.reason,
+    changeType: decisionSchema.properties.changeType,
     until: decisionSchema.properties.expires,
   },
 };
 
 // ---- Rules
+
+const typeOfWork = (root, owner) => (owner === PROJECT ? PROJECT : readFeature(root, owner).changeType);
 
 /** Throws unless a person can decide this kind of thing about this checkpoint. */
 function assertRequestable(root, { feature, checkpoint, kind }) {
@@ -59,7 +62,7 @@ function assertRequestable(root, { feature, checkpoint, kind }) {
     throw misuse('The foundation belongs to the project and every other checkpoint to a feature. '
       + `Use "project foundation", or a feature with one of ${Object.keys(CHECKPOINTS).slice(1).join(', ')}`);
   }
-  const changeType = feature === PROJECT ? PROJECT : readFeature(root, feature).changeType;
+  const changeType = typeOfWork(root, feature);
   if (kind === 'exception') {
     if (checkpoint !== 'verified') throw misuse('An exception is always about the checkpoint verified');
     if (changeType !== 'emergency') {
@@ -68,6 +71,10 @@ function assertRequestable(root, { feature, checkpoint, kind }) {
     }
   }
   if (!CHECKPOINTS[checkpoint].appliesTo.includes(changeType)) {
+    if (checkpoint === 'brief' && CHECKPOINTS.structure.appliesTo.includes(changeType)) {
+      throw refusal(`Only a new product has a signature for its brief alone. ${feature} has the type ${changeType}, so its brief `
+        + `is signed with structure: ${requestAgain({ feature, checkpoint: 'structure', kind })}`);
+    }
     throw refusal(`${feature} has the type ${changeType}, which has no ${checkpoint} checkpoint: nothing to sign there`);
   }
   if (kind === 'approve' && checkpoint === 'verified') {
@@ -147,9 +154,9 @@ function parseUntil(until, now) {
 
 /** The rejections that hold for exactly this content, as {file, data}. */
 function openRejections(root, owner, checkpoint, covers) {
-  const { nodes } = owner === PROJECT ? loadProject(root) : loadFeature(root, owner);
+  const { changeType, nodes } = owner === PROJECT ? loadProject(root) : loadFeature(root, owner);
   const decisions = readFolder(root, owner, 'decisions').filter(({ data }) => data.feature === owner);
-  return nodeStatus.openRejections(checkpoint, covers, { nodes, decisions });
+  return nodeStatus.openRejections(checkpoint, covers, { nodes, changeType, decisions });
 }
 
 /**
@@ -229,6 +236,7 @@ function createRequest(root, { feature, checkpoint, kind, reason, until, now = n
     if (isBlank(reason)) throw misuse(`--reason is missing: say why this ${NAMES[kind]} is needed`);
     Object.assign(terms, { reason: reason.trim(), until: parseUntil(until, start) });
   }
+  if (kind === 'waive') terms.changeType = typeOfWork(root, feature);
   const asked = lookAt(root, { feature, checkpoint, kind }, start);
   assertCovers({ feature, checkpoint, kind }, asked.covers);
   if (kind === 'waive') assertWaiverCounts(root, { feature, checkpoint }, start);
@@ -273,10 +281,13 @@ function describeChanges(request, current) {
 
 /** Throws when a person can no longer decide on this request. */
 function assertOpen(root, request, now) {
-  const { feature, checkpoint, expires } = request;
+  const { feature, checkpoint, kind, changeType, expires } = request;
   const again = `Ask for a new code: ${requestAgain(request)}`;
   if (Date.parse(expires) <= now.getTime()) throw refusal(`This code expired on ${expires}. ${again}`);
-  if (feature !== PROJECT) readFeature(root, feature);
+  const type = typeOfWork(root, feature);
+  if (kind === 'waive' && changeType !== type) {
+    throw refusal(`The type of ${feature} changed from ${changeType} to ${type} since this request. ${again}`);
+  }
   const changes = describeChanges(request, lookAt(root, request, now));
   if (changes) {
     throw refusal(`What the person was shown about ${checkpoint} of ${feature} changed since this request. ${changes} ${again}`);
@@ -373,7 +384,7 @@ function userName() {
 }
 
 function buildRecord(request, { code, action, reason, now }) {
-  const { feature, checkpoint, kind, covers, supersedes, until } = request;
+  const { feature, checkpoint, kind, covers, supersedes, until, changeType } = request;
   const record = {
     schema: 'ux/decision@1',
     decision: action === 'reject' ? 'reject' : kind,
@@ -387,6 +398,7 @@ function buildRecord(request, { code, action, reason, now }) {
   };
   if (action === 'reject') return { ...record, reason: reason.trim() };
   if (supersedes.length) record.supersedes = supersedes;
+  if (kind === 'waive') record.changeType = changeType;
   if (kind !== 'approve') return { ...record, reason: request.reason, expires: until };
   return isBlank(reason) ? record : { ...record, reason: reason.trim() };
 }
@@ -425,7 +437,8 @@ function describeOutcome(root, request, record, now) {
   const refused = record.decision === 'reject';
   const confirmed = {
     approve: `Approved: ${what}.`,
-    waive: `Waived until ${until}: ${what}. This is not an approval, and it ends earlier when something it covers changes.`,
+    waive: `Waived until ${until}: ${what}. This is not an approval, and it ends earlier when something it covers `
+      + 'or the type of work changes.',
     exception: `Exception until ${until}: ${feature} may go on, whatever changes. The missing checks are still owed.`,
   };
   const denied = kind === 'approve'

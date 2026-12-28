@@ -59,6 +59,7 @@
           "kind": {
             "enum": [
               "brief",
+              "research",
               "blueprint",
               "requirements",
               "architecture",

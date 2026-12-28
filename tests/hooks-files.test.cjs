@@ -12,6 +12,29 @@ const {
 describe('hooks', { concurrency: 8 }, () => {
   // ---- PreToolUse: files
 
+  it('code of a new product is denied until its handoff is signed, and an edit of its brief says what that reopens', async (t) => {
+    const project = setup(t, { changeType: 'greenfield', config: { enforcement: 'block' } });
+    const code = () => beforeEdit(project, 'src/PayForm.tsx');
+    const brief = `${DOCS}/features/checkout/brief.md`;
+    assert.match(denialOf(await code()), /its brief checkpoint is awaiting-approval.*request checkout brief/s);
+    assert.equal(await beforeEdit(project, brief), null);
+
+    project.passUpTo('brief');
+    assert.match(denialOf(await code()), /its structure checkpoint is awaiting-approval.*request checkout structure/s);
+    assert.match(contextOf(await beforeEdit(project, brief)), /reopens brief of checkout and what comes after it/);
+
+    const finished = setup(t, { changeType: 'greenfield', config: { enforcement: 'block' } });
+    finished.passUpTo('handoff');
+    assert.equal(await beforeEdit(finished, 'src/PayForm.tsx'), null);
+    finished.write(brief, '# Another brief\n');
+    assert.match(denialOf(await beforeEdit(finished, 'src/PayForm.tsx')), /its brief checkpoint is stale/);
+    const start = contextOf(await hook(finished, 'session-start', { source: 'startup' }));
+    assert.match(start, /checkout \(greenfield\): brief stale, structure blocked/);
+
+    const ordinary = contextOf(await hook(setup(t), 'session-start', { source: 'startup' }));
+    assert.match(ordinary, /checkout \(feature\): structure /);
+  });
+
   it('writing a decision file is denied even in warn mode', async (t) => {
     const project = setup(t);
     const off = setup(t, { config: { enforcement: 'off' } });

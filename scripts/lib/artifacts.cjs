@@ -162,18 +162,21 @@ function artifactNames(dir) {
   }
 }
 
+/** The type of work when feature.json cannot be read. */
+const UNKNOWN_TYPE = 'unknown';
+
 /** The nodes of the project level alone, in the form of loadFeature. */
 function loadProject(root) {
   const store = createStore(root);
   addProject(root, store);
   const { nodes, invalid, duplicates } = store;
-  return { feature: null, nodes, invalid, duplicates };
+  return { feature: null, changeType: PROJECT, nodes, invalid, duplicates };
 }
 
 /**
  * The nodes of a feature and, unless told otherwise, of the project. `feature` is null when
- * feature.json cannot be used. `duplicates` maps an ID that is defined more than once to all its
- * nodes; `nodes` has the first of them.
+ * feature.json cannot be used, and `changeType` is then "unknown". `duplicates` maps an ID that is
+ * defined more than once to all its nodes; `nodes` has the first of them.
  */
 function loadFeature(root, slug, { withProject = true } = {}) {
   const store = createStore(root);
@@ -182,7 +185,7 @@ function loadFeature(root, slug, { withProject = true } = {}) {
   const dir = featureDir(root, slug);
   if (!dir) {
     invalid.push({ file: toRel(root, layout(root).features), message: `${JSON.stringify(slug)} is not a feature name` });
-    return { feature: null, nodes, invalid, duplicates };
+    return { feature: null, changeType: UNKNOWN_TYPE, nodes, invalid, duplicates };
   }
   const feature = store.readJson(path.join(dir, 'feature.json'), featureSchema, { check: findPatternErrors });
   if (feature && feature.slug !== slug) {
@@ -193,10 +196,10 @@ function loadFeature(root, slug, { withProject = true } = {}) {
   for (const name of artifactNames(dir)) {
     if (name !== 'feature.json') store.addNodesFile(path.join(dir, name), 'feature');
   }
-  return { feature, nodes, invalid, duplicates };
+  return { feature, changeType: feature?.changeType ?? UNKNOWN_TYPE, nodes, invalid, duplicates };
 }
 
 module.exports = {
-  PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashDefinition, hashNode, hashProjectFile, limitErrors, loadFeature, loadProject,
-  resolveProjectFile,
+  PROJECT, UNKNOWN_TYPE, ARCHITECTURE_FILE, featureDir, featureSlugs, hashDefinition, hashNode, hashProjectFile, limitErrors,
+  loadFeature, loadProject, resolveProjectFile,
 };
