@@ -24,12 +24,13 @@ Milestone 1 is being built on the branch `milestone-1-core`, which is pushed. No
 | 3. Invalidation and checkpoint status | Done and reviewed |
 | 4. Map files to components | Done and reviewed |
 | 5. Approval requests and command line | Done and reviewed |
-| 6. CI check | Built, fourth round of review fixes running |
+| 6. CI check | Done and reviewed. Never run as a GitHub workflow |
 | 7. Hooks | Done and reviewed |
 | 8. Entry skill | Done and reviewed, four model runs done |
-| 9. Live checks, documentation, release package | Settings guide and example done and reviewed; live tests, README and hooks guide being written |
+| 9. Live checks, documentation, release package | Done and reviewed. Installation through the marketplace still to be tried |
+| Independent review of the whole branch | Next |
 
-Tasks 6 to 9 are on their own branches (`m1-task6` to `m1-task9b`) until their review is clean. Progress, review results and every decision made during the build are
+All tasks are merged into `milestone-1-core`. Progress, review results and every decision made during the build are
 in the local ledger `.superpowers/sdd/2026-12-28-milestone-1-core/progress.md`, which is not committed.
 
 ## What the project owner decided
@@ -67,7 +68,8 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 
 ## Open points
 
-- **Can a scheduled task or nested session trigger the approval command?** Unknown. Task 9 tests it and documents the result.
+- **Approvals by a program.** A script that starts Claude Code with the approval command is recorded as a person. Scheduled wakeups
+  and subagents record nothing. Tasks made with `CronCreate` are not known in interactive sessions. See [hooks](hooks.md).
 - **The prompt hint misses most UX requests.** On prompts it was not built on, it found 11 of 30 clearly worded and 8 of 100
   indirect ones, with 1 false alarm in 170. Claude has to pick up the skill from its description. Measure this in milestone 2.
 - **Paid evaluation budget.** Not decided. Needed before milestone 2.
