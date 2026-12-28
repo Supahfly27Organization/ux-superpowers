@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const { loadConfig } = require('../scripts/lib/config.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { appendEvent } = require('../scripts/lib/events.cjs');
-const { quickest } = require('./helpers.cjs');
+const { quickest, assertGrowsInProportion } = require('./helpers.cjs');
 const preToolUse = require('../scripts/hooks/pre-tool-use.cjs');
 const { findRelease, runsApprovalHook, startsApproval } = require('../scripts/hooks/shell.cjs');
 const {
@@ -87,6 +87,12 @@ function makeBusyProject(t, enforcement, files) {
   return project;
 }
 
+/** The release check itself, without its time limits and without a process around it. */
+function releaseCheck(project) {
+  const context = { root: project.root, config: loadConfig(project.root).config, limits: { log: Infinity, all: Infinity } };
+  return () => preToolUse.handle({ tool_name: 'Bash', tool_input: { command: 'gh pr create' } }, context);
+}
+
 test('a release check looks through a long log quickly', async (t) => {
   const project = makeBusyProject(t, 'warn', 600);
   const texts = [];
@@ -95,6 +101,8 @@ test('a release check looks through a long log quickly', async (t) => {
   assert.ok(texts.some((text) => !/ran out of time/.test(text)), texts[0]);
   // About 0.4 s on an idle computer. The time limit would end it after 4 s.
   assert.ok(ms < 3000, `${ms} ms`);
+  const long = (files) => releaseCheck(makeBusyProject(t, 'warn', files));
+  await assertGrowsInProportion(t, 'a log of 300 edits', long(300), long(600));
 });
 
 test('a release check that runs out of time names what it did not check', (t) => {
@@ -167,12 +175,17 @@ test('release commands are found where a command starts, and nowhere else', () =
   }
 });
 
-test('long commands take no noticeable time, and very long ones are not checked', async () => {
+/** Judges a command that starts with `start` and repeats `part` up to the length. */
+const judging = (judge, start, part, length) => {
+  const command = `${start}${part.repeat(Math.floor(length / part.length))}`;
+  return () => judge(command);
+};
+
+test('long commands take no noticeable time, and very long ones are not checked', async (t) => {
   for (const part of [';a=;(', '<<a\n', '"', "'", '@"\n', 'npm publish -h;', '-c "', 'timeout 1 ', '$(', '/', 'sudo ', '"\\', '\\"', '\'"', 'bash -c "',
     'bash -c \'"', 'bash -a ']) {
-    const command = `gh ${part.repeat(Math.floor(99_000 / part.length))}`;
-    const ms = await quickest(() => findRelease(command));
-    assert.ok(ms < 300, `${JSON.stringify(part)} took ${ms} ms`);
+    const long = (length) => judging(findRelease, 'gh ', part, length);
+    await assertGrowsInProportion(t, JSON.stringify(part), long(49_500), long(99_000));
   }
   assert.equal(findRelease(`${' '.repeat(99_000)}gh pr create`), 'gh pr create');
   assert.equal(findRelease(`${' '.repeat(101_000)}gh pr create`), null);
@@ -214,11 +227,10 @@ test('a call of the hook for typed approvals is told from text about it', () => 
   }
 });
 
-test('a long command is searched for that hook quickly', async () => {
+test('a long command is searched for that hook quickly', async (t) => {
   for (const part of ['node ', 'hook.cjs user-prompt-expansion ', 'then node ', 'sudo ', '/', ';a=;(', '"', 'node hook.cjs user-prompt-expansio ']) {
-    const command = `hook.cjs user-prompt-expansion ${part.repeat(Math.floor(99_000 / part.length))}`;
-    const ms = await quickest(() => runsApprovalHook(command));
-    assert.ok(ms < 300, `${JSON.stringify(part)} took ${ms} ms`);
+    const long = (length) => judging(runsApprovalHook, 'hook.cjs user-prompt-expansion ', part, length);
+    await assertGrowsInProportion(t, JSON.stringify(part), long(49_500), long(99_000));
   }
 });
 

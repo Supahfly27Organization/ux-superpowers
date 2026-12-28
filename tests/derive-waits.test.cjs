@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { makeNode, nodesFile, quickest } = require('./helpers.cjs');
+const { makeNode, nodesFile, assertGrowsInProportion } = require('./helpers.cjs');
 const { LATER, setup, approved } = require('./derive-helpers.cjs');
 
 // ---- What an approval would not settle
@@ -100,16 +100,22 @@ test('needs that are not about a node have no waitsFor', (t) => {
 });
 
 test('a very large cycle or fan of open dependencies does not make derive throw or crawl', async (t) => {
-  const { derive, write, dir } = setup(t);
-  const ids = Array.from({ length: 5_000 }, (_, i) => `US-n${i}-aaaa`);
-  const cycle = ids.map((id, i) => makeNode(id, [ids.at(i - 1)]));
-  const tail = ids.map((id, i) => makeNode(id.replace('US-n', 'US-t'), [i ? ids[i - 1].replace('US-n', 'US-t') : ids[0]]));
-  write(`${dir}/loop.json`, nodesFile(...cycle, ...tail));
-  const ms = await quickest(() => {
-    const { needs } = derive().checkpoints.structure;
-    assert.ok(needs.filter((need) => /^US-[nt]/.test(need.id)).every((need) => need.waitsFor.length > 0));
-  });
-  assert.ok(ms < 5000, `took ${ms} ms`);
+  /** Derives a feature with a cycle of `size` items and as many that hang on it. */
+  const openItems = (size) => {
+    const { derive, write, dir } = setup(t);
+    const ids = Array.from({ length: size }, (_, i) => `US-n${i}-aaaa`);
+    const cycle = ids.map((id, i) => makeNode(id, [ids.at(i - 1)]));
+    const tail = ids.map((id, i) => makeNode(id.replace('US-n', 'US-t'), [i ? ids[i - 1].replace('US-n', 'US-t') : ids[0]]));
+    write(`${dir}/loop.json`, nodesFile(...cycle, ...tail));
+    return () => {
+      const { needs } = derive().checkpoints.structure;
+      const open = needs.filter((need) => /^US-[nt]/.test(need.id));
+      assert.equal(open.length, 2 * size);
+      assert.ok(open.every((need) => need.waitsFor.length > 0));
+    };
+  };
+  openItems(5_000)(); // Deep enough that a search by recursion would run out of stack.
+  await assertGrowsInProportion(t, 'a cycle and a tail of 1,000 items each', openItems(1_000), openItems(2_000));
 });
 
 test('a missing dependency of a later checkpoint does not concern an earlier item', (t) => {

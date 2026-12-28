@@ -11,7 +11,7 @@ const { readRecords } = require('../scripts/lib/records.cjs');
 const { judgeReport } = require('../scripts/lib/web-report.cjs');
 const { findWebTools } = require('../scripts/lib/web-tools.cjs');
 const evidenceSchema = require('../schemas/evidence.schema.json');
-const { makeFeature, makeProject, quickest } = require('./helpers.cjs');
+const { makeFeature, makeProject, assertGrowsInProportion } = require('./helpers.cjs');
 
 const FIXTURES = path.join(__dirname, 'fixtures', 'playwright');
 const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
@@ -240,14 +240,17 @@ test('text of a report cannot fake a line or fill the screen', () => {
   }
 });
 
-test('a deeply nested report and one with many tests are judged quickly', async () => {
+test('a deeply nested report and one with many tests are judged quickly', async (t) => {
   const deep = fixture('passed');
   for (let i = 0; i < 50_000; i += 1) deep.suites = [{ title: 'x', specs: [], suites: deep.suites }];
   assert.equal(judgeReport(deep, { required, newestSource: 0 }).verdict, 'pass');
-  const wide = fixture('passed');
-  const { specs } = wide.suites[0].suites[0];
-  wide.suites[0].suites[0].specs = Array(200_000).fill(specs[0]);
-  assert.ok(await quickest(() => judgeReport(wide, { required, newestSource: 0 })) < 2000);
+  const judging = (count) => {
+    const wide = fixture('passed');
+    const [suite] = wide.suites[0].suites;
+    suite.specs = Array(count).fill(suite.specs[0]);
+    return () => judgeReport(wide, { required, newestSource: 0 });
+  };
+  await assertGrowsInProportion(t, '50,000 tests', judging(50_000), judging(100_000));
 });
 
 // ---- findWebTools
