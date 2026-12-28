@@ -64,7 +64,7 @@ describe('ux', { concurrency: 8 }, () => {
       ux(root, 'approve', 'checkout', 'handoff'),
     ]);
     assertExit(help, 0, /ux request/);
-    assert.doesNotMatch(help.out, /ux check\b/);
+    assert.match(help.out, /ux check\b/);
     assertExit(none, 2, /ux request/);
     assertExit(unknown, 2, /no command "aprove"/);
     assertExit(extra, 2, /ux\.cjs" request <feature> <checkpoint>/);

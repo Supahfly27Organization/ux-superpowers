@@ -486,6 +486,10 @@ const COMMANDS = {
     options: { severity: 'text', nodes: 'list', evidence: 'text', recommendation: 'text', id: 'text', status: 'text' },
     run: recordFinding,
   },
+  check: {
+    usage: 'check --base <ref> [--approvers <names>]', about: 'Checks the commits since <ref>, for CI', args: [0, 0],
+    options: { base: 'text', approvers: 'list' }, required: ['base'], run: require('./lib/check.cjs').checkCommand,
+  },
 };
 
 const help = () => [
