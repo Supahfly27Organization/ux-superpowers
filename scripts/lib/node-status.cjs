@@ -130,8 +130,6 @@ function rejectionsOf(checkpoint, covers, state, results) {
  */
 function judgeWaiver(checkpoint, state, results) {
   const covers = coversOf(checkpoint, CHECKPOINTS[checkpoint].scope, state.nodes, state.fileHash);
-  // A waiver of nothing would be bound to nothing but its date.
-  if (!Object.keys(covers).length) return {};
   const rejections = rejectionsOf(checkpoint, covers, state, results);
   const waivers = state.decisions.map(({ data }) => data).filter((data) =>
     data.decision === 'waive' && data.checkpoint === checkpoint && Date.parse(data.expires) > state.now
@@ -141,6 +139,13 @@ function judgeWaiver(checkpoint, state, results) {
 
   const refuse = (reason) => ({ note: `The waiver of ${checkpoint} does not count: ${reason}` });
   if (!state.isPolicyKnown) return refuse('config.json cannot be used, so it is unknown whether waivers are allowed');
+  // With empty covers, a new node ends a waiver of the other checkpoints. Here a code change would not.
+  if (checkpoint === 'verified' && !Object.keys(covers).length) {
+    return refuse('there is no component contract or file that it could be bound to, so only its date would end it. '
+      + 'Record the missing evidence instead');
+  }
+  const [damaged] = state.damagedRecords(checkpoint);
+  if (damaged) return refuse(`${damaged.file} cannot be used, and it may have ended or rejected the waiver`);
   const entry = neverWaivedBy(checkpoint, state.neverWaive);
   if (entry) return refuse(`neverWaive in config.json lists ${entry}`);
   const [duplicate] = duplicatesIn(checkpoint, state);

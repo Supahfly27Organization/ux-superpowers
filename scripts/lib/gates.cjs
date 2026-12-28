@@ -1,7 +1,7 @@
 'use strict';
 
 const { ARCHITECTURE_FILE } = require('./artifacts.cjs');
-const { samePath } = require('./paths.cjs');
+const { pathKey } = require('./paths.cjs');
 
 const DESIGNED = ['greenfield', 'feature', 'redesign'];
 const REPAIRS = ['bugfix', 'refactor'];
@@ -53,6 +53,7 @@ const CHECKPOINTS = {
     needs: [
       { check: 'requirementsReached', by: ['AC'], gates: ['G5'] },
       { check: 'screensHaveComponents', gates: ['G5'] },
+      { check: 'component', module: 'frontend', gates: ['G5'] },
       { check: 'componentsHaveFiles', gates: ['G5'] },
       { check: 'architecture', module: 'frontend', gates: ['F0'] },
     ],
@@ -144,13 +145,15 @@ function outdated(record, state) {
 
 const namesNothing = (record) => !Object.keys(record.covers).length && !Object.keys(record.sources).length;
 
-/** The nodes and files that evidence of this check must name and that the record leaves out. */
+/** What evidence of this check must name for a designed feature and the record leaves out. */
 function gapsIn(record, check, required) {
   const nodes = required.filter((node) => !Object.hasOwn(record.covers, node.id)).map((node) => node.id);
   if (!NEEDS_FILES.has(check)) return nodes;
-  const sources = Object.keys(record.sources);
+  const sources = new Set(Object.keys(record.sources).map(pathKey));
   const files = required.filter((node) => node.kind === 'PCMP').flatMap((node) => node.data.files ?? []);
-  return [...nodes, ...new Set(files.filter((file) => !sources.some((source) => samePath(source, file))))];
+  // Without a component there is no file to ask for by name, but some link to the code there must be.
+  if (!files.length && !sources.size) return [...nodes, 'any source file'];
+  return [...nodes, ...new Set(files.filter((file) => !sources.has(pathKey(file))))];
 }
 
 /** Explains why a record cannot be closed yet. Otherwise empty. */
@@ -163,12 +166,13 @@ function checkEvidence({ name }, state) {
   const records = state.evidence.filter((record) => record.check === name);
   const failures = records.filter((record) => record.verdict !== 'pass');
   const passes = records.filter((record) => record.verdict === 'pass' && !namesNothing(record) && outlasts([record], failures));
-  const required = DESIGNED.includes(state.changeType) ? nodesForCheck(name, [...state.nodes.values()]) : [];
+  const required = nodesForCheck(name, [...state.nodes.values()]);
+  const gaps = (record) => (DESIGNED.includes(state.changeType) ? gapsIn(record, name, required) : []);
   const current = passes.filter((record) => !outdated(record, state).length);
 
-  if (current.some((record) => !gapsIn(record, name, required).length)) return { needs: [] };
+  if (current.some((record) => !gaps(record).length)) return { needs: [] };
   if (current.length) {
-    const names = gapsIn(latest(current), name, required).join(', ');
+    const names = gaps(latest(current)).join(', ');
     return lacks(`The ${name} evidence does not cover ${names}: run it again for everything`);
   }
   if (passes.length) {
@@ -248,6 +252,9 @@ const CHECKS = {
       ![...reach(node.id, state.dependencies), ...reach(node.id, state.dependents)].some(isComponent));
     return requireFor(bare, (node) => `${node.id} in ${node.file} has no component: connect a CMP node with it`);
   },
+
+  component: (rule, state) =>
+    requireOne(ofType(state, 'PCMP'), 'There is no component contract: add a PCMP node with its source files'),
 
   componentsHaveFiles: (rule, state) => {
     const empty = ofType(state, 'PCMP').filter((node) => !node.data.files?.length);
