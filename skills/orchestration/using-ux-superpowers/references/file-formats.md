@@ -368,6 +368,12 @@ ux finding reorder --id <finding-id> --status fixed
 in the feature that owns the component, with a node of that feature.
 
 `--severity` is `critical`, `major` or `minor`. `--status` is `fixed` or `wont-fix`; a critical finding cannot be `wont-fix`.
+Use `wont-fix` only when a person decided it. A `major` one needs the reason, with the person, and `ux status` goes on listing it:
+
+```bash
+ux finding reorder --id <finding-id> --status wont-fix --reason "The product owner: it is rare, and the next version replaces it"
+```
+
 Fixing a finding changes the design, so both reviews have to be done and recorded again.
 
 `major` and `minor` findings stop nothing. `ux status <feature>` lists all open ones, and the person who signs sees them in the
@@ -433,15 +439,17 @@ design), by `ux-superpowers:ux-qa`. What to give them, and what to do with their
 ```bash
 ux evidence reorder engineering-tests --verdict pass --by developer
 ux evidence reorder frontend-review --verdict pass --by frontend-reviewer:<agent-id>
-ux evidence reorder ux-verification --verdict pass --by ux-qa:<agent-id>
+ux evidence reorder ux-verification --tool playwright --report playwright-report.json --verdict pass --by ux-qa:<agent-id>
 ```
 
-If `ux-qa` returns the path of a Playwright report, record that check with the report. The verdict is then computed, and it counts
-instead of a better one from `ux-qa`. If `ux-qa` gave a worse one, add it with `--verdict`:
+For `ux-verification`, give the Playwright report whose path `ux-qa` returns and, with `--verdict`, always the verdict of `ux-qa`: it
+also sees what no test covers, and the worse of both counts. The report needs a passed test with the tag `@<AC ID>` for each
+acceptance criterion. If it is worse than the verdict that you give, the command is refused and says what is missing. It is also
+refused without `--verdict`, and for a `pass` without a report while the feature has criteria. Work without criteria of its own, such
+as a bug fix, can pass with `--verdict` alone, when `ux-qa` checked it by its own steps with screenshots.
 
-```bash
-ux evidence reorder ux-verification --tool playwright --report playwright-report.json --by ux-qa:<agent-id>
-```
+Before you tell the person that a feature is verified, tell them the open findings, and critical and major ones left as they are.
+`ux status <feature>` lists both. `major` ones stop no checkpoint.
 
 The files of the `PCMP` nodes are included automatically and must exist. Changing one of them makes the evidence out of date.
 Add other files with `--source`, for example `--source "src/orders/**"`. A feature without `PCMP` nodes needs `--source` in all three

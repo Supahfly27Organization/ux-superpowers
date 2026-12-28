@@ -1,6 +1,6 @@
 # Checks in a browser
 
-`ux evidence` can compute the verdict of `ux-verification` from the JSON report of Playwright, so that it does not depend on
+`ux evidence` compares the verdict of `ux-verification` with the JSON report of Playwright, so that a pass does not depend only on
 what an agent says about the run. Playwright and its browsers belong to your project: the plugin never installs or starts them.
 
 ## Tag the tests
@@ -17,7 +17,7 @@ Set the environment variable `PLAYWRIGHT_JSON_OUTPUT_FILE` to a file in the proj
 
 ```bash
 npx playwright test --reporter=json --forbid-only --update-snapshots=none
-node <plugin>/scripts/ux.cjs evidence <feature> ux-verification --tool playwright --report playwright-report.json --by <role>:<agent-id>
+node <plugin>/scripts/ux.cjs evidence <feature> ux-verification --tool playwright --report playwright-report.json --verdict <verdict> --by <role>:<agent-id>
 ```
 
 Run all projects of your configuration at once, without shards.
@@ -52,8 +52,9 @@ These rules apply to every report:
 - The covered files are those of the `PCMP` nodes and of `--source`; there must be at least one. Their modification time counts,
   so a new checkout needs a new run.
 - Any edit of the file with the acceptance criteria, such as `handoff.json`, makes the report too old, even if no criterion changed.
-- `--verdict` is optional. One that is better than the computed verdict is refused. A worse one is recorded, because a reviewer
-  can see more than the tests do.
+- `--verdict` is the verdict of the reviewer and always required. One that is better than the computed verdict is refused. A worse
+  one is recorded, because a reviewer can see more than the tests do.
+- While the feature has acceptance criteria, a `pass` without `--tool playwright` and a report is refused.
 - `fail` and `blocked` are recorded too. The output names the criteria that are not proven and what to run next.
 - An unknown tool, a missing report, a file that is not a Playwright report or one above 64 MB is refused, and nothing is recorded.
 

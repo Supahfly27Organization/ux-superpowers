@@ -7,6 +7,9 @@ const path = require('node:path');
 
 const MAX_DESCRIPTION = 200;
 const MAX_WORDS = 900;
+/** The entry skill also has to say which skill comes when. */
+const MAX_ENTRY_WORDS = 1000;
+const ENTRY_SKILL = 'skills/orchestration/using-ux-superpowers/SKILL.md';
 /** The sections of a skill of the modules ux and frontend, in this order. The entry skill has its own. */
 const HEADINGS = ['Needs', 'Do', 'Write', 'Done when', 'Stop when'];
 
@@ -55,7 +58,7 @@ function skillProblems(root, file, catalog) {
   if (!description) problems.push('has no description');
   else if (description.length > MAX_DESCRIPTION) problems.push(`the description has ${description.length} characters`);
   const words = countWords(text);
-  if (words > MAX_WORDS) problems.push(`has ${words} words`);
+  if (words > (file === ENTRY_SKILL ? MAX_ENTRY_WORDS : MAX_WORDS)) problems.push(`has ${words} words`);
 
   const sections = titles(text, '##');
   if (module !== 'orchestration' && sections.join() !== HEADINGS.join()) {
@@ -82,5 +85,5 @@ function linkProblems(root, file) {
 }
 
 module.exports = {
-  FENCE, HEADINGS, MAX_DESCRIPTION, MAX_WORDS, countWords, linkProblems, read, readFrontmatter, skillProblems, titles,
+  ENTRY_SKILL, FENCE, HEADINGS, MAX_DESCRIPTION, MAX_ENTRY_WORDS, MAX_WORDS, countWords, linkProblems, read, readFrontmatter, skillProblems, titles,
 };

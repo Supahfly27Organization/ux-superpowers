@@ -250,7 +250,7 @@ function judgeReportFile(root, rel, { criteria, sources, given }) {
   if (isStale(report, newest.time)) problems.push(`The file that changed last is ${cleanText(newest.file)}`);
   if (RANKS[given] > RANKS[computed]) {
     throw refusal(`No evidence was recorded: --verdict "${given}" is better than what the report shows, which is "${computed}". `
-      + `Leave out --verdict to record that. ${problems.join('; ')}`);
+      + `Give --verdict ${computed} to record that. ${problems.join('; ')}`);
   }
   const verdict = RANKS[given] < RANKS[computed] ? given : computed;
   return { verdict, computed, problems, sha256, details: { toolVersion: versionOf(report), computed, tests } };
@@ -266,7 +266,7 @@ function describeRerun(root, { slug, check, report, source }) {
   return [
     ...(status === 'available' ? [] : [`${why}. A person has to approve this command: ${install}`]),
     `Next: solve this and run the tests again, with PLAYWRIGHT_JSON_OUTPUT_FILE set to ${quotedPath(report)}: ${RUN_COMMAND}`,
-    `Then: ${uxCommand(`evidence ${slug} ${check} --tool playwright --report ${quotedPath(report)}${globs} --by <role>:<agent-id>`)}`,
+    `Then: ${uxCommand(`evidence ${slug} ${check} --tool playwright --report ${quotedPath(report)}${globs} --verdict <verdict> --by <role>:<agent-id>`)}`,
   ].map((line) => cleanText(line, 2000));
 }
 

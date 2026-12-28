@@ -350,8 +350,12 @@ function records({ root }) {
   return found.map(({ data }) => data);
 }
 
-/** Copies the recorded report into the project and runs the command on it. */
-function check(feature, name, ...more) {
+/** What each recorded report shows. */
+const SHOWN = { passed: 'pass', failed: 'fail', skipped: 'fail' };
+
+/** Copies the recorded report into the project and runs the command on it, with the verdict that the report shows by default. */
+function check(feature, name, ...typed) {
+  const more = typed.includes('--verdict') ? typed : [...typed, '--verdict', SHOWN[name] ?? 'blocked'];
   feature.write('reports/run.json', fs.readFileSync(path.join(FIXTURES, `${name}.json`), 'utf8'));
   return ux(feature.root, 'evidence', 'checkout', 'ux-verification', '--tool', 'playwright', '--report', 'reports/run.json',
     '--by', 'ux-qa:q-1', ...more);
@@ -385,7 +389,7 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
       assert.match(out, /AC-book-aaaa[^]*AC-other-aaaa/);
       assert.match(out, /Playwright was not found .* A person has to approve this command: npm install --save-dev @playwright\/test/);
       assert.match(out, /Next: .*npx playwright test --reporter=json --forbid-only --update-snapshots=none/);
-      assert.match(out, /evidence checkout ux-verification --tool playwright --report "reports\/run\.json"/);
+      assert.match(out, /evidence checkout ux-verification --tool playwright --report "reports\/run\.json" --verdict <verdict> --by/);
       const [record] = records(feature);
       assert.equal(record.verdict, verdict);
       assert.equal(record.details.computed, verdict);
@@ -399,14 +403,16 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
     setTime(component, 'src/PayForm.tsx', '2099-01-01');
     source.write('src/pay.css', 'a{}');
     setTime(source, 'src/pay.css', '2099-01-01');
+    const blocked = ['--verdict', 'blocked'];
     const cases = [
-      [await check(component, 'passed'), 'src/PayForm.tsx'], [await check(source, 'passed', '--source', 'src/*.css'), 'src/pay.css'],
+      [await check(component, 'passed', ...blocked), 'src/PayForm.tsx'],
+      [await check(source, 'passed', '--source', 'src/*.css', ...blocked), 'src/pay.css'],
     ];
     for (const [{ out }, file] of cases) {
       assert.match(out, /checkout: blocked[^]*run the tests again/);
       assert.ok(out.includes(`The file that changed last is ${file}\n`), out);
     }
-    assert.match(cases[1][0].out, /--source "src\/\*\.css" --by/);
+    assert.match(cases[1][0].out, /--source "src\/\*\.css" --verdict <verdict> --by/);
     assert.equal((await check(source, 'passed')).exit, 0);
     assert.deepEqual(records(source).map(({ verdict }) => verdict).sort(), ['blocked', 'pass']);
   });
@@ -415,7 +421,7 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
     const feature = setup(t);
     feature.editNode('handoff.json', 'AC-book-aaaa', { title: 'Something else' });
     setTime(feature, `${feature.dir}/handoff.json`, '2099-01-01');
-    const { out } = await check(feature, 'passed');
+    const { out } = await check(feature, 'passed', '--verdict', 'blocked');
     assert.match(out, /checkout: blocked[^]*run the tests again[^]*changed last is .*handoff\.json/);
   });
 
@@ -424,7 +430,8 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
     for (const [name, given] of [['failed', 'pass'], ['failed', 'blocked'], ['failed', 'not-verified'], ['no-tests', 'pass']]) {
       const { exit, out } = await check(feature, name, '--verdict', given);
       assert.equal(exit, 1, out);
-      assert.match(out, new RegExp(`No evidence was recorded: .*"${given}"[^]*AC-book-aaaa`));
+      assert.match(out, new RegExp(`No evidence was recorded: .*"${given}"[^]*Give --verdict ${name === 'failed' ? 'fail' : 'blocked'} to [^]*AC-book-aaaa`));
+      assert.doesNotMatch(out, /Leave out --verdict/);
     }
     assert.deepEqual(records(feature), []);
     assert.equal((await check(feature, 'passed', '--verdict', 'pass')).exit, 0);
@@ -432,6 +439,40 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
     assert.match(worse.out, /checkout: fail[^]*report alone gives pass/);
     const failed = records(feature).find(({ verdict }) => verdict === 'fail');
     assert.equal(failed.details.computed, 'pass');
+  });
+
+  it('asks for the verdict of the reviewer, whatever the report shows', async (t) => {
+    const feature = setup(t);
+    for (const name of ['passed', 'failed']) {
+      feature.write('reports/run.json', fs.readFileSync(path.join(FIXTURES, `${name}.json`), 'utf8'));
+      const { exit, out } = await ux(feature.root, 'evidence', 'checkout', 'ux-verification', '--tool', 'playwright',
+        '--report', 'reports/run.json', '--by', 'ux-qa:q-1');
+      assert.equal(exit, 2, out);
+      assert.match(out, /--verdict is missing[^\n]*verdict of the reviewer/);
+    }
+    assert.deepEqual(records(feature), []);
+  });
+
+  it('a pass without a report is refused as long as the feature has criteria, a worse verdict is recorded', async (t) => {
+    const feature = setup(t);
+    feature.write('reports/run.json', '{}');
+    const say = (...more) => ux(feature.root, 'evidence', 'checkout', 'ux-verification', '--by', 'ux-qa:q-1', ...more);
+    for (const more of [[], ['--report', 'reports/run.json']]) {
+      const { exit, out } = await say('--verdict', 'pass', ...more);
+      assert.equal(exit, 1, out);
+      assert.match(out, /No evidence was recorded: .*criteria[^]*npx playwright test --reporter=json/);
+      assert.match(out, /evidence checkout ux-verification --tool playwright --report \S+ --verdict <verdict> --by <role>:<agent-id>/);
+    }
+    assert.deepEqual(records(feature), []);
+    for (const verdict of ['fail', 'blocked', 'not-verified']) assert.equal((await say('--verdict', verdict)).exit, 0);
+    assert.equal(records(feature).length, 3);
+  });
+
+  it('a pass without a report is recorded for work without criteria', async (t) => {
+    const feature = setup(t, { changeType: 'bugfix', criteria: [] });
+    const { exit, out } = await ux(feature.root, 'evidence', 'checkout', 'ux-verification', '--verdict', 'pass', '--by', 'ux-qa:q-1');
+    assert.equal(exit, 0, out);
+    assert.equal(records(feature)[0].verdict, 'pass');
   });
 
   it('a bug fix without criteria needs one test that ran and passed', async (t) => {
@@ -451,14 +492,14 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
     feature.write('nested.json', '['.repeat(200_000));
     fs.writeFileSync(path.join(feature.root, 'huge.json'), '');
     fs.truncateSync(path.join(feature.root, 'huge.json'), 65 * 1024 * 1024);
-    const run = (tool, ...more) => ux(feature.root, 'evidence', 'checkout', 'ux-verification', '--tool', tool, '--by', 'r:1', ...more);
+    const run = (tool, ...more) => ux(feature.root, 'evidence', 'checkout', 'ux-verification', '--tool', tool, '--by', 'r:1', '--verdict', 'pass', ...more);
     const results = await Promise.all([
       run('cypress', '--report', 'ok.json'), run('constructor', '--report', 'ok.json'), run('playwright'), run('', '--report', 'ok.json'),
       run('playwright', '--report', 'gone.json'), run('playwright', '--report', 'src'), run('playwright', '--report', '../ok.json'),
       run('playwright', '--report', 'cut.json'), run('playwright', '--report', 'jest.json'), run('playwright', '--report', 'empty.json'),
       run('playwright', '--report', 'nested.json'), run('playwright', '--report', 'huge.json'),
-      ux(feature.root, 'evidence', 'checkout', 'frontend-review', '--tool', 'playwright', '--report', 'ok.json', '--by', 'r:1'),
-      ux(noFiles.root, 'evidence', 'checkout', 'ux-verification', '--tool', 'playwright', '--report', 'ok.json', '--by', 'r:1'),
+      ux(feature.root, 'evidence', 'checkout', 'frontend-review', '--tool', 'playwright', '--report', 'ok.json', '--verdict', 'pass', '--by', 'r:1'),
+      ux(noFiles.root, 'evidence', 'checkout', 'ux-verification', '--tool', 'playwright', '--report', 'ok.json', '--verdict', 'pass', '--by', 'r:1'),
       ux(feature.root, 'evidence', 'checkout', 'ux-verification', '--report', 'ok.json', '--by', 'r:1'),
     ]);
     const expected = [

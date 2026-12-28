@@ -10,6 +10,7 @@ rests on has changed since, and `blocked` that an earlier checkpoint has to pass
 **The approvals and check results here are samples.** A script wrote them with the plugin's own code. No person
 approved anything, and no test or review was run. `example-person`, `example-lead` and `example-reviewer` do not exist.
 The sample approvals of a person say `"assurance": "local-prompt"`, as real ones do, although nobody typed anything.
+The sample of `ux-verification` names no Playwright report. `ux evidence` asks for one, because the feature has acceptance criteria.
 A real local approval is a record of what happened in a session, not proof of who did it.
 
 The prototypes and the code are kept short: they show each screen only in its default state, although `screens.json` says

@@ -1,11 +1,13 @@
 'use strict';
 
 const { PROJECT, limitErrors, loadFeature, loadProject } = require('../lib/artifacts.cjs');
-const { CHECKPOINTS, latest, openOtherFindings } = require('../lib/gates.cjs');
+const { CHECKPOINTS, latest, leftFindings, openOtherFindings } = require('../lib/gates.cjs');
 const { FILE_PREFIX } = require('../lib/events.cjs');
 const { describeProblem, isError, lint } = require('../lib/lint.cjs');
 const { assertRequestable, assertWaivable, createRequest, openRejections, openRequest } = require('../lib/requests.cjs');
-const { bullets, describeFinding, describeNeed, describeWaits, isSettledByApproval, readFolder } = require('../lib/support.cjs');
+const {
+  LEFT_FINDINGS, bullets, describeFinding, describeLeftFinding, describeNeed, describeWaits, isSettledByApproval, readFolder,
+} = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 
 /** What each kind of request is, what happens to unmet needs, and what ends the decision. */
@@ -129,6 +131,7 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
     ...section('Reviews, as of now:', describeReviews(checkpoint, dataIn('evidence'))),
     ...section(words.findings, shown.findings.map(describeFinding)),
     ...section('Other open findings, as of now:', openOtherFindings(dataIn('findings')).map(describeFinding)),
+    ...section(LEFT_FINDINGS, leftFindings(dataIn('findings')).map(describeLeftFinding)),
     ...section(`From "ux lint ${feature}", for information:`, describeLint(root, feature, shown.needs)),
     ...section(words.unmet, describeUnmet(kind, shown.needs)),
     ...section('Still in the way, and this decision does not change it:',

@@ -1,15 +1,16 @@
 'use strict';
 
-const { PROJECT, loadFeature } = require('../lib/artifacts.cjs');
+const { PROJECT, hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
 const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames } = require('../lib/events.cjs');
-const { REPAIRS, isSettled, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
+const { REPAIRS, isSettled, leftFindings, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
 const { availableSkillFor } = require('../lib/next-skill.cjs');
 const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
 const { NAMES, pendingRequests } = require('../lib/requests.cjs');
 const {
-  bullets, describeFinding, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote, misuse, readFolder,
+  LEFT_FINDINGS, bullets, describeFinding, describeLeftFinding, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote,
+  misuse, readFolder,
 } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 
@@ -18,19 +19,44 @@ const CONFIG_FILE = 'docs/ux-superpowers/config.json';
 // Longer than usual, because these sentences are ours and only quote text from outside.
 const cleanSentences = (texts) => texts.map((text) => cleanText(text, 600));
 
-/** The open findings of a feature or the project, by severity. */
+/** The findings of a feature or the project: the open ones by severity, and those that were left as they are. */
 function findingsOf(root, { feature }) {
   const findings = readFolder(root, feature, 'findings').map(({ data }) => data);
-  return [...openCriticalFindings(findings), ...openOtherFindings(findings)];
+  return { open: [...openCriticalFindings(findings), ...openOtherFindings(findings)], left: leftFindings(findings) };
 }
 
 /** What is left to do when every checkpoint has passed. */
 function nextWithoutCheckpoint(status, { root, isOverview }) {
   const details = uxCommand(`status ${status.feature}`);
   if (status.invalid.length) return `repair the files above, then ${details}`;
-  if (status.feature === PROJECT || !findingsOf(root, status).length) return 'nothing is open';
+  const { open, left } = status.feature === PROJECT ? { open: [], left: [] } : findingsOf(root, status);
+  if (!open.length) {
+    if (!left.length) return 'nothing is open';
+    return isOverview ? `nothing is open, but findings were left as they are: ${details}`
+      : 'nothing is open, apart from the findings that were left as they are';
+  }
   if (isOverview) return `see the open findings: ${details}`;
   return `settle the open findings above. For each one: ${uxCommand(`finding ${status.feature} --id <finding-id> --status fixed`)}`;
+}
+
+/** The step for a check that is open. `isUnbuilt` says that files of the components do not exist yet. */
+function runCheck(root, { feature, checkpoints }, need, more = '') {
+  const nodes = [...loadFeature(root, feature).nodes.values()].filter(({ scope }) => scope === 'feature');
+  const report = need.id === 'ux-verification' && nodes.some(({ kind }) => kind === 'AC') ? ' --tool playwright --report <path>' : '';
+  const record = uxCommand(`evidence ${feature} ${need.id}${report} --verdict <verdict> --by <role>:<agent-id>`);
+  const run = `run ${need.id}, then ${record}${more}`;
+  const files = nodes.flatMap(({ kind, data }) => (kind === 'PCMP' ? data.files ?? [] : []));
+  const isAfterHandoff = ['passed', 'waived'].includes(checkpoints.handoff.status) && files.length > 0;
+  if (need.id !== 'engineering-tests' || !isAfterHandoff) return { text: run, need };
+
+  const missing = files.filter((file) => !hashProjectFile(root, file));
+  if (missing.length) {
+    const others = missing.length > 1 ? ` and ${missing.length - 1} more of its files do` : ' does';
+    return { text: `write the code of the handoff. ${cleanText(missing[0])}${others} not exist yet. Then ${record}`, need, isUnbuilt: true };
+  }
+  if (readFolder(root, feature, 'evidence').some(({ data }) => data.check === need.id)) return { text: run, need };
+  // Files that exist do not show whether they are changed yet.
+  return { text: `write what the handoff changes in the code, if that is not done yet (design-to-code). Then ${run}`, need };
 }
 
 /**
@@ -47,12 +73,8 @@ function nextStep(status, view) {
     return { text: `repair ${CONFIG_FILE}, then ${uxCommand(isOverview ? 'status' : `status ${owner}`)}` };
   }
   const open = Object.keys(status.checkpoints).find((name) => !isSettled(status.checkpoints[name]));
-  const runCheck = (need, more = '') => {
-    const record = uxCommand(`evidence ${owner} ${need.id} --verdict <verdict> --by <role>:<agent-id>`);
-    return { text: `run ${need.id}, then ${record}${more}`, need };
-  };
   if (!open && status.owed.length) {
-    return runCheck(status.checkpoints.verified.needs.find(({ kind, id }) => kind === 'check' && id === status.owed[0]));
+    return runCheck(root, status, status.checkpoints.verified.needs.find(({ kind, id }) => kind === 'check' && id === status.owed[0]));
   }
   if (!open) return { text: nextWithoutCheckpoint(status, view) };
 
@@ -77,7 +99,7 @@ function nextStep(status, view) {
     const retire = state === 'stale' && REPAIRS.includes(status.changeType)
       ? `. If this fix is finished and other work claims its files, remove docs/ux-superpowers/features/${owner}/ instead: see ${CI_GUIDE}`
       : '';
-    return runCheck(rest[0], retire);
+    return runCheck(root, status, rest[0], retire);
   }
   const details = uxCommand(`status ${owner}`);
   return { text: isOverview ? `see what is open: ${details}` : `settle the points above, then ${details}`, need: rest[0] };
@@ -85,9 +107,9 @@ function nextStep(status, view) {
 
 /** The next step and the skill for it, or null when no skill that can be used here settles it. */
 function findNext(status, view) {
-  const { text, need } = nextStep(status, view);
+  const { text, need, isUnbuilt } = nextStep(status, view);
   const { changeType } = status;
-  return { text, skill: need ? availableSkillFor(need, { changeType, modules: view.config.modules }) : null };
+  return { text, skill: need ? availableSkillFor(need, { changeType, isUnbuilt, modules: view.config.modules }) : null };
 }
 
 function describeNext(status, view) {
@@ -108,8 +130,9 @@ function describeStatus(status, view) {
   }
   const problems = status.problems.filter((text) => !configErrors.includes(text));
   if (problems.length) lines.push('Problems:', ...bullets(cleanSentences(problems)));
-  const findings = findingsOf(root, status);
-  if (findings.length) lines.push('Open findings:', ...bullets(findings.map(describeFinding)));
+  const { open, left } = findingsOf(root, status);
+  if (open.length) lines.push('Open findings:', ...bullets(open.map(describeFinding)));
+  if (left.length) lines.push(LEFT_FINDINGS, ...bullets(left.map(describeLeftFinding)));
   if (status.owed.length) lines.push(`Owed while the exception holds: ${status.owed.join(', ')}`);
   return [...lines, ...describeNext(status, view)];
 }
@@ -158,7 +181,7 @@ function showStatus({ root, args: [owner], options: { json } }) {
   const settings = loadConfig(root);
   const viewOf = (isOverview) =>
     ({ root, project, pending: pendingRequests(root), config: settings.config, configErrors: settings.errors, isOverview });
-  const toData = (status, view) => ({ ...status, skill: findNext(status, view).skill });
+  const toData = (status, view) => ({ ...status, findings: findingsOf(root, status), skill: findNext(status, view).skill });
   if (owner !== undefined) {
     const status = owner === PROJECT ? project : deriveFeature(root, owner);
     const view = viewOf(false);

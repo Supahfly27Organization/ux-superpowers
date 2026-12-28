@@ -57,7 +57,7 @@
   {
     "name": "prototype-design", "module": "ux", "agent": "ui-designer",
     "reads": ["SCR"], "optional": ["WIRE", "COPY", "TOK", "CMP", "personality.md"],
-    "writes": ["PROTO", "CMP"], "records": []
+    "writes": ["PROTO", "CMP", "TOK"], "records": []
   },
   {
     "name": "ux-critique", "module": "ux", "agent": "ux-reviewer",

@@ -118,6 +118,11 @@ const describeFinding = ({ id, severity, nodes, evidence, recommendation }) =>
   `${cleanText(id)}, ${severity} (${cleanText(nodes.join(', ')) || 'this feature'}): ${cleanText(evidence)}. `
     + `Recommended: ${cleanText(recommendation)}`;
 
+/** The heading and the lines for the findings of `leftFindings`. */
+const LEFT_FINDINGS = 'Critical and major findings left as they are (wont-fix):';
+const describeLeftFinding = (finding) => `${describeFinding(finding)}. ${isBlank(finding.reason)
+  ? 'It does not say which person decided it, so it counts as open' : `Decided: ${cleanText(finding.reason)}`}`;
+
 /** True for the need that says why an existing waiver of the checkpoint does not count. Nobody has to settle it. */
 const isWaiverNote = ({ kind, id }, checkpoint) => kind === 'requirement' && id === checkpoint;
 
@@ -128,6 +133,7 @@ function isOpenToAgents(root, checkpoint) {
 }
 
 module.exports = {
-  assertOneOf, assertValidRecord, bullets, describeFinding, describeNeed, describeWaits, isBlank, isOpenToAgents, isSettledByApproval,
-  isWaiverNote, misuse, newId, now, randomChars, readFeature, readFolder, recordDir, refusal, requireOptions, saveRecord,
+  LEFT_FINDINGS, assertOneOf, assertValidRecord, bullets, describeFinding, describeLeftFinding, describeNeed, describeWaits,
+  isBlank, isOpenToAgents, isSettledByApproval, isWaiverNote, misuse, newId, now, randomChars, readFeature, readFolder, recordDir, refusal,
+  requireOptions, saveRecord,
 };

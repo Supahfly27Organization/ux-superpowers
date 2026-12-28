@@ -117,10 +117,11 @@ describe('what the reviewers are told', () => {
     assert.match(design, /Tests and their tags do not matter here/);
     assert.doesNotMatch(design, /`fail`|playwright/i);
     assert.match(app, /only the tests of this feature, by file or `--grep`/);
-    assert.match(app, /If Playwright ran, .*skipped or flaky.*`@<AC ID>`.* means `fail`/);
+    assert.match(app, /If Playwright ran, a failed, skipped or flaky test.*`@<AC ID>`.* means `fail`/);
     assert.match(app, /"not proven: no test has this tag"/);
     assert.match(app, /missing, or no test ran: `blocked`/);
     assert.match(app, /without criteria of its own needs no tags/);
+    assert.match(app, /`wont-fix` passes only if its `reason` names the person/);
   });
 });
 

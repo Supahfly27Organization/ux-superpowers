@@ -239,6 +239,42 @@ fs.readdirSync = (folder, ...rest) => {
     assert.deepEqual(lines.map((line) => line.split(' (')[0]), ['FND-focus-aaaa, critical', 'FND-label-bbbb, major']);
   });
 
+  it('critical and major findings that are left as they are stay in sight', async (t) => {
+    const feature = setup(t, { make: makeApprovedFeature });
+    const HEADING = 'Critical and major findings left as they are (wont-fix):';
+    const leave = (more) => {
+      major(feature, { ...more, at: '2026-12-01T00:00:00Z' });
+      major(feature, { ...more, at: '2026-12-02T00:00:00Z', status: 'wont-fix' });
+    };
+    leave({ id: 'FND-minor-cccc', severity: 'minor' });
+    assert.doesNotMatch(await ux(feature, 'status', 'checkout'), /left as/);
+    leave({ id: 'FND-decided-dddd', reason: 'The owner: only two people use it' });
+    leave({ id: 'FND-silent-eeee' });
+    const [text, all, one, every] = await Promise.all([
+      ux(feature, 'status', 'checkout'), ux(feature, 'status'), ux(feature, 'status', 'checkout', '--json'), ux(feature, 'status', '--json'),
+    ]);
+    const [decided, silent, ...more] = sectionOf(text, HEADING);
+    assert.match(decided, /^FND-decided-dddd, major .*Decided: The owner: only two people use it$/);
+    assert.match(silent, /^FND-silent-eeee, major .*does not say which person decided it, so it counts as open$/);
+    assert.deepEqual(more, []);
+    assert.doesNotMatch(text, /Open findings:/);
+    assert.match(text, /Next: nothing is open, apart from the findings that were left as they are$/m);
+    assert.ok(all.includes(`Next: nothing is open, but findings were left as they are: ${uxCommand('status checkout')}`), all);
+    for (const { findings } of [JSON.parse(one), JSON.parse(every).features[0]]) {
+      assert.deepEqual(findings.open, []);
+      assert.deepEqual(findings.left.map(({ id, reason }) => [id, reason]),
+        [['FND-decided-dddd', 'The owner: only two people use it'], ['FND-silent-eeee', undefined]]);
+    }
+    assert.equal(sectionOf(await ux(feature, 'request', 'checkout', 'design'), HEADING).length, 2);
+
+    // A critical one still holds up its checkpoint, so it is open too.
+    feature.find({ status: 'wont-fix' });
+    const critical = await ux(feature, 'status', 'checkout');
+    for (const heading of ['Open findings:', HEADING]) assert.match(sectionOf(critical, heading)[0], /^FND-focus-aaaa, critical/);
+    major(feature, { id: 'FND-silent-eeee', at: '2026-12-03T00:00:00Z', status: 'fixed' });
+    assert.doesNotMatch(await ux(feature, 'status', 'checkout'), /FND-silent/);
+  });
+
   it('a finished fix that is out of date may be retired', async (t) => {
     const fix = setup(t, { make: makeApprovedFeature, changeType: 'bugfix' });
     assert.doesNotMatch(await ux(fix, 'status', 'checkout'), /finished/);

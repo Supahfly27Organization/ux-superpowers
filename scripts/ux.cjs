@@ -62,16 +62,18 @@ const COMMANDS = {
   },
   evidence: {
     usage: 'evidence <feature> <check> --verdict <verdict> [--source <glob>...] [--report <path>] --by <role>[:<agent-id>]\n'
-      + '      evidence <feature> ux-verification --tool playwright --report <path> [--source <glob>...] --by <role>:<agent-id>',
-    about: 'Records the result of a check. With --tool the verdict is computed from the report', args: [2, 2],
+      + '      evidence <feature> ux-verification --tool playwright --report <path> --verdict <verdict> [--source <glob>...]\n'
+      + '        --by <role>:<agent-id>',
+    about: 'Records the result of a check. With --tool, the worse of --verdict and what the report shows counts', args: [2, 2],
     options: { verdict: 'text', source: 'list', report: 'text', tool: 'text', by: 'text' },
     required: ({ tool }) => (tool === undefined ? ['verdict', 'by'] : ['report', 'by']), run: recordEvidence,
   },
   finding: {
     usage: 'finding <feature> --severity <severity> --nodes <ids> --evidence <text> --recommendation <text>\n'
-      + '      finding <feature> --id <finding-id> --status fixed|wont-fix',
+      + '      finding <feature> --id <finding-id> --status fixed\n'
+      + '      finding <feature> --id <finding-id> --status wont-fix --reason <who decided it, and why>',
     about: 'Records a finding, or that it was dealt with', args: [1, 1],
-    options: { severity: 'text', nodes: 'list', evidence: 'text', recommendation: 'text', id: 'text', status: 'text' },
+    options: { severity: 'text', nodes: 'list', evidence: 'text', recommendation: 'text', id: 'text', status: 'text', reason: 'text' },
     run: recordFinding,
   },
   check: {
