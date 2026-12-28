@@ -2,11 +2,12 @@
 
 const path = require('node:path');
 const { featureDir, hashProjectFile } = require('./artifacts.cjs');
+const { handover, isHeldWithout, judges, speakers } = require('./check-claims.cjs');
 const { SETTLED, statusCommand } = require('./check-repairs.cjs');
-const { CHECKPOINTS, DESIGNED, REPAIRS } = require('./gates.cjs');
+const { CHECKPOINTS, REPAIRS } = require('./gates.cjs');
 const { isUiFile, openIssues } = require('./mapping.cjs');
 const { docsFolder } = require('./merge-base.cjs');
-const { matchGlob, pathKey, uxCommand } = require('./paths.cjs');
+const { pathKey, uxCommand } = require('./paths.cjs');
 const { readRecords } = require('./records.cjs');
 const decisionSchema = require('../../schemas/decision.schema.json');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
@@ -22,47 +23,7 @@ const once = (load) => {
   };
 };
 
-// ---- Who claims a file
-
-/** `files` is a set or map with the path keys of the component files. */
-const isClaimed = ({ sources, files }, file, key) => files.has(key) || sources.some((glob) => matchGlob(file, glob));
-
-/** Every changed UI file with the features that claim it, by their sources or by a component. */
-function uiChanges(root, changed, head, { ui }) {
-  return changed.filter(({ path: file }) => isUiFile(file, ui)).map(({ path: file, status }) => {
-    const key = pathKey(path.join(root, file));
-    const claims = [...head.features].filter(([, feature]) => isClaimed(feature, file, key)).map(([slug]) => slug);
-    return { file, status, key, claims, components: head.shared.get(key) ?? [] };
-  });
-}
-
-/** An audit changes nothing, so it does not speak for a file. */
-const speakers = ({ claims }, head) => claims.filter((slug) => head.features.get(slug).changeType !== 'audit');
-
-/** True when a designed feature that claims the file now has passed its handoff: it has taken the file over. */
-const isTakenOver = (claims, head) => claims.some((slug) =>
-  DESIGNED.includes(head.features.get(slug).changeType) && head.status(slug).checkpoints.handoff.status === 'passed');
-
-/**
- * The approved claims on a file which still exists that this change takes away: of designed features,
- * and of shared components. A feature that stops being designed work loses all of them.
- */
-function lostClaims(root, { file, status, claims, components }, head, { before, renamed }) {
-  const previous = [...renamed].find(([, to]) => to === file)?.[0] ?? (status === 'A' ? null : file);
-  // A shared component that lists the file now has taken it over.
-  if (status === 'D' || !previous || components.length || isTakenOver(claims, head)) return [];
-  const key = pathKey(path.join(root, previous));
-  const keysOf = (files) => new Set(files.map((item) => pathKey(path.join(root, item))));
-  const isKept = (slug) => claims.includes(slug) && DESIGNED.includes(head.features.get(slug).changeType);
-  const features = [...before.features]
-    .filter(([slug, old]) => old.isApproved && DESIGNED.includes(old.changeType) && !isKept(slug))
-    .filter(([, old]) => isClaimed({ sources: old.sources, files: keysOf(old.files) }, previous, key))
-    .map(([slug]) => ({ kind: 'feature', name: slug }));
-  const shared = before.shared
-    .filter(({ files }) => keysOf(files).has(key))
-    .map(({ id }) => ({ kind: 'shared component', name: id }));
-  return [...features, ...shared];
-}
+// ---- Files that are not checked
 
 /** Files that are meant to be UI and that the check does not see. */
 function uncheckedWarnings(root, { changed, renamed }, head, { ui }) {
@@ -93,21 +54,14 @@ function featureIssue(root, slug, head) {
 }
 
 /**
- * The hint that a repair can be retired, or nothing. It holds only if something else claims every UI
- * file of the repair: without that, retiring it would leave a changed file that nothing checks.
+ * The hint that a repair can be retired, or nothing. It holds only if designed work or the project
+ * claims every UI file of the repair: without that, retiring it would leave a changed file that
+ * nothing checks. Another repair is no reason, because the same hint would remove that one too.
  */
 function retireHint(slug, ui, head) {
-  const isHeld = (item) => item.components.length || speakers(item, head).some((other) => other !== slug);
   const isOffered = REPAIRS.includes(head.features.get(slug).changeType)
-    && ui.every((item) => item.status === 'D' || !item.claims.includes(slug) || isHeld(item));
+    && ui.every((item) => item.status === 'D' || !item.claims.includes(slug) || isHeldWithout(slug, item, head));
   return isOffered ? `. If this fix is finished, you can retire it instead by removing ${docsFolder(slug)}/` : '';
-}
-
-/** A finished repair is not asked again about a file that designed work claims. */
-function judged(claims, head, touched) {
-  const typeOf = (slug) => head.features.get(slug).changeType;
-  if (!claims.some((slug) => DESIGNED.includes(typeOf(slug)))) return claims;
-  return claims.filter((slug) => !REPAIRS.includes(typeOf(slug)) || touched.has(slug));
 }
 
 // ---- What covers a file
@@ -166,12 +120,16 @@ function uncoveredMessage({ file }, slug) {
     + `Next: ${uxCommand(command)}`;
 }
 
-function lostMessage(file, { kind, name }) {
+function lostMessage(file, { kind, name, type }) {
   const noun = kind === 'feature' ? 'feature' : 'component';
-  return `${file}: was part of the ${kind} ${name}, which this change takes away from it. Keep the claim of the `
-    + `${noun}, or remove the file with the ${noun}. To hand the claim over, give it to a feature whose handoff `
-    + `has passed, or do that in a pull request of its own first. Next: ${statusCommand()}`;
+  const keep = type ? `Set changeType in ${docsFolder(name)}/feature.json back to ${type}` : `Keep the claim of the ${noun}`;
+  return `${file}: was part of the ${kind} ${name}, which this change takes away from it. ${keep}, or remove the `
+    + `file with the ${noun}. To hand the file over, list it in a component contract of a feature and have its `
+    + `handoff approved, or hand the claim over in a pull request of its own first. Next: ${statusCommand()}`;
 }
+
+const takenMessage = (file, { kind, name }, takers) =>
+  `${file}: moved from the ${kind} ${name} to ${takers.join(' and ')}. Check that this is meant`;
 
 function unknownMessage(file) {
   return `${file}: this UI file belongs to no feature. Add it to the sources in a feature.json, or create the feature. `
@@ -193,16 +151,19 @@ function checkUi(root, ui, change, head, config, report) {
   const unknownLevel = config.ui.unknown === 'block' ? config.enforcement : config.ui.unknown;
 
   for (const item of ui) {
-    const { file, status, claims, components } = item;
+    const { file, status, components } = item;
     const speaking = speakers(item, head);
-    const lost = lostClaims(root, item, head, change);
-    for (const claim of lost) report(config.enforcement, lostMessage(file, claim));
+    const { lost, takers } = handover(root, item, head, change);
+    for (const claim of lost) {
+      if (takers.length) report('warn', takenMessage(file, claim, takers));
+      else report(config.enforcement, lostMessage(file, claim));
+    }
     if (!components.length && !speaking.length) {
       // Deleting a file that nothing claims leaves no unknown UI behind.
       if (status !== 'D' && !lost.length) report(unknownLevel, unknownMessage(file));
       continue;
     }
-    const issues = judged(claims, head, touched).map(issueOf).filter(Boolean);
+    const issues = judges(item, head, touched).map(issueOf).filter(Boolean);
     if (components.length) {
       const derived = { projectStatus: head.projectStatus };
       issues.push(...openIssues(root, { kind: 'component', features: [], components }, derived));
@@ -214,4 +175,4 @@ function checkUi(root, ui, change, head, config, report) {
   }
 }
 
-module.exports = { checkUi, uiChanges, uncheckedWarnings };
+module.exports = { checkUi, uncheckedWarnings };

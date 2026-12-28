@@ -42,15 +42,18 @@ function isDesignWork({ owner, id }, head, finished, changed) {
 }
 
 /**
- * An approved node is unchanged while its own level still has it as it was, or has moved it away whole.
- * The folder of a repair is no place to move it to: nothing there is designed work.
+ * An approved node is unchanged while its own level still has it as it was, or has moved it away whole:
+ * to the project or a designed feature, where it is approved too. Anywhere else it is only parked.
  */
 function isUnchanged({ owner, id, own, moved }, head) {
   const same = (found) => found === own || found === moved;
   const here = head.definitions.get(owner)?.get(id);
   if (here) return here.every(same);
-  return [...head.definitions].some(([level, byId]) =>
-    !REPAIRS.includes(head.features.get(level)?.changeType) && (byId.get(id) ?? []).some(same));
+  const isApprovedIn = (level) => {
+    if (level === PROJECT) return head.projectStatus().nodes[id] === 'approved';
+    return DESIGNED.includes(head.features.get(level).changeType) && head.status(level).nodes[id] === 'approved';
+  };
+  return [...head.definitions].some(([level, byId]) => (byId.get(id) ?? []).some(same) && isApprovedIn(level));
 }
 
 /** Features that were designed work at the merge base and are not any more. */
@@ -69,8 +72,8 @@ function checkRepairs({ changed, renamed, before }, ui, head, retired) {
   if (!repairs.length && !demoted.length) return [];
   const [repair] = repairs;
   const typeOf = (slug) => head.features.get(slug).changeType;
-  const message = (slug, file, what, types = 'feature or redesign') => `${file}: the ${typeOf(slug)} "${slug}" `
-    + `${what}. Set changeType in ${docsFolder(slug)}/feature.json to ${types}. Next: ${statusCommand(slug)}`;
+  const message = (slug, file, what, type = 'to feature or redesign') => `${file}: the ${typeOf(slug)} "${slug}" `
+    + `${what}. Set changeType in ${docsFolder(slug)}/feature.json ${type}. Next: ${statusCommand(slug)}`;
 
   const arrived = new Set(renamed.values());
   const added = !repair ? [] : ui

@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { makeFeature, makeNode, nodesFile } = require('./helpers.cjs');
+const { makeFeature, makeNode } = require('./helpers.cjs');
 const {
   DOCS, FORM, BUTTON, setup, check, assertReported, assertNotReported, editForm, reverify,
 } = require('./check-helpers.cjs');
@@ -37,13 +37,6 @@ test('a designed feature whose handoff has passed may take a file over', (t) => 
     if (isApproved) assertNotReported(result, WAS);
     else assertReported(result, 'errors', FORM, WAS);
   }
-});
-
-test('the message about a lost claim says how to hand it over', (t) => {
-  const project = setup(t);
-  dropClaim(project);
-  rewrite(project);
-  assertReported(check(project), 'errors', FORM, WAS, 'handoff has passed', 'pull request of its own');
 });
 
 test('a feature or component without an approval has no claim to lose', (t) => {
@@ -119,7 +112,7 @@ test('the approved items of a feature that changes its type stay as they were', 
     const edited = setup(t);
     setType(edited, type);
     edited.editNode('screens.json', 'SCR-pay-aaaa', { title: 'another' });
-    assertReported(check(edited), 'errors', SCR, type, 'back to feature');
+    assertReported(check(edited), 'errors', SCR, type, `Set changeType in ${edited.dir}/feature.json back to feature. Next`);
 
     const same = setup(t);
     setType(same, type);
@@ -127,20 +120,48 @@ test('the approved items of a feature that changes its type stay as they were', 
   }
 });
 
-// ---- approved items moved into a repair
+// ---- approved items parked in another folder
 
-test('an approved node moved into the folder of a repair has not moved away whole', (t) => {
-  for (const [type, isReported] of [['bugfix', true], ['feature', false]]) {
-    const project = setup(t);
-    const screen = JSON.parse(project.readText(`${project.dir}/screens.json`)).nodes[1];
-    project.addPlain('fix', type, []);
-    project.write(`${DOCS}/features/fix/screens.json`, nodesFile(screen));
-    project.editNode('screens.json', 'SCR-pay-aaaa', { id: 'SCR-new-aaaa', title: 'another' });
-    // A repair is judged when its folder is in the diff, which the move itself brings about.
-    const result = check(project);
-    if (isReported) assertReported(result, 'errors', SCR, 'fix');
-    else assertNotReported(result, SCR);
+/** Everything the screen depends on, and the screen, as they are in checkout. An edited copy with a new ID stays there. */
+function parkScreen(project, folder) {
+  for (const name of ['requirements.json', 'screens.json']) {
+    project.write(`${folder}/${name}`, project.readText(`${project.dir}/${name}`));
   }
+  project.editNode('screens.json', 'SCR-pay-aaaa', { id: 'SCR-new-aaaa', title: 'another' });
+}
+
+test('an approved node has moved away whole only to designed work that is approved', (t) => {
+  // An approval in the folder of any other type is no reason either: no checkpoint of that type asks for it.
+  for (const [type, isApproved] of [
+    ['bugfix', true], ['audit', true], ['emergency', true], ['feature', false], ['feature', true],
+  ]) {
+    const project = setup(t);
+    project.addPlain('fix', 'bugfix', []);
+    project.addPlain('parked', type, []);
+    parkScreen(project, `${DOCS}/features/parked`);
+    if (isApproved) project.decide('parked', 'structure');
+    const result = check(project);
+    if (type === 'feature' && isApproved) assertNotReported(result, SCR);
+    else assertReported(result, 'errors', SCR, 'fix', `Set changeType in ${DOCS}/features/fix/feature.json to feature`);
+  }
+});
+
+test('an approved node may move to the project only where the project approves it', (t) => {
+  const start = (id, name) => {
+    const project = setup(t);
+    project.addPlain('fix', 'refactor', []);
+    const node = JSON.parse(project.readText(`${project.dir}/${name}`)).nodes.find((item) => item.id === id);
+    project.removeNode(name, id);
+    project.addNodes('components.json', [node], 'project');
+    return project;
+  };
+  // Nothing in the project can approve a screen, whatever else is approved there.
+  const screen = start('SCR-pay-aaaa', 'screens.json');
+  screen.decide('project', 'foundation');
+  assertReported(check(screen), 'errors', SCR, 'fix');
+
+  const component = start('PCMP-payform-aaaa', 'handoff.json');
+  assertReported(check(component), 'errors', 'approved PCMP-payform-aaaa', 'fix');
 });
 
 // ---- the hint that a repair can be retired
@@ -164,5 +185,23 @@ test('retiring a repair is offered only when something else still holds its file
     const result = check(project);
     assertReported(result, 'errors', files.at(-1), 'The feature old is not verified');
     assert.equal(result.errors.join('\n').includes('retire'), isOffered, `${name}:\n${result.errors.join('\n')}`);
+  }
+});
+
+test('two repairs that claim the same file are no reason to retire each other', (t) => {
+  const file = 'lib/L.tsx';
+  for (const [type, isOffered] of [['bugfix', false], ['emergency', false], ['feature', true]]) {
+    const project = setup(t, {
+      prepare: (p) => {
+        p.addPlain('old', 'bugfix', ['lib/**']);
+        p.addPlain('second', type, ['lib/**']);
+        p.write(file, 'a\n');
+      },
+    });
+    project.write(file, 'b\n');
+    project.find({ severity: 'minor', nodes: [] }, 'old');
+    const result = check(project);
+    assertReported(result, 'errors', file, 'The feature old is not verified');
+    assert.equal(result.errors.join('\n').includes('retire'), isOffered, `${type}:\n${result.errors.join('\n')}`);
   }
 });

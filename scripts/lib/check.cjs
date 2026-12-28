@@ -5,8 +5,9 @@ const path = require('node:path');
 const { PROJECT, featureDir, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
-const { SETTLED, checkRepairs, statusCommand } = require('./check-repairs.cjs');
-const { checkUi, uiChanges, uncheckedWarnings } = require('./check-ui.cjs');
+const { uiChanges } = require('./check-claims.cjs');
+const { checkRepairs, statusCommand } = require('./check-repairs.cjs');
+const { checkUi, uncheckedWarnings } = require('./check-ui.cjs');
 const { compareWithBase, docsFolder } = require('./merge-base.cjs');
 const { pathKey, uxCommand } = require('./paths.cjs');
 

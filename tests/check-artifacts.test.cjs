@@ -71,13 +71,13 @@ test('a removed foundation node is blamed until the foundation is approved again
   assertReported(check(project), 'errors', 'CMP-old-aaaa', 'changeType');
 });
 
-test('an approved node that moved to another level as it was is not blamed', (t) => {
+test('an approved node that moved to another level as it was, and is approved there, is not blamed', (t) => {
   const project = setupRepair(t);
-  const screens = JSON.parse(project.readText(`${project.dir}/screens.json`));
-  project.removeNode('screens.json', 'SCR-pay-aaaa');
-  const moved = screens.nodes.filter((node) => node.id === 'SCR-pay-aaaa');
+  const requirements = JSON.parse(project.readText(`${project.dir}/requirements.json`));
+  project.write('docs/ux-superpowers/features/other/requirements.json', requirements);
+  for (const { id } of requirements.nodes) project.removeNode('requirements.json', id);
   project.addPlain('other', 'feature', []);
-  project.write('docs/ux-superpowers/features/other/screens.json', { ...screens, nodes: moved });
+  assertReported(check(project), 'errors', 'approved REQ-pay-aaaa', 'changeType');
+  project.decide('other', 'structure');
   assertNotReported(check(project), 'changeType');
 });
-
