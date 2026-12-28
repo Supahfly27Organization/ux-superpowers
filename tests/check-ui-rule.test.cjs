@@ -7,7 +7,9 @@ const path = require('node:path');
 const { runCheck } = require('../scripts/lib/check.cjs');
 const { classify, isUiFile } = require('../scripts/lib/mapping.cjs');
 const { makeProject } = require('./helpers.cjs');
-const { CONFIG, UI, git, commit, startRepository, setup } = require('./check-helpers.cjs');
+const {
+  CONFIG, UI, git, commit, startRepository, setup, check, assertClean, assertReported, assertNotReported,
+} = require('./check-helpers.cjs');
 
 // ---- what counts as a UI file
 
@@ -49,4 +51,34 @@ test('a submodule is compared even where git is set to ignore submodules', (t) =
   git(project.root, 'config', 'diff.ignoreSubmodules', 'all');
   const { errors } = runCheck(project.root, { base: 'main', approvers: [] });
   assert.ok(errors.some((line) => line.startsWith(`${gitlink}: `)), errors.join('\n'));
+});
+
+// ---- entries of ui.include that match nothing
+
+const withInclude = (include) => ({ enforcement: 'block', ui: { include } });
+
+test('the check warns about each entry that matches no file of the head commit', (t) => {
+  const project = setup(t, {
+    config: withInclude(['src/**', 'Makefile', 'src', 'app/**']),
+    prepare: (p) => p.write('Makefile', 'all:\n'),
+  });
+  project.write('app/Uncommitted.tsx', 'x\n');
+  const { ok, errors, warnings } = runCheck(project.root, { base: 'main', approvers: [] });
+  assert.deepEqual([ok, errors], [true, []]);
+  assert.equal(warnings.length, 2, warnings.join('\n'));
+  assert.match(warnings[0], /ui\.include "src" matches no file: .*"src\/\*\*"/);
+  assert.match(warnings[1], /ui\.include "app\/\*\*" matches no file yet/);
+});
+
+test('the check says nothing about these entries while enforcement is off', (t) => {
+  const project = setup(t, { config: { enforcement: 'off', ui: { include: ['app/**'] } } });
+  assertClean(check(project));
+});
+
+test('an invalid config is not also said to have an empty ui.include', (t) => {
+  const project = setup(t);
+  project.write(CONFIG, '{');
+  const result = check(project);
+  assertReported(result, 'errors', 'config.json');
+  assertNotReported(result, 'is empty');
 });

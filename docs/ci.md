@@ -37,6 +37,7 @@ one run in each.
 | A new UI file is claimed through `sources` only, so no component contract lists it | Warning: no approval names it |
 | A whole feature folder was removed | Warning: the feature is retired |
 | `ui.include` is empty | Warning: no UI file is checked |
+| An entry of `ui.include` matches no file of the head commit | Warning: it says what to write when the entry looks mistyped |
 | A UI file was renamed to a name that `ui.include` does not match | Warning: it is not checked |
 | A changed file that a component contract lists is not matched by `ui.include` | Warning: it is not checked |
 

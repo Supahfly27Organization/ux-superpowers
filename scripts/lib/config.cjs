@@ -1,7 +1,7 @@
 'use strict';
 
 const fs = require('node:fs');
-const { explainPattern, layout } = require('./paths.cjs');
+const { layout, refusedPattern } = require('./paths.cjs');
 const { validate } = require('./schema.cjs');
 const schema = require('../../schemas/config.schema.json');
 
@@ -53,7 +53,7 @@ function loadConfig(root) {
   if (!errors.length) {
     for (const name of ['include', 'exclude']) {
       (own.ui?.[name] ?? []).forEach((glob, i) => {
-        const problem = explainPattern(glob, `ui.${name}`);
+        const problem = refusedPattern(glob, `ui.${name}`);
         if (problem) errors.push(`/ui/${name}/${i}: ${problem}`);
       });
     }

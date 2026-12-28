@@ -10,7 +10,7 @@ const { checkUi, uncheckedWarnings } = require('./check-ui.cjs');
 const { REPAIRS, checkpointOf, isExceptionInForce } = require('./gates.cjs');
 const { statusOf } = require('./mapping.cjs');
 const { compareWithBase, docsFolder } = require('./merge-base.cjs');
-const { fileKeys, globsBehind, uxCommand } = require('./paths.cjs');
+const { describeUnmatched, fileKeys, globsBehind, unmatchedEntries, uxCommand } = require('./paths.cjs');
 const { readFolder } = require('./support.cjs');
 
 const CONFIG_FILE = 'docs/ux-superpowers/config.json';
@@ -99,7 +99,7 @@ function checkFiles(head) {
 }
 
 /** What the change does to the rules that judge it. These warnings hold in every enforcement mode. */
-function ruleWarnings(changed, before, head, config, retired) {
+function ruleWarnings(changed, before, head, { config, errors }, retired) {
   const warnings = [];
   if (changed.some(({ path: file }) => file === CONFIG_FILE)) {
     warnings.push(`${CONFIG_FILE}: the configuration changed, ${RULES_NOTE}`);
@@ -113,7 +113,8 @@ function ruleWarnings(changed, before, head, config, retired) {
   for (const slug of retired) {
     warnings.push(`${docsFolder(slug)}: the feature ${slug} is retired: its folder, records included, was removed`);
   }
-  if (config.enforcement !== 'off' && !config.ui.include.length) {
+  // An invalid config gives the defaults, so its list says nothing.
+  if (config.enforcement !== 'off' && !errors.length && !config.ui.include.length) {
     warnings.push(`${CONFIG_FILE}: ui.include is empty, so no file counts as UI and no UI file is checked, `
       + 'those in the sources of features included. List the UI files under ui.include');
   }
@@ -129,7 +130,8 @@ function ruleWarnings(changed, before, head, config, retired) {
 function runCheck(root, { base, approvers }) {
   const change = compareWithBase(root, base);
   const { changed, before } = change;
-  const { config, errors: configErrors } = loadConfig(root);
+  const settings = loadConfig(root);
+  const { config, errors: configErrors } = settings;
   const head = readHead(root);
   const retired = retiredFeatures(before, head);
   const errors = [
@@ -137,7 +139,7 @@ function runCheck(root, { base, approvers }) {
     ...checkRecords(changed, before, retired),
     ...checkFiles(head),
   ];
-  const warnings = ruleWarnings(changed, before, head, config, retired);
+  const warnings = ruleWarnings(changed, before, head, settings, retired);
   const report = (level, message) => {
     if (level !== 'off') (level === 'block' ? errors : warnings).push(message);
   };
@@ -151,6 +153,8 @@ function runCheck(root, { base, approvers }) {
     const rules = { include: behind(config.ui.include), exclude: behind(config.ui.exclude) };
     const ui = uiChanges(root, changed, head, rules);
     checkUi(root, ui, change, head, config, report);
+    warnings.push(...unmatchedEntries(root, config.ui.include, () => change.files)
+      .map((entry) => `${CONFIG_FILE}: ${describeUnmatched(entry)}`));
     warnings.push(...uncheckedWarnings(root, change, head, rules));
     errors.push(...checkRepairs(change, ui, head, retired));
   }
