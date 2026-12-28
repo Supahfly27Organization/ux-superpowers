@@ -84,8 +84,18 @@
         "neverWaive": {
           "type": "array",
           "items": {
-            "type": "string",
-            "minLength": 1
+            "enum": [
+              "foundation",
+              "structure",
+              "design",
+              "ux-critique",
+              "accessibility-design",
+              "handoff",
+              "verified",
+              "engineering-tests",
+              "frontend-review",
+              "ux-verification"
+            ]
           }
         }
       },

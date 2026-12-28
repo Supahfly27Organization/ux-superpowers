@@ -143,13 +143,11 @@ Then an edit of it asks for an approved design, and the design cannot be approve
 - Default: `"warn"`
 - Allowed: `off`, `warn`, `block`
 
-What happens to a UI file that no feature lists in `sources` and no component contract lists in `files`.
+What happens to a UI file that no feature lists in `sources` and no component contract lists in `files`. A file that only
+`audit` features claim counts as such a file too.
 
-- In the hooks, `enforcement` is the upper limit: an edit is refused only when both are `block`, and nothing happens with
-  `"enforcement": "off"`.
-- In `ux check`, this value applies as written: `block` is an error also with `"enforcement": "warn"`. With
-  `"enforcement": "off"` it is not checked. A file that only an `audit` feature lists counts as unknown here, but not in
-  the hooks.
+`enforcement` is the upper limit, in the hooks and in `ux check`. An edit is refused, and the check fails, only when both
+are `block`. With `"enforcement": "warn"` the most you get is a warning, and with `off` nothing.
 
 ```json
 { "ui": { "unknown": "block" } }
@@ -221,7 +219,7 @@ to take them from a trusted place ([ci.md](ci.md)). With `"enforcement": "off"` 
 ### `approvals.neverWaive`
 
 - Default: `[]`
-- Allowed: a list of names of checkpoints and checks
+- Allowed: a list of `foundation`, `structure`, `design`, `ux-critique`, `accessibility-design`, `handoff`, `verified`, `engineering-tests`, `frontend-review`, `ux-verification`
 
 A waiver lets work go on although a checkpoint has not passed. A checkpoint cannot be waived when the list holds its name
 or the name of a check it needs. A waiver recorded earlier stops counting too.
@@ -234,7 +232,7 @@ or the name of a check it needs. A waiver recorded earlier stops counting too.
 | handoff | `handoff` |
 | verified | `verified`, `engineering-tests`, `frontend-review`, `ux-verification` |
 
-Any other text is accepted and does nothing, so check the spelling.
+Any other value makes the file invalid, as described above. The error names the value and the allowed ones.
 
 An exception for an emergency (`ux exception`) still lets these through. The request that the person sees names them.
 
@@ -248,9 +246,9 @@ An exception for an emergency (`ux exception`) still lets these through. The req
 - Allowed: a whole number, 0 or more
 
 Used only with `"enforcement": "block"`. When Claude says the work is done, although a feature with UI files edited in the
-session is not verified, Claude is told to continue. This is how many times that happens for the same state of a feature.
-In one session it happens at most 3 times per feature, whatever the number. With 0 it never happens. It does not happen
-while an approval request waits for a person.
+session is not verified, Claude is told to continue. `stopBlocks` is how many times that happens for the same state of a
+feature. Over all its states, it happens at most 3 times per feature and session, or `stopBlocks` times when that is
+higher. With 0 it never happens. It does not happen while an approval request waits for a person.
 
 The claim is recognized in plain English only, and some are missed.
 
@@ -316,7 +314,7 @@ Which checkpoints apply.
 | `redesign` | The same four. It also claims files of existing components, see below |
 | `bugfix`, `refactor` | Only `verified`, with `engineering-tests`. `ux-verification` too when the change touches an approved component |
 | `emergency` | Only `verified`, with all three checks. A person can grant an exception until a date; the checks are still owed |
-| `audit` | None. It reviews and changes nothing |
+| `audit` | None. It reviews and changes nothing, so its `sources` do not claim a file |
 
 **A redesign claims every UI file that its `sources` match**, also a file that an existing component lists. Until its
 `handoff` passes, the hooks treat an edit of such a file as an edit of unapproved design. Keep its `sources` narrow.
