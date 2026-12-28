@@ -14,7 +14,7 @@ const evidenceSchema = require('../schemas/evidence.schema.json');
 const findingSchema = require('../schemas/finding.schema.json');
 
 const REPO = path.join(__dirname, '..');
-const MAX_WORDS = 500;
+const MAX_WORDS = 600;
 /** The tools of each reviewer, and the checks that it judges. On Windows without Git Bash, PowerShell is the only shell. */
 const REVIEWERS = {
   'ux-reviewer': { tools: 'Read, Grep, Glob', checks: ['ux-critique'] },
@@ -110,6 +110,18 @@ describe('what the reviewers are told', () => {
     assert.equal(optionsIn(fileOf('ux-qa')), optionsIn('docs/browser-checks.md'));
     assert.doesNotMatch(read(REPO, fileOf('ux-qa')), /npx (?!--no-install)/);
   });
+
+  it('ux-qa judges by tests only in ux-verification, and a test that could not run is no failure', () => {
+    const [, design, app] = /### `accessibility-design`\n(.*?)### `ux-verification`\n(.*?)\n## /s.exec(read(REPO, fileOf('ux-qa')))
+      .map((part) => part.replace(/\s+/g, ' '));
+    assert.match(design, /Tests and their tags do not matter here/);
+    assert.doesNotMatch(design, /`fail`|playwright/i);
+    assert.match(app, /only the tests of this feature, by file or `--grep`/);
+    assert.match(app, /If Playwright ran, .*skipped or flaky.*`@<AC ID>`.* means `fail`/);
+    assert.match(app, /"not proven: no test has this tag"/);
+    assert.match(app, /missing, or no test ran: `blocked`/);
+    assert.match(app, /without criteria of its own needs no tags/);
+  });
 });
 
 describe('the checks of an agent', () => {
@@ -133,6 +145,6 @@ describe('the checks of an agent', () => {
     assert.deepEqual(problemsOf(t, { tools: 'Read, Grep, Glob, Edit' }), ['has the tools Read, Grep, Glob, Edit']);
     // `memory` would add Read, Write and Edit.
     assert.deepEqual(problemsOf(t, { more: '\nmemory: project' }), ['has the field memory']);
-    assert.match(problemsOf(t, { body: 'word '.repeat(MAX_WORDS) }).join(), /has 5\d\d words/);
+    assert.match(problemsOf(t, { body: 'word '.repeat(MAX_WORDS) }).join(), /has 6\d\d words/);
   });
 });

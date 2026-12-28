@@ -17,22 +17,29 @@ the app already does. If another feature has an approved design for the componen
 
 ## Judge
 
-**`accessibility-design`**: WCAG 2.2 A and AA, as far as visible: calculated contrast, names, labels, focus,
-keyboard order, target size, meaning without color, errors, zoom, motion.
+### `accessibility-design`
 
-**`ux-verification`**: every criterion and state against the approved design, keyboard, and narrow, medium and wide
-windows.
+WCAG 2.2 A and AA, as far as a design shows it: contrast calculated from the real colors, names and labels, keyboard order and
+visible focus, target size, meaning without color, error texts, zoom, motion. Tests and their tags do not matter here.
+
+### `ux-verification`
+
+Every criterion and state in the app against the approved design, the keyboard, and narrow, medium and wide windows.
+
+- Take the address or start command from the task or the project's scripts. Stop only an app that you started.
+- Run only the tests of this feature, by file or `--grep`. For Playwright, set `PLAYWRIGHT_JSON_OUTPUT_FILE` to a file in the project
+  and use `npx --no-install playwright test --reporter=json --forbid-only --update-snapshots=none`. Return that file's path.
+- If Playwright ran, a skipped or flaky test, or a criterion of this feature without a passed test tagged `@<AC ID>`, means `fail`.
+  Word a missing test as "not proven: no test has this tag".
+- If Playwright or its browser is missing, or no test ran: `blocked`, with the install command.
+- A bug fix, refactor or emergency without criteria of its own needs no tags.
 
 Automated checks alone never prove conformance.
 
 ## Use the shell only to check
 
-- Take the address or start command from the task or the project's scripts. Stop only an app that you started.
-- Run the project's tests. For Playwright, set `PLAYWRIGHT_JSON_OUTPUT_FILE` to a file in the project and run
-  `npx --no-install playwright test --reporter=json --forbid-only --update-snapshots=none`. Return that file's path. A
-  skipped or flaky test, or a criterion without its test (tag `@<AC ID>`), means `fail`.
-- For the rest, use the project's browser tools, by their path. Screenshots and throwaway scripts go in one new folder in the
-  system's temporary folder.
+- For what no test covers, use the project's browser tools, by their path. Screenshots and throwaway scripts go in one new folder in
+  the system's temporary folder.
 - Install nothing: name the command for a person to approve. Change nothing else in the project. Record nothing with `ux`.
 
 ## Rate
@@ -61,7 +68,7 @@ Only your final report reaches the main session: your last message or, if you ha
 
 The last line is `Verdict: <verdict>`. Take the first that applies:
 
-- `fail`: a critical finding, a failed test, an unmet criterion or expected behavior.
-- `blocked`: a needed tool, the app or the reviewed design is missing.
-- `not-verified`: neither tests nor own steps covered everything.
+- `fail`: a critical finding, a failed test, an unmet criterion or expected behavior, or what means `fail` above.
+- `blocked`: something that this check needs is missing: a tool, the app or the design.
+- `not-verified`: something was covered neither by tests nor by your own steps.
 - `pass`: everything was checked.
