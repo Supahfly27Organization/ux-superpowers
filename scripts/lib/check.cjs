@@ -4,23 +4,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PROJECT, featureDir, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
-const { deriveFeature, deriveProject } = require('./derive.cjs');
 const { uiChanges } = require('./check-claims.cjs');
 const { checkRepairs, statusCommand } = require('./check-repairs.cjs');
 const { checkUi, uncheckedWarnings } = require('./check-ui.cjs');
+const { statusOf } = require('./mapping.cjs');
 const { compareWithBase, docsFolder } = require('./merge-base.cjs');
 const { pathKey, uxCommand } = require('./paths.cjs');
 
 const CONFIG_FILE = 'docs/ux-superpowers/config.json';
 const RULES_NOTE = 'so this change alters the rules it is judged by. Have it reviewed';
-
-const once = (load) => {
-  const known = new Map();
-  return (key) => {
-    if (!known.has(key)) known.set(key, load(key));
-    return known.get(key);
-  };
-};
 
 // ---- The project as it is
 
@@ -51,7 +43,7 @@ function definitionsIn({ nodes, duplicates }, scope) {
   return byId;
 }
 
-/** The features and the project, each read and derived once. */
+/** The features and the project, each read and derived once. `cache` is what openIssues shares with it. */
 function readHead(root) {
   const slugs = featureSlugs(root).filter((slug) => hasFiles(featureDir(root, slug)));
   const loaded = new Map(slugs.map((slug) => [slug, loadFeature(root, slug)]));
@@ -64,12 +56,14 @@ function readHead(root) {
   const project = loadProject(root);
   const levels = [[PROJECT, definitionsIn(project, 'project')],
     ...[...loaded].map(([slug, level]) => [slug, definitionsIn(level, 'feature')])];
+  const cache = {};
   return {
+    cache,
     features,
     shared: componentFiles(root, project.nodes, 'project'),
     definitions: new Map(levels),
-    status: once((slug) => deriveFeature(root, slug)),
-    projectStatus: once(() => deriveProject(root)),
+    status: (slug) => statusOf(root, slug, cache),
+    projectStatus: () => statusOf(root, PROJECT, cache),
   };
 }
 
@@ -153,16 +147,4 @@ function runCheck(root, { base, approvers }) {
   };
 }
 
-/** `ux check`. --approvers takes names in separate arguments or separated by commas or spaces. */
-function checkCommand({ root, options: { base, approvers = [] } }) {
-  const names = approvers.flatMap((text) => text.split(/[\s,]+/));
-  const { ok, errors, warnings, project } = runCheck(root, { base, approvers: names });
-  const lines = [
-    `Checked the project in ${project || 'the repository root'}`,
-    ...errors.map((text) => `Error: ${text}`),
-    ...warnings.map((text) => `Warning: ${text}`),
-  ];
-  return { lines, exitCode: ok ? 0 : 1 };
-}
-
-module.exports = { runCheck, checkCommand };
+module.exports = { runCheck };

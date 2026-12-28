@@ -38,8 +38,8 @@ one run in each.
 | A UI file was renamed to a name that `ui.include` does not match | Warning: it is not checked |
 | A changed file that a component contract lists is not matched by `ui.include` | Warning: it is not checked |
 
-With `"enforcement": "off"` only the two record and file errors and the warnings about changed rules, retired features and
-an empty `ui.include` are reported.
+With `"enforcement": "off"` only the two record and file errors and the warnings about changed rules and retired features are
+reported.
 
 The default is `warn`, so **a new project's check never fails on an open checkpoint**. Set `"enforcement": "block"` in
 `config.json` when it should.

@@ -1,16 +1,14 @@
 'use strict';
 
 const path = require('node:path');
-const { featureDir, hashProjectFile } = require('./artifacts.cjs');
+const { hashProjectFile } = require('./artifacts.cjs');
 const { handover, isHeldWithout, judges, speakers } = require('./check-claims.cjs');
 const { SETTLED, statusCommand } = require('./check-repairs.cjs');
 const { CHECKPOINTS, REPAIRS } = require('./gates.cjs');
 const { isUiFile, openIssues } = require('./mapping.cjs');
 const { docsFolder } = require('./merge-base.cjs');
 const { pathKey, uxCommand } = require('./paths.cjs');
-const { readRecords } = require('./records.cjs');
-const decisionSchema = require('../../schemas/decision.schema.json');
-const evidenceSchema = require('../../schemas/evidence.schema.json');
+const { readFolder } = require('./support.cjs');
 
 const VERIFIED_CHECKS = CHECKPOINTS.verified.needs.map((need) => need.name).filter(Boolean);
 const INCLUDE_IT = 'Add it to ui.include in config.json, or take it out of ui.exclude';
@@ -44,8 +42,7 @@ function uncheckedWarnings(root, { changed, renamed }, head, { ui }) {
 
 /** What keeps a feature from releasing its code: the code gate, or else the verification. */
 function featureIssue(root, slug, head) {
-  const derived = { featureStatus: head.status, projectStatus: head.projectStatus };
-  const [before] = openIssues(root, { kind: 'feature', features: [slug], components: [] }, derived);
+  const [before] = openIssues(root, { kind: 'feature', features: [slug], components: [] }, head.cache);
   if (before) return before;
   const { status, missing } = head.status(slug).checkpoints.verified;
   if (SETTLED.includes(status)) return null;
@@ -68,8 +65,7 @@ function retireHint(slug, ui, head) {
 
 /** The files that current, passing evidence of the verification names. */
 function verifiedFiles(root, slug, head) {
-  const { records } = readRecords(path.join(featureDir(root, slug), 'evidence'), evidenceSchema);
-  const evidence = records.map(({ data }) => data).filter((data) => VERIFIED_CHECKS.includes(data.check));
+  const evidence = readFolder(root, slug, 'evidence').map(({ data }) => data).filter((data) => VERIFIED_CHECKS.includes(data.check));
   const { nodes } = head.features.get(slug);
   const hashOf = once((file) => hashProjectFile(root, file));
   const isCurrent = (record) => Object.entries(record.covers).every(([id, own]) => nodes.get(id)?.own === own)
@@ -88,8 +84,7 @@ function verifiedFiles(root, slug, head) {
  */
 function isReleased(root, item, slug, head) {
   if (head.status(slug).checkpoints.verified.status !== 'waived') return false;
-  const { records } = readRecords(path.join(featureDir(root, slug), 'decisions'), decisionSchema);
-  const inForce = records.map(({ data }) => data).filter((data) =>
+  const inForce = readFolder(root, slug, 'decisions').map(({ data }) => data).filter((data) =>
     data.checkpoint === 'verified' && data.approver.type === 'human' && Date.parse(data.expires) > Date.now());
   const isAlone = speakers(item, head).every((other) => other === slug);
   const names = ([name, { own }]) => name.startsWith('file:')
@@ -165,8 +160,7 @@ function checkUi(root, ui, change, head, config, report) {
     }
     const issues = judges(item, head, touched).map(issueOf).filter(Boolean);
     if (components.length) {
-      const derived = { projectStatus: head.projectStatus };
-      issues.push(...openIssues(root, { kind: 'component', features: [], components }, derived));
+      issues.push(...openIssues(root, { kind: 'component', features: [], components }, head.cache));
     }
     for (const { message, next } of issues) report(config.enforcement, `${file}: ${message}. Next: ${next}`);
     if (!issues.length && status !== 'D' && !isCovered(root, item, head, namedBy)) {

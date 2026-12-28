@@ -21,15 +21,15 @@ Milestone 1 is being built on the branch `milestone-1-core`, which is pushed. No
 |---|---|
 | 1. Package skeleton, hashing, paths | Done and reviewed |
 | 2. Schemas, configuration, records | Done and reviewed |
-| 3. Invalidation and checkpoint status | Built, in review |
-| 4. Map files to components | Being built |
-| 5. Approval requests and command line | Not started |
-| 6. CI check | Not started |
-| 7. Hooks | Prompt routing done and reviewed, the rest not started |
-| 8. Entry skill | Not started |
-| 9. Live checks, documentation, release package | Scripted model for live tests done and reviewed, the rest not started |
+| 3. Invalidation and checkpoint status | Done and reviewed |
+| 4. Map files to components | Done and reviewed |
+| 5. Approval requests and command line | Done and reviewed |
+| 6. CI check | Built, fourth round of review fixes running |
+| 7. Hooks | Done and reviewed |
+| 8. Entry skill | Done and reviewed, four model runs done |
+| 9. Live checks, documentation, release package | Settings guide and example done and reviewed; live tests, README and hooks guide being written |
 
-Tasks 6, 7 and 8 will be built at the same time after Task 5. Progress, review results and every decision made during the build are
+Tasks 6 to 9 are on their own branches (`m1-task6` to `m1-task9b`) until their review is clean. Progress, review results and every decision made during the build are
 in the local ledger `.superpowers/sdd/2026-12-28-milestone-1-core/progress.md`, which is not committed.
 
 ## What the project owner decided
@@ -73,7 +73,11 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 - **Paid evaluation budget.** Not decided. Needed before milestone 2.
 - **Model runs in milestone 1.** Task 8 includes four short runs, which the owner accepted with the plan. The plan says to ask
   before running more.
-- **Not tested so far:** macOS and Linux, real-model reactions to hook messages, and the output quality of any upstream skill.
+- **Changed from the plan during the build:** among others, a changed UI file must be named in current evidence, a waiver of
+  `verified` ends when the code changes, and Stop blocks at most three times per feature and session. The ledger lists every
+  decision; the final report will too.
+- **Local status can miss a changed file** that no component lists. Only the CI check reports it.
+- **Not tested so far:** real-model reactions to hook messages, and the output quality of any upstream skill.
 - **Before adapting framework skills (milestone 3 onward):** most were only partly read and need a full read first.
 - **Evaluation note 12 is older than D1.** Where they differ, the skill matrix is right.
 

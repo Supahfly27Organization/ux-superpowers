@@ -1,0 +1,22 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "SCR-pay-j6sc",
+      "kind": "SCR",
+      "title": "Pay screen",
+      "deps": [
+        "US-pay-n2fo",
+        "CMP-button-h3nd"
+      ]
+    },
+    {
+      "id": "SCR-receipt-w3pi",
+      "kind": "SCR",
+      "title": "Receipt screen",
+      "deps": [
+        "US-receipt-d7lu"
+      ]
+    }
+  ]
+}

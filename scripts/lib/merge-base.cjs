@@ -6,13 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { PROJECT, featureDir, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { layout, uxCommand } = require('./paths.cjs');
-const { readRecords } = require('./records.cjs');
-const { misuse } = require('./requests.cjs');
-const RECORD_SCHEMAS = {
-  decisions: require('../../schemas/decision.schema.json'),
-  evidence: require('../../schemas/evidence.schema.json'),
-  findings: require('../../schemas/finding.schema.json'),
-};
+const { misuse, readFolder } = require('./support.cjs');
 
 const DOCS = 'docs/ux-superpowers';
 const MAX_OUTPUT = 256 * 1024 * 1024;
@@ -189,17 +183,12 @@ function approvedNodes(folder) {
 
 /** The paths of the files that were valid records at the commit. */
 function validRecords(folder) {
-  return new Set(owners(folder).flatMap((owner) => Object.entries(RECORD_SCHEMAS).flatMap(([name, schema]) => {
-    const dir = `${docsFolder(owner)}/${name}`;
-    return readRecords(path.join(folder, dir), schema).records.map(({ file }) => `${dir}/${file}`);
-  })));
+  return new Set(owners(folder).flatMap((owner) => ['decisions', 'evidence', 'findings'].flatMap((name) =>
+    readFolder(folder, owner, name).map(({ file }) => `${docsFolder(owner)}/${name}/${file}`))));
 }
 
-const decisionsOf = (folder, owner) => {
-  const base = owner === PROJECT ? layout(folder).project : featureDir(folder, owner);
-  return readRecords(path.join(base, 'decisions'), RECORD_SCHEMAS.decisions).records
-    .map(({ data }) => data).filter((data) => data.decision === 'approve');
-};
+const decisionsOf = (folder, owner) =>
+  readFolder(folder, owner, 'decisions').map(({ data }) => data).filter((data) => data.decision === 'approve');
 
 /** The approved component contracts of the project, with the files they listed. */
 function sharedClaims(folder) {

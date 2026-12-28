@@ -57,6 +57,46 @@ const pathKey = (file) => fold(path.resolve(file));
 
 const samePath = (a, b) => pathKey(a) === pathKey(b);
 
+function readLink(file) {
+  try {
+    return fs.readlinkSync(file);
+  } catch {
+    return null;
+  }
+}
+
+/** Where a write to this path ends up. Links are followed, also when the file does not exist yet. */
+function realPath(file, links = 40) {
+  try {
+    return fs.realpathSync.native(file);
+  } catch {
+    const folder = path.dirname(file);
+    if (folder === file) return file;
+    const parent = realPath(folder, links);
+    const target = links > 0 && readLink(file); // A link to something that is not there yet.
+    return target ? realPath(path.resolve(parent, target), links - 1) : path.join(parent, path.basename(file));
+  }
+}
+
+/** The keys of a project-relative path: as it is written, and where it leads behind links. */
+function fileKeys(root, rel) {
+  const file = path.resolve(root, rel);
+  return [pathKey(file), pathKey(realPath(file))];
+}
+
+/**
+ * A function that tells whether a project-relative path names this file, as it is written or behind
+ * links. It remembers its answers, because many nodes are in the same few files.
+ */
+function fileMatcher(root, absPath) {
+  const key = pathKey(absPath);
+  const known = new Map();
+  return (rel) => {
+    if (!known.has(rel)) known.set(rel, fileKeys(root, rel).includes(key));
+    return known.get(rel);
+  };
+}
+
 /**
  * The positions in `chars` that a match can have reached after `token`, given those before it.
  * Working on all positions at once keeps the time proportional to path length times glob length;
@@ -96,4 +136,4 @@ function uxCommand(args) {
   return `node "${script}" ${args}`;
 }
 
-module.exports = { findRoot, layout, toRel, pathKey, samePath, matchGlob, uxCommand };
+module.exports = { findRoot, layout, toRel, pathKey, samePath, realPath, fileKeys, fileMatcher, matchGlob, uxCommand };

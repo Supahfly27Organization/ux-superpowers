@@ -179,7 +179,8 @@ function judgeCheckpoint(checkpoint, state, done) {
   const covered = [...state.nodes.values()].filter((node) => checkpointOf(node) === checkpoint);
   if (checkpoint === 'foundation' && !covered.length && !invalid.length) return structuredClone(NOT_APPLICABLE);
   const isEmpty = !covered.length && Object.keys(rule.covers).length > 0;
-  const open = covered.filter((node) => state.results.get(node.id).status !== 'approved');
+  const openIn = ({ results }) => covered.filter((node) => results.get(node.id).status !== 'approved');
+  const open = openIn(state);
   for (const node of covered) mark(rule.covers[typeOf(node)], !open.includes(node));
 
   const unmet = [
@@ -190,14 +191,16 @@ function judgeCheckpoint(checkpoint, state, done) {
     ...(isEmpty ? [createNeed('requirement', undefined, `There is nothing to approve for ${checkpoint} yet`)] : []),
   ];
   const removed = removedNodes(checkpoint, state);
-  const needs = [
+  const { isWaived, note } = state.waivers[checkpoint];
+  const needsIn = (view) => [
     ...(isBlocked ? [createNeed('blocked', rule.after, `The checkpoint ${rule.after} must pass first`)] : []),
     ...unmet,
     ...removed.map((id) => createNeed('removed', id,
       `${id} was removed after a decision for ${checkpoint}: restore it, or request approval for ${checkpoint} again`)),
-    ...open.filter((node) => !state.duplicates.has(node.id)).map((node) => needFor(node, checkpoint, state)),
+    ...openIn(view).filter((node) => !state.duplicates.has(node.id)).map((node) => needFor(node, checkpoint, view)),
   ];
-  const { isWaived, note } = state.waivers[checkpoint];
+  // A person who renews a waiver must see all that it lets through, so `needs` looks at the nodes without it.
+  const needs = needsIn(isWaived ? { ...state, ...state.withoutWaiver(checkpoint) } : state);
   if (needs.length && note) needs.push(createNeed('requirement', checkpoint, note));
 
   // A gate with nothing to judge follows the checkpoint, so that a passed one has no open gate.
@@ -214,8 +217,9 @@ function judgeCheckpoint(checkpoint, state, done) {
   else if (open.some((node) => statusOf(node).status === 'rejected')) status = 'rejected';
   else if (lapsed) status = 'stale';
   else if (unmet.length) status = 'open';
-  // Under a waiver nothing has to be done, but `needs` still says what it lets through.
-  const missing = status === 'waived' ? [] : needs.map((need) => need.message);
+  // `missing` says what has to be done: nothing under a waiver, and less than `needs` for one that is still blocked.
+  const todo = isWaived ? needsIn(state) : needs;
+  const missing = status === 'waived' ? [] : todo.map((need) => need.message);
   return { status, gates, missing, needs };
 }
 

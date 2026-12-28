@@ -56,6 +56,19 @@ function hashProjectFile(root, rel) {
   }
 }
 
+/** The hash of a node without its editorial fields. `hashOf` gives the hash of a file of a prototype. */
+function hashNode(item, hashOf) {
+  const content = Object.fromEntries(Object.entries(item).filter(([name]) => !EDITORIAL.has(name)));
+  if (item.kind === 'PROTO') content.files = (item.files ?? []).map((rel) => [rel, hashOf(rel)]);
+  return sha256(normalizeText(canonicalJson(content)));
+}
+
+/**
+ * The hash of what an artifact file says about a node: for a prototype the names of its files, not
+ * their content. Short, because every event in the log holds one for each node of its file.
+ */
+const hashDefinition = (item) => hashNode(item, (rel) => rel).slice(0, 16);
+
 /** Collects nodes and whatever is wrong with the files they come from. */
 function createStore(root) {
   const nodes = new Map();
@@ -92,24 +105,18 @@ function createStore(root) {
     return null;
   }
 
-  function hashNode(item, file) {
-    const content = Object.fromEntries(Object.entries(item).filter(([name]) => !EDITORIAL.has(name)));
-    if (item.kind === 'PROTO') {
-      content.files = (item.files ?? []).map((rel) => {
-        const hash = hashProjectFile(root, rel);
-        if (!hash) invalid.push({ file, message: `${item.id}: cannot read ${rel} in this project` });
-        return [rel, hash];
-      });
-    }
-    return sha256(normalizeText(canonicalJson(content)));
-  }
+  const hashItem = (item, file) => hashNode(item, (rel) => {
+    const hash = hashProjectFile(root, rel);
+    if (!hash) invalid.push({ file, message: `${item.id}: cannot read ${rel} in this project` });
+    return hash;
+  });
 
   function addNodesFile(absPath, scope, options) {
     const items = readJson(absPath, nodesSchema, options)?.nodes ?? [];
     const file = toRel(root, absPath);
     try {
       const loaded = items.map((data) => {
-        return { id: data.id, kind: data.kind, scope, file, own: hashNode(data, file), deps: data.deps, data };
+        return { id: data.id, kind: data.kind, scope, file, own: hashItem(data, file), deps: data.deps, data };
       });
       loaded.forEach(add);
     } catch (error) {
@@ -177,5 +184,5 @@ function loadFeature(root, slug, { withProject = true } = {}) {
 }
 
 module.exports = {
-  PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashProjectFile, limitErrors, loadFeature, loadProject,
+  PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashDefinition, hashNode, hashProjectFile, limitErrors, loadFeature, loadProject,
 };

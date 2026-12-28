@@ -1,0 +1,457 @@
+# File formats
+
+How to write the artifacts of a feature by hand, in the order in which they are needed. One example runs through all steps:
+an app that shows past orders gets an "Order again" button.
+
+`ux` is the command that SKILL.md defines. Run it inside the project. All paths are relative to the project root and use `/`.
+
+Contents: [Rules](#rules-for-all-files) · [1. Project](#1-set-up-the-project) · [2. Shared files](#2-describe-what-all-features-share) ·
+[3. Feature](#3-create-the-feature) · [4. Structure](#4-structure) · [5. Design](#5-design) · [6. Handoff](#6-handoff) ·
+[7. Verified](#7-verified) · [Other types of work](#other-types-of-work) · [Kinds and dependencies](#kinds-and-dependencies) ·
+[What reopens what](#what-reopens-what) · [Messages](#messages-and-what-to-do)
+
+## Rules for all files
+
+```text
+docs/ux-superpowers/              commit this folder
+  config.json                     UI files and policy
+  project/                        shared by all features
+    tokens.json  components.json  frontend-architecture.md
+    decisions/                    written by ux only
+  features/<feature>/
+    feature.json                  title, type, code, documents
+    brief.md  blueprint.md        documents
+    *.json                        nodes
+    decisions/  evidence/  findings/    written by ux only
+.ux-superpowers/                  local and ignored by git
+```
+
+- Everything that can be approved is a **node**: a requirement, a screen, a component and so on.
+- Every node has an ID. Get it from the command line, which prints one new ID, for example `REQ-reorder-k7q2`:
+
+  ```bash
+  ux id REQ reorder
+  ```
+
+  The IDs in the steps below end in `aaaa` to keep them readable. Replace them with your own, also inside `deps`.
+- A nodes file looks like this:
+
+  ```json
+  { "schema": "ux/nodes@1", "nodes": [{ "id": "REQ-reorder-k7q2", "kind": "REQ", "title": "Repeat a past order", "deps": [] }] }
+  ```
+
+- `id`, `kind`, `title` and `deps` are required. Put the content in further fields with names of your choice, such as `text`,
+  `states` or `copy`. The person who signs sees the title in the request, so make it say what the node is.
+- `deps` lists the IDs of the nodes that this one is based on. The later node names the earlier one.
+- Every `*.json` file directly in the feature folder, except `feature.json`, must be a nodes file. You choose the file names
+  and how the nodes are spread over them. Files in subfolders are not read as nodes.
+- The fields `notes`, `rationale` and `comment` of a node can change without a new approval. Any other field cannot.
+
+## 1. Set up the project
+
+Skip this if `docs/ux-superpowers/config.json` exists. Otherwise run this in the root folder of the project:
+
+```bash
+ux init
+```
+
+Then name the UI files in `docs/ux-superpowers/config.json`. Until you do, no file counts as UI and no edit is checked:
+
+```json
+{
+  "schema": "ux/config@1",
+  "enforcement": "warn",
+  "ui": { "include": ["src/**/*.tsx", "src/**/*.css"] }
+}
+```
+
+In globs, `**` crosses folders, `*` and `?` do not. Braces such as `{ts,tsx}` do not work, so write one entry for each ending.
+
+| Key | Values | Default |
+|---|---|---|
+| `enforcement` | `off`, `warn`, `block` | `warn` |
+| `modules` | `ux`, `frontend`. Without `frontend`, the handoff needs no `PCMP` node and no architecture document | both |
+| `ui.include` | Globs of UI files | none |
+| `ui.exclude` | Globs of files that never count as UI. Your list replaces the default, so repeat what you want to keep | `**/*.test.*`, `**/*.spec.*`, `**/*.stories.*` |
+| `ui.unknown` | What to do about UI files that belong to no feature: `off`, `warn`, `block` | `warn` |
+| `approvals.structure`, `approvals.design` | Who signs: `human`, `agent` | `human` |
+| `approvals.handoff` | Who signs: `human`, `agent` | `agent` |
+| `approvals.neverWaive` | Checkpoints or checks that nobody can waive | none |
+
+What `enforcement` means:
+
+- `off`: the hooks check neither edits nor release commands. After an edit, they may still name evidence that it made out of date.
+- `warn`: an edit of UI code without an approved handoff goes through, with a note about what is missing. The same holds for a
+  release command, such as `gh pr create`, while a feature whose UI files were edited is not verified.
+- `block`: both are refused until that is settled. Claude is also sent back, a few times at most, when it reports such a feature
+  as done.
+
+A release command is checked only for features whose UI files were edited with Claude's edit tools on this computer. Edits made in
+any other way are missed. A pull request with only design documents goes through.
+
+`ui.unknown` means the same for UI files that no feature claims, or only an audit. The hooks never treat it more strictly than
+`enforcement`. In every mode they refuse edits of files in `decisions/`, `evidence/`, `findings/` and `.ux-superpowers/`, and shell
+commands that start Claude with an approval or a rejection.
+
+Everything except `ui.include` is policy. Change it only when the person asks for it, never to get past a checkpoint, and never
+change `approvals` yourself.
+
+## 2. Describe what all features share
+
+Skip what exists already. These files belong to the project checkpoint `foundation`, which a person signs once, not for each
+feature. Write them first. While that approval is open you can go on and prepare the structure, but the foundation is signed
+before it: a screen that uses an unapproved shared component waits for that component.
+
+Create the folder `docs/ux-superpowers/project/` if it is not there.
+
+`docs/ux-superpowers/project/frontend-architecture.md` is needed for every handoff while the `frontend` module is on. Describe
+the framework, folders, state, data access, styling and testing as they are. It is loaded automatically: do not list it under
+`documents` in `feature.json`.
+
+`tokens.json` and `components.json` are optional. No other `.json` file in `project/` is read. List only what the features
+use, not the whole library. Get the IDs with `ux id TOK action` and `ux id CMP button`.
+
+`docs/ux-superpowers/project/tokens.json`:
+
+```json
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    { "id": "TOK-action-aaaa", "kind": "TOK", "title": "Action color", "deps": [], "value": "#0b5fff" }
+  ]
+}
+```
+
+`docs/ux-superpowers/project/components.json`:
+
+```json
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "CMP-button-aaaa", "kind": "CMP", "title": "Button", "deps": ["TOK-action-aaaa"],
+      "variants": ["primary", "secondary"], "states": ["default", "focus", "disabled", "busy"]
+    }
+  ]
+}
+```
+
+Then ask a person to approve them, as SKILL.md describes under "Ask for approval":
+
+```bash
+ux request project foundation
+```
+
+## 3. Create the feature
+
+```bash
+ux feature reorder --title "Order again" --type feature
+```
+
+The name uses lowercase letters, digits and single hyphens. It cannot be `project`. The command creates `feature.json`. Complete it:
+
+```json
+{
+  "schema": "ux/feature@1",
+  "slug": "reorder",
+  "title": "Order again",
+  "changeType": "feature",
+  "sources": ["src/orders/**"],
+  "documents": [
+    { "id": "DOC-brief-aaaa", "kind": "brief", "path": "docs/ux-superpowers/features/reorder/brief.md", "deps": [] },
+    { "id": "DOC-blueprint-aaaa", "kind": "blueprint", "path": "docs/ux-superpowers/features/reorder/blueprint.md", "deps": ["DOC-brief-aaaa"] }
+  ]
+}
+```
+
+- `sources`: globs of the code that belongs to this feature. The code may not exist yet.
+- `documents`: each has an `id` (`ux id DOC brief`), a `kind`, a `path` from the project root, and `deps`. The kind is one of:
+  - `brief` and `blueprint`: see step 4. Every feature needs both.
+  - `requirements`: a PRD or a stories file. Leave it where it is and give its path. A file from outside the project has to be
+    copied into it.
+  - `prototype`: a single file that serves as the prototype, instead of the `PROTO` node in step 5.
+
+## 4. Structure
+
+Needed: a brief, a blueprint, at least one requirement, and for every requirement a flow or a screen that depends on it,
+directly or through other nodes.
+
+`brief.md`: the problem, for whom, the outcome that shows success, and what is out of scope. Mark assumptions as such.
+
+`blueprint.md`: the screens, how people get from one to the next, and what each screen shows in every state.
+
+`requirements.json`:
+
+```json
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "REQ-reorder-aaaa", "kind": "REQ", "title": "Repeat a past order", "deps": [],
+      "text": "A customer can put all items of a past order in the cart with one action."
+    },
+    {
+      "id": "REQ-schedule-aaaa", "kind": "REQ", "title": "Repeat an order every month", "deps": [], "outOfScope": true
+    },
+    {
+      "id": "US-reorder-aaaa", "kind": "US", "title": "Order the same again", "deps": ["REQ-reorder-aaaa"],
+      "text": "As a returning customer I want to repeat an order, so that I do not have to search for each item."
+    }
+  ]
+}
+```
+
+`screens.json`:
+
+```json
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "FLOW-reorder-aaaa", "kind": "FLOW", "title": "From a past order to the cart", "deps": ["US-reorder-aaaa"],
+      "steps": ["Open a past order", "Choose Order again", "See the cart with the items"]
+    },
+    {
+      "id": "SCR-order-aaaa", "kind": "SCR", "title": "Past order", "deps": ["FLOW-reorder-aaaa", "CMP-button-aaaa"],
+      "states": {
+        "default": "Items, total and the button Order again",
+        "loading": "The button is busy and cannot be pressed twice",
+        "partly available": "Names the items that are sold out and offers to add the rest",
+        "error": "Says that nothing was added and offers to try again"
+      }
+    }
+  ]
+}
+```
+
+A screen depends on the shared project components it uses. It never depends on the components of its own feature: those are
+designed later and depend on the screen.
+
+```bash
+ux status reorder
+```
+
+When the only thing missing is the approval, `structure` is `awaiting-approval`. If the foundation is not signed yet, get that
+signature first. Then ask:
+
+```bash
+ux request reorder structure
+```
+
+## 5. Design
+
+Needed: an approved structure, a prototype, two passed reviews and no open critical finding.
+
+Write the prototype first, for example `docs/ux-superpowers/features/reorder/prototype/order.html`, with real content and every
+state. While a file that a `PROTO` node lists does not exist, no checkpoint of the feature passes.
+
+Keep prototypes under `docs/ux-superpowers/`, or in a folder that `ui.exclude` names. Anywhere else a prototype counts as UI code
+without an approved design as soon as `ui.include` matches it.
+
+`design.json` holds the prototype and the components and tokens that only this feature has:
+
+```json
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "CMP-reorder-aaaa", "kind": "CMP", "title": "Order again button with result message",
+      "deps": ["SCR-order-aaaa", "CMP-button-aaaa"],
+      "copy": { "action": "Order again", "error": "Nothing was added. Try again." }
+    },
+    {
+      "id": "PROTO-reorder-aaaa", "kind": "PROTO", "title": "Prototype of the past order screen",
+      "deps": ["SCR-order-aaaa", "CMP-reorder-aaaa"],
+      "files": ["docs/ux-superpowers/features/reorder/prototype/order.html"]
+    }
+  ]
+}
+```
+
+A feature component depends on every screen it appears on. `files` must list every file of the prototype, styles and images
+included: only listed files are part of the approval.
+
+**Reviews.** Finish the design first, because an edit makes the reviews out of date. Then start a new agent for each review, one
+that wrote none of the design and changes nothing:
+
+- `ux-critique`: does it solve the problem, is it clear, does it look right?
+- `accessibility-design`: does it meet WCAG 2.2 AA, as far as a design can show it?
+
+Record each result:
+
+```bash
+ux evidence reorder ux-critique --verdict pass --by ux-reviewer:<agent-id>
+ux evidence reorder accessibility-design --verdict pass --by ux-qa:<agent-id>
+```
+
+- `--verdict` is `pass`, `fail`, `blocked` or `not-verified`. Only `pass` counts. Record what the reviewer found, not what you
+  hoped for.
+- `--by` is a role of your choice and the ID of the agent that did the review. An agent that wrote part of the content is
+  refused. If you do not know the ID, give the role alone. Never make one up.
+- The output also says if the independence of the reviewer is `verified`. That needs the real ID of the agent that did the review.
+  If it says `unverified` because the ID is missing or unknown, correct the ID and record the check again. Any other reason needs
+  no action. An `unverified` review still counts.
+- `--report <path>` adds a written report.
+
+**Findings.** Record each problem. An open critical one stops the design checkpoint:
+
+```bash
+ux finding reorder --severity critical --nodes SCR-order-aaaa --evidence "The error is shown by color only" --recommendation "Add a text"
+ux finding reorder --id <finding-id> --status fixed
+```
+
+`--severity` is `critical`, `major` or `minor`. `--status` is `fixed` or `wont-fix`; a critical finding cannot be `wont-fix`.
+Fixing a finding changes the design, so both reviews have to be done and recorded again.
+
+When both reviews have passed, ask for the approval:
+
+```bash
+ux request reorder design
+```
+
+## 6. Handoff
+
+Needed: an approved design, an acceptance criterion for every requirement in scope, and a `CMP` node connected with every screen.
+With the `frontend` module on, which is the default, also an approved `project/frontend-architecture.md` and at least one `PCMP` node.
+Every `PCMP` node lists its files.
+
+`handoff.json`:
+
+```json
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "AC-reorder-aaaa", "kind": "AC", "title": "All available items are added",
+      "deps": ["REQ-reorder-aaaa", "SCR-order-aaaa"],
+      "given": "A past order with three available items", "when": "The customer chooses Order again",
+      "then": "The cart holds the three items and opens"
+    },
+    {
+      "id": "API-reorder-aaaa", "kind": "API", "title": "Add a past order to the cart", "deps": ["REQ-reorder-aaaa"],
+      "request": "POST /cart/from-order/{orderId}", "response": "The cart, and the items that were not available"
+    },
+    {
+      "id": "PCMP-reorder-aaaa", "kind": "PCMP", "title": "ReorderButton", "deps": ["CMP-reorder-aaaa", "API-reorder-aaaa"],
+      "files": ["src/orders/ReorderButton.tsx"]
+    }
+  ]
+}
+```
+
+A `PCMP` node is a component in the code. Its files may not exist yet, but their paths must be decided. This list connects the
+code with the design.
+
+By default an agent signs the handoff. Compare it with the approved design first:
+
+```bash
+ux approve reorder handoff --by ux-lead
+```
+
+If `approvals.handoff` is `human`, that command is refused. Ask a person instead:
+
+```bash
+ux request reorder handoff
+```
+
+## 7. Verified
+
+After the code is written, record three checks. The author may run `engineering-tests`. The other two need another agent:
+`frontend-review` (code quality) and `ux-verification` (the running app against the approved design).
+
+```bash
+ux evidence reorder engineering-tests --verdict pass --by developer
+ux evidence reorder frontend-review --verdict pass --by frontend-reviewer:<agent-id>
+ux evidence reorder ux-verification --verdict pass --by ux-qa:<agent-id>
+```
+
+The files of the `PCMP` nodes are included automatically and must exist. Changing one of them makes the evidence out of date.
+Add other files with `--source`, for example `--source "src/orders/**"`. A feature without `PCMP` nodes needs `--source` in all three
+checks: they count only if they name at least one file. Nobody signs this checkpoint.
+
+## Other types of work
+
+- **Bug fix or refactor in a feature whose handoff has passed:** when it changes files of that feature, the checks of that feature
+  are out of date. Run them again and record them there, as in step 7, with `--source <file>` for files that no `PCMP` node lists.
+  `ux status` does not show the checks as out of date when only such a file changed, so do not rely on it here.
+- **Bug fix or refactor in other UI code:** create a feature with `--type bugfix` or `--type refactor`, and list its code under
+  `sources`. It needs no documents or nodes. Record the tests with the files that they cover:
+
+  ```bash
+  ux evidence fix-total engineering-tests --verdict pass --source "src/orders/**" --by developer
+  ```
+
+  It needs `ux-verification` too if it touches an approved component, but no `frontend-review`. `ux status <feature>` says so.
+- **Emergency:** create a feature with `--type emergency`. It needs all three checks of step 7, each with `--source`. If the fix
+  changes files of a feature whose handoff has passed, the checks of that feature are out of date too: run and record them there as
+  well, in the same way. To let the fix through before the checks are done, ask a person:
+
+  ```bash
+  ux exception <feature> --reason "Checkout is down" --until <date>
+  ```
+
+  The exception covers only the emergency itself. If the fix changes files of another feature whose handoff has passed, also ask
+  for a waiver there, after the last edit. It covers the files that `PCMP` nodes list; any other file needs recorded checks:
+
+  ```bash
+  ux waive <other-feature> verified --reason "Checkout is down" --until <date>
+  ```
+
+- **Audit:** `--type audit`. Add a `SCR` node for each screen you judge, because a finding names the nodes it is about. Then record
+  findings.
+- **Going on without passing a checkpoint:** only when a person wants it. A waiver ends on its date, such as `2027-01-31`, when the
+  content changes, or when a critical finding is recorded. It does not help while an earlier checkpoint is open: the request then
+  lists that one under `Still in the way`:
+
+  ```bash
+  ux waive reorder design --reason "Reviewer is away" --until <date>
+  ```
+
+`ux exception` and `ux waive` print a code that the person confirms by typing the approval command, like any request.
+
+## Kinds and dependencies
+
+| Kind | What it is | Depends on | Checkpoint |
+|---|---|---|---|
+| `REQ` | Requirement. `"outOfScope": true` keeps it on record without work | Nothing, or the `requirements` document | structure |
+| `US` | User story | Its `REQ` | structure |
+| `FLOW` | Steps through screens | Its `US` or `REQ` | structure |
+| `SCR` | Screen with its states | Its `FLOW`, `US` or `REQ`, and the shared project components it uses | structure |
+| `CMP` | Designed component | In a feature: the screens it appears on and the shared components it uses | design |
+| `TOK` | Color, spacing, type size and so on | Nothing, or other tokens | design |
+| `PROTO` | Prototype. Needs `files` | The screens and components it shows | design |
+| `AC` | Acceptance criterion | The `REQ` it proves, and its screen | handoff |
+| `API` | Contract with the backend | The `REQ` it serves | handoff |
+| `PCMP` | Component in the code. Needs `files` | The `CMP` it builds, and its `API` | handoff |
+| `DOC` | Document | Only in `documents` of `feature.json`, never in a nodes file | design for a prototype, structure for the others |
+
+In `project/`, the kinds `TOK`, `CMP`, `PCMP` and `API` are allowed and belong to `foundation`.
+
+## What reopens what
+
+Take the example, with everything approved:
+
+- You edit `US-reorder-aaaa`: it is `changed`. `FLOW-reorder-aaaa`, which names it in `deps`, is `suspect`. `SCR-order-aaaa` is
+  `held`, because it depends on the flow.
+- You check the flow. It still fits, so you leave it as it is.
+- `ux request reorder structure` covers all of them. It names the screen among the items that this approval settles, because the
+  flow it waits for is in the same checkpoint. Afterwards the screen is approved again without an edit.
+- The design was not touched and nothing it names in `deps` changed, so nobody has to sign it again.
+
+A decision covers a node together with the current content of its `deps`. That is why an unchanged node can need a new approval.
+
+## Messages and what to do
+
+| `ux status` says | Do |
+|---|---|
+| `has no approval yet` | Settle the other points of this checkpoint, then run the command in the `Next:` line |
+| `No SCR or FLOW depends on REQ-...`, `No AC depends on REQ-...` | Add what is missing, with the requirement in its `deps`, or mark the requirement out of scope |
+| `waits for ...` | A node of the same checkpoint: one approval settles both. A shared node: `ux request project foundation`. Any other: settle that node first. `ux request` lists what is still missing, with these IDs |
+| `was rejected (...)` | A rejection marks everything in the checkpoint. Change what the reason names and leave the rest. Then run `ux request`, although the status still says `rejected`: the new approval also overrides the rejection of the unchanged parts |
+| `is out of date, because this changed` | Run that check again and record the new result |
+| `There is no component contract` | Add a `PCMP` node with its files to the handoff |
+| `does not cover ...` | A node or file was added after the check, or the check names no source file. Run it again for everything, with `--source` if there are no `PCMP` nodes |
+| `missing dependency ...` | An ID in `deps` does not exist. Correct it |
+| `is defined more than once` | Two nodes have the same ID. Get a new one for one of them |
+| `Repair ...` | The file is not valid. The text after its name says what is wrong |
+| `was removed after a decision` | Restore the node, or request approval for the checkpoint again |

@@ -5,7 +5,7 @@ const { PROJECT, featureSlugs, loadFeature, loadProject } = require('./artifacts
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
 const { checkpointOf, typeOf } = require('./gates.cjs');
-const { layout, matchGlob, samePath, toRel, uxCommand } = require('./paths.cjs');
+const { fileKeys, fileMatcher, layout, matchGlob, pathKey, samePath, toRel, uxCommand } = require('./paths.cjs');
 
 const DOCS = 'docs/ux-superpowers';
 // Where the files that only the plugin writes are kept. Elsewhere these are ordinary names, also for a feature.
@@ -34,8 +34,8 @@ function ownerOf(root, absPath) {
 function isApproved(root, owner, absPath) {
   const isProject = owner === PROJECT;
   const { nodes } = isProject ? loadProject(root) : loadFeature(root, owner);
-  const holds = (node) => [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])]
-    .some((file) => samePath(path.resolve(root, file), absPath));
+  const isFile = fileMatcher(root, absPath);
+  const holds = (node) => [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])].some(isFile);
   const held = [...nodes.values()].filter(holds);
   if (!held.length) return false;
   const status = isProject ? deriveProject(root) : deriveFeature(root, owner);
@@ -49,27 +49,27 @@ function classifyDocs(root, absPath, rel) {
   return classification('not-ui');
 }
 
+/** Which components list which files, and the features. Reading them once is enough for any number of files. */
+function readClaims(root) {
+  const listsOf = (nodes, slug) => [...nodes.values()].filter(({ kind }) => kind === 'PCMP').map(({ id, scope, data }) => ({
+    id, owner: scope === 'feature' ? slug : null, keys: new Set((data.files ?? []).flatMap((file) => fileKeys(root, file))),
+  }));
+  const features = featureSlugs(root).map((slug) => ({ slug, ...loadFeature(root, slug) }));
+  const lists = [...listsOf(loadProject(root).nodes), ...features.flatMap(({ slug, nodes }) => listsOf(nodes, slug))];
+  return { lists, features: features.map(({ slug, feature }) => ({ slug, feature })) };
+}
+
 /**
  * The components that list the file, else the features whose sources match it. A redesign of an
  * existing component has no component of its own yet, so it is named after the owners.
  */
-function classifyUi(root, absPath, rel) {
-  const components = new Set();
-  const owners = new Set();
+function classifyUi({ lists, features }, absPath, rel) {
+  const listing = lists.filter(({ keys }) => keys.has(pathKey(absPath)));
+  const components = new Set(listing.map(({ id }) => id));
+  const owners = new Set(listing.map(({ owner }) => owner).filter(Boolean));
   const matching = [];
   const redesigns = [];
-  const isListed = (node) => node.kind === 'PCMP'
-    && (node.data.files ?? []).some((file) => samePath(path.resolve(root, file), absPath));
-  const addListed = (nodes) => {
-    const listed = [...nodes.values()].filter(isListed);
-    for (const node of listed) components.add(node.id);
-    return listed;
-  };
-
-  addListed(loadProject(root).nodes);
-  for (const slug of featureSlugs(root)) {
-    const { feature, nodes } = loadFeature(root, slug);
-    if (addListed(nodes).some((node) => node.scope === 'feature')) owners.add(slug);
+  for (const { slug, feature } of features) {
     if (!feature?.sources.some((glob) => matchGlob(rel, glob))) continue;
     matching.push(slug);
     if (feature.changeType === 'redesign') redesigns.push(slug);
@@ -94,15 +94,23 @@ function isUiFile(rel, { include, exclude }) {
  * What a file is to the workflow. `components` holds PCMP node IDs. `root` must be the project that
  * holds the file, so pass findRoot(absPath): a worktree has its own. A file that is not UI is
  * answered from the config and its path alone, because every edit in a project asks.
+ * A caller that asks about many files passes one object as `cache`, so that everything is read once.
  */
-function classify(root, absPath) {
+function classify(root, absPath, cache = {}) {
   const rel = toRel(root, absPath);
   // Outside the root: a glob that starts with `**/` would still match such a path.
   if (isOutside(rel)) return classification('not-ui');
   if (matchGlob(rel, `${DOCS}/**`)) return classifyDocs(root, absPath, rel);
 
-  if (!isUiFile(rel, loadConfig(root).config.ui)) return classification('not-ui');
-  return classifyUi(root, absPath, rel);
+  if (!isUiFile(rel, cache.ui ??= loadConfig(root).config.ui)) return classification('not-ui');
+  return classifyUi(cache.claims ??= readClaims(root), absPath, rel);
+}
+
+/** The status of a feature or of the project. With the same `cache` it is derived once. */
+function statusOf(root, owner, cache) {
+  const known = (cache.statuses ??= new Map());
+  if (!known.has(owner)) known.set(owner, owner === PROJECT ? deriveProject(root) : deriveFeature(root, owner));
+  return known.get(owner);
 }
 
 /**
@@ -131,8 +139,8 @@ function nextCommand(owner, checkpoint, status) {
 
 const foundationCommand = (project) => nextCommand(PROJECT, 'foundation', project.checkpoints.foundation.status);
 
-function featureIssue(root, slug, project, featureStatus) {
-  const { checkpoints } = featureStatus(slug);
+function featureIssue(root, slug, project, cache) {
+  const { checkpoints } = statusOf(root, slug, cache);
   if (SETTLED.includes(checkpoints.handoff.status)) return null;
   const holder = BEFORE_CODE.find((name) => !SETTLED.includes(checkpoints[name].status));
   const { status, missing } = checkpoints[holder];
@@ -161,18 +169,14 @@ function projectIssue(components, project) {
 
 /**
  * What stands in the way of editing a UI file. Anything else has no open issues and costs nothing.
- * A caller that asks about many files passes `derived`, so that each status is computed once.
+ * A caller that asks about many files passes one object as `cache`, as for classify.
  */
-function openIssues(root, { kind, features, components }, derived = {}) {
+function openIssues(root, { kind, features, components }, cache = {}) {
   if (kind !== 'component' && kind !== 'feature') return [];
-  const {
-    featureStatus = (slug) => deriveFeature(root, slug), projectStatus = () => deriveProject(root),
-  } = derived;
-  let status;
-  const project = () => (status ??= projectStatus());
-  const issues = features.map((slug) => featureIssue(root, slug, project, featureStatus));
+  const project = () => statusOf(root, PROJECT, cache);
+  const issues = features.map((slug) => featureIssue(root, slug, project, cache));
   if (components.length) issues.unshift(projectIssue(components, project));
   return issues.filter(Boolean);
 }
 
-module.exports = { classify, isUiFile, openIssues };
+module.exports = { classify, isUiFile, openIssues, statusOf };
