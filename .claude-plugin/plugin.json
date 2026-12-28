@@ -1,0 +1,9 @@
+{
+  "name": "ux-superpowers",
+  "version": "0.1.0",
+  "license": "MIT",
+  "engines": {
+    "claude-code": ">=2.1.334"
+  },
+  "skills": ["./skills/orchestration/"]
+}
