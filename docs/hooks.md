@@ -1,0 +1,178 @@
+# Hooks
+
+Hooks are small programs that Claude Code runs at fixed moments, such as before an edit. This plugin uses them to tell Claude
+about the state of the project and to enforce a few rules.
+
+**The hooks are a workflow guard, not a security boundary.** They help a person and an agent who both want to follow the
+workflow. They do not stop a program that wants to get past them. What decides in the end is the CI check ([ci.md](ci.md))
+together with a protected branch.
+
+`ux` stands for `node "<plugin folder>/scripts/ux.cjs"`. The modes `off`, `warn` and `block` are the values of `enforcement`
+in [configuration.md](configuration.md#enforcement). The default is `warn`.
+
+A folder is a project when it has `docs/ux-superpowers/config.json`. Everywhere else the hooks do nothing, with two
+exceptions: the hint on a prompt, and the answer to a typed approval.
+
+## Overview
+
+| Hook | Runs | Can it stop something? | Writes |
+|---|---|---|---|
+| `SessionStart` | When a session starts or is resumed, and after its context was compacted | No | Nothing |
+| `UserPromptSubmit` | On every prompt, in every folder | No | Nothing |
+| `UserPromptExpansion` | When someone types `/ux-superpowers:approve` or `/ux-superpowers:reject` | No | The decision |
+| `PreToolUse` | Before Claude edits a file or runs a shell command | **Yes** | Notes about the session |
+| `PostToolUse` | After Claude edited a file | No, the edit is done | The log of edits, notes about the session |
+| `SubagentStart` | When Claude starts a subagent | No | One line in the log |
+| `PreCompact` | Before the context is compacted | No | Nothing |
+| `Stop` | When Claude ends its turn | In `block`: Claude has to go on, a few times | Notes about the session |
+
+The decision goes to `decisions/` in the folder of the feature, which you commit. Everything else goes to `.ux-superpowers/`,
+which git ignores. The files there are small, and nothing removes old ones. You can delete the folder. Then open approval
+requests are gone, and later reviews count as `unverified`, because nobody knows any more who wrote what.
+
+## What each hook does
+
+### SessionStart
+
+Gives Claude a short overview: features in progress, open critical findings, approval requests that wait for you, files that
+cannot be read, and the next command. It has at most 2,000 characters and is the same in every mode.
+
+### UserPromptSubmit
+
+When a prompt clearly asks for UI work, Claude gets one sentence that names the skill of this plugin.
+
+It recognizes only clearly worded requests, in English. On prompts it was not built on, it found 11 of 30 UI requests, and in
+another set with indirect wording 8 of 100. It gave 1 false alarm in 170 other prompts. So no hint does not mean that a prompt
+is not UI work. In a project with the mode `off` there is no hint.
+
+Claude can also pick the skill by itself, and you can type `/ux-superpowers:using-ux-superpowers`.
+
+### UserPromptExpansion
+
+Records your decision when you type the command with a code. It is the only part of the plugin that records a decision as
+made by a person. Every typed command gets an answer that Claude repeats to you: what was recorded, or that nothing was
+recorded and why.
+
+Type the command as a message of its own. Then this is what happens:
+
+| How the command arrives | Result |
+|---|---|
+| You type it as a message of its own | Recorded |
+| You type two of them in one message | Nothing is recorded. Claude tells you |
+| It stands in the middle or at the end of a message | Nothing is recorded. Claude can then open the command itself, and its text says that nothing was recorded |
+| Claude calls it on its own | Claude Code refuses |
+| It is the task of a subagent | The subagent gets it as text. Nothing is recorded |
+| It is a scheduled prompt | Claude gets it as text. Nothing is recorded |
+| It comes from an MCP server | Nothing is recorded |
+| Claude starts another session with it, `claude -p "/ux-superpowers:approve …"` | The hook refuses the shell command |
+| Another program starts such a session | **Recorded, as if you had typed it.** See [below](#what-gets-past-the-hooks) |
+
+Each row was tried in Claude Code 2.1.358. For scheduled prompts that was a wakeup in a session without a terminal, the way
+`/loop` repeats a prompt at an interval that Claude chooses. A task with a fixed time did not run in such a session, so what
+happens with one is not known from a test. The documentation of Claude Code says that a scheduled prompt reaches Claude as
+plain text when only a person may start the command, as is the case here.
+
+### PreToolUse
+
+For the file tools `Write`, `Edit` and `NotebookEdit`:
+
+| Edit of | `off` | `warn` | `block` |
+|---|---|---|---|
+| A record in `decisions/`, `evidence/` or `findings/` | Refused | Refused | Refused |
+| A file in `.ux-superpowers/` | Refused | Refused | Refused |
+| A UI file whose design is not approved | – | A note | Refused |
+| A UI file that belongs to no feature | – | A note | A note. Refused when `ui.unknown` is `block` too |
+| An approved requirement, screen or other item | – | A note on what it reopens | The same note |
+| `config.json`, when it changes what is checked or who approves | A note | A note | A note |
+
+UI files are those that `ui.include` in `config.json` names. The list starts empty, and then no UI file is checked.
+
+For shell commands, in `Bash`, `PowerShell` and `Monitor`:
+
+- `gh pr create`, `gh pr merge`, `gh release create` and `npm publish`, while a feature whose UI files Claude edited here is
+  not verified: a note in `warn`, refused in `block`.
+- A command that starts `claude` with a typed approval or rejection: refused in every mode.
+
+A note goes to Claude, not to you. A note about a UI file comes once per file and session. When an edit or command is refused,
+Claude gets the reason.
+
+### PostToolUse
+
+Writes down which agent changed which file and which items in it. `ux evidence` uses this to tell whether a reviewer also
+wrote the work. When an edit makes a check result out of date, Claude gets a note, also in `off`.
+
+### SubagentStart
+
+Writes down that the agent exists. So `ux evidence` can tell a real reviewer from an invented name.
+
+### PreCompact
+
+Asks that the names of open features, critical findings and approval requests stay in the summary.
+
+### Stop
+
+Looks at the last message of Claude. When it says that the work is done, although a feature whose UI files were edited in this
+session is not verified:
+
+- `warn`: you see a message, once for each state of the feature.
+- `block`: Claude is told what is missing and goes on. That happens at most twice for the same state of a feature, and three
+  times per feature and session. `retries.stopBlocks` changes this.
+
+It stays silent while an approval request waits for you. Claude can always end its turn by saying what is open.
+
+## What gets past the hooks
+
+- **Edits that do not use the file tools**: shell commands such as `sed` or `echo … > file`, scripts, tools of MCP servers,
+  your own editor. The CI check finds changed UI files whatever changed them.
+- **Commands that the text does not show**: a release, or a start of `claude`, in a script, an alias or a variable, or in a
+  command of more than 100,000 characters.
+- **An approval typed by a program.** The hook sees the text of a prompt, not who typed it. When a program starts Claude Code
+  with the approval command, the approval is recorded as yours. That includes a script that Claude wrote. Look at new files in
+  `decisions/` when you review a pull request. Where you need proof, let the CI check ask for an approving review
+  ([ci.md](ci.md)).
+- **Changes in `.ux-superpowers/` through the shell.** They can fake a request, the log of edits or the number of stops.
+- **Claims that the work is done in unusual words**, or in another language than English.
+- **A session that was started above the project folder.** Edits are still checked. The overview at the start, the log of
+  subagents, `Stop` and the check of release commands do not find the project. A typed approval gets the answer that nothing
+  was recorded.
+- **A hook that fails.** When `node` is missing, or the hook has an error or runs longer than 10 seconds, the action goes on.
+  The reason is in the debug log of Claude Code (`claude --debug`).
+
+## What it costs in time
+
+Claude waits for each hook. Measured on one Windows computer:
+
+| Hook | In Claude Code, one feature | Largest project tried, hook alone |
+|---|---|---|
+| `SessionStart` | 165 ms | 256 ms |
+| `UserPromptSubmit` | 90 ms | – |
+| `UserPromptExpansion`, code unknown | 103 ms | – |
+| `PreToolUse`, UI file | 122 ms | 626 ms |
+| `PreToolUse`, ordinary shell command | 92 ms | 71 ms |
+| `PreToolUse`, `gh pr create` | – | 452 ms |
+| `PostToolUse`, UI file | 125 ms | 763 ms |
+| `Stop`, when the work is said to be done | 123 ms | 715 ms |
+
+These are medians, of 5 to 10 calls in the first column and 9 in the second. Single calls took up to 0.3 seconds in the first
+and up to 1.7 seconds in the second. The largest project had 50 features. For the rows about UI files and `Stop`, all of them
+listed the same file, which is a worst case.
+
+About 40 ms of each call is the start of Node.js. Where there is no project, a hook takes about 50 to 65 ms.
+
+## How to turn them off
+
+| What | How |
+|---|---|
+| The rules in one project | `"enforcement": "off"` in `docs/ux-superpowers/config.json`. Records and `.ux-superpowers/` stay protected, typed approvals still work, and the overview, the log and the note about outdated results stay. The hint stops |
+| The plugin in one project, for you only | `{ "enabledPlugins": { "ux-superpowers@ux-superpowers": false } }` in `.claude/settings.local.json` of the project |
+| The plugin everywhere | `claude plugin disable ux-superpowers@ux-superpowers` |
+| All hooks of all plugins | `"disableAllHooks": true` in your Claude Code settings |
+
+A single hook cannot be turned off. **Without the hooks, typed approvals record nothing.** The `ux` commands and the CI check
+still work.
+
+## For developers of the plugin
+
+`hooks/hooks.json` registers the hooks, and all of them run `scripts/hook.cjs`. `npm run test:live` tries them in the
+installed Claude Code ([tests/live](../tests/live/live.test.cjs)). What Claude Code sends to hooks, field by field, is in
+[the notes on the live checks](research/13-live-hooks.md#12-live-checks-of-the-finished-plugin).
