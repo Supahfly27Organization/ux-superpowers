@@ -106,8 +106,14 @@ function describeReport(root, typed) {
 
 function recordEvidence({ root, args: [slug, check], options: { verdict: given, source = [], report, tool, by } }) {
   assertOneOf('The check', check, Object.keys(EVIDENCE_COVERS));
-  if (tool !== undefined) assertTool(tool, check);
-  if (tool === undefined || given !== undefined) assertOneOf('--verdict', given, evidenceSchema.properties.verdict.enum);
+  if (tool !== undefined) {
+    assertTool(tool, check);
+    if (given === undefined) {
+      throw misuse('--verdict is missing. Add the verdict of the reviewer: the report shows only what the tests check, and the worse '
+        + 'of both counts');
+    }
+  }
+  assertOneOf('--verdict', given, evidenceSchema.properties.verdict.enum);
   const [role, id = ''] = by.trim().split(/:(.*)/s).map((part) => part.trim());
   if (isBlank(role)) throw misuse('--by has no role. Use --by <role>:<agent-id>');
   readFeature(root, slug);

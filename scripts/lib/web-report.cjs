@@ -250,7 +250,7 @@ function judgeReportFile(root, rel, { criteria, sources, given }) {
   if (isStale(report, newest.time)) problems.push(`The file that changed last is ${cleanText(newest.file)}`);
   if (RANKS[given] > RANKS[computed]) {
     throw refusal(`No evidence was recorded: --verdict "${given}" is better than what the report shows, which is "${computed}". `
-      + `Leave out --verdict to record that. ${problems.join('; ')}`);
+      + `Give --verdict ${computed} to record that. ${problems.join('; ')}`);
   }
   const verdict = RANKS[given] < RANKS[computed] ? given : computed;
   return { verdict, computed, problems, sha256, details: { toolVersion: versionOf(report), computed, tests } };

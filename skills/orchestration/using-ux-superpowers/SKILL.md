@@ -55,7 +55,8 @@ Two things have no skill yet:
 - **Colors, type and components:** in a new product, `prototype-design` adds them to the feature. In an existing app it uses those
   of the code.
 
-After `handoff`, build with `design-to-code`. Before you call a feature verified, list its open findings to the person.
+After `handoff`, build with `design-to-code`. Before you call a feature verified, tell the person the
+open findings, and critical and major ones left as they are: `ux status <feature>` lists both.
 
 - `config.json` can also let agents sign `brief`, `structure` and `design`. The `Next:` line shows which: `ux request`
   asks a person, `ux approve` signs as an agent. Never change these settings yourself.

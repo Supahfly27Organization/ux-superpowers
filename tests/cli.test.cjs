@@ -742,6 +742,23 @@ describe('ux', { concurrency: 8 }, () => {
     assert.equal(records(feature, 'findings').length, 2);
   });
 
+  it('a major finding is left as it is only with the reason, which ends when it is fixed', async (t) => {
+    const feature = setup(t);
+    feature.find({ severity: 'major' });
+    const change = (...more) => ux(feature.root, 'finding', 'checkout', '--id', 'FND-focus-aaaa', ...more);
+    for (const more of [[], ['--reason', ' ']]) {
+      assertExit(await change('--status', 'wont-fix', ...more), 2, /--reason[^]*which person decided it/);
+    }
+    assertExit(await change('--status', 'fixed', '--reason', 'The owner'), 2, /--reason/);
+    assertExit(await ux(feature.root, 'finding', 'checkout', '--severity', 'minor', '--nodes', 'SCR-pay-aaaa', '--evidence', 'x',
+      '--recommendation', 'y', '--reason', 'z'), 2, /--reason/);
+    assert.equal(records(feature, 'findings').length, 1);
+    assertExit(await change('--status', 'wont-fix', '--reason', 'The owner of the shop: few people see it'), 0);
+    assertExit(await change('--status', 'fixed'), 0);
+    const reasons = Object.fromEntries(records(feature, 'findings').map(({ status, reason }) => [status, reason]));
+    assert.deepEqual(reasons, { open: undefined, 'wont-fix': 'The owner of the shop: few people see it', fixed: undefined });
+  });
+
   // ---- status
 
   it('status --json matches deriveFeature', async (t) => {
@@ -754,9 +771,10 @@ describe('ux', { concurrency: 8 }, () => {
     const expected = JSON.parse(JSON.stringify(deriveFeature(feature.root, 'checkout')));
     const foundation = JSON.parse(JSON.stringify(deriveProject(feature.root)));
     // Only a signature is left in both, so no skill helps.
-    assert.deepEqual(JSON.parse(one.stdout), { ...expected, skill: null });
-    assert.deepEqual(JSON.parse(project.stdout), { ...foundation, skill: null });
-    assert.deepEqual(JSON.parse(all.stdout), { project: { ...foundation, skill: null }, features: [{ ...expected, skill: null }] });
+    const more = { findings: { open: [], left: [] }, skill: null };
+    assert.deepEqual(JSON.parse(one.stdout), { ...expected, ...more });
+    assert.deepEqual(JSON.parse(project.stdout), { ...foundation, ...more });
+    assert.deepEqual(JSON.parse(all.stdout), { project: { ...foundation, ...more }, features: [{ ...expected, ...more }] });
   });
 
   it('status names what is missing and the next command', async (t) => {

@@ -34,7 +34,7 @@ share one: the first node holds it, the others name that node.
 - `inherits`: typeface, colors, distances, components and page frame, each with the file it comes from.
 - `new`: each part that nothing there can do, why, and which existing values it is made of. Often this is very little.
 
-A new look is only for a new product, or a redesign whose old look nobody approved. Then `direction` describes it as
+A new look is only for a new product, or a redesign in which the person wants a new look. Then `direction` describes it as
 [a new look](references/new-look.md) says: read that before you draw.
 
 ### Build it

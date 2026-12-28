@@ -30,7 +30,8 @@ changed files. For a repair, add the behavior that is expected. Say nothing abou
    that is a finding.
 2. **States.** Bring the app into every state of the `SCR` nodes yourself, by answering its requests from the outside: slow, failed,
    refused, empty, long, no connection. For each state take a picture of the app and of the prototype at the same width, and open
-   both. Compare words, order, what is biggest, typeface, color and spacing. Say what differs, not that it "matches".
+   both. Compare words, order, what is biggest, typeface, color and spacing. Say what differs, not that it "matches". A screen, state
+   or message in the app that the approved design does not show is at least `major`, also when a criterion asks for it.
 3. **Widths.** Narrow (360 to 390 pixels), medium (768) and wide (1280 or more), and the narrow one with text at 200%. Look for text
    that is cut off or covered, for sideways scrolling and for a wide window that is only a stretched phone.
 4. **Keyboard.** Go through each screen without a mouse. The focus is visible on every kind of control, and it is not lost when the
@@ -56,8 +57,9 @@ form that the agent file asks for. A finished one: [example](references/example.
    [file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#5-design) says.
 2. The verdict that `ux-qa` gave, always, also with a report: passed tests alone would make a `pass` of its `fail`.
    `ux evidence <feature> ux-verification --tool playwright --report <path> --verdict <verdict> --by ux-qa:<agent-id>`.
-   Without a report, leave out `--tool` and `--report`. A `pass` without one counts only in work without criteria.
-3. Before you call a feature verified, run `ux status <feature>` and list every open finding to the person, the major ones first.
+   The tool refuses `--tool` without it. Without a report, leave out `--tool` and `--report`. A `pass` without one counts only in work without criteria.
+3. Before you call a feature verified, run `ux status <feature>` and tell the person the open findings, and critical and major ones left
+   as they are.
 
 ## Done when
 
@@ -72,4 +74,5 @@ form that the agent file asks for. A finished one: [example](references/example.
 - The design itself is wrong. Report it as a finding on the design. Only a `minor` flaw that the approved prototype has too is no
   reason for a `fail`. A critical or major finding, an unmet criterion, a contradiction to the `SCR` node or a failure of WCAG A or AA
   is a `fail`, also when the prototype has it. The way out is a changed design, or a person who decides to leave a major finding as
-  it is: only then `ux finding <feature> --id <finding-id> --status wont-fix`.
+  it is: only then `ux finding <feature> --id <finding-id> --status wont-fix --reason <who decided it, and why>`. The reviewer lists
+  each one that it let pass for this reason. One that does not say which person decided it counts as open.

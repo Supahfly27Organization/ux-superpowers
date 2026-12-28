@@ -54,7 +54,7 @@ One `ux finding` for each of the three rows, and the verdict of `ux-qa`:
 ux evidence repair-status ux-verification --tool playwright --report playwright-report.json --verdict fail --by ux-qa:<agent-id>
 ```
 
-All six tests passed. Without `--verdict fail`, the report alone would have made this a `pass`.
+All six tests passed, so the report alone shows `pass`. The worse of the two counts, and the record says `fail`.
 
 After the repair, a new agent checked everything again and said `pass`. Before the main session called the feature verified, it told
 the person what was still open: "One small thing: the words on the buttons are a little smaller than in the design, because the

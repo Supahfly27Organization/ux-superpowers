@@ -368,7 +368,12 @@ ux finding reorder --id <finding-id> --status fixed
 in the feature that owns the component, with a node of that feature.
 
 `--severity` is `critical`, `major` or `minor`. `--status` is `fixed` or `wont-fix`; a critical finding cannot be `wont-fix`.
-Use `wont-fix` only when the person decided it.
+Use `wont-fix` only when a person decided it. A `major` one needs the reason, with the person, and `ux status` goes on listing it:
+
+```bash
+ux finding reorder --id <finding-id> --status wont-fix --reason "The product owner: it is rare, and the next version replaces it"
+```
+
 Fixing a finding changes the design, so both reviews have to be done and recorded again.
 
 `major` and `minor` findings stop nothing. `ux status <feature>` lists all open ones, and the person who signs sees them in the
@@ -438,13 +443,13 @@ ux evidence reorder ux-verification --tool playwright --report playwright-report
 ```
 
 For `ux-verification`, give the Playwright report whose path `ux-qa` returns and, with `--verdict`, always the verdict of `ux-qa`: it
-also sees what no test covers, and without `--verdict` its `fail` would be recorded as `pass`. The report needs a passed test with the
-tag `@<AC ID>` for each acceptance criterion. If it is worse than the verdict that you give, the command is refused and says what is
-missing. While the feature has criteria, a `pass` without a report is refused too. Work without criteria of its own, such as a bug fix, can pass with `--verdict` alone, when `ux-qa`
-checked it by its own steps with screenshots.
+also sees what no test covers, and the worse of both counts. The report needs a passed test with the tag `@<AC ID>` for each
+acceptance criterion. If it is worse than the verdict that you give, the command is refused and says what is missing. It is also
+refused without `--verdict`, and for a `pass` without a report while the feature has criteria. Work without criteria of its own, such
+as a bug fix, can pass with `--verdict` alone, when `ux-qa` checked it by its own steps with screenshots.
 
-Before you tell the person that a feature is verified, list its open findings: `ux status <feature>` shows them, and `major` ones
-stop no checkpoint.
+Before you tell the person that a feature is verified, tell them the open findings, and critical and major ones left as they are.
+`ux status <feature>` lists both. `major` ones stop no checkpoint.
 
 The files of the `PCMP` nodes are included automatically and must exist. Changing one of them makes the evidence out of date.
 Add other files with `--source`, for example `--source "src/orders/**"`. A feature without `PCMP` nodes needs `--source` in all three

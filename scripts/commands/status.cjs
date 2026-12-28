@@ -4,12 +4,13 @@ const { PROJECT, hashProjectFile, loadFeature } = require('../lib/artifacts.cjs'
 const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames } = require('../lib/events.cjs');
-const { REPAIRS, isSettled, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
+const { REPAIRS, isSettled, leftFindings, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
 const { availableSkillFor } = require('../lib/next-skill.cjs');
 const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
 const { NAMES, pendingRequests } = require('../lib/requests.cjs');
 const {
-  bullets, describeFinding, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote, misuse, readFolder,
+  LEFT_FINDINGS, bullets, describeFinding, describeLeftFinding, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote,
+  misuse, readFolder,
 } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 
@@ -18,17 +19,22 @@ const CONFIG_FILE = 'docs/ux-superpowers/config.json';
 // Longer than usual, because these sentences are ours and only quote text from outside.
 const cleanSentences = (texts) => texts.map((text) => cleanText(text, 600));
 
-/** The open findings of a feature or the project, by severity. */
+/** The findings of a feature or the project: the open ones by severity, and those that were left as they are. */
 function findingsOf(root, { feature }) {
   const findings = readFolder(root, feature, 'findings').map(({ data }) => data);
-  return [...openCriticalFindings(findings), ...openOtherFindings(findings)];
+  return { open: [...openCriticalFindings(findings), ...openOtherFindings(findings)], left: leftFindings(findings) };
 }
 
 /** What is left to do when every checkpoint has passed. */
 function nextWithoutCheckpoint(status, { root, isOverview }) {
   const details = uxCommand(`status ${status.feature}`);
   if (status.invalid.length) return `repair the files above, then ${details}`;
-  if (status.feature === PROJECT || !findingsOf(root, status).length) return 'nothing is open';
+  const { open, left } = status.feature === PROJECT ? { open: [], left: [] } : findingsOf(root, status);
+  if (!open.length) {
+    if (!left.length) return 'nothing is open';
+    return isOverview ? `nothing is open, but findings were left as they are: ${details}`
+      : 'nothing is open, apart from the findings that were left as they are';
+  }
   if (isOverview) return `see the open findings: ${details}`;
   return `settle the open findings above. For each one: ${uxCommand(`finding ${status.feature} --id <finding-id> --status fixed`)}`;
 }
@@ -124,8 +130,9 @@ function describeStatus(status, view) {
   }
   const problems = status.problems.filter((text) => !configErrors.includes(text));
   if (problems.length) lines.push('Problems:', ...bullets(cleanSentences(problems)));
-  const findings = findingsOf(root, status);
-  if (findings.length) lines.push('Open findings:', ...bullets(findings.map(describeFinding)));
+  const { open, left } = findingsOf(root, status);
+  if (open.length) lines.push('Open findings:', ...bullets(open.map(describeFinding)));
+  if (left.length) lines.push(LEFT_FINDINGS, ...bullets(left.map(describeLeftFinding)));
   if (status.owed.length) lines.push(`Owed while the exception holds: ${status.owed.join(', ')}`);
   return [...lines, ...describeNext(status, view)];
 }
@@ -174,7 +181,7 @@ function showStatus({ root, args: [owner], options: { json } }) {
   const settings = loadConfig(root);
   const viewOf = (isOverview) =>
     ({ root, project, pending: pendingRequests(root), config: settings.config, configErrors: settings.errors, isOverview });
-  const toData = (status, view) => ({ ...status, skill: findNext(status, view).skill });
+  const toData = (status, view) => ({ ...status, findings: findingsOf(root, status), skill: findNext(status, view).skill });
   if (owner !== undefined) {
     const status = owner === PROJECT ? project : deriveFeature(root, owner);
     const view = viewOf(false);

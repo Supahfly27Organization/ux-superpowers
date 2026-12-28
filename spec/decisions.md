@@ -121,7 +121,8 @@ log. Decisions about the build itself, tests and wording are left out.
 - **Whoever edited a file while it could not be read counts as an author of everything in it.** Nobody can tell what they
   changed (R73).
 - **Findings are closed with `ux finding --id <id> --status fixed`.** `wont-fix` is refused for a critical finding: it has to be
-  fixed, or a person waives the checkpoint (R9).
+  fixed, or a person waives the checkpoint (R9). A major one needs `--reason`, which says which person decided it, and stays listed
+  in `ux status` and in requests. Accepted limit: the tool cannot tell whether that person really did.
 
 ### Hooks
 

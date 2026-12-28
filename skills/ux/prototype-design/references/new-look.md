@@ -1,6 +1,6 @@
 # A new look
 
-Only for a new product, or a redesign whose old look nobody approved. A feature of an existing interface inherits its look.
+Only for a new product, or a redesign in which the person wants a new look. A feature of an existing interface inherits its look.
 
 If the project has a `personality.md`, it decides. Without one, start from the Character part of the brief, and say so. `direction`
 then has these parts:

@@ -253,6 +253,10 @@ function openOtherFindings(findings) {
   return ['critical', 'major', 'minor'].flatMap((severity) => others.filter((finding) => finding.severity === severity));
 }
 
+/** The critical and major findings that somebody set aside. They are listed, so that nobody can hide one in this way. */
+const leftFindings = (findings) =>
+  ['critical', 'major'].flatMap((level) => selectOpen(findings, ({ severity, status }) => severity === level && status === 'wont-fix'));
+
 /** The entry of `neverWaive` that forbids a waiver of the checkpoint: its name or that of a check it needs. */
 function neverWaivedBy(checkpoint, neverWaive) {
   const names = [checkpoint, ...CHECKPOINTS[checkpoint].needs.map((need) => need.name)];
@@ -369,6 +373,6 @@ function checkRule(rule, state) {
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
   checkRule, checkpointOf, createNeed, explainUncovered, isAudit, isExceptionInForce, isOpenCritical, isSettled, judgedType,
-  neverWaivedBy, nodesForCheck, latest, openCriticalFindings, openOtherFindings, rulesOf, shownCheckpoints, signersOf,
+  neverWaivedBy, nodesForCheck, latest, leftFindings, openCriticalFindings, openOtherFindings, rulesOf, shownCheckpoints, signersOf,
   stateProblems, typeOf,
 };
