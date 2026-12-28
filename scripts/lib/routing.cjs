@@ -1,7 +1,9 @@
 'use strict';
 
-// Decides whether a typed prompt asks for UX work. It runs on every prompt in every
-// project and only a high-confidence route is shown, so it prefers silence to a guess.
+// Spots clearly worded requests for UX work and stays silent otherwise, on purpose.
+// It matches keywords, so it misses most indirectly worded requests. It runs on every
+// prompt in every project and only a high-confidence route is shown: a false alarm
+// costs more than a miss, so do not widen these patterns to catch more.
 
 const words = (alternatives) => new RegExp(`\\b(?:${alternatives})\\b`, 'i');
 

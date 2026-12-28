@@ -109,3 +109,11 @@ test('independently written prompts: no false high confidence, and UX requests a
   const missed = wanted.filter((p) => !shown(p) || routePrompt(p.text).route !== p.route);
   assert.ok(wanted.length - missed.length >= 27, `${missed.length}/30 missed:\n${missed.map(show).join('\n')}`);
 });
+
+test('a further 100 non-UX prompts stay quiet', () => {
+  const quiet = require('./fixtures/prompts-quiet.json').map((p) => ({ text: p.text, route: p.expected }));
+  assert.equal(quiet.length, 100);
+  assert.ok(quiet.every((p) => p.route === 'none'));
+  const noise = quiet.filter((p) => routePrompt(p.text).confidence === 'high');
+  assert.equal(noise.length, 0, `false high-confidence routes:\n${noise.map(show).join('\n')}`);
+});
