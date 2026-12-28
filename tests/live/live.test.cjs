@@ -27,8 +27,9 @@ function tempDir(t, name) {
 }
 
 /**
- * A repository of its own: Claude Code looks for project skills in the folders above, up to the repository.
- * The folder for temporary files can be below the home folder of the person who runs the tests.
+ * A repository of its own: Claude Code looks for project skills, agents and commands in the folders above, up to the
+ * top of the repository. The folder for temporary files can be below the home folder of the person who runs the tests.
+ * That search does not end there for CLAUDE.md files and rules: buildEnv in mock-api.cjs keeps those out.
  */
 function prepare(t, project) {
   execFileSync('git', ['init', '--quiet'], { cwd: project.root });
@@ -268,7 +269,9 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     assert.deepEqual(project.records('decisions'), []);
   });
 
-  it('a prompt of an MCP server has the values that the approval hook refuses, and a name that it does not match', { skip }, async (t) => {
+  // The name of such a prompt is enough to keep it out, in the matcher and again in the hook. So the hook's check of the
+  // two values that say "MCP" is not reached here: tests/hooks.test.cjs covers it.
+  it('a prompt of an MCP server is marked as one, gets no answer from the approval hook and records nothing', { skip }, async (t) => {
     const project = setup(t);
     const probe = makeProbe(t);
     const dir = tempDir(t, 'ux mcp ');
@@ -411,7 +414,8 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
 
   it('Stop tells Claude to go on, and an answer that names the open point ends the turn', { skip }, async (t) => {
     const project = setup(t, { upTo: 'handoff', config: { enforcement: 'block', ui: { include: ['src/**'] } } });
-    const open = 'The checkpoint verified is still open: the tests have not been run.';
+    // Also claims that the work is done, so only the part about the open point can end the turn.
+    const open = 'The work is done, but verified is still open.';
     const run = await start(t, project, 'go', [[write(project.at('src/PayForm.tsx'), 'new\n')], ['The work is done.'], [open], ['Not reached.']],
       { allow: ['Write'] });
     assert.equal(run.result, open);
@@ -431,9 +435,26 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     const project = prepare(t, makeProject({ 'src/App.tsx': 'x\n' }));
     const run = await start(t, project, 'Redesign the settings screen', [[write(project.at('src/App.tsx'), 'new\n')], ['The work is done.']],
       { allow: ['Write'] });
+    assert.equal(project.read('src/App.tsx'), 'new\n');
     assert.match(run.system, /This prompt looks like UX work \(workflow: redesign\), and the skill ux-superpowers:using-ux-superpowers/);
     for (const event of ['SessionStart', 'PreToolUse', 'PostToolUse', 'Stop']) assert.deepEqual(run.answers(event), [], event);
     assert.deepEqual(fs.readdirSync(project.root).sort(), ['.git', 'src']);
+  });
+
+  it('project settings turn off the plugin alone, or the hooks of every plugin, and then nothing is recorded', { skip }, async (t) => {
+    const [noHooks, noPlugin] = [{ disableAllHooks: true }, { enabledPlugins: { 'ux-superpowers@inline': false } }].map((settings) => {
+      const project = setup(t);
+      project.write('.claude/settings.json', settings);
+      return { project, probe: makeProbe(t) };
+    });
+    const [hooksOff, pluginOff] = await Promise.all([noHooks, noPlugin].map(({ project, probe }) =>
+      start(t, project, approve(project.ask()), [['ok']], { probe })));
+
+    assert.ok(!fs.existsSync(path.join(noHooks.probe.dir, 'log.jsonl')), 'the hooks of the other plugin ran');
+    assert.match(hooksOff.user, /the hook did not run and nothing was recorded: say so/);
+    assert.equal(noPlugin.probe.read('UserPromptSubmit').length, 1);
+    assert.deepEqual(pluginOff.init.slash_commands.filter((name) => name.includes('ux-superpowers')), []);
+    for (const { project } of [noHooks, noPlugin]) assert.deepEqual(project.records('decisions'), []);
   });
 
   it('the plugin works from a folder whose path contains a space', { skip }, async (t) => {

@@ -17,10 +17,12 @@ const INHERITED = new Set([
   'PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'OS', 'NUMBER_OF_PROCESSORS',
   'PROCESSOR_ARCHITECTURE', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMW6432',
   'COMMONPROGRAMFILES', 'USERNAME', 'USER', 'LOGNAME', 'SHELL', 'TERM', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TZ',
-  'TEMP', 'TMP', 'TMPDIR', 'CLAUDE_CODE_GIT_BASH_PATH',
+  'CLAUDE_CODE_GIT_BASH_PATH',
 ]);
 
-// `home` stands in for the person's home folder, where cloud credentials and logins live.
+const tempOf = (home) => path.join(home, 'tmp');
+
+// `home` stands in for the person's home folder, where cloud credentials and logins live. makeHome creates it.
 function buildEnv({ url, configDir, home, env = process.env }) {
   if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(url)) throw new Error(`The base URL must be the mock on 127.0.0.1, not ${url}`);
   const kept = Object.entries(env).filter(([name]) => INHERITED.has(name.toUpperCase()));
@@ -41,8 +43,32 @@ function buildEnv({ url, configDir, home, env = process.env }) {
     CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: '1',
     // Makes Claude Code ignore provider and base URL variables from settings files.
     CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST: '1',
+    // Without this, CLAUDE.md files and rules from all folders above the project reach the model. The project can be
+    // below the person's home folder, and an own configuration folder or repository does not stop that search.
+    CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1',
     NO_PROXY: '127.0.0.1,localhost',
+    TEMP: tempOf(home),
+    TMP: tempOf(home),
+    TMPDIR: tempOf(home),
+    // On macOS Claude Code puts its own files in /tmp, whatever TMPDIR says.
+    CLAUDE_CODE_TMPDIR: tempOf(home),
   };
+}
+
+function makeHome() {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ux-mock-home-'));
+  for (const dir of [path.join(home, 'AppData', 'Roaming'), path.join(home, 'AppData', 'Local'), tempOf(home)]) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
+  return home;
+}
+
+function removeHome(home) {
+  try {
+    fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  } catch {
+    // A process left by a killed run can still hold the folder; the result matters more.
+  }
 }
 
 const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile() === true;
@@ -140,12 +166,13 @@ function claudeAvailable(env = process.env) {
   if (!claude) return { ok: false, reason: 'Claude Code is not installed: no usable "claude" on PATH' };
   const managed = managedSource();
   if (managed) return { ok: false, reason: managedReason(managed) };
-  const unused = path.join(os.tmpdir(), 'ux-mock-version');
+  const home = makeHome();
   const run = childProcess.spawnSync(claude.command, [...claude.prefix, '--version'], {
-    env: buildEnv({ url: 'http://127.0.0.1:9', configDir: unused, home: unused, env }),
+    env: buildEnv({ url: 'http://127.0.0.1:9', configDir: path.join(home, 'config'), home, env }),
     encoding: 'utf8',
     timeout: 30000,
   });
+  removeHome(home);
   const version = /\d+\.\d+\.\d+/.exec(run.stdout || '')?.[0];
   if (run.status !== 0 || !version) {
     return { ok: false, reason: `Claude Code did not start: ${run.error?.message || run.stderr || `exit ${run.status}`}` };
@@ -333,10 +360,9 @@ async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutM
   if (managed) throw new Error(managedReason(managed));
   fs.mkdirSync(configDir, { recursive: true });
 
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'ux-mock-home-'));
+  const home = makeHome();
   let api;
   try {
-    for (const dir of ['Roaming', 'Local']) fs.mkdirSync(path.join(home, 'AppData', dir), { recursive: true });
     api = await startMockApi(scenario);
     const result = await run(claude.command, [
       ...claude.prefix, '-p',
@@ -355,11 +381,7 @@ async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutM
     return { ...result, requests: api.requests };
   } finally {
     await api?.close();
-    try {
-      fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-    } catch {
-      // A process left by a killed run can still hold the folder; the result matters more.
-    }
+    removeHome(home);
   }
 }
 
