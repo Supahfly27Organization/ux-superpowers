@@ -80,7 +80,7 @@ In globs, `**` crosses folders, `*` and `?` do not. Braces such as `{ts,tsx}` do
 
 What `enforcement` means:
 
-- `off`: the hooks say nothing about edits.
+- `off`: the hooks check nothing before an edit. After one, they may still name evidence that it made out of date.
 - `warn`: an edit of UI code without an approved handoff goes through, with a note about what is missing. The same holds for a
   release command such as `gh pr create` while a feature is not verified.
 - `block`: both are refused until that is settled.
@@ -375,8 +375,9 @@ checks: they count only if they name at least one file. Nobody signs this checkp
   ```
 
   It needs `ux-verification` too if it touches an approved component, but no `frontend-review`. `ux status <feature>` says so.
-- **Emergency:** the same with `--type emergency` and all three checks of step 7, each with `--source`. To let the fix through before they are done,
-  ask a person:
+- **Emergency:** create a feature with `--type emergency`. It needs all three checks of step 7, each with `--source`. If the fix
+  changes files of a verified feature, the checks of that feature are out of date too: run and record them there as well. To let
+  the fix through before the checks are done, ask a person:
 
   ```bash
   ux exception <feature> --reason "Checkout is down" --until <date>
