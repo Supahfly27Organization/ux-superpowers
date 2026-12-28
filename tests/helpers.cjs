@@ -126,9 +126,14 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
   const removeNode = (name, id, owner = slug) =>
     edit(name, (data) => { data.nodes = data.nodes.filter((node) => node.id !== id); }, owner);
 
+  const typeOf = (owner) =>
+    (owner === 'project' ? 'project' : JSON.parse(read(`${folderOf(owner)}/feature.json`)).changeType);
+  /** The record as it is read back: a field that a test sets to undefined is not there. */
+  const plain = (record) => JSON.parse(JSON.stringify(record));
+
   /** Records a human approval of everything the checkpoint covers now. `extra` replaces fields. */
   const decide = (owner, checkpoint, extra = {}) =>
-    put(owner, 'decisions', {
+    put(owner, 'decisions', plain({
       schema: 'ux/decision@1',
       decision: 'approve',
       feature: owner,
@@ -136,8 +141,9 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
       covers: coversFor(root, owner, checkpoint),
       approver: HUMAN,
       at: nextTime(),
+      ...(extra.decision === 'waive' && { changeType: typeOf(owner) }),
       ...extra,
-    });
+    }));
 
   /** Records passing evidence for the current content. `extra` replaces fields. */
   const prove = (check, extra = {}, owner = slug) => {
@@ -177,10 +183,9 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
 
   /** Everything up to and including the given checkpoint. */
   const passUpTo = (last = 'verified', owner = slug) => {
-    const isNewProduct = JSON.parse(read(`${folderOf(owner)}/feature.json`)).changeType === 'greenfield';
     const steps = {
       foundation: () => decide('project', 'foundation'),
-      ...(isNewProduct && { brief: () => decide(owner, 'brief') }),
+      ...(typeOf(owner) === 'greenfield' && { brief: () => decide(owner, 'brief') }),
       structure: () => decide(owner, 'structure'),
       design: () => {
         prove('ux-critique', {}, owner);

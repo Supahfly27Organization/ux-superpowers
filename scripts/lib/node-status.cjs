@@ -1,6 +1,7 @@
 'use strict';
 
-const { CHECKPOINTS, checkpointOf, isOpenCritical, neverWaivedBy } = require('./gates.cjs');
+const { PROJECT } = require('./artifacts.cjs');
+const { CHECKPOINTS, checkpointOf, isOpenCritical, neverWaivedBy, signersOf } = require('./gates.cjs');
 const { canonicalJson } = require('./hash.cjs');
 const { findCauses } = require('./waits-for.cjs');
 
@@ -34,40 +35,50 @@ function coversOf(checkpoint, scope, { nodes, changeType, fileHash }) {
   return covers;
 }
 
-/** A dependency of a later checkpoint is signed there, so its content does not matter to this node. */
-function isLater(id, dep, { nodes, changeType }) {
-  return nodes.has(id) && nodes.has(dep) && rankOf(nodes.get(dep), changeType) > rankOf(nodes.get(id), changeType);
-}
+/** A dependency of a checkpoint after this rank is signed there, so its content does not matter to a node signed here. */
+const isLater = (rank, dep, { nodes, changeType }) => nodes.has(dep) && rankOf(nodes.get(dep), changeType) > rank;
 
 /** The dependencies that differ from those a decision recorded, added and removed ones included. */
-function changedDeps(node, recorded, state) {
+function changedDeps(node, { checkpoint, covers }, state) {
+  const recorded = covers[node.id].deps;
   const ids = new Set([...node.deps, ...Object.keys(recorded)]);
   return [...ids].filter((id) => {
     if (!node.deps.includes(id) || !Object.hasOwn(recorded, id)) return true;
-    return state.nodes.get(id)?.own !== recorded[id] && !isLater(node.id, id, state);
+    return state.nodes.get(id)?.own !== recorded[id] && !isLater(RANK[checkpoint], id, state);
   });
 }
 
 /**
  * The status that follows from the node's own decisions. Decisions are matched by hash, never by
  * time: two merged branches give the same result in any order.
+ *
+ * An approval counts for its own checkpoint. A rejection, and what a person says to override it, is
+ * about the content: it also counts from a checkpoint that covers the node in another type of work.
  */
-function judge(node, decisions, state) {
-  if (!decisions.length) return { status: 'draft', rejections: [] };
-  const everApproved = decisions.some(({ data }) => data.decision === 'approve');
+function judge(node, signed, state) {
+  const checkpoint = checkpointOf(node, state.changeType);
+  const signers = signersOf(node);
+  const decisions = signed.filter(({ data }) => signers.includes(data.checkpoint) && Object.hasOwn(data.covers, node.id));
+  const isHere = ({ data }) => data.checkpoint === checkpoint;
+  const everApproved = decisions.some((record) => isHere(record) && record.data.decision === 'approve');
   const about = decisions
     .filter(({ data }) => data.covers[node.id].own === node.own)
-    .map((record) => ({ ...record, changed: changedDeps(node, record.data.covers[node.id].deps, state) }));
-  if (!about.length) return { status: 'changed', everApproved, rejections: [] };
+    .map((record) => ({ ...record, changed: changedDeps(node, record.data, state) }));
   const same = about.filter(({ changed }) => !changed.length);
-  // The time only chooses which differences are shown.
-  if (!same.length) return { status: 'suspect', everApproved, changed: latest(about).changed, rejections: [] };
-
   const overridden = new Set(same
     .filter(({ data }) => data.decision === 'approve' && data.approver.type === 'human')
     .flatMap(({ data }) => data.supersedes ?? []));
   const rejections = same.filter(({ file, data }) => data.decision === 'reject' && !overridden.has(file));
-  return { status: rejections.length ? 'rejected' : 'approved', everApproved, rejections };
+  if (rejections.length) return { status: 'rejected', everApproved, rejections };
+
+  const result = (status, more) => ({ status, everApproved, rejections: [], ...more });
+  const here = about.filter(isHere);
+  if (here.some(({ data, changed }) => data.decision === 'approve' && !changed.length)) return result('approved');
+  // Without a decision here, or with only a rejection that was overridden elsewhere, nobody has approved it yet.
+  if (!decisions.some(isHere) || here.some(({ changed }) => !changed.length)) return result('draft');
+  if (!here.length) return result('changed');
+  // The time only chooses which differences are shown.
+  return result('suspect', { changed: latest(here).changed });
 }
 
 /** Node IDs with dependencies first. `looped` holds those that are in a cycle or depend on one. */
@@ -110,8 +121,10 @@ function duplicatesIn(checkpoint, { duplicates, changeType }) {
 
 /** Covers in a form that is equal when a decision about one is still valid for the other. */
 function comparable(covers, state) {
+  const { nodes, changeType } = state;
+  const rankIn = (id) => (nodes.has(id) ? rankOf(nodes.get(id), changeType) : Infinity);
   return canonicalJson(Object.fromEntries(Object.entries(covers).map(([id, { own, deps }]) =>
-    [id, { own, deps: Object.entries(deps).filter(([dep]) => !isLater(id, dep, state)).sort() }])));
+    [id, { own, deps: Object.entries(deps).filter(([dep]) => !isLater(rankIn(id), dep, state)).sort() }])));
 }
 
 /** The files of the rejections that hold for what a waiver would cover. */
@@ -126,19 +139,28 @@ function rejectionsOf(checkpoint, covers, state, results) {
 }
 
 /**
- * Whether the checkpoint has a waiver that counts: unexpired, of exactly the current content, and
- * naming every rejection of it. `note` says why a waiver that is otherwise good does not count.
+ * Whether the checkpoint has a waiver that counts: unexpired, of exactly the current content, for the
+ * current type of work, and naming every rejection of the content. `note` says why a waiver that is
+ * otherwise good does not count.
  */
 function judgeWaiver(checkpoint, state, results) {
   const covers = coversOf(checkpoint, CHECKPOINTS[checkpoint].scope, state);
   const rejections = rejectionsOf(checkpoint, covers, state, results);
-  const waivers = state.decisions.map(({ data }) => data).filter((data) =>
+  const current = state.decisions.map(({ data }) => data).filter((data) =>
     data.decision === 'waive' && data.checkpoint === checkpoint && Date.parse(data.expires) > state.now
       && comparable(data.covers, state) === comparable(covers, state)
       && rejections.every((file) => data.supersedes?.includes(file)));
-  if (!waivers.length) return {};
+  if (!current.length) return {};
 
   const refuse = (reason) => ({ note: `The waiver of ${checkpoint} does not count: ${reason}` });
+  // Another type has other needs, which the person who signed was not shown.
+  const type = CHECKPOINTS[checkpoint].scope === PROJECT ? PROJECT : state.changeType;
+  const waivers = current.filter(({ changeType }) => changeType === type);
+  if (!waivers.length) {
+    const given = current.at(-1).changeType;
+    return refuse(given ? `it was given for the type ${given}, and the type is ${type} now`
+      : 'its record does not say for which type of work it was given');
+  }
   if (!state.isPolicyKnown) return refuse('config.json cannot be used, so it is unknown whether waivers are allowed');
   // With empty covers, a new node ends a waiver of the other checkpoints. Here a code change would not.
   if (checkpoint === 'verified' && !Object.keys(covers).length) {
@@ -211,14 +233,12 @@ function applyDependencies(judged, waivedRanks, { sorted, looped, ...state }) {
  * same results, holdersOf and waitsFor as if that one checkpoint were not waived.
  */
 function judgeNodes(state) {
-  const { nodes, decisions, changeType } = state;
+  const { nodes, decisions } = state;
   const { sorted, looped } = sortByDependency(state);
   const signed = decisions.filter(isSigned);
   const judged = new Map();
   for (const node of nodes.values()) {
-    const checkpoint = checkpointOf(node, changeType);
-    const own = signed.filter(({ data }) => data.checkpoint === checkpoint && Object.hasOwn(data.covers, node.id));
-    judged.set(node.id, { ...judge(node, own, state), rank: rankOf(node, changeType) });
+    judged.set(node.id, { ...judge(node, signed, state), rank: rankOf(node, state.changeType) });
   }
   const waivers = Object.fromEntries(Object.keys(CHECKPOINTS).map((name) => [name, judgeWaiver(name, state, judged)]));
   const waived = Object.keys(waivers).filter((name) => waivers[name].isWaived);
@@ -233,9 +253,9 @@ function judgeNodes(state) {
 
 /** The rejections of exactly this content that no person has overridden, as {file, data}, by the rule of judgeNodes. */
 function openRejections(checkpoint, covers, { nodes, changeType, decisions }) {
-  const signed = decisions.filter(({ data }) => data.checkpoint === checkpoint && isSigned({ data }));
+  const signed = decisions.filter(isSigned);
   const results = new Map(Object.keys(covers).filter((id) => nodes.has(id)).map((id) =>
-    [id, judge(nodes.get(id), signed.filter(({ data }) => Object.hasOwn(data.covers, id)), { nodes, changeType })]));
+    [id, judge(nodes.get(id), signed, { nodes, changeType })]));
   const files = new Set(rejectionsOf(checkpoint, covers, { decisions }, results));
   return decisions.filter(({ file }) => files.has(file));
 }

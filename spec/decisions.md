@@ -85,8 +85,9 @@ log. Decisions about the build itself, tests and wording are left out.
   already has (R36, R89).
 - **A waiver covers a whole checkpoint.** It lets through everything that is open there, and the request names each open
   critical finding. The architecture had critical findings waived one at a time, but the command works on checkpoints (R32).
-- **A waiver ends early** when the content it covers changes or a new critical finding is recorded. A waiver of `verified` also
-  covers the files of the component contracts, so changed code ends it. An emergency has the exception for that (R28).
+- **A waiver ends early** when the content it covers changes or a new critical finding is recorded, and since milestone 2 also
+  when the type of work changes. A waiver of `verified` also covers the files of the component contracts, so changed
+  code ends it. An emergency has the exception for that (R28).
 - **A waiver of `verified` that could be bound to nothing is refused.** Only its date would end it. For the other checkpoints
   such a waiver is valid until something is added (R37, R38).
 - **`neverWaive` takes names of checkpoints and of checks, and also stops waivers signed earlier.** Otherwise an old or
@@ -222,6 +223,10 @@ Decided by the project owner.
   code. It settles the handoff between the two, and work stops there for a review by the owner.
 - **The brief of a brand-new product gets a signature of its own,** before the rest of `structure`. Work on an existing product
   has no such step. This restores what the architecture asked for.
+- **A change of the type of work lets nothing through.** A rejection of the brief stays, whichever checkpoint signs the brief
+  now. An approval counts only for the checkpoint it was given for. A waiver names the type of work it was given for and ends
+  when that changes, because another type has other needs. A waiver without that name does not count. Decided by the agent that
+  leads the build.
 - **The frontend is React with TypeScript and Vite.** This profile comes first. .NET is used only for the server, so .NET MAUI
   and WPF are dropped from the roadmap. Next.js and the other frameworks wait until a project needs them.
 - **Evaluation runs use the owner's Claude subscription and nothing else.** No API key, no separate bill.

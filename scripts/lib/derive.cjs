@@ -8,7 +8,7 @@ const {
 const { loadConfig } = require('./config.cjs');
 const {
   CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, isExceptionInForce, isSettled, judgedType, rulesOf,
-  typeOf,
+  signersOf, typeOf,
 } = require('./gates.cjs');
 const { canonicalJson, sha256 } = require('./hash.cjs');
 const { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes } = require('./node-status.cjs');
@@ -51,12 +51,7 @@ function isAllowed({ decision, checkpoint, approver }, approvals) {
   return approver.type === 'human' || (agentsMay && approver.type === 'agent');
 }
 
-/** The files of a level, with the type of work. It is "unknown" when feature.json cannot be read. */
-function load(root, owner, scope) {
-  if (scope === 'project') return { ...loadProject(root), changeType: PROJECT };
-  const loaded = loadFeature(root, owner);
-  return { ...loaded, changeType: loaded.feature?.changeType ?? 'unknown' };
-}
+const load = (root, owner, scope) => (scope === 'project' ? loadProject(root) : loadFeature(root, owner));
 
 function loadState(root, owner, scope, now) {
   const { feature, changeType, nodes, invalid, duplicates } = load(root, owner, scope);
@@ -118,7 +113,8 @@ function loadState(root, owner, scope, now) {
 // ---- Checkpoints
 
 /**
- * Nodes that a decision covered and that are gone or belong elsewhere now. A removal is settled by an
+ * Nodes that a decision covered and that are gone, or have another kind which the checkpoint never covers.
+ * A brief that another checkpoint signs since the type of work changed is still there. A removal is settled by an
  * approval of all that is left which does not name the node. No clock is involved, so merged branches
  * cannot hide a removal from each other.
  */
@@ -132,7 +128,7 @@ function removedNodes(checkpoint, state) {
   const isGone = ([id, { own }]) => {
     const node = state.nodes.get(id);
     if (state.duplicates.has(id)) return false; // Reported as a duplicate.
-    return !node || (node.own !== own && !isHere(node));
+    return !node || (node.own !== own && !signersOf(node).includes(checkpoint));
   };
   const gone = new Set(signed.flatMap(({ data }) => Object.entries(data.covers).filter(isGone).map(([id]) => id)));
   return [...gone].filter((id) => complete.every(({ data }) => Object.hasOwn(data.covers, id))).sort();

@@ -415,8 +415,8 @@ checks: they count only if they name at least one file. Nobody signs this checkp
 - **Audit:** `--type audit`. Add a `SCR` node for each screen you judge, because a finding names the nodes it is about. Then record
   findings. `ux status <feature>` lists those that are open.
 - **Going on without passing a checkpoint:** only when a person wants it. A waiver ends on its date, such as `2027-01-31`, when the
-  content changes, or when a critical finding is recorded. It does not help while an earlier checkpoint is open: the request then
-  lists that one under `Still in the way`:
+  content or the type of work changes, or when a critical finding is recorded. It does not help while an earlier
+  checkpoint is open: the request then lists that one under `Still in the way`:
 
   ```bash
   ux waive reorder design --reason "Reviewer is away" --until <date>

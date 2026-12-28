@@ -601,3 +601,149 @@ test('checkpointOf depends on the type of work for a brief alone', () => {
     assert.equal(checkpointOf(doc('architecture'), type), null);
   }
 });
+
+// ---- A change of the type of work
+
+const setType = ({ edit }, type) => edit('feature.json', (data) => { data.changeType = type; });
+const REJECT = { decision: 'reject', reason: 'Too vague' };
+const WAIVE = { decision: 'waive', reason: 'demo', expires: LATER };
+
+test('a rejected brief stays rejected when the type of work changes, in both directions', (t) => {
+  for (const [from, first, to, second] of [
+    ['greenfield', 'brief', 'feature', 'structure'], ['greenfield', 'brief', 'redesign', 'structure'],
+    ['feature', 'structure', 'greenfield', 'brief'],
+  ]) {
+    const feature = setup(t, { changeType: from });
+    const { derive, decide, write, dir, slug } = feature;
+    const file = decide(slug, first, REJECT);
+    setType(feature, to);
+    assert.equal(derive().nodes[BRIEF], 'rejected', to);
+    assert.equal(derive().checkpoints[second].status, 'rejected', to);
+
+    // Neither an agent nor a person who was not told about it settles the rejection.
+    decide(slug, second);
+    assert.equal(derive().nodes[BRIEF], 'rejected', to);
+    decide(slug, second, { supersedes: [file] });
+    assert.equal(derive().nodes[BRIEF], 'approved', to);
+
+    // Other content was never rejected.
+    decide(slug, second, REJECT);
+    write(`${dir}/brief.md`, '# Another brief\n');
+    assert.equal(derive().nodes[BRIEF], 'changed', to);
+  }
+});
+
+test('a rejection that a person has overridden does not come back with another type, and nothing is approved by that', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const { derive, decide, slug } = feature;
+  const file = decide(slug, 'brief', REJECT);
+  decide(slug, 'brief', { supersedes: [file] });
+  setType(feature, 'feature');
+  assert.equal(derive().nodes[BRIEF], 'draft');
+  setType(feature, 'greenfield');
+  assert.equal(derive().nodes[BRIEF], 'approved');
+
+  // The rejection is one of the current checkpoint, and the approval that overrides it is not.
+  const other = setup(t);
+  const rejection = other.decide(slug, 'structure', REJECT);
+  setType(other, 'greenfield');
+  other.decide(slug, 'brief', { supersedes: [rejection] });
+  setType(other, 'feature');
+  assert.equal(other.derive().nodes[BRIEF], 'draft');
+  assert.equal(other.derive().nodes['REQ-pay-aaaa'], 'rejected');
+});
+
+test('a waiver holds only for the type of work it was given for', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const { checkpoint, decide, edit, passUpTo, slug } = feature;
+  edit('feature.json', (data) => { data.documents = [{ ...data.documents[1], deps: [] }]; });
+  passUpTo('foundation');
+  decide(slug, 'brief', WAIVE);
+  decide(slug, 'structure', WAIVE);
+  assert.deepEqual([checkpoint('brief').status, checkpoint('structure').status], ['waived', 'waived']);
+
+  setType(feature, 'feature');
+  assert.equal(checkpoint('structure').status, 'open');
+  has(checkpoint('structure').missing, /There is no brief/);
+  has(checkpoint('structure').missing, /waiver of structure does not count.*type greenfield/);
+  // Nobody has to be stopped from waiving that: here the person is told what is missing.
+  decide(slug, 'structure', WAIVE);
+  assert.equal(checkpoint('structure').status, 'waived');
+});
+
+test('a waiver that does not name the type of work does not hold', (t) => {
+  const { checkpoint, decide, slug, root } = setup(t);
+  decide('project', 'foundation', { ...WAIVE, changeType: undefined });
+  decide(slug, 'structure', { ...WAIVE, changeType: undefined });
+  assert.equal(checkpoint('structure').status, 'awaiting-approval');
+  has(checkpoint('structure').missing, /waiver of structure does not count.*does not say.*type/);
+  assert.notEqual(deriveProject(root, { now: NOW }).checkpoints.foundation.status, 'waived');
+  decide('project', 'foundation', WAIVE);
+  assert.equal(deriveProject(root, { now: NOW }).checkpoints.foundation.status, 'waived');
+});
+
+test('an approved feature that becomes a new product needs only the signature of its brief', (t) => {
+  const feature = approved(t);
+  const { derive, decide, write, dir, slug } = feature;
+  setType(feature, 'greenfield');
+  assert.deepEqual(statuses(derive()),
+    { brief: 'awaiting-approval', structure: 'blocked', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
+  decide(slug, 'brief');
+  assert.deepEqual(statuses(derive()),
+    { brief: 'passed', structure: 'passed', design: 'passed', handoff: 'passed', verified: 'passed' });
+
+  // The brief is another one now, but it is still there.
+  write(`${dir}/brief.md`, '# Another brief\n');
+  decide(slug, 'brief');
+  assert.deepEqual(derive().problems, []);
+  assert.deepEqual(derive().checkpoints.structure.needs.map(({ kind, id }) => [kind, id]), [['suspect', 'DOC-blueprint-aaaa']]);
+});
+
+test('an approved new product that becomes a feature needs its brief signed with structure', (t) => {
+  const feature = approved(t, { changeType: 'greenfield' });
+  const { derive, decide, slug } = feature;
+  setType(feature, 'feature');
+  const { checkpoints, nodes } = derive();
+  assert.deepEqual([checkpoints.brief.status, checkpoints.structure.status, checkpoints.handoff.status],
+    ['not-applicable', 'stale', 'blocked']);
+  // The blueprint is based on the brief, which nobody has signed as part of the structure.
+  assert.deepEqual([nodes[BRIEF], nodes['DOC-blueprint-aaaa'], nodes['REQ-pay-aaaa']], ['draft', 'held', 'approved']);
+  decide(slug, 'structure');
+  assert.equal(derive().checkpoints.verified.status, 'passed');
+  assert.deepEqual(derive().problems, []);
+});
+
+test('research that is changed, removed or added after the signature reopens the brief of a new product', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  addResearch(feature);
+  feature.passUpTo('verified');
+  const { derive, checkpoint, decide, edit, write, dir, slug } = feature;
+  const openNeeds = () => checkpoint('brief').needs.map(({ kind, id }) => [kind, id]);
+  const settle = () => {
+    assert.equal(checkpoint('structure').status, 'blocked');
+    decide(slug, 'brief');
+    assert.equal(checkpoint('verified').status, 'passed');
+  };
+  write(`${dir}/research.md`, '# More research\n');
+  assert.deepEqual([checkpoint('brief').status, openNeeds()], ['stale', [['changed', RESEARCH]]]);
+  settle();
+  edit('feature.json', (data) => { data.documents = data.documents.filter(({ id }) => id !== RESEARCH); });
+  assert.deepEqual([checkpoint('brief').status, openNeeds()], ['stale', [['removed', RESEARCH]]]);
+  settle();
+  addResearch(feature);
+  write(`${dir}/research.md`, '# Other research\n');
+  assert.deepEqual(openNeeds(), [['changed', RESEARCH]]);
+  settle();
+  assert.deepEqual(derive().problems, []);
+});
+
+test('a rejected brief that is based on a requirement stays rejected with another type, also after an edit of that one', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  setBriefDeps(feature, ['REQ-pay-aaaa']);
+  const { derive, decide, editNode, slug } = feature;
+  decide(slug, 'brief', REJECT);
+  editNode('requirements.json', 'REQ-pay-aaaa', { title: 'Changed' });
+  assert.equal(derive().nodes[BRIEF], 'rejected');
+  setType(feature, 'feature');
+  assert.equal(derive().nodes[BRIEF], 'rejected');
+});

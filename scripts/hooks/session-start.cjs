@@ -1,5 +1,6 @@
 'use strict';
 
+const { shownCheckpoints } = require('../lib/gates.cjs');
 const { openIssues } = require('../lib/mapping.cjs');
 const { uxCommand } = require('../lib/paths.cjs');
 const { NAMES } = require('../lib/requests.cjs');
@@ -10,8 +11,8 @@ const LIMIT = 2000;
 /** Room for "- and 1000 more" under a title. */
 const MORE = 18;
 
-const describeCheckpoints = ({ checkpoints }) =>
-  Object.entries(checkpoints).map(([name, { status }]) => `${name} ${status}`).join(', ');
+const describeCheckpoints = (status) =>
+  shownCheckpoints(status).map(([name, { status: state }]) => `${name} ${state}`).join(', ');
 
 /**
  * The sections as text of at most `room` characters. They take turns, line by line, so that a long

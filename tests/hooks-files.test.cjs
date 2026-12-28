@@ -30,6 +30,9 @@ describe('hooks', { concurrency: 8 }, () => {
     assert.match(denialOf(await beforeEdit(finished, 'src/PayForm.tsx')), /its brief checkpoint is stale/);
     const start = contextOf(await hook(finished, 'session-start', { source: 'startup' }));
     assert.match(start, /checkout \(greenfield\): brief stale, structure blocked/);
+
+    const ordinary = contextOf(await hook(setup(t), 'session-start', { source: 'startup' }));
+    assert.match(ordinary, /checkout \(feature\): structure /);
   });
 
   it('writing a decision file is denied even in warn mode', async (t) => {

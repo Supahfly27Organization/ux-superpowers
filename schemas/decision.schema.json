@@ -38,6 +38,18 @@
         "verified"
       ]
     },
+    "changeType": {
+      "enum": [
+        "project",
+        "greenfield",
+        "feature",
+        "redesign",
+        "bugfix",
+        "refactor",
+        "emergency",
+        "audit"
+      ]
+    },
     "covers": {
       "type": "object",
       "additionalProperties": {

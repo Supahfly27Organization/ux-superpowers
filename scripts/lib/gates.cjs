@@ -1,14 +1,14 @@
 'use strict';
 
-const { ARCHITECTURE_FILE, PROJECT } = require('./artifacts.cjs');
+const { ARCHITECTURE_FILE, PROJECT, UNKNOWN_TYPE } = require('./artifacts.cjs');
 const { pathKey } = require('./paths.cjs');
 
 const DESIGNED = ['greenfield', 'feature', 'redesign'];
 const REPAIRS = ['bugfix', 'refactor'];
 const SETTLED = ['passed', 'waived', 'not-applicable'];
 
-/** The type to judge by. "unknown", of an unreadable feature.json, gets the strictest rules: those of a new product. */
-const judgedType = (changeType) => (changeType === 'unknown' ? 'greenfield' : changeType);
+/** The type to judge by. An unreadable feature.json gets the strictest rules: those of a new product. */
+const judgedType = (changeType) => (changeType === UNKNOWN_TYPE ? 'greenfield' : changeType);
 
 /** True for the decision that lets an emergency go on without its checks at the time `now`. Only a person can make it. */
 const isExceptionInForce = ({ decision, checkpoint, approver, expires }, now) =>
@@ -16,6 +16,10 @@ const isExceptionInForce = ({ decision, checkpoint, approver, expires }, now) =>
 
 /** True when a checkpoint keeps nothing from going on. */
 const isSettled = ({ status }) => SETTLED.includes(status);
+
+/** The checkpoints that people see, as [name, checkpoint]. Only a new product has one for its brief. */
+const shownCheckpoints = ({ checkpoints }) =>
+  Object.entries(checkpoints).filter(([name, { status }]) => name !== 'brief' || status !== 'not-applicable');
 
 /** An audit reviews and changes nothing, so it does not speak for the files that it names. */
 const isAudit = (changeType) => changeType === 'audit';
@@ -139,6 +143,10 @@ function checkpointOf(node, changeType) {
   const covers = (name) => CHECKPOINTS[name].appliesTo.includes(type) && Object.hasOwn(CHECKPOINTS[name].covers, typeOf(node));
   return ORDER.find(covers) ?? null;
 }
+
+/** Every checkpoint that covers the node in some type of work. */
+const signersOf = (node) => ORDER.filter((name) =>
+  CHECKPOINTS[name].scope === node.scope && Object.hasOwn(CHECKPOINTS[name].covers, typeOf(node)));
 
 /** The feature nodes that evidence of this check must cover. */
 function nodesForCheck(check, nodes) {
@@ -325,5 +333,5 @@ const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
   checkRule, checkpointOf, createNeed, isAudit, isExceptionInForce, isOpenCritical, isSettled, judgedType, neverWaivedBy,
-  nodesForCheck, latest, openCriticalFindings, openOtherFindings, rulesOf, typeOf,
+  nodesForCheck, latest, openCriticalFindings, openOtherFindings, rulesOf, shownCheckpoints, signersOf, typeOf,
 };

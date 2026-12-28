@@ -25,7 +25,7 @@ const KINDS = {
     rejections: 'Let through although a person or an agent rejected this same content:',
     unmet: 'Not met, and let through by this decision:',
     end: (until) => `It ends on ${until}, or earlier when something it covers is added, changed or removed, `
-      + 'or a new critical finding is recorded.',
+      + 'or a new critical finding is recorded, or the type of work changes.',
   },
   exception: {
     heading: 'EXCEPTION REQUEST. This is not an approval: the emergency may go out, and its checks are owed.',

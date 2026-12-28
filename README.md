@@ -91,7 +91,7 @@ git init
 ux status checkout
 ```
 
-`structure`, `design`, `handoff` and `verified` say `passed`. `brief` says `not-applicable`, because only a new product has it.
+All four checkpoints say `passed`.
 
 **2. Change a requirement.** In `docs/ux-superpowers/features/checkout/requirements.json`, change `after a payment` to
 `after every payment`. Then look again:

@@ -133,8 +133,10 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
 - **Reviews come before the design signature,** so the person signing sees them and all open findings in the request. A person
   can sign earlier, but the checkpoint passes only with the reviews.
 - **Rejection** needs a reason. It lasts until the content changes, or until a person approves the same content after all.
+  A change of the type of work does not end it.
 - **Waivers** need a human, a reason, a checkpoint and an expiry date. A waiver covers everything open in its checkpoint, and
-  the request names each critical finding. It ends early when the content changes or a new critical finding is recorded.
+  the request names each critical finding. It ends early when the content or the type of work changes, or a new critical
+  finding is recorded.
 - **More rules** that the build added are in
   [decisions.md](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28).
 
