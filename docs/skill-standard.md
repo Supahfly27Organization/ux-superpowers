@@ -55,7 +55,16 @@ The skill must fit the rights of its [agent](architecture.md#9-agents):
 ### Needs
 
 The inputs. Stop without a required one, or when none of the `oneOf` inputs is there. Without an optional one, go on and say
-so. If the other module is off, take the input from the person or the project.
+so. If `reads` is empty or the other module is off, take the input from the person or the project: see "Main input" in the
+[architecture](architecture.md#8-skills).
+
+- **UI code waits for the design.** With the module `ux` on, a skill that writes UI code for a new product, a feature or a
+  redesign starts only when `handoff` has passed or is waived (`ux status <feature>`). Otherwise it stops and names the next
+  step. Bug fixes, refactors and emergencies do not wait.
+- `ux-handoff` requires `frontend-architecture.md` while the module `frontend` is on.
+- In an audit, the main session adds the `SCR` nodes
+  [by hand](../skills/orchestration/using-ux-superpowers/references/file-formats.md#other-types-of-work). A review skill that
+  lacks them there asks for that and does not name `ux-blueprint`.
 
 > `brief.md`: required. Without it, stop and name the skill `ux-brief`. `US` nodes: optional.
 

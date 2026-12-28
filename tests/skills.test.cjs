@@ -6,7 +6,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { CHECKPOINTS, EVIDENCE_COVERS } = require('../scripts/lib/gates.cjs');
+const { CHECKPOINTS, EVIDENCE_COVERS, REPAIRS, rulesOf } = require('../scripts/lib/gates.cjs');
 const { skillFor } = require('../scripts/lib/next-skill.cjs');
 const { validate } = require('../scripts/lib/schema.cjs');
 const { makeProject } = require('./helpers.cjs');
@@ -319,6 +319,18 @@ describe('the skill catalog', () => {
     }
   });
 
+  it('what a repair or an emergency needs can start with only the running app and the code', () => {
+    const isThere = (item) => FROM_PROJECT.includes(item);
+    for (const changeType of [...REPAIRS, 'emergency']) {
+      const rules = rulesOf('verified', { changeType, modules: ['ux', 'frontend'], touchesComponent: true });
+      const names = rules.map((rule) => skillFor({ kind: 'check', rule }, { changeType })).filter(Boolean);
+      assert.deepEqual(names, ['frontend-testing', 'ux-verification'], changeType);
+      for (const { name, reads, oneOf } of catalog.filter((skill) => names.includes(skill.name))) {
+        assert.ok(reads.every(isThere) && (oneOf?.some(isThere) ?? true), `${name} cannot start in a ${changeType}`);
+      }
+    }
+  });
+
   it('one skill leads to each check, and it reads all that the evidence has to cover', () => {
     for (const check of checks) {
       const [skill, ...others] = catalog.filter(({ records }) => records.includes(check));
@@ -344,7 +356,7 @@ describe('the skill catalog', () => {
 describe('the skill standard', () => {
   it('is short and explains the headings and limits that the checks use', () => {
     const text = read(STANDARD);
-    assert.ok(countWords(text) < 900, `${countWords(text)} words`);
+    assert.ok(countWords(text) <= 1000, `${countWords(text)} words`);
     assert.deepEqual(titles(text, '###').filter((title) => HEADINGS.includes(title)), HEADINGS);
     for (const limit of [`${MAX_DESCRIPTION} characters`, `${MAX_WORDS} words`]) assert.ok(text.includes(limit), limit);
   });

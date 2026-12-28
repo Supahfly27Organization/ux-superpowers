@@ -81,7 +81,7 @@
   },
   {
     "name": "ux-verification", "module": "ux", "agent": "ux-qa",
-    "reads": ["SCR", "PROTO", "AC", "running app"], "optional": ["PCMP", "CMP", "TOK", "COPY"],
+    "reads": ["running app"], "optional": ["SCR", "PROTO", "AC", "PCMP", "CMP", "TOK", "COPY"],
     "writes": [], "records": ["ux-verification", "finding"]
   },
   {
