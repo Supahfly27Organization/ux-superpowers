@@ -285,8 +285,13 @@ included: only listed files are part of the approval.
 **Reviews.** Finish the design first, because an edit makes the reviews out of date. Then start a new agent for each review, one
 that wrote none of the design and changes nothing:
 
-- `ux-critique`: does it solve the problem, is it clear, does it look right?
-- `accessibility-design`: does it meet WCAG 2.2 AA, as far as a design can show it?
+- `ux-critique`, by the agent `ux-superpowers:ux-reviewer`: does it solve the problem, is it clear, does it look right?
+- `accessibility-design`, by the agent `ux-superpowers:ux-qa`: does it meet WCAG 2.2 AA, as far as a design can show it?
+
+Give the reviewer the name of the feature and, for the critique, images of the screens. Do not describe the design or its
+personality: the reviewer reads the files itself. It returns a table of findings and, as its last line, `Verdict: <verdict>`. It
+records nothing, so do that yourself: each row with `ux finding`, as below, and the verdict with `ux evidence`. Without a verdict,
+record none: ask the same agent for it. The ID of the agent is the `agentId` that Claude Code names with its result.
 
 Record each result:
 
@@ -371,7 +376,8 @@ ux request reorder handoff
 ## 7. Verified
 
 After the code is written, record three checks. The author may run `engineering-tests`. The other two need another agent:
-`frontend-review` (code quality) and `ux-verification` (the running app against the approved design).
+`frontend-review` (code quality), by `ux-superpowers:frontend-reviewer`, and `ux-verification` (the running app against the approved
+design), by `ux-superpowers:ux-qa`. Give `frontend-reviewer` the list of changed files. Both return their result like the reviewers in step 5.
 
 ```bash
 ux evidence reorder engineering-tests --verdict pass --by developer

@@ -95,6 +95,7 @@ How strict the plugin is.
 | Edit of a UI file whose design is not approved | nothing | a note to Claude, once per file and session | the edit is refused |
 | `gh pr create`, `gh pr merge`, `gh release create` or `npm publish` while a feature with UI files edited here is not verified | nothing | a note to Claude | the command is refused |
 | Claude says the work is done while such a feature is not verified | nothing | a message to you | Claude is told to continue, see `retries.stopBlocks` |
+| A reviewer of the plugin ends without a verdict | nothing | it is asked once | it is asked once |
 | Hint to Claude on a prompt that clearly asks for UX work | none | yes | yes |
 | `ux check` in CI, open checkpoint | not checked | warning, exit code 0 | error, exit code 1 |
 

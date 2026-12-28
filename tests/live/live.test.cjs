@@ -15,6 +15,7 @@ const { claudeAvailable, runClaude } = require('./mock-api.cjs');
 
 const PLUGIN = path.join(__dirname, '..', '..');
 const NAMES = ['ux-superpowers:approve', 'ux-superpowers:reject', 'ux-superpowers:using-ux-superpowers'];
+const REVIEWERS = ['ux-superpowers:frontend-reviewer', 'ux-superpowers:ux-qa', 'ux-superpowers:ux-reviewer'];
 const available = claudeAvailable();
 const skip = available.ok ? false : `live tests need Claude Code. ${available.reason}`;
 
@@ -62,7 +63,7 @@ function setup(t, { upTo = 'foundation', config } = {}) {
 /** A second plugin that writes down what Claude Code tells hooks. */
 function makeProbe(t) {
   const dir = tempDir(t, 'ux probe ');
-  const events = ['UserPromptSubmit', 'UserPromptExpansion', 'SubagentStart', 'PreToolUse', 'PostToolUse', 'Stop'];
+  const events = ['UserPromptSubmit', 'UserPromptExpansion', 'SubagentStart', 'SubagentStop', 'PreToolUse', 'PostToolUse', 'Stop'];
   const entry = { type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/log.cjs'], timeout: 10 };
   const files = {
     '.claude-plugin/plugin.json': JSON.stringify({ name: 'probe', version: '0.0.1' }),
@@ -93,8 +94,8 @@ const resultsOf = ({ messages }) => messages.flatMap(blocksOf).filter(({ type })
 const call = (n, i) => ({ n, i });
 const write = (file, content) => call('Write', { file_path: file, content });
 const shell = (command) => call('Bash', { command, description: 'A step of the test' });
-const agent = (name) => call('Agent', {
-  description: name, prompt: `TASK ${name}`, subagent_type: 'general-purpose', run_in_background: false,
+const agent = (name, type = 'general-purpose', isInBackground = false) => call('Agent', {
+  description: name, prompt: `TASK ${name}`, subagent_type: type, run_in_background: isInBackground,
 });
 
 /**
@@ -167,15 +168,16 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     assert.deepEqual(project.records('decisions'), []);
   });
 
-  it('the plugin loads one skill and two commands', { skip }, async (t) => {
+  it('the plugin loads one skill, two commands and three reviewers', { skip }, async (t) => {
     const run = await start(t, setup(t), 'hello', [['ok']]);
     const ours = (names) => names.filter((name) => name.includes('ux-superpowers')).sort();
     assert.deepEqual(run.init.plugin_errors ?? [], []);
     assert.deepEqual(ours(run.init.slash_commands), NAMES);
     // Claude Code lists commands as skills too, but offers Claude only what it may start itself.
     assert.deepEqual(ours(run.init.skills), NAMES);
+    assert.deepEqual(ours(run.init.agents), REVIEWERS);
     const offered = [...run.system.matchAll(/^- (ux-superpowers:[\w-]+): /gm)].map(([, name]) => name);
-    assert.deepEqual(offered, ['ux-superpowers:using-ux-superpowers']);
+    assert.deepEqual(offered.sort(), [...REVIEWERS, 'ux-superpowers:using-ux-superpowers'].sort());
   });
 
   it('typing the approval command records a decision, and Claude is told', { skip }, async (t) => {
@@ -394,6 +396,47 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     assert.match(invented, /Independence of the reviewer: unverified, because the event log has no agent invented/);
   });
 
+  it('reviewers have no tool to edit, and each is asked once for a missing verdict', { skip }, async (t) => {
+    const project = setup(t);
+    const probe = makeProbe(t);
+    const finding = '| major | SCR-pay-aaaa | The error has no text | Add one |';
+    const complete = `${finding}\n\nVerdict: fail`;
+    const tools = {};
+    const saying = (name, ...texts) => texts.map((text) => (request) => {
+      tools[name] = request.tools.map((tool) => tool.name);
+      return [text];
+    });
+    const run = await start(t, project, 'go', script([
+      [agent('forgets', REVIEWERS[2]), agent('never', REVIEWERS[1]), agent('good', REVIEWERS[0])],
+      [agent('later', REVIEWERS[2], true)],
+      ['Waiting.'],
+    ], {
+      forgets: saying('forgets', finding, complete, 'Not reached.'),
+      never: saying('never', 'First try.', 'Second try.', 'Not reached.'),
+      good: saying('good', complete, 'Not reached.'),
+      later: saying('later', 'In the background.', complete, 'Not reached.'),
+    }), { allow: ['Agent'], probe });
+
+    const readOnly = ['Read', 'Grep', 'Glob'];
+    assert.deepEqual(tools, { forgets: readOnly, never: [...readOnly, 'Bash'], good: readOnly, later: readOnly });
+    // The field that the hook reads holds what the main session gets: the last message, and nothing from before.
+    // The results are in the order in which the agents ended.
+    const results = run.results.map(({ text }) => text).slice(0, 3);
+    assert.equal(results.filter((text) => /\| major \|.*Verdict: fail/s.test(text)).length, 2);
+    assert.equal(results.filter((text) => text.includes('Second try.')).length, 1);
+    assert.ok(!results.some((text) => text.includes('First try.')));
+    assert.match(run.user, /<task-notification>.*\| major \|.*Verdict: fail/s);
+    const said = Map.groupBy(probe.read('SubagentStop'), ({ agent_id: id }) => id);
+    assert.deepEqual([...said.values()].map((stops) => stops.map((stop) => [stop.last_assistant_message, stop.stop_hook_active])).sort(), [
+      [[complete, false]],
+      [[finding, false], [complete, true]],
+      [['First try.', false], ['Second try.', true]],
+      [['In the background.', false], [complete, true]],
+    ].sort());
+    const asked = run.requests.filter((request) => textsOf(request, 'user').some((text) => /does not end with a verdict/.test(text)));
+    assert.equal(asked.length, 3);
+  });
+
   it('state text is present again after compaction and after a resume', { skip }, async (t) => {
     const project = setup(t);
     const code = project.ask();
@@ -462,7 +505,7 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
 
   it('the plugin works from a folder whose path contains a space', { skip }, async (t) => {
     const plugin = path.join(tempDir(t, 'ux plugin '), 'my copy');
-    for (const name of ['.claude-plugin', 'commands', 'hooks', 'schemas', 'scripts', 'skills']) {
+    for (const name of ['.claude-plugin', 'agents', 'commands', 'hooks', 'references', 'schemas', 'scripts', 'skills']) {
       fs.cpSync(path.join(PLUGIN, name), path.join(plugin, name), { recursive: true });
     }
     const project = setup(t);

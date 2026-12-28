@@ -17,7 +17,7 @@ const path = require('node:path');
 
 const EVENTS = [
   'session-start', 'user-prompt-submit', 'user-prompt-expansion', 'pre-tool-use', 'post-tool-use', 'subagent-start',
-  'pre-compact', 'stop',
+  'subagent-stop', 'pre-compact', 'stop',
 ];
 /** The events with something to say where there is no project. */
 const WITHOUT_PROJECT = ['user-prompt-submit', 'user-prompt-expansion'];
