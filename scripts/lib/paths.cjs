@@ -160,11 +160,14 @@ function* findFiles(root, glob) {
     for (const entry of fs.readdirSync(path.join(root, folder), { withFileTypes: true })) {
       const rel = folder ? `${folder}/${entry.name}` : entry.name;
       const isLink = entry.isSymbolicLink();
+      const leads = depth < fixed && matchGlob(rel, parts.slice(0, depth + 1).join('/'));
+      // Where such a link leads does not matter, so a broken one elsewhere stops nothing.
+      if (isLink && !leads && !matchGlob(rel, glob)) continue;
       const target = isLink ? fs.statSync(path.join(root, rel), { throwIfNoEntry: false }) : entry;
       if (target?.isFile() && matchGlob(rel, glob)) yield rel;
       if (!target?.isDirectory()) continue;
       const isOnPath = depth < fixed
-        ? matchGlob(rel, parts.slice(0, depth + 1).join('/'))
+        ? leads
         // Links are not followed here, because they can lead back to a folder above.
         : !isLink && !SKIPPED_FOLDERS.has(entry.name) && (isDeep || depth < parts.length - 1);
       if (isOnPath) yield* walk(rel, depth + 1);
@@ -183,13 +186,18 @@ function unmatchedGlobs(globs, files) {
   return [...left];
 }
 
+/** The files that can be UI: the plugin's own documents never are. */
+function* withoutDocuments(files) {
+  for (const file of files) if (!matchGlob(file, 'docs/ux-superpowers/**')) yield file;
+}
+
 /**
- * The entries of ui.include that match no file, neither as written nor behind links. `filesFor(glob)`
- * gives the files to look through.
+ * The entries of ui.include that match no file that can be UI, neither as written nor behind links.
+ * `filesFor(glob)` gives the files to look through.
  */
 function unmatchedEntries(root, entries, filesFor) {
   return entries.filter((entry) =>
-    globsBehind(root, entry).every((glob) => unmatchedGlobs([glob], filesFor(glob)).length));
+    globsBehind(root, entry).every((glob) => unmatchedGlobs([glob], withoutDocuments(filesFor(glob))).length));
 }
 
 const PER_ENDING = 'Write one pattern per ending, such as "src/**/*.ts" and "src/**/*.tsx"';
@@ -209,6 +217,16 @@ function refusedPattern(glob, setting) {
   return null;
 }
 
+/** A name without a wildcard, an ending or a closing "/": a folder, or a file without an ending. */
+const isBareName = (glob) => !/[*?]|\/$/.test(glob) && !path.posix.extname(glob);
+
+/** What to write for an entry that began with "/", so that the next run finds nothing left to say. */
+function withoutSlash(rest) {
+  if (rest === '' || rest === '.') return '"**"';
+  if (!isBareName(rest)) return JSON.stringify(rest);
+  return `${JSON.stringify(rest)} for a file, ${JSON.stringify(`${rest}/**`)} for a folder`;
+}
+
 /**
  * What looks wrong in an entry of ui.include. These do not make config.json invalid: a name without a
  * wildcard can be a file, so this counts only for an entry that matched nothing.
@@ -217,14 +235,18 @@ function doubtfulEntry(glob) {
   const explain = (why) => matchesNone(glob, why);
   if (path.sep === '/' && glob.includes('\\')) return explain('a backslash is part of a name here. Use "/" between folders');
   if (glob.startsWith('/')) {
-    return explain(`it is matched against the path from the project folder. Write it without the leading "/": ${JSON.stringify(glob.replace(/^\/+/, ''))}`);
+    return explain('it is matched against the path from the project folder. Write it without the leading "/": '
+      + withoutSlash(glob.replace(/^\/+/, '')));
   }
   if (glob === '.') return explain('it names no file. Write "**" for every file, or name a folder, such as "src/**"');
-  if (/[*?]|\/$/.test(glob) || path.posix.extname(glob)) return null;
+  if (!isBareName(glob)) return null;
   return explain(`no file has this name. For a folder, write ${JSON.stringify(`${glob}/**`)}`);
 }
 
-/** Why a pattern in `setting` can match no file, and what to write instead, or null. */
+/**
+ * Why a pattern in `setting` can match no file, and what to write instead, or null. What it says about
+ * an entry of ui.include can also be a hint that holds only if the entry matched nothing: "src" may be a file.
+ */
 function explainPattern(glob, setting) {
   return refusedPattern(glob, setting) ?? (setting === 'ui.include' ? doubtfulEntry(glob) : null);
 }

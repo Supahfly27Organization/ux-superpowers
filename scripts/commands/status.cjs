@@ -5,7 +5,7 @@ const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames } = require('../lib/events.cjs');
 const { REPAIRS, isSettled, openCriticalFindings, openOtherFindings } = require('../lib/gates.cjs');
-const { CI_GUIDE, describeUnmatched, findFiles, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
+const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
 const { NAMES, pendingRequests } = require('../lib/requests.cjs');
 const {
   bullets, describeFinding, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote, misuse, readFolder,
@@ -99,16 +99,16 @@ function summarize(status, view) {
   return [`${name}: ${states.join(', ')}`, `  Next: ${nextStep(status, view)}`];
 }
 
-/** The entries of ui.include that match no file in the project, each in a sentence. */
-function unmatchedInProject(root, entries) {
-  const isUnmatched = (entry) => {
-    try {
-      return unmatchedEntries(root, [entry], (glob) => findFiles(root, glob)).length > 0;
-    } catch {
-      return false; // A folder cannot be read, so nobody knows whether the entry matches.
-    }
-  };
-  return entries.filter(isUnmatched).map((entry) => `${CONFIG_FILE}: ${describeUnmatched(entry)}`);
+/** What to say about one entry of ui.include: nothing when it matches a file in the project. */
+function describeEntry(root, entry) {
+  try {
+    const isUnmatched = unmatchedEntries(root, [entry], (glob) => findFiles(root, glob)).length > 0;
+    return isUnmatched ? [`${CONFIG_FILE}: ${describeUnmatched(entry)}`] : [];
+  } catch (error) {
+    if (!error.syscall) throw error; // Only the file system may stand in the way; anything else is a fault of ours.
+    return [`${CONFIG_FILE}: ui.include ${JSON.stringify(entry)} could not be checked: ${toRel(root, error.path)} cannot `
+      + `be read (${error.code}). Repair or remove it, or give access to it, then run: ${uxCommand('status')}`];
+  }
 }
 
 /** What has to be put right before the rest can be relied on, with an empty line after each part. */
@@ -121,7 +121,7 @@ function describeDamage(root, { config, errors }, statuses) {
   } else if (!config.ui.include.length) {
     lines.push(`ui.include in ${CONFIG_FILE} is empty, so no file counts as UI and no edit is checked.`, '');
   } else {
-    const unmatched = unmatchedInProject(root, config.ui.include);
+    const unmatched = config.ui.include.flatMap((entry) => describeEntry(root, entry));
     if (unmatched.length) lines.push(...cleanSentences(unmatched), '');
   }
   if (files.size) lines.push('Files to repair:', ...bullets(cleanSentences([...files])), '');

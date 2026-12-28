@@ -3,6 +3,8 @@
 // What `ux status` says first when files are broken, and what the person who signs sees of reviews and findings.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { decideByHuman } = require('../scripts/lib/requests.cjs');
 const { uxCommand } = require('../scripts/lib/paths.cjs');
 const { makeFeature, makeApprovedFeature } = require('./helpers.cjs');
@@ -93,6 +95,62 @@ describe('overview', { concurrency: 8 }, () => {
       assert.match(text, /"\*\*\/\*\.vue" matches no file yet/);
       assert.doesNotMatch(text, /config is invalid|is empty/);
     }
+  });
+
+  /** Two links that lead to each other, which no walk can read. False where links cannot be created. */
+  const addLoop = (t, { root }) => {
+    const [one, other] = ['loop-a', 'loop-b'].map((name) => path.join(root, name));
+    try {
+      fs.symlinkSync(other, one, 'junction');
+      fs.symlinkSync(one, other, 'junction');
+      return true;
+    } catch (error) {
+      t.skip(`links cannot be created here: ${error.code}`);
+      return false;
+    }
+  };
+
+  it('the status says so when an entry of ui.include cannot be checked', async (t) => {
+    const feature = setup(t);
+    include(feature, ['loop-a/**', 'src/**', '**/*.vue']);
+    if (!addLoop(t, feature)) return;
+    const text = await ux(feature, 'status');
+    assert.match(text, /ui\.include "loop-a\/\*\*" could not be checked: loop-a cannot be read \(ELOOP\)\. .*ux\.cjs" status/);
+    // The loop is in the way of no other entry.
+    assert.equal(text.match(/could not be checked/g).length, 1);
+    assert.deepEqual(entries(text), ['**/*.vue']);
+  });
+
+  /**
+   * `ux status` where reading the folder "locked" throws what `error` gives. Windows has no permission
+   * that a test can take away, so the file system function is replaced in the process of the command.
+   */
+  const statusWithFailure = (t, error) => {
+    const feature = setup(t);
+    include(feature, ['**/*.vue']);
+    feature.write('locked/a.txt', 'x\n');
+    feature.write('preload.cjs', `const fs = require('node:fs');
+const real = fs.readdirSync;
+fs.readdirSync = (folder, ...rest) => {
+  if (String(folder).endsWith('locked')) throw ${error};
+  return real(folder, ...rest);
+};
+`);
+    return start(['--require', path.join(feature.root, 'preload.cjs'), UX, 'status'], feature.root, '');
+  };
+
+  it('the status names a folder that it may not read, and still succeeds', async (t) => {
+    const denied = "Object.assign(new Error('denied'), { code: 'EACCES', syscall: 'scandir', path: String(folder) })";
+    const { exit, stdout, stderr } = await statusWithFailure(t, denied);
+    assert.equal(exit, 0, stderr);
+    assert.match(stdout, /ui\.include "\*\*\/\*\.vue" could not be checked: locked cannot be read \(EACCES\)/);
+    assert.match(stdout, /Details: /);
+  });
+
+  it('the status does not hide an error that is not about a file', async (t) => {
+    const { exit, stderr } = await statusWithFailure(t, "new TypeError('a mistake in the code')");
+    assert.notEqual(exit, 0);
+    assert.match(stderr, /a mistake in the code/);
   });
 
   it('the status says nothing about an empty ui.include while the config is invalid', async (t) => {

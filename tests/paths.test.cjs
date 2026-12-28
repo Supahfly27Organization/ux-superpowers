@@ -2,9 +2,10 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const {
-  explainPattern, findRoot, layout, toRel, samePath, matchGlob, unmatchedGlobs,
+  explainPattern, findRoot, layout, toRel, samePath, matchGlob, unmatchedEntries, unmatchedGlobs,
 } = require('../scripts/lib/paths.cjs');
 const { makeProject, quickest } = require('./helpers.cjs');
 
@@ -153,4 +154,29 @@ test('unmatchedGlobs reads no further once every pattern has matched', () => {
     throw new Error('read on');
   }
   assert.deepEqual(unmatchedGlobs(['src/**'], files()), []);
+});
+
+test('a file among the plugin documents does not count for an entry of ui.include', () => {
+  const files = ['docs/ux-superpowers/features/checkout/prototype.html', 'docs/guide.md'];
+  const entries = ['**/*.html', 'docs/ux-superpowers/**', 'docs/**'];
+  assert.deepEqual(unmatchedEntries(path.resolve('project'), entries, () => files), entries.slice(0, 2));
+});
+
+test('the hint for a leading "/" is also the hint for what is left', () => {
+  assert.match(explainPattern('/src', 'ui.include'), /without the leading "\/": "src"[^]*"src\/\*\*"/);
+  assert.match(explainPattern('/.', 'ui.include'), /without the leading "\/"[^]*"\*\*"/);
+  assert.doesNotMatch(explainPattern('/src/**', 'ui.include'), /For a folder/);
+});
+
+test('an entry that leads through a link matches the files behind it', (t) => {
+  const p = makeProject({ 'src/a.tsx': '' });
+  t.after(p.cleanup);
+  try {
+    fs.symlinkSync(path.join(p.root, 'src'), path.join(p.root, 'linked'), 'junction');
+  } catch (error) {
+    t.skip(`links cannot be created here: ${error.code}`);
+    return;
+  }
+  // As in the check, which knows the files only as git does: by the place behind the link.
+  assert.deepEqual(unmatchedEntries(p.root, ['linked/**', 'linked/*.vue'], () => ['src/a.tsx']), ['linked/*.vue']);
 });
