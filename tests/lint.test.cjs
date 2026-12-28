@@ -37,7 +37,7 @@ const statesRule = (t) =>
 /** A copy of the plugin whose folder of rules a test may change. It has only the rule about states. */
 function copyPlugin(t) {
   const plugin = tempFolder(t);
-  for (const name of ['scripts', 'schemas']) fs.cpSync(path.join(REPO, name), path.join(plugin, name), { recursive: true });
+  for (const name of ['scripts', 'schemas', 'references']) fs.cpSync(path.join(REPO, name), path.join(plugin, name), { recursive: true });
   const rules = path.join(plugin, 'scripts/lib/lint');
   for (const name of fs.readdirSync(rules)) if (name !== 'states.cjs') fs.rmSync(path.join(rules, name));
   return { plugin, rules };

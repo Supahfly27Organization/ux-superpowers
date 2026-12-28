@@ -98,9 +98,7 @@ describe('skills', () => {
 
   it('every link leads to a file and, with a #, to a heading in it', () => {
     assert.notEqual(markdown.length, 0);
-    // The other half of the same task adds that file.
-    const isExpected = (problem) => problem === `${STANDARD} links to lint-rules.md`;
-    assert.deepEqual([...markdown, STANDARD].flatMap((file) => linkProblems(REPO, file)).filter((problem) => !isExpected(problem)), []);
+    assert.deepEqual([...markdown, STANDARD].flatMap((file) => linkProblems(REPO, file)), []);
   });
 
   it('every ux command and option in the texts exists', (t) => {
