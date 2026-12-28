@@ -1,0 +1,96 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { routePrompt } = require('../scripts/lib/routing.cjs');
+const prompts = require('./fixtures/prompts.json');
+
+const ux = prompts.filter((p) => p.kind === 'ux');
+const other = prompts.filter((p) => p.kind !== 'ux');
+const show = (p) => {
+  const got = routePrompt(p.text);
+  return `  [${got.route}/${got.confidence}, expected ${p.route}] ${p.text}`;
+};
+
+test('fixtures have 25 UX, 20 backend and 15 near-miss prompts', () => {
+  const count = (kind) => prompts.filter((p) => p.kind === kind).length;
+  assert.deepEqual([count('ux'), count('backend'), count('near-miss')], [25, 20, 15]);
+  assert.deepEqual([...new Set(ux.map((p) => p.route))].sort(), ['audit', 'feature', 'greenfield', 'redesign']);
+  assert.ok(other.every((p) => p.route === 'none'));
+});
+
+test('no non-UX prompt gets a high-confidence route', () => {
+  const bad = other.filter((p) => {
+    const got = routePrompt(p.text);
+    return got.route !== 'none' && got.confidence === 'high';
+  });
+  assert.equal(bad.length, 0, `false high-confidence routes:\n${bad.map(show).join('\n')}`);
+});
+
+// Only high-confidence routes are ever shown, so a low-confidence hit does not count.
+test('at least 80% of UX prompts get the right high-confidence route', () => {
+  const missed = ux.filter((p) => {
+    const got = routePrompt(p.text);
+    return got.route !== p.route || got.confidence !== 'high';
+  });
+  assert.ok(missed.length <= ux.length * 0.2, `${missed.length}/${ux.length} missed:\n${missed.map(show).join('\n')}`);
+});
+
+test('no UX prompt is confidently sent to the wrong workflow', () => {
+  const wrong = ux.filter((p) => {
+    const got = routePrompt(p.text);
+    return got.confidence === 'high' && got.route !== p.route;
+  });
+  assert.equal(wrong.length, 0, `wrong workflow:\n${wrong.map(show).join('\n')}`);
+});
+
+test('commands and agent messages are not routed', () => {
+  const ask = 'redesign the login page';
+  assert.equal(routePrompt(ask).confidence, 'high');
+  for (const text of [
+    `/ux-superpowers:approve ${ask}`,
+    `  /plan ${ask}`,
+    `<task-notification>${ask}</task-notification>`,
+    `<agent-message from="a">${ask}</agent-message>`,
+    `note: <cross-session-message>${ask}`,
+  ]) {
+    assert.deepEqual(routePrompt(text), { route: 'none', confidence: 'low' }, text);
+  }
+});
+
+test('empty, missing and very long input is handled quickly', () => {
+  for (const text of ['', '   ', undefined, null, 42]) {
+    assert.deepEqual(routePrompt(text), { route: 'none', confidence: 'low' });
+  }
+  const huge = 'add a new '.repeat(100_000);
+  const start = process.hrtime.bigint();
+  routePrompt(huge);
+  assert.ok(Number(process.hrtime.bigint() - start) / 1e6 < 50, 'routing a 1 MB prompt took over 50 ms');
+});
+
+test('mentioning a page or form in passing is not a feature request', () => {
+  for (const text of [
+    'it looks like the page reloads twice after I submit',
+    'we need to work out why the form sends the request twice',
+    'i want to know which component renders the header',
+  ]) {
+    assert.notEqual(routePrompt(text).confidence, 'high', text);
+  }
+});
+
+test('a typographic apostrophe reads like a plain one', () => {
+  assert.deepEqual(routePrompt('I’d like a modal for renaming a project'), { route: 'feature', confidence: 'high' });
+});
+
+test('programming words that double as UI words stay quiet', () => {
+  for (const text of [
+    'add a response header for the http client',
+    'implement the button webhook handler',
+    'create a page parser for the e2e suite',
+    'clean up the footer matching in the csv parsing code',
+    'we want a form of backup for the sidebar config',
+    'i need a form of proof that the contract was signed',
+  ]) {
+    assert.notEqual(routePrompt(text).confidence, 'high', text);
+  }
+});
