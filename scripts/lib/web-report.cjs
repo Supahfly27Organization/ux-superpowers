@@ -266,7 +266,7 @@ function describeRerun(root, { slug, check, report, source }) {
   return [
     ...(status === 'available' ? [] : [`${why}. A person has to approve this command: ${install}`]),
     `Next: solve this and run the tests again, with PLAYWRIGHT_JSON_OUTPUT_FILE set to ${quotedPath(report)}: ${RUN_COMMAND}`,
-    `Then: ${uxCommand(`evidence ${slug} ${check} --tool playwright --report ${quotedPath(report)}${globs} --by <role>:<agent-id>`)}`,
+    `Then: ${uxCommand(`evidence ${slug} ${check} --tool playwright --report ${quotedPath(report)}${globs} --verdict <verdict> --by <role>:<agent-id>`)}`,
   ].map((line) => cleanText(line, 2000));
 }
 

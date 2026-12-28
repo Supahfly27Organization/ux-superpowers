@@ -9,11 +9,12 @@ Build the approved design with the parts and rules of the project, and say where
 
 ## Needs
 
-- **`project/frontend-architecture.md`:** required. Without it, stop: main session writes it with the person first.
+- **`project/frontend-architecture.md`:** required for a new product, a feature and a redesign. Without it, stop: main session writes it
+  with the person first. A bug fix, a refactor or an emergency goes by it if it is there, and otherwise by the existing code.
 - **A passed `handoff`:** with the module `ux` on, a new product, a feature and a redesign start only when `ux status <feature>` shows
   `handoff` as `passed` or `waived`. Otherwise stop and give its `Next:` line. Bug fixes, refactors and emergencies do not wait.
 - `AC`, `PCMP`, `CMP`, `TOK`, `COPY`, `SCR` and `PROTO` nodes: optional. Build from those that are there and name those that are not.
-- The libraries that the architecture names. If one is not installed, give the command and let the person decide.
+- The libraries that the architecture or the code names. If one is not installed, give the command and let the person decide.
 
 ## Do
 
@@ -33,7 +34,8 @@ Build the approved design with the parts and rules of the project, and say where
    | Kind | Do |
    |---|---|
    | The design cannot be built like this, or breaks a rule of the project | Build the nearest thing and record a finding |
-   | The design has a gap | Take the smallest sensible answer and record a finding |
+   | A minor gap: a detail that no person would miss | Take the smallest sensible answer and record a finding |
+   | A gap in what people see or can do: a state, a message, an action | Stop, see below |
    | You would do it better | Build it as approved, and propose a change to the person |
 
    A finding says what the design shows, what the code does and why. One finding for each decision, so that each can be closed by
@@ -61,5 +63,7 @@ Then two agents that wrote none of it: `ux-superpowers:frontend-reviewer`, and `
 ## Stop when
 
 - Two approved things contradict each other, or a criterion cannot be met. Name both.
+- The app would need a state that no approved design has. The app never shows one: the gap goes back to `prototype-design`, and the
+  person signs the changed design first. Build the parts that do not wait for it.
 - A library is missing. Say "not run, blocked" with the command.
 - The change would alter an approved design. That is a request to the person, not a commit.

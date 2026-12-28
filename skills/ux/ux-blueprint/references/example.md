@@ -41,7 +41,7 @@ agree to an extra cost. The website exists, with a header and a contact page.
 > [Shop]                          Contact
 >
 > Ticket 4127
-> Blue city bike, brakes and chain
+> Blue city bike, brakes
 >
 > THURSDAY
 > from 4 pm
@@ -49,8 +49,7 @@ agree to an extra cost. The website exists, with a header and a contact page.
 > We are waiting for the brake pads.
 > Last looked at today, 9:20.
 >
-> [ Look up another ticket ]
-> Wrong bike? Call 030 5550 142
+> Something wrong? 030 5550 142, today until 6 pm
 > ```
 >
 > The hardest state, a question from the shop:
@@ -63,8 +62,8 @@ agree to an extra cost. The website exists, with a header and a contact page.
 >
 > [ Yes, replace it ]   [ No, only the brakes ]
 >
-> With a yes until 2 pm: ready on Thursday.
-> Until you answer, the bike waits.
+> With a yes until 2 pm the bike is ready on Thursday.
+> Until you answer, it waits.
 > ```
 >
 > ## Open
@@ -83,14 +82,14 @@ agree to an extra cost. The website exists, with a header and a contact page.
       "id": "SCR-repair-aaaa", "kind": "SCR", "title": "Repair", "deps": ["REQ-state-aaaa", "REQ-extra-aaaa"],
       "priority": "must", "roles": ["customer"],
       "states": {
-        "default": "The day in large letters, the reason for the wait, and when the ticket was last touched",
-        "loading": "The number and the word Looking. After five seconds also the phone number",
-        "empty": "No number typed yet: one field, and a drawing that shows where the number is on the ticket",
-        "error": "There is no ticket with this number. The number stays in the field, with the phone number of the shop below",
-        "success": "Ready: come until 6 pm today. After a yes to the price: thanks, and the new day",
-        "disabled": "The answer to the price cannot be changed once the mechanic has started. A sentence says so",
+        "default": "The day in large letters, the reason for the wait, and when the ticket was last touched. A question of the shop about the price comes first",
+        "loading": "The number and the word Looking. As in every state, the phone number of the shop stands below",
+        "empty": "No number typed yet: one field, and where the number is on the ticket",
+        "error": "There is no ticket with this number, and the number stays in the field. An answer about the price that did not arrive: the question again, and that it has to be sent again",
+        "success": "Ready: until when to come today, and the price. After a yes to the price: thanks, and the day",
+        "disabled": "The answer about the price cannot be changed once the mechanic has started. A sentence says so",
         "permission-denied": { "notApplicable": "Whoever has the number may see the repair. There are no accounts" },
-        "offline": "The last answer with its time, and that it may be out of date. Yes and No are off until there is a connection",
+        "offline": "The last answer with its time, and that it may be out of date",
         "partial-data": "No day known yet: says what the bike waits for, and that the shop will know more after that",
         "destructive-action": "A no ends the extra work. It can be changed until the mechanic starts, so there is no extra question"
       }

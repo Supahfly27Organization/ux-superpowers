@@ -6,9 +6,9 @@ The handoff of the repair screen has passed. The site of the shop is React with 
 
 | Contract | Looked for | Found | Decision |
 |---|---|---|---|
-| `RepairTag` | tag, card, ticket, badge in `src/ui/` and `src/` | Nothing that shows one large answer | New: `src/repairs/RepairTag.tsx` |
-| Buttons on the tag | `<button` in `src/` | `src/ui/Button.tsx` with `kind="main"` and `"quiet"`, square corners | Reuse. Its `busy` keeps the focus, so no own version |
-| Tokens | the CSS variables in `src/styles/tokens.css` | The green of the shop, with the same value | Keep its name, and add the four that are missing |
+| `RepairTag`: `PCMP-tag` | tag, card, ticket, badge in `src/ui/` and `src/` | Nothing that shows one large answer | New: `src/repairs/RepairTag.tsx` |
+| Buttons on the tag | `<button` in `src/` | `src/ui/Button.tsx` with `kind="main"` and `"quiet"`, as the handoff says | Reuse. `busy` ignores more presses and keeps the focus on the button. `disabled` would lose it |
+| Tokens | the CSS variables in `src/styles/tokens.css` | The green, the near-black and the typeface, with the same values | Use them, and add the color of the card |
 
 ## One state instead of several flags
 
@@ -19,8 +19,11 @@ The handoff of the repair screen has passed. The site of the shop is React with 
 export type RepairView =
   | { name: 'loading' }
   | { name: 'day'; day: string; from: string; reason: string; asOf?: string }
-  | { name: 'question'; more: number; total: number; answering: boolean }
+  | { name: 'question'; more: number; total: number; answer: 'open' | 'sending' | 'not-sent' }
+  | { name: 'answered'; yes: boolean; day: string; from: string; total: number }
   | { name: 'started'; total: number }
+  | { name: 'ready'; until: string; total: number }
+  | { name: 'no-day'; reason: string }
   | { name: 'unknown-ticket'; ticket: string };
 ```
 
@@ -34,14 +37,15 @@ test('a yes counts once', { tag: '@AC-yes-m3xk' }, async ({ page }) => {
   await page.route('**/repairs/4127/answer', async (route) => {
     answers += 1;
     await new Promise((done) => setTimeout(done, 2000));
-    await route.fulfill({ json: readyOnThursday });
+    await route.fulfill({ json: thursdayWithChain });
   });
   await page.goto('/repair/4127');
   const yes = page.getByRole('button', { name: 'Yes, replace it' });
   await yes.dblclick();
-  await expect(yes).toBeDisabled();
-  await expect(page.getByText('Thursday')).toBeHidden();
-  await expect(page.getByText('Thursday')).toBeVisible();
+  await expect(page.getByText('Sending your answer')).toBeVisible();
+  await expect(yes).toBeFocused();
+  await expect(page.getByText('Thank you.')).toBeHidden();
+  await expect(page.getByText('Thank you. We replace the chain too, 73 EUR in total.')).toBeVisible();
   expect(answers).toBe(1);
 });
 ```
@@ -52,12 +56,15 @@ test('a yes counts once', { tag: '@AC-yes-m3xk' }, async ({ page }) => {
 // src/repairs/RepairTag.tsx
 export function RepairTag({ view, onAnswer }: { view: RepairView; onAnswer: (yes: boolean) => void }) {
   if (view.name !== 'question') return <TagAnswer view={view} />;
+  const busy = view.answer === 'sending';
   return (
     <section className="tag" aria-live="polite">
       <p className="tag-answer">{copy.question}</p>
       <p className="tag-detail">{copy.extraCost(view.more, view.total)}</p>
-      <Button kind="main" disabled={view.answering} onClick={() => onAnswer(true)}>{copy.yes}</Button>
-      <Button kind="quiet" disabled={view.answering} onClick={() => onAnswer(false)}>{copy.no}</Button>
+      <Button kind="main" busy={busy} onClick={() => onAnswer(true)}>{copy.yes}</Button>
+      <Button kind="quiet" busy={busy} onClick={() => onAnswer(false)}>{copy.no}</Button>
+      {busy && <p>{copy.sending}</p>}
+      {view.answer === 'not-sent' && <p><strong>{copy.notSent}</strong></p>}
     </section>
   );
 }
@@ -71,9 +78,9 @@ here.
 | State | 390 | 768 | 1280 | Difference |
 |---|---|---|---|---|
 | default | same | same | same | |
-| question | same | same | same | Buttons are 48 pixels high, 44 in the prototype: `Button` of the project. Recorded |
-| offline | differs | differs | differs | "as of 9:20" was missing. Fixed |
+| question | differs | differs | differs | The words on the buttons have 16 pixels, 18 in the prototype: `Button` of the project. Recorded |
+| success | differs | differs | differs | The tag stayed brown. Fixed: it turns white |
 
 ```bash
-ux finding repair-status --severity minor --nodes CMP-tag-q7ze --evidence "The design has buttons 44 pixels high, the app 48, because src/ui/Button.tsx is reused" --recommendation "Accept it, or change the button for the whole site"
+ux finding repair-status --severity minor --nodes CMP-button-w3ds --evidence "The design has words of 18 pixels on the buttons, the app 16, because src/ui/Button.tsx is reused" --recommendation "Accept it, or change the button for the whole site"
 ```

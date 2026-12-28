@@ -83,6 +83,9 @@ describe('skillFor', () => {
     assert.equal(skillOf(feature, 'design', /accessibility-design/), 'accessibility-review');
     assert.equal(skillOf(feature, 'verified', /engineering-tests/), 'frontend-testing');
     assert.equal(skillOf(feature, 'verified', /ux-verification/), 'ux-verification');
+    const { changeType, checkpoints } = feature.derive();
+    const skills = checkpoints.verified.needs.filter(({ rule }) => rule).map((need) => skillFor(need, { changeType, isUnbuilt: true }));
+    assert.deepEqual(skills, ['design-to-code', null, 'ux-verification']);
     assert.equal(skillOf(feature, 'verified', /frontend-review/), null);
   });
 
@@ -254,6 +257,34 @@ describe('ux status', { concurrency: 8 }, () => {
     feature.decide('checkout', 'verified', { ...exception, expires: '2099-01-01T00:00:00Z' });
     const status = install(feature, 'frontend/frontend-testing');
     assert.match(await status('checkout'), /\nNext: run engineering-tests, .*\nSkill: frontend-testing\n/);
+  });
+
+  it('leads to the code after the handoff, as long as a file of a component does not exist', async (t) => {
+    const feature = setup(t);
+    feature.editNode('handoff.json', 'PCMP-payform-aaaa', { files: ['src/PayForm.tsx', 'src/PayForm.css'] });
+    feature.passUpTo('handoff');
+    const status = install(feature, 'frontend/design-to-code', 'ux/ux-verification');
+    const [next, skill] = nextIn(await status('checkout'));
+    assert.match(next, /^Next: write the code of the handoff\. src\/PayForm\.css does not exist yet\. Then .*evidence checkout engineering-tests /);
+    assert.equal(skill, 'Skill: design-to-code');
+    assert.equal(JSON.parse(await status('checkout', '--json')).skill, 'design-to-code');
+
+    // Every file exists: whether what the handoff changes in them is written cannot be seen.
+    feature.write('src/PayForm.css', 'a{}');
+    const [unsure, ...none] = nextIn(await status('checkout'));
+    assert.match(unsure, /^Next: write what the handoff changes in the code, if that is not done yet \(design-to-code\)\. Then run engineering-tests, /);
+    assert.deepEqual(none, []);
+    feature.prove('engineering-tests', { verdict: 'fail' });
+    assert.match(nextIn(await status('checkout'))[0], /^Next: run engineering-tests, /);
+  });
+
+  it('names the command with the report for a feature that has criteria', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('handoff');
+    for (const check of ['engineering-tests', 'frontend-review']) feature.prove(check);
+    const [next, skill] = nextIn(await install(feature, 'ux/ux-verification')('checkout'));
+    assert.match(next, /evidence checkout ux-verification --tool playwright --report <path> --verdict <verdict> --by <role>:<agent-id>$/);
+    assert.equal(skill, 'Skill: ux-verification');
   });
 
   it('names no skill when everything has passed', async (t) => {

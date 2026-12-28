@@ -11,7 +11,7 @@ const { skillFor } = require('../scripts/lib/next-skill.cjs');
 const { validate } = require('../scripts/lib/schema.cjs');
 const { makeProject } = require('./helpers.cjs');
 const {
-  FENCE, HEADINGS, MAX_DESCRIPTION, MAX_WORDS, countWords, linkProblems, read: readIn, skillProblems, titles,
+  ENTRY_SKILL, FENCE, HEADINGS, MAX_DESCRIPTION, MAX_ENTRY_WORDS, MAX_WORDS, countWords, linkProblems, read: readIn, skillProblems, titles,
 } = require('./skill-checks.cjs');
 const plugin = require('../.claude-plugin/plugin.json');
 const catalog = require('../references/skill-catalog.json');
@@ -223,7 +223,10 @@ describe('the checks of a skill', () => {
     }
     assert.equal(problemsOf(t, skill({ body: `${sections(HEADINGS)}\n### Notes\n\n\`\`\`md\n## Example\n\`\`\`\n` })), '');
     const entry = skill({ name: 'using-ux-superpowers', body: sections(['Limits']) });
-    assert.equal(problemsOf(t, entry, 'skills/orchestration/using-ux-superpowers/SKILL.md'), '');
+    assert.equal(problemsOf(t, entry, ENTRY_SKILL), '');
+    const words = 'word '.repeat(MAX_ENTRY_WORDS - countWords(entry));
+    assert.equal(problemsOf(t, entry + words, ENTRY_SKILL), '');
+    assert.match(problemsOf(t, `${entry}${words}word`, ENTRY_SKILL), /has 1001 words/);
   });
 
   it('a skill without its example is a problem, except the entry skill', (t) => {
@@ -356,6 +359,6 @@ describe('the skill standard', () => {
     const text = read(STANDARD);
     assert.ok(countWords(text) <= 1000, `${countWords(text)} words`);
     assert.deepEqual(titles(text, '###').filter((title) => HEADINGS.includes(title)), HEADINGS);
-    for (const limit of [`${MAX_DESCRIPTION} characters`, `${MAX_WORDS} words`]) assert.ok(text.includes(limit), limit);
+    for (const limit of [`${MAX_DESCRIPTION} characters`, `${MAX_WORDS} words`, `the entry skill ${MAX_ENTRY_WORDS}`]) assert.ok(text.includes(limit), limit);
   });
 });

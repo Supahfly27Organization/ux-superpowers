@@ -26,7 +26,8 @@ const BY_RULE = {
   requirementsReached: ({ rule }) => (rule.by.includes('AC') ? 'ux-handoff' : 'ux-blueprint'),
   statesCovered: () => 'interaction-design',
   prototype: () => 'prototype-design',
-  evidence: ({ rule }) => BY_CHECK[rule.name],
+  // The tests come after the code. `isUnbuilt` says that files of the components do not exist yet.
+  evidence: ({ rule }, { isUnbuilt }) => (isUnbuilt && rule.name === 'engineering-tests' ? 'design-to-code' : BY_CHECK[rule.name]),
   // A feature reuses the design system and designs only the components that are new.
   screensHaveComponents: (need, { changeType }) => (changeType === 'feature' ? 'prototype-design' : 'design-system'),
   component: () => 'ux-handoff',
@@ -36,11 +37,11 @@ const BY_RULE = {
 };
 
 /** The skill of the catalog that settles a need in this type of work, or null when none can. */
-const skillFor = (need, { changeType }) => BY_RULE[need.rule?.check]?.(need, { changeType }) ?? null;
+const skillFor = (need, { changeType, isUnbuilt = false }) => BY_RULE[need.rule?.check]?.(need, { changeType, isUnbuilt }) ?? null;
 
 /** The same, but only a skill that exists in this installation and whose module is switched on. */
-function availableSkillFor(need, { changeType, modules }) {
-  const skill = catalog.find(({ name }) => name === skillFor(need, { changeType }));
+function availableSkillFor(need, { changeType, isUnbuilt, modules }) {
+  const skill = catalog.find(({ name }) => name === skillFor(need, { changeType, isUnbuilt }));
   const isUsable = skill && modules.includes(skill.module)
     && fs.existsSync(path.join(SKILLS, skill.module, skill.name, 'SKILL.md'));
   return isUsable ? skill.name : null;

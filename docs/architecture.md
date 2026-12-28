@@ -214,7 +214,7 @@ missing.
 | ux-writing | Screens, states, personality | `copy.json` with string IDs, voice rules |
 | design-system | Existing code or approved direction | `tokens.json`, `components.json` |
 | visual-design | Brief, wireframes, taste brief | `personality.md`, compared directions and a recorded choice |
-| prototype-design | Wireframes, copy, tokens | Prototype manifest with hashes |
+| prototype-design | Wireframes, copy, tokens, the existing interface | Prototype manifest with hashes. Also tokens, as long as there is no `design-system` skill |
 | ux-critique | Frozen design version | Findings with severity and evidence |
 | accessibility-review | Design or running app | Status for each WCAG 2.2 AA criterion |
 | usability-testing | Flows, prototype | Test plan and results, real or simulated |

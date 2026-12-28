@@ -385,7 +385,7 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
       assert.match(out, /AC-book-aaaa[^]*AC-other-aaaa/);
       assert.match(out, /Playwright was not found .* A person has to approve this command: npm install --save-dev @playwright\/test/);
       assert.match(out, /Next: .*npx playwright test --reporter=json --forbid-only --update-snapshots=none/);
-      assert.match(out, /evidence checkout ux-verification --tool playwright --report "reports\/run\.json"/);
+      assert.match(out, /evidence checkout ux-verification --tool playwright --report "reports\/run\.json" --verdict <verdict> --by/);
       const [record] = records(feature);
       assert.equal(record.verdict, verdict);
       assert.equal(record.details.computed, verdict);
@@ -406,7 +406,7 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
       assert.match(out, /checkout: blocked[^]*run the tests again/);
       assert.ok(out.includes(`The file that changed last is ${file}\n`), out);
     }
-    assert.match(cases[1][0].out, /--source "src\/\*\.css" --by/);
+    assert.match(cases[1][0].out, /--source "src\/\*\.css" --verdict <verdict> --by/);
     assert.equal((await check(source, 'passed')).exit, 0);
     assert.deepEqual(records(source).map(({ verdict }) => verdict).sort(), ['blocked', 'pass']);
   });
@@ -432,6 +432,28 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
     assert.match(worse.out, /checkout: fail[^]*report alone gives pass/);
     const failed = records(feature).find(({ verdict }) => verdict === 'fail');
     assert.equal(failed.details.computed, 'pass');
+  });
+
+  it('a pass without a report is refused as long as the feature has criteria, a worse verdict is recorded', async (t) => {
+    const feature = setup(t);
+    feature.write('reports/run.json', '{}');
+    const say = (...more) => ux(feature.root, 'evidence', 'checkout', 'ux-verification', '--by', 'ux-qa:q-1', ...more);
+    for (const more of [[], ['--report', 'reports/run.json']]) {
+      const { exit, out } = await say('--verdict', 'pass', ...more);
+      assert.equal(exit, 1, out);
+      assert.match(out, /No evidence was recorded: .*criteria[^]*npx playwright test --reporter=json/);
+      assert.match(out, /evidence checkout ux-verification --tool playwright --report \S+ --verdict <verdict> --by <role>:<agent-id>/);
+    }
+    assert.deepEqual(records(feature), []);
+    for (const verdict of ['fail', 'blocked', 'not-verified']) assert.equal((await say('--verdict', verdict)).exit, 0);
+    assert.equal(records(feature).length, 3);
+  });
+
+  it('a pass without a report is recorded for work without criteria', async (t) => {
+    const feature = setup(t, { changeType: 'bugfix', criteria: [] });
+    const { exit, out } = await ux(feature.root, 'evidence', 'checkout', 'ux-verification', '--verdict', 'pass', '--by', 'ux-qa:q-1');
+    assert.equal(exit, 0, out);
+    assert.equal(records(feature)[0].verdict, 'pass');
   });
 
   it('a bug fix without criteria needs one test that ran and passed', async (t) => {

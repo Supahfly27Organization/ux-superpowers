@@ -68,6 +68,17 @@ function checkIndependence(root, id, covers, sources) {
   return reason ? { independence: 'unverified', reason } : { independence: 'verified' };
 }
 
+/** The acceptance criteria that ux-verification has to prove by tests. */
+const criteriaOf = (nodes) => nodes.filter(({ kind, scope }) => kind === 'AC' && scope === 'feature');
+
+/** With criteria, a pass has to come from the report of the tests. A reviewer may always find something worse. */
+function assertProven(root, { tool, slug, check, given, nodes, source, report }) {
+  if (check !== TOOL_CHECKS.playwright || tool !== undefined || given !== 'pass' || !criteriaOf(nodes).length) return;
+  const file = toGlob(root, report ?? 'playwright-report.json');
+  throw refusal(['No evidence was recorded: the feature has acceptance criteria, so a pass needs the Playwright report of their tests',
+    ...describeRerun(root, { slug, check, report: file, source })].join('\n'));
+}
+
 function assertTool(tool, check) {
   assertOneOf('--tool', tool, Object.keys(TOOL_CHECKS));
   if (check !== TOOL_CHECKS[tool]) throw misuse(`--tool ${tool} gives the verdict of ${TOOL_CHECKS[tool]}, not of ${check}`);
@@ -75,9 +86,8 @@ function assertTool(tool, check) {
 
 /** Judges the report of a tool: the verdict, what the record keeps, and the lines for the user. */
 function judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report }) {
-  const criteria = nodes.filter(({ kind, scope }) => kind === 'AC' && scope === 'feature');
   const { verdict, computed, problems, sha256, details } =
-    judgeReportFile(root, report, { criteria, sources: Object.keys(sources), given });
+    judgeReportFile(root, report, { criteria: criteriaOf(nodes), sources: Object.keys(sources), given });
   const lines = bullets(problems);
   if (verdict !== computed) lines.unshift(`The report alone gives ${computed}. The worse verdict of --verdict counts`);
   return {
@@ -108,6 +118,7 @@ function recordEvidence({ root, args: [slug, check], options: { verdict: given, 
   }
 
   const nodes = [...loaded.nodes.values()];
+  assertProven(root, { tool, slug, check, given, nodes, source, report });
   const covers = Object.fromEntries(nodesForCheck(check, nodes).map((node) => [node.id, node.own]));
   const sources = collectSources(root, check, nodes, source);
   if (!Object.keys(covers).length && !Object.keys(sources).length) {

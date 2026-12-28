@@ -1,22 +1,24 @@
 # Example: is my bike ready?
 
-What `ux-qa` returned for the repair screen. The app ran at `http://localhost:5173`.
+What `ux-qa` returned for the repair screen, and what the main session did with it. The app ran at `http://localhost:5173`.
 
 ## What was run
 
-- `npx --no-install playwright test tests/repair.spec.ts --reporter=json --forbid-only --update-snapshots=none`: 4 passed, 1 failed.
+- `npx --no-install playwright test tests/repair.spec.ts --reporter=json --forbid-only --update-snapshots=none`: 6 passed.
   Report: `playwright-report.json`
-- `@axe-core/playwright` in 8 states: one violation, `color-contrast` on the disabled buttons, which WCAG exempts. Not a finding
-- Own steps: 8 states at 390, 768 and 1280 pixels, keyboard, double press, reload during the answer
+- `@axe-core/playwright` in all thirteen states: no violation found. That does not show that the screen conforms to WCAG
+- Own steps: the thirteen states at 390, 768 and 1280 pixels, 390 with text at 200%, keyboard, double press, reload during the answer
 
 ## Criteria
 
 | Criterion | Test | Result |
 |---|---|---|
 | The day is the answer | `@AC-day-p2vn` | Passed. It checks the words, and also that they are the largest text |
-| Without a connection the last answer is marked as old | `@AC-old-t6wd` | Failed: "as of 9:20" is not there |
-| A yes counts once | `@AC-yes-m3xk` | Passed |
-| The mechanic was faster | none | Not proven: no test has the tag `@AC-late-c5ju` |
+| Without a connection the last answer is marked as old | `@AC-old-t6wd` | **Not proven.** The test passed, but it only looks for "Thursday" |
+| A yes counts once | `@AC-yes-m3xk` | Passed. It counts the requests |
+| An answer that did not arrive is not shown as given | `@AC-lost-h4rs` | Passed |
+| A no ends the extra work and can be changed | `@AC-no-b7fy` | Passed |
+| The mechanic was faster | `@AC-late-c5ju` | Passed |
 
 ## States, app next to prototype
 
@@ -24,18 +26,18 @@ What `ux-qa` returned for the repair screen. The app ran at `http://localhost:51
 |---|---|---|---|---|
 | default | seen | seen | seen | Nothing found |
 | question | seen | seen | cut off | At 1280 the price runs out of the tag |
-| loading | seen | seen | seen | After five seconds the phone number does not appear |
+| loading | seen | seen | seen | The phone number of the shop is missing. The prototype has it in every state |
 | offline | seen | seen | seen | The time of the last answer is missing |
 
-The other four states: nothing found. `permission-denied` and `destructive-action` do not apply.
+The other nine, `answering`, `not-sent`, `thanks`, `destructive-action`, `disabled`, `success`, `empty`, `error` and `partial-data`:
+nothing found. `permission-denied` does not apply.
 
 ## Findings
 
 | Severity | Node | Evidence | Recommendation |
 |---|---|---|---|
-| critical | AC-old-t6wd | Repair, offline, all widths: "Thursday" without "as of 9:20". Customers may come for nothing | Show the time of the last answer |
-| major | AC-late-c5ju | Not proven: no test has this tag | Write it: given the question is on the screen and the server answers 409, when "No, only the brakes" is pressed, then "Chain is on" appears and the no is not shown as accepted |
-| major | SCR-repair-k7q2 | Repair, loading, all widths: after ten seconds still only "Looking" | Show the phone number after five seconds, as the screen says |
+| critical | AC-old-t6wd | Repair, offline, all widths: "Thursday" without "as of 9:20". Customers may come for nothing. The test does not notice it | Show the time of the last answer. Let the test look for "as of 9:20" and "You have no connection. This may have changed." too |
+| major | SCR-repair-k7q2 | Repair, loading, all widths: only "Looking". Who waits in vain has no way on | Show the phone number of the shop, as the design does |
 | minor | CMP-tag-q7ze | Repair, question, 1280: "73 EUR in total" ends outside the tag | Let the line wrap |
 
 ## Not covered
@@ -43,3 +45,17 @@ The other four states: nothing found. `permission-denied` and `destructive-actio
 A real screen reader, a real phone, and browsers other than Chromium.
 
 Verdict: fail
+
+## What the main session recorded
+
+One `ux finding` for each of the three rows, and the verdict of `ux-qa`:
+
+```bash
+ux evidence repair-status ux-verification --tool playwright --report playwright-report.json --verdict fail --by ux-qa:<agent-id>
+```
+
+All six tests passed. Without `--verdict fail`, the report alone would have made this a `pass`.
+
+After the repair, a new agent checked everything again and said `pass`. Before the main session called the feature verified, it told
+the person what was still open: "One small thing: the words on the buttons are a little smaller than in the design, because the
+button of the site is reused. You can leave it, or change the button for the whole site."

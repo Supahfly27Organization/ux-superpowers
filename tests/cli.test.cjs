@@ -669,7 +669,7 @@ describe('ux', { concurrency: 8 }, () => {
     const unlogged = await review(feature, 'ux-critique', 'critic:c-2');
     logAuthors(feature, 'a-1');
     const [noId, emptyId] = await Promise.all([
-      review(feature, 'accessibility-design', 'critic'), review(feature, 'ux-verification', 'critic:'),
+      review(feature, 'accessibility-design', 'critic'), review(feature, 'frontend-review', 'critic:'),
     ]);
     for (const result of [unlogged, noId, emptyId]) assertExit(result, 0, /unverified/);
     const saved = records(feature, 'evidence');

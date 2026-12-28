@@ -1,7 +1,6 @@
 # How to write a skill
 
-For agents that write or review skills of this plugin. The plugin records which design a person approved. Its skills say how to
-do the work in between. `ux` is its command line: `node scripts/ux.cjs`.
+For agents that write or review skills of this plugin. `ux` is its command line: `node scripts/ux.cjs`.
 
 ## Files
 
@@ -28,7 +27,7 @@ and do not change it. List the folder of the module in `.claude-plugin/plugin.js
 ## Limits
 
 - `description`: at most 200 characters, says when to use the skill.
-- `SKILL.md`: at most 900 words. Every link works.
+- `SKILL.md`: at most 900 words, the entry skill 1000. Every link works.
 - Require no third-party service and name no exact Claude Design tool. Install nothing in the user's project: report "not run,
   blocked" with the command for a person to approve.
 - What the project has approved or already uses wins over the skill.
@@ -60,7 +59,7 @@ so. If `reads` is empty or the other module is off, take the input from the pers
 
 - **UI code waits for the design.** With the module `ux` on, a skill that writes UI code for a new product, a feature or a
   redesign starts only when `handoff` has passed or is waived (`ux status <feature>`). Otherwise it stops and names the next
-  step. Bug fixes, refactors and emergencies do not wait.
+  step. Bug fixes, refactors and emergencies do not wait. Without `frontend-architecture.md` they go by the existing code.
 - `ux-handoff` requires `frontend-architecture.md` while the module `frontend` is on.
 - In an audit, the main session adds the `SCR` nodes
   [by hand](../skills/orchestration/using-ux-superpowers/references/file-formats.md#other-types-of-work). A review skill that

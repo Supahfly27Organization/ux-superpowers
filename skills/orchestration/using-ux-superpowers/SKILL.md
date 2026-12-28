@@ -48,8 +48,14 @@ Without a project, offer `ux init`. If the person declines, work without this sk
 Load the skill, do its work yourself, run `ux lint <feature>`, get the signature. Only reviews need a new agent: `ux-reviewer`,
 `ux-qa` or `frontend-reviewer`.
 
-A new product needs two things without a skill yet. `prototype-design` adds colors, type and components to the feature.
-Write `frontend-architecture.md` with the person before `handoff`. They sign it: `ux request project foundation`.
+Two things have no skill yet:
+
+- **`frontend-architecture.md`:** a new product and an existing app both need it before their first `handoff`. Write it with the
+  person, in an existing app from what its code does. They sign it: `ux request project foundation`.
+- **Colors, type and components:** in a new product, `prototype-design` adds them to the feature. In an existing app it uses those
+  of the code.
+
+After `handoff`, build with `design-to-code`. Before you call a feature verified, list its open findings to the person.
 
 - `config.json` can also let agents sign `brief`, `structure` and `design`. The `Next:` line shows which: `ux request`
   asks a person, `ux approve` signs as an agent. Never change these settings yourself.

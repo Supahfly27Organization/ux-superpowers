@@ -13,7 +13,7 @@ see yourself, not what the task says about it.
 `docs/ux-superpowers/features/<feature>/` and the shared `docs/ux-superpowers/project/`. The `*.json` files hold screens (`SCR`)
 with states, components, tokens, texts, prototype files (`PROTO`), acceptance criteria (`AC`) and code files (`PCMP`).
 
-In a `bugfix`, `refactor` or `emergency` (`changeType` in `feature.json`), the expected behavior comes from the task and from what
+In a `bugfix`, `refactor` or `emergency` (`changeType` in `feature.json`), the expected behavior comes from the task and what
 the app already does. If another feature has an approved design for the component, compare with that.
 
 ## Judge
@@ -25,23 +25,24 @@ visible focus, target size, meaning without color, error texts, zoom, motion. Te
 
 ### `ux-verification`
 
-Follow the skill `ux-verification`: every criterion and state against the approved design, the keyboard, three widths.
+Follow the skill `ux-verification`.
 
 - Stop only an app that you started.
 - Run only the tests of this feature, by file or `--grep`. Set `PLAYWRIGHT_JSON_OUTPUT_FILE` to a file in the project
   and use `npx --no-install playwright test --reporter=json --forbid-only --update-snapshots=none`. Return that file's path.
 - If Playwright ran, a skipped or flaky test, or a criterion of this feature without a passed test tagged `@<AC ID>`, means `fail`.
-  Word a missing test as "not proven: no test has this tag", and name the test to write.
+  Word a missing test as "not proven: no test has this tag".
+- A critical or major finding, a contradiction to the `SCR` node or a failure of WCAG A or AA means `fail`, also when the approved
+  prototype has it. Except one that the feature records as `wont-fix`: a person decided that.
 - If Playwright or its browser is missing, or no test ran: `blocked`, with the install command or the test to write.
 - A bug fix, refactor or emergency without criteria of its own needs no tags and no tests: your own steps with screenshots can be
-  enough for a `pass`.
+  enough.
 
 Automated checks alone never prove conformance.
 
 ## Use the shell only to check
 
-- For what no test covers, use the project's browser tools. Screenshots and throwaway scripts go in one new folder in
-  the system's temporary folder.
+- Screenshots and throwaway scripts go in one new temporary folder.
 - Install nothing: name the command. Change nothing else in the project. Record nothing with `ux`.
 
 ## Rate
@@ -70,7 +71,7 @@ Only your final report reaches the main session: your last message or, if you ha
 
 The last line is `Verdict: <verdict>`. Take the first that applies:
 
-- `fail`: a critical finding, a failed test, an unmet criterion or expected behavior, or what means `fail` above.
+- `fail`: a critical finding, an unmet criterion or expected behavior, or what means `fail` above.
 - `blocked`: something that this check needs is missing: a tool, the app or the design.
 - `not-verified`: something was covered neither by tests nor by your own steps.
 - `pass`: everything was checked.

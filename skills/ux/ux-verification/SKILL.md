@@ -18,7 +18,7 @@ Find out whether the running app is what was approved. Someone who made neither 
 
 ## Do
 
-### Main session: hand it over
+### Main session: start the review
 
 Start the agent `ux-superpowers:ux-qa` with the name of the feature, the check `ux-verification`, the address or start command and the
 changed files. For a repair, add the behavior that is expected. Say nothing about how good the result is.
@@ -48,10 +48,16 @@ Nothing in the project but the JSON report of the tests. Return its path and a t
 how it was checked, at which widths, the result and the picture. Then the findings, what was not covered, and the verdict, in the
 form that the agent file asks for. A finished one: [example](references/example.md).
 
-Main session, where `ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`: record each finding with
-`ux finding <feature>`, and the verdict as step 7 of
-[file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#7-verified) says, with the report if there is one:
-`ux evidence <feature> ux-verification --tool playwright --report <path> --by ux-qa:<agent-id>`.
+### Main session: record it
+
+`ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`.
+
+1. Each finding: `ux finding <feature>`, as step 5 of
+   [file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#5-design) says.
+2. The verdict that `ux-qa` gave, always, also with a report: passed tests alone would make a `pass` of its `fail`.
+   `ux evidence <feature> ux-verification --tool playwright --report <path> --verdict <verdict> --by ux-qa:<agent-id>`.
+   Without a report, leave out `--tool` and `--report`. A `pass` without one counts only in work without criteria.
+3. Before you call a feature verified, run `ux status <feature>` and list every open finding to the person, the major ones first.
 
 ## Done when
 
@@ -63,5 +69,7 @@ Main session, where `ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cj
 
 - The app does not start, or shows another version than the changed files.
 - A tool is missing. Finish what works without it.
-- The design itself is wrong. Report it as a finding on the design. The verdict is about the app: it does not fail for a flaw that
-  the approved prototype has too, unless people are shut out or lose something.
+- The design itself is wrong. Report it as a finding on the design. Only a `minor` flaw that the approved prototype has too is no
+  reason for a `fail`. A critical or major finding, an unmet criterion, a contradiction to the `SCR` node or a failure of WCAG A or AA
+  is a `fail`, also when the prototype has it. The way out is a changed design, or a person who decides to leave a major finding as
+  it is: only then `ux finding <feature> --id <finding-id> --status wont-fix`.
