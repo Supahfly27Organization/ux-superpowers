@@ -15,7 +15,22 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
 | Milestone 1 build | Done and reviewed, see below |
 | Milestones 2 and 3 plan (24 tasks) | [Approved 2026-12-28](superpowers/plans/2026-12-28-milestones-2-3-ux-and-frontend.md) |
-| Milestones 2 and 3 build | Part 1 started. Work stops after Task 7 for the owner's review |
+| Milestones 2 and 3 build | Part 1 under way, see below. Work stops after Task 7 for the owner's review |
+
+### Milestones 2 and 3 tasks, parts 1 and 2
+
+| Task | State |
+|---|---|
+| 1. Say when a UI folder setting matches nothing | Done and reviewed |
+| 2. A signature of its own for the brief of a new product | Done and reviewed |
+| 3. The contract that both modules use | In progress |
+| 4. Verdicts from a browser report | Done and reviewed. Needs Playwright 1.64 or later in the user's project |
+| 5. Three independent reviewers | Waiting |
+| 6. First versions of six skills | Waiting |
+| 7. The first screen, then stop | Waiting |
+
+Progress, review results and rulings are in the local ledger
+`.superpowers/sdd/2026-12-28-milestones-2-3-ux-and-frontend/progress.md`, which is not committed.
 
 ### Milestone 1 tasks
 
@@ -83,8 +98,6 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
   decided these, and the owner can change them.
 - **For milestone 2: the event log of the hooks only grows.** Every edit reads all of it, and nothing removes old events. After
   roughly ten weeks of heavy use, an edit takes about 0.7 s.
-- **For milestone 2, first: say when an entry of `ui.include` matches no file.** `src`, `/src/**` or a backslash on Linux and
-  macOS match nothing, and no command reports it. Such files are then not checked.
 - **For milestone 2: small gaps of the CI check.** An exception does not help when a second repair or emergency is in the same
   pull request. An entry of `ui.exclude` that goes through a link can exclude the real folder too.
 - **For milestone 2: two time limits in tests are too loose** to notice slow code (`routing` and `check-unknown`).
