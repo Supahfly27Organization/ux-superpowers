@@ -6,13 +6,42 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { CHECKPOINTS, EVIDENCE_COVERS } = require('../scripts/lib/gates.cjs');
+const { validate } = require('../scripts/lib/schema.cjs');
 const plugin = require('../.claude-plugin/plugin.json');
+const SCHEMAS = ['config', 'feature', 'nodes'].map((name) => require(`../schemas/${name}.schema.json`));
+const evidenceSchema = require('../schemas/evidence.schema.json');
+const featureSchema = require('../schemas/feature.schema.json');
+const findingSchema = require('../schemas/finding.schema.json');
+const nodesSchema = require('../schemas/nodes.schema.json');
 
 const REPO = path.join(__dirname, '..');
 const UX = path.join(REPO, 'scripts', 'ux.cjs');
 const EXPECTED_SKILLS = 1;
 const MAX_DESCRIPTION = 200;
 const MAX_WORDS = 900;
+/** The commands that a person types. */
+const TYPED = ['approve', 'reject'];
+
+const checkpoints = Object.keys(CHECKPOINTS);
+const kinds = nodesSchema.properties.nodes.items.properties.kind.enum;
+const types = featureSchema.properties.changeType.enum;
+/** The known values of options, and of arguments by command and position. */
+const OPTION_VALUES = {
+  '--type': types,
+  '--verdict': evidenceSchema.properties.verdict.enum,
+  '--severity': findingSchema.properties.severity.enum,
+  '--status': findingSchema.properties.status.enum,
+};
+const ARGUMENT_VALUES = {
+  id: { 1: kinds }, request: { 2: checkpoints }, waive: { 2: checkpoints }, approve: { 2: checkpoints },
+  evidence: { 2: Object.keys(EVIDENCE_COVERS) },
+};
+/** The known values in a table column with this heading. */
+const COLUMN_VALUES = { '`--type`': types, Checkpoint: checkpoints, Kind: kinds };
+
+/** A code block: its language and its text. */
+const FENCE = /^ *```([^\n]*)\n(.*?)^ *```$/gms;
 
 /** Paths are relative to the repository, with forward slashes. */
 const filesBelow = (folder) => fs.readdirSync(path.join(REPO, folder), { recursive: true, withFileTypes: true })
@@ -21,7 +50,9 @@ const filesBelow = (folder) => fs.readdirSync(path.join(REPO, folder), { recursi
 /** A checkout on Windows may have CRLF line endings. */
 const read = (file) => fs.readFileSync(path.join(REPO, file), 'utf8').replaceAll('\r\n', '\n');
 
-const markdown = filesBelow('skills').filter((file) => file.endsWith('.md'));
+/** The folders in plugin.json, such as "skills/orchestration/". */
+const listed = plugin.skills.map((folder) => path.posix.normalize(`${folder}/`));
+const markdown = [...new Set(['skills', ...listed].flatMap(filesBelow))].filter((file) => file.endsWith('.md'));
 const skills = markdown.filter((file) => path.posix.basename(file) === 'SKILL.md');
 
 /** The one-line fields between the two --- lines at the top. */
@@ -35,12 +66,26 @@ function frontmatter(file) {
   }));
 }
 
+/** The headings, in the form that links use. */
+const headingsOf = (file) => [...read(file).replace(FENCE, '').matchAll(/^#+ (.+)$/gm)]
+  .map(([, text]) => text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replaceAll(' ', '-'));
+
+/** The cells of all tables, as {heading, cell}. */
+function cellsIn(file) {
+  const rows = read(file).split('\n').map((line) => /^\|(.+)\|$/.exec(line)?.[1].split('|').map((cell) => cell.trim()));
+  let headings;
+  return rows.flatMap((row, i) => {
+    if (!row) return [];
+    if (!rows[i - 1]) headings = row;
+    return headings === row ? [] : row.map((cell, column) => ({ heading: headings[column], cell }));
+  });
+}
+
 /** Every code span, and every line of a code block. */
 function codeIn(file) {
-  const fence = /^ *```[^\n]*\n(.*?)^ *```$/gms;
   const text = read(file);
-  const blockLines = [...text.matchAll(fence)].flatMap(([, body]) => body.replace(/\\\n\s*/g, ' ').split('\n'));
-  const spans = [...text.replace(fence, '').matchAll(/`([^`]+)`/g)].map(([, span]) => span.replace(/\s+/g, ' '));
+  const blockLines = [...text.matchAll(FENCE)].flatMap(([, , body]) => body.replace(/\\\n\s*/g, ' ').split('\n'));
+  const spans = [...text.replace(FENCE, '').matchAll(/`([^`]+)`/g)].map(([, span]) => span.replace(/\s+/g, ' '));
   return [...blockLines, ...spans];
 }
 
@@ -54,7 +99,6 @@ function uxCalls(file) {
 describe('skills', () => {
   it(`there are ${EXPECTED_SKILLS}, each directly in a folder that plugin.json lists`, () => {
     assert.equal(skills.length, EXPECTED_SKILLS);
-    const listed = plugin.skills.map((folder) => path.posix.normalize(`${folder}/`));
     for (const folder of listed) assert.ok(fs.statSync(path.join(REPO, folder)).isDirectory(), folder);
     for (const file of skills) assert.ok(listed.includes(`${path.posix.dirname(path.posix.dirname(file))}/`), file);
   });
@@ -71,13 +115,15 @@ describe('skills', () => {
     }
   });
 
-  it('every relative link leads to a file', () => {
+  it('every link leads to a file and, with a #, to a heading in it', () => {
     assert.notEqual(markdown.length, 0);
     for (const file of markdown) {
       for (const [, target] of read(file).matchAll(/\]\(([^)\s]+)\)/g)) {
-        if (/^([a-z]+:|#)/i.test(target)) continue;
-        const linked = path.join(REPO, path.dirname(file), target.replace(/#.*$/, ''));
-        assert.ok(fs.existsSync(linked), `${file} links to ${target}`);
+        if (/^[a-z]+:/i.test(target)) continue;
+        const [name, heading] = target.split('#');
+        const linked = name ? path.posix.join(path.posix.dirname(file), name) : file;
+        assert.ok(fs.existsSync(path.join(REPO, linked)), `${file} links to ${target}`);
+        if (heading) assert.ok(headingsOf(linked).includes(heading), `${file} links to ${target}`);
       }
     }
   });
@@ -105,5 +151,57 @@ describe('skills', () => {
       const named = codeIn(file).flatMap((code) => /^\s*(--[a-z][\w-]*)/.exec(code)?.[1] ?? []);
       for (const option of named) assert.ok(known.has(option), `${option} in ${file}`);
     }
+  });
+
+  it('every checkpoint, check, type, kind and other fixed value in the texts exists', () => {
+    const isPlaceholder = (value) => /^<.*>$/.test(value);
+    let seen = 0;
+    const check = (value, allowed, where) => {
+      if (!allowed || value === undefined || isPlaceholder(value)) return;
+      seen += 1;
+      assert.ok(allowed.includes(value), `"${value}" in ${where} is not one of ${allowed.join(', ')}`);
+    };
+    for (const file of markdown) {
+      for (const [command, ...args] of uxCalls(file)) {
+        for (const [i, allowed] of Object.entries(ARGUMENT_VALUES[command] ?? {})) {
+          check(args[i - 1], allowed, `"ux ${command}" in ${file}`);
+        }
+        const isFoundation = args[1] === 'foundation';
+        if (ARGUMENT_VALUES[command]?.[2] === checkpoints) assert.equal(args[0] === 'project', isFoundation, `${command} ${args}`);
+      }
+      for (const code of codeIn(file)) {
+        for (const [, option, value] of code.matchAll(/(--[a-z][\w-]*) ([^\s"]+)/g)) {
+          check(value, OPTION_VALUES[option], `${option} in ${file}`);
+        }
+      }
+      for (const { heading, cell } of cellsIn(file)) {
+        for (const [, value] of cell.matchAll(/`([^`]+)`/g)) check(value, COLUMN_VALUES[heading], `"${heading}" in ${file}`);
+      }
+      for (const [command, name] of read(file).matchAll(/\/ux-superpowers:([\w-]*)/g)) check(name, TYPED, `${command} in ${file}`);
+    }
+    assert.notEqual(seen, 0);
+  });
+
+  it('every JSON example is valid, and every example ID is defined', () => {
+    let examples = 0;
+    for (const file of markdown) {
+      const defined = new Set();
+      const used = new Set(read(file).match(/\b[A-Z]+-[a-z0-9-]+-aaaa\b/g));
+      for (const [, language, body] of read(file).matchAll(FENCE)) {
+        if (language !== 'json') continue;
+        examples += 1;
+        const data = JSON.parse(body);
+        const schema = SCHEMAS.find((one) => one.properties.schema.const === data.schema);
+        assert.ok(schema, `${file}: no schema for ${data.schema}`);
+        assert.deepEqual(validate(schema, data), [], `${file}: ${body}`);
+        for (const { id, kind } of data.nodes ?? []) assert.equal(id.split('-')[0], kind, id);
+        for (const { id, deps } of [...data.nodes ?? [], ...data.documents ?? []]) {
+          defined.add(id);
+          for (const dep of deps) used.add(dep);
+        }
+      }
+      for (const id of used) assert.ok(defined.has(id), `${id} in ${file} is in no example`);
+    }
+    assert.notEqual(examples, 0);
   });
 });
