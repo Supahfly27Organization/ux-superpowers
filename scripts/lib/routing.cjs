@@ -1,15 +1,18 @@
 'use strict';
 
 // Spots clearly worded requests for UX work and stays silent otherwise, on purpose.
-// It matches keywords, so it misses most indirectly worded requests. It runs on every
+// It matches keywords, so even clearly worded requests are often missed: 12 of 30 on unseen
+// prompts, and 8 of 100 with indirect wording (both as last measured). It runs on every
 // prompt in every project and only a high-confidence route is shown: a false alarm
 // costs more than a miss, so do not widen these patterns to catch more.
+// Known false alarms, left alone: "add a section to my essay", "add a footer to the email template".
 
 const words = (alternatives) => new RegExp(`\\b(?:${alternatives})\\b`, 'i');
 
 const SILENT = /^\s*\/|<task-notification>|<agent-message|<cross-session-message/;
 
-// Enough to find the request; keeps the cost flat when someone pastes a huge log.
+// Text after this many characters is ignored, both as a request and as a technical sign.
+// It keeps the cost flat when someone pastes a huge log.
 const MAX_LENGTH = 4000;
 
 // ---- What the prompt talks about ----
@@ -23,7 +26,7 @@ const HAS_UI_NOUN = words(UI_NOUN);
 
 // How people describe an interface that does not work for its users.
 const COMPLAINT = words(
-  'mess|cluttered|ugly|confus(?:e|es|ed|ing)|clunky|outdated|dated|terrible|janky|cramped|' +
+  'mess|cluttered|ugly|confus(?:e|es|ed|ing)|clunky|outdated|terrible|janky|cramped|' +
     'hard to (?:use|find|spot|read|complete)|(?:get|gets|getting) (?:lost|stuck)|gives? up|drop(?:s|ping)?[ -]off'
 );
 
@@ -47,8 +50,12 @@ const APP = '(?:web ?app|app|ap+lication|website|web ?site|game|product(?! (?:pa
 const NEW_APP = words(
   `(?:(?:build|make|create|design|desgin|start|need|want|'d like|would like)(?: me)?|idea for) (?:a|an) ${MODIFIERS}${APP}`
 );
-const FROM_NOTHING = words('from scratch|from zero|brand new|nothing exists|no code yet|(?:start(?:ing)? a )?new project:?');
-const NAMES_APP = words(`${APP}|ios|ipad|iphone|android|swiftui`);
+// "From scratch" also describes documents and rewrites, so it needs an app itself.
+// Only a new project may name just the platform.
+const FROM_NOTHING = words('from scratch|from zero|brand new|nothing exists|no code yet');
+const NAMES_APP = words(APP);
+const NEW_PROJECT = words('new project');
+const NAMES_PLATFORM = words(`${APP}|ios|ipad|iphone|android|swiftui`);
 
 // ---- Redesign: existing interface, made better ----
 
@@ -76,6 +83,8 @@ const ADD = words(
 );
 // Indirect requests: "users should be able to ...", "can we let customers ...".
 const PEOPLE = '(?:users|customers|members|visitors|admins|staff|teachers|students|parents|patients|drivers|people)';
+// Such a sentence can be about permissions or limits, so it also has to name an interface.
+const NAMES_SURFACE = words('app|website|web ?site|portal');
 const ABILITY = words(
   `${PEOPLE} (?:should|need to|needs to|want to|wants to|must) (?:also )?be able to|(?:let|allow) (?:our |the )?${PEOPLE}`
 );
@@ -109,10 +118,12 @@ function workflow(text) {
   const aboutExperience = UX_QUALITY.test(text) || COMPLAINT.test(text) || (namesUi && LOOKS.test(text));
   if (REVIEW.test(text) && aboutExperience) return 'audit';
 
-  if (NEW_APP.test(text) || (FROM_NOTHING.test(text) && NAMES_APP.test(text))) return 'greenfield';
+  const fromNothing = FROM_NOTHING.test(text) && NAMES_APP.test(text);
+  const newProject = NEW_PROJECT.test(text) && NAMES_PLATFORM.test(text);
+  if (NEW_APP.test(text) || fromNothing || newProject) return 'greenfield';
 
   if (any(REWORK, text) || (namesUi && (COMPLAINT.test(text) || any(IMPROVE, text)))) return 'redesign';
-  if (ADD.test(text) || ABILITY.test(text)) return 'feature';
+  if (ADD.test(text) || (ABILITY.test(text) && (namesUi || NAMES_SURFACE.test(text)))) return 'feature';
   return 'none';
 }
 

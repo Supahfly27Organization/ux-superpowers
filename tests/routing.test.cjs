@@ -66,6 +66,8 @@ test('empty, missing and very long input is handled quickly', () => {
   const start = process.hrtime.bigint();
   routePrompt(huge);
   assert.ok(Number(process.hrtime.bigint() - start) / 1e6 < 50, 'routing a 1 MB prompt took over 50 ms');
+  const late = `${'x '.repeat(2000)}redesign the login page`;
+  assert.deepEqual(routePrompt(late), { route: 'none', confidence: 'low' }, 'text after 4,000 characters is ignored');
 });
 
 test('mentioning a page or form in passing is not a feature request', () => {
@@ -95,8 +97,9 @@ test('programming words that double as UI words stay quiet', () => {
   }
 });
 
-// Written by someone who had not seen routing.cjs: 30 UX prompts and 50 others.
-test('independently written prompts: no false high confidence, and UX requests are found', () => {
+// 30 UX prompts and 50 others by another author. The rules were then tuned on them, so this
+// guards against regressions and says nothing about how often unseen requests are found.
+test('regression on the tuning prompts: what was routed stays routed, the rest stays quiet', () => {
   const independent = require('./fixtures/prompts-independent.json')
     .map((p) => ({ text: p.text, route: p.expected }));
   const wanted = independent.filter((p) => p.route !== 'none');
@@ -116,4 +119,14 @@ test('a further 100 non-UX prompts stay quiet', () => {
   assert.ok(quiet.every((p) => p.route === 'none'));
   const noise = quiet.filter((p) => routePrompt(p.text).confidence === 'high');
   assert.equal(noise.length, 0, `false high-confidence routes:\n${noise.map(show).join('\n')}`);
+});
+
+test('sentences a review found routed by mistake stay quiet', () => {
+  const bad = [
+    'users should be able to authenticate with SAML',
+    'allow users to upload files up to 2GB',
+    'the page is dated March 3, update it',
+    'write the release notes from scratch for the iOS build',
+  ].filter((text) => routePrompt(text).confidence === 'high');
+  assert.deepEqual(bad, []);
 });
