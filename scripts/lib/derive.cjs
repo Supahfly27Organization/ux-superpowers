@@ -7,7 +7,8 @@ const {
 } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const {
-  CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, isExceptionInForce, isSettled, rulesOf, typeOf,
+  CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, isExceptionInForce, isSettled, judgedType, rulesOf,
+  typeOf,
 } = require('./gates.cjs');
 const { canonicalJson, sha256 } = require('./hash.cjs');
 const { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes } = require('./node-status.cjs');
@@ -50,10 +51,15 @@ function isAllowed({ decision, checkpoint, approver }, approvals) {
   return approver.type === 'human' || (agentsMay && approver.type === 'agent');
 }
 
-const load = (root, owner, scope) => (scope === 'project' ? loadProject(root) : loadFeature(root, owner));
+/** The files of a level, with the type of work. It is "unknown" when feature.json cannot be read. */
+function load(root, owner, scope) {
+  if (scope === 'project') return { ...loadProject(root), changeType: PROJECT };
+  const loaded = loadFeature(root, owner);
+  return { ...loaded, changeType: loaded.feature?.changeType ?? 'unknown' };
+}
 
 function loadState(root, owner, scope, now) {
-  const { feature, nodes, invalid, duplicates } = load(root, owner, scope);
+  const { feature, changeType, nodes, invalid, duplicates } = load(root, owner, scope);
   const { config, errors } = loadConfig(root);
   const configErrors = fs.existsSync(layout(root).config) ? limitErrors(errors) : ['config.json: does not exist'];
   // The defaults may be looser than the policy that cannot be read, so then only people can approve.
@@ -81,8 +87,7 @@ function loadState(root, owner, scope, now) {
   const hashes = new Map();
   return {
     now: now.getTime(),
-    // An unreadable feature.json gets the strictest rules.
-    changeType: scope === 'project' ? PROJECT : feature?.changeType ?? 'unknown',
+    changeType,
     sources: feature?.sources ?? [],
     modules: config.modules,
     nodes,
@@ -120,13 +125,14 @@ function loadState(root, owner, scope, now) {
 function removedNodes(checkpoint, state) {
   if (!Object.keys(CHECKPOINTS[checkpoint].covers).length) return [];
   const signed = state.decisions.filter(({ data }) => data.checkpoint === checkpoint && isSigned({ data }));
-  const left = [...state.nodes.values()].filter((node) => checkpointOf(node) === checkpoint);
+  const isHere = (node) => checkpointOf(node, state.changeType) === checkpoint;
+  const left = [...state.nodes.values()].filter(isHere);
   const complete = signed.filter(({ data }) =>
     data.decision === 'approve' && left.length && left.every((node) => data.covers[node.id]?.own === node.own));
   const isGone = ([id, { own }]) => {
     const node = state.nodes.get(id);
     if (state.duplicates.has(id)) return false; // Reported as a duplicate.
-    return !node || (node.own !== own && checkpointOf(node) !== checkpoint);
+    return !node || (node.own !== own && !isHere(node));
   };
   const gone = new Set(signed.flatMap(({ data }) => Object.entries(data.covers).filter(isGone).map(([id]) => id)));
   return [...gone].filter((id) => complete.every(({ data }) => Object.hasOwn(data.covers, id))).sort();
@@ -163,7 +169,7 @@ const NOT_APPLICABLE = { status: 'not-applicable', gates: {}, missing: [], needs
 /** The status of one checkpoint. `done` holds the statuses of the earlier ones. */
 function judgeCheckpoint(checkpoint, state, done) {
   const rule = CHECKPOINTS[checkpoint];
-  const type = state.changeType === 'unknown' ? 'feature' : state.changeType;
+  const type = judgedType(state.changeType);
   if (!rule.appliesTo.includes(type)) return structuredClone(NOT_APPLICABLE);
 
   const gates = {};
@@ -178,7 +184,7 @@ function judgeCheckpoint(checkpoint, state, done) {
   const checked = rulesOf(checkpoint, state).map((item) => ({ gates: item.gates, ...checkRule(item, state) }));
   for (const item of checked) mark(item.gates, !item.needs.length);
 
-  const covered = [...state.nodes.values()].filter((node) => checkpointOf(node) === checkpoint);
+  const covered = [...state.nodes.values()].filter((node) => checkpointOf(node, state.changeType) === checkpoint);
   if (checkpoint === 'foundation' && !covered.length && !invalid.length) return structuredClone(NOT_APPLICABLE);
   const isEmpty = !covered.length && Object.keys(rule.covers).length > 0;
   const openIn = ({ results }) => covered.filter((node) => results.get(node.id).status !== 'approved');
@@ -240,7 +246,7 @@ function describeProblems(state, checkpoints) {
   const { nodes, duplicates, looped, dependencies } = state;
   const missingDeps = [...nodes.values()].flatMap((node) =>
     [...new Set(node.deps)].filter((id) => !nodes.has(id)).map((id) => `${node.id} in ${node.file}: missing dependency ${id}`));
-  const uncovered = [...nodes.values()].filter((node) => !checkpointOf(node)).map((node) => {
+  const uncovered = [...nodes.values()].filter((node) => !checkpointOf(node, state.changeType)).map((node) => {
     const hint = typeOf(node) === 'architecture' ? `: the architecture belongs in project/${ARCHITECTURE_FILE}` : '';
     return `${node.id} in ${node.file} has the kind ${typeOf(node)}, which cannot be approved at this level${hint}`;
   });
@@ -318,7 +324,7 @@ const deriveProject = (root, { now = new Date() } = {}) => derive(root, PROJECT,
  */
 function coversFor(root, owner, checkpoint) {
   const scope = owner === PROJECT ? 'project' : 'feature';
-  return coversOf(checkpoint, scope, load(root, owner, scope).nodes, (rel) => hashProjectFile(root, rel));
+  return coversOf(checkpoint, scope, { ...load(root, owner, scope), fileHash: (rel) => hashProjectFile(root, rel) });
 }
 
 module.exports = { coversFor, deriveFeature, deriveProject };

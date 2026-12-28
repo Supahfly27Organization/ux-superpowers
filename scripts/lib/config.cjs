@@ -11,6 +11,7 @@ const DEFAULTS = {
   modules: ['ux', 'frontend'],
   ui: { include: [], exclude: ['**/*.test.*', '**/*.spec.*', '**/*.stories.*'], unknown: 'warn' },
   approvals: {
+    brief: 'human',
     structure: 'human',
     design: 'human',
     handoff: 'agent',

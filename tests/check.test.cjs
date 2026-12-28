@@ -4,8 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { uxCommand } = require('../scripts/lib/paths.cjs');
 const {
-  DOCS, CONFIG, UI, setup, check, merge, assertClean, assertReported, recordFile, editForm,
+  DOCS, CONFIG, FORM, UI, setup, check, merge, assertClean, assertReported, recordFile, editForm, reverify,
 } = require('./check-helpers.cjs');
+const { makeFeature } = require('./helpers.cjs');
 
 // ---- records and the rules that judge a change
 
@@ -86,4 +87,45 @@ test('an empty ui.include is warned about unless enforcement is off', (t) => {
   assertReported(result, 'warnings', 'ui.include', 'no UI file is checked', 'sources');
   const off = setup(t, { config: { enforcement: 'off', ui: { include: [] } } });
   assertClean(check(off));
+});
+
+// ---- the brief of a new product
+
+const newProduct = (t, prepare) => setup(t, { make: makeFeature, changeType: 'greenfield', prepare });
+
+test('code of a new product is refused before its handoff, whether its brief is signed or not', (t) => {
+  const unsigned = newProduct(t);
+  editForm(unsigned);
+  assertReported(check(unsigned), 'errors', FORM, 'its brief checkpoint is awaiting-approval', uxCommand('request checkout brief'));
+
+  const signed = newProduct(t, (p) => p.passUpTo('brief'));
+  editForm(signed);
+  assertReported(check(signed), 'errors', FORM, 'its structure checkpoint is awaiting-approval', uxCommand('request checkout structure'));
+
+  const inChange = newProduct(t);
+  inChange.passUpTo('brief');
+  editForm(inChange);
+  assertReported(check(inChange), 'errors', FORM, 'its structure checkpoint is awaiting-approval');
+});
+
+test('code of a finished new product is refused again once its signed brief has changed', (t) => {
+  const project = newProduct(t, (p) => p.passUpTo('verified'));
+  project.write(`${project.dir}/brief.md`, '# Another brief\n');
+  assertClean(check(project));
+  editForm(project);
+  reverify(project);
+  assertReported(check(project), 'errors', FORM, 'its brief checkpoint is stale', uxCommand('status checkout'));
+
+  project.decide('checkout', 'brief');
+  // The blueprint is based on the brief.
+  assertReported(check(project), 'errors', FORM, 'its structure checkpoint is stale');
+  project.decide('checkout', 'structure');
+  assertClean(check(project));
+});
+
+test('a bug fix may not change the signed brief of a new product', (t) => {
+  const project = newProduct(t, (p) => p.passUpTo('brief'));
+  project.addPlain('fix', 'bugfix', []);
+  project.write(`${project.dir}/brief.md`, '# Another brief\n');
+  assertReported(check(project), 'errors', 'brief.md', 'changes or removes the approved DOC-brief-aaaa');
 });

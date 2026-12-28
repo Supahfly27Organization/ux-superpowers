@@ -28,6 +28,7 @@ Every key is optional. An empty object gives these defaults:
     "unknown": "warn"
   },
   "approvals": {
+    "brief": "human",
     "structure": "human",
     "design": "human",
     "handoff": "agent",
@@ -187,6 +188,18 @@ The project's shared files (checkpoint `foundation`) always need a person.
 { "approvals": { "structure": "agent" } }
 ```
 
+### `approvals.brief`
+
+- Default: `"human"`
+- Allowed: `human`, `agent`
+
+The same for the checkpoint `brief`, which only a new product (`greenfield`) has. In other features the brief is approved
+with `structure`, and this setting does nothing.
+
+```json
+{ "approvals": { "brief": "agent" } }
+```
+
 ### `approvals.design`
 
 - Default: `"human"`
@@ -238,7 +251,7 @@ to take them from a trusted place ([ci.md](ci.md)). With `"enforcement": "off"` 
 ### `approvals.neverWaive`
 
 - Default: `[]`
-- Allowed: a list of `foundation`, `structure`, `design`, `ux-critique`, `accessibility-design`, `handoff`, `verified`, `engineering-tests`, `frontend-review`, `ux-verification`
+- Allowed: a list of `foundation`, `brief`, `structure`, `design`, `ux-critique`, `accessibility-design`, `handoff`, `verified`, `engineering-tests`, `frontend-review`, `ux-verification`
 
 A waiver lets work go on although a checkpoint has not passed. In `ux check`, a waiver of `verified` releases only the files
 that its record names. A checkpoint cannot be waived when the list holds its name
@@ -247,6 +260,7 @@ or the name of a check it needs. A waiver recorded earlier stops counting too.
 | Checkpoint | Names that forbid its waiver |
 |---|---|
 | foundation | `foundation` |
+| brief | `brief` |
 | structure | `structure` |
 | design | `design`, `ux-critique`, `accessibility-design` |
 | handoff | `handoff` |
@@ -330,8 +344,9 @@ Which checkpoints apply.
 
 | Value | Checkpoints |
 |---|---|
-| `greenfield`, `feature` | `structure`, `design`, `handoff`, `verified`. The two behave the same in this version |
-| `redesign` | The same four. It also claims files of existing components, see below |
+| `greenfield` | `brief`, `structure`, `design`, `handoff`, `verified`. For a new product: its brief is approved before the rest |
+| `feature` | `structure`, `design`, `handoff`, `verified` |
+| `redesign` | The same as `feature`. It also claims files of existing components, see below |
 | `bugfix`, `refactor` | Only `verified`, with `engineering-tests`. `ux-verification` too when the change touches an approved component |
 | `emergency` | Only `verified`, with all three checks. A person can grant an exception until a date; the checks are still owed. In `ux check` it releases only files that no other feature claims, audits aside. Without it, `ux check` lets an emergency add no UI file and change no approved item |
 | `audit` | None. It reviews and changes nothing, so neither its `sources` nor its component contracts claim a file |
@@ -378,11 +393,12 @@ Other items name the document by this ID in their `deps`.
 ### `documents[].kind`
 
 - Default: none, required
-- Allowed: `brief`, `blueprint`, `requirements`, `architecture`, `prototype`
+- Allowed: `brief`, `research`, `blueprint`, `requirements`, `architecture`, `prototype`
 
-`brief`, `blueprint` and `requirements` are approved with `structure`, `prototype` with `design`. `structure` needs a
-`brief` and a `blueprint`. Do not list `architecture` here: the architecture belongs in `project/frontend-architecture.md`,
-and here no checkpoint covers it.
+`brief`, `research`, `blueprint` and `requirements` are approved with `structure`, `prototype` with `design`. In a
+`greenfield` feature, `brief` and `research` are approved with the checkpoint `brief` instead. A new
+product, feature or redesign needs a `brief` and a `blueprint`. Do not list `architecture` here: the architecture belongs in
+`project/frontend-architecture.md`, and here no checkpoint covers it.
 
 ### `documents[].path`
 

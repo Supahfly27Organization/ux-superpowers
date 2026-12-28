@@ -8,7 +8,7 @@ const RANK = Object.fromEntries(Object.keys(CHECKPOINTS).map((name, i) => [name,
 // Below every checkpoint, so that a node that nothing can approve holds everything that uses it.
 const UNCOVERED = -1;
 
-const rankOf = (node) => RANK[checkpointOf(node)] ?? UNCOVERED;
+const rankOf = (node, changeType) => RANK[checkpointOf(node, changeType)] ?? UNCOVERED;
 const time = (record) => Date.parse(record.at);
 const latest = (records) => records.reduce((a, b) => (time(b.data) < time(a.data) ? a : b));
 
@@ -20,9 +20,9 @@ const isSigned = ({ data }) => ['approve', 'reject'].includes(data.decision);
  * checkpoint "verified" has no nodes of its own: a waiver of it is bound to the handoff and to the
  * component files, as `file:<path>`. A file that does not exist has the value "missing".
  */
-function coversOf(checkpoint, scope, nodes, fileHash) {
+function coversOf(checkpoint, scope, { nodes, changeType, fileHash }) {
   const source = checkpoint === 'verified' ? 'handoff' : checkpoint;
-  const covered = [...nodes.values()].filter((node) => node.scope === scope && checkpointOf(node) === source);
+  const covered = [...nodes.values()].filter((node) => node.scope === scope && checkpointOf(node, changeType) === source);
   const covers = Object.fromEntries(covered.map((node) => {
     const deps = node.deps.filter((id) => nodes.has(id)).map((id) => [id, nodes.get(id).own]);
     return [node.id, { own: node.own, deps: Object.fromEntries(deps) }];
@@ -35,16 +35,16 @@ function coversOf(checkpoint, scope, nodes, fileHash) {
 }
 
 /** A dependency of a later checkpoint is signed there, so its content does not matter to this node. */
-function isLater(id, dep, nodes) {
-  return nodes.has(id) && nodes.has(dep) && rankOf(nodes.get(dep)) > rankOf(nodes.get(id));
+function isLater(id, dep, { nodes, changeType }) {
+  return nodes.has(id) && nodes.has(dep) && rankOf(nodes.get(dep), changeType) > rankOf(nodes.get(id), changeType);
 }
 
 /** The dependencies that differ from those a decision recorded, added and removed ones included. */
-function changedDeps(node, recorded, nodes) {
+function changedDeps(node, recorded, state) {
   const ids = new Set([...node.deps, ...Object.keys(recorded)]);
   return [...ids].filter((id) => {
     if (!node.deps.includes(id) || !Object.hasOwn(recorded, id)) return true;
-    return nodes.get(id)?.own !== recorded[id] && !isLater(node.id, id, nodes);
+    return state.nodes.get(id)?.own !== recorded[id] && !isLater(node.id, id, state);
   });
 }
 
@@ -52,12 +52,12 @@ function changedDeps(node, recorded, nodes) {
  * The status that follows from the node's own decisions. Decisions are matched by hash, never by
  * time: two merged branches give the same result in any order.
  */
-function judge(node, decisions, nodes) {
+function judge(node, decisions, state) {
   if (!decisions.length) return { status: 'draft', rejections: [] };
   const everApproved = decisions.some(({ data }) => data.decision === 'approve');
   const about = decisions
     .filter(({ data }) => data.covers[node.id].own === node.own)
-    .map((record) => ({ ...record, changed: changedDeps(node, record.data.covers[node.id].deps, nodes) }));
+    .map((record) => ({ ...record, changed: changedDeps(node, record.data.covers[node.id].deps, state) }));
   if (!about.length) return { status: 'changed', everApproved, rejections: [] };
   const same = about.filter(({ changed }) => !changed.length);
   // The time only chooses which differences are shown.
@@ -104,14 +104,14 @@ function findCycles(looped, dependencies) {
 }
 
 /** The IDs with several definitions, one of which the checkpoint covers. */
-function duplicatesIn(checkpoint, { duplicates }) {
-  return [...duplicates].filter(([, nodes]) => nodes.some((node) => checkpointOf(node) === checkpoint));
+function duplicatesIn(checkpoint, { duplicates, changeType }) {
+  return [...duplicates].filter(([, nodes]) => nodes.some((node) => checkpointOf(node, changeType) === checkpoint));
 }
 
 /** Covers in a form that is equal when a decision about one is still valid for the other. */
-function comparable(covers, nodes) {
+function comparable(covers, state) {
   return canonicalJson(Object.fromEntries(Object.entries(covers).map(([id, { own, deps }]) =>
-    [id, { own, deps: Object.entries(deps).filter(([dep]) => !isLater(id, dep, nodes)).sort() }])));
+    [id, { own, deps: Object.entries(deps).filter(([dep]) => !isLater(id, dep, state)).sort() }])));
 }
 
 /** The files of the rejections that hold for what a waiver would cover. */
@@ -130,11 +130,11 @@ function rejectionsOf(checkpoint, covers, state, results) {
  * naming every rejection of it. `note` says why a waiver that is otherwise good does not count.
  */
 function judgeWaiver(checkpoint, state, results) {
-  const covers = coversOf(checkpoint, CHECKPOINTS[checkpoint].scope, state.nodes, state.fileHash);
+  const covers = coversOf(checkpoint, CHECKPOINTS[checkpoint].scope, state);
   const rejections = rejectionsOf(checkpoint, covers, state, results);
   const waivers = state.decisions.map(({ data }) => data).filter((data) =>
     data.decision === 'waive' && data.checkpoint === checkpoint && Date.parse(data.expires) > state.now
-      && comparable(data.covers, state.nodes) === comparable(covers, state.nodes)
+      && comparable(data.covers, state) === comparable(covers, state)
       && rejections.every((file) => data.supersedes?.includes(file)));
   if (!waivers.length) return {};
 
@@ -211,14 +211,14 @@ function applyDependencies(judged, waivedRanks, { sorted, looped, ...state }) {
  * same results, holdersOf and waitsFor as if that one checkpoint were not waived.
  */
 function judgeNodes(state) {
-  const { nodes, decisions } = state;
+  const { nodes, decisions, changeType } = state;
   const { sorted, looped } = sortByDependency(state);
   const signed = decisions.filter(isSigned);
   const judged = new Map();
   for (const node of nodes.values()) {
-    const checkpoint = checkpointOf(node);
+    const checkpoint = checkpointOf(node, changeType);
     const own = signed.filter(({ data }) => data.checkpoint === checkpoint && Object.hasOwn(data.covers, node.id));
-    judged.set(node.id, { ...judge(node, own, nodes), rank: rankOf(node) });
+    judged.set(node.id, { ...judge(node, own, state), rank: rankOf(node, changeType) });
   }
   const waivers = Object.fromEntries(Object.keys(CHECKPOINTS).map((name) => [name, judgeWaiver(name, state, judged)]));
   const waived = Object.keys(waivers).filter((name) => waivers[name].isWaived);
@@ -232,10 +232,10 @@ function judgeNodes(state) {
 }
 
 /** The rejections of exactly this content that no person has overridden, as {file, data}, by the rule of judgeNodes. */
-function openRejections(checkpoint, covers, { nodes, decisions }) {
+function openRejections(checkpoint, covers, { nodes, changeType, decisions }) {
   const signed = decisions.filter(({ data }) => data.checkpoint === checkpoint && isSigned({ data }));
   const results = new Map(Object.keys(covers).filter((id) => nodes.has(id)).map((id) =>
-    [id, judge(nodes.get(id), signed.filter(({ data }) => Object.hasOwn(data.covers, id)), nodes)]));
+    [id, judge(nodes.get(id), signed.filter(({ data }) => Object.hasOwn(data.covers, id)), { nodes, changeType })]));
   const files = new Set(rejectionsOf(checkpoint, covers, { decisions }, results));
   return decisions.filter(({ file }) => files.has(file));
 }

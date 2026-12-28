@@ -17,7 +17,7 @@ const filesBelow = (dir) => fs.readdirSync(dir, { recursive: true, withFileTypes
   .map((entry) => path.join(entry.parentPath, entry.name));
 const read = (file) => fs.readFileSync(file, 'utf8');
 const states = ({ checkpoints }) => Object.fromEntries(Object.entries(checkpoints).map(([name, { status }]) => [name, status]));
-const PASSED = { structure: 'passed', design: 'passed', handoff: 'passed', verified: 'passed' };
+const PASSED = { brief: 'not-applicable', structure: 'passed', design: 'passed', handoff: 'passed', verified: 'passed' };
 
 /** A copy that a test may change. */
 function copyExample(t) {
@@ -79,7 +79,7 @@ test('editing one requirement reopens only the items that depend on it', (t) => 
   assert.deepEqual(reopened.sort(), [...affected].sort());
   assert.ok(reopened.length > 1 && reopened.length < nodes.length);
   assert.deepEqual(states(result),
-    { structure: 'stale', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
+    { brief: 'not-applicable', structure: 'stale', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
   // The README names them all.
   const readme = read(path.join(EXAMPLE, 'README.md'));
   for (const id of affected) assert.ok(readme.includes(id), `README.md does not name ${id}`);

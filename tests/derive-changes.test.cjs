@@ -60,7 +60,8 @@ test('an expired emergency exception reopens verified', (t) => {
   assert.deepEqual(derive().owed, []);
   decide('checkout', 'verified', exception);
   assert.deepEqual(statuses(derive()),
-    { structure: 'not-applicable', design: 'not-applicable', handoff: 'not-applicable', verified: 'waived' });
+    { brief: 'not-applicable', structure: 'not-applicable', design: 'not-applicable', handoff: 'not-applicable',
+      verified: 'waived' });
   assert.deepEqual(derive().owed, ['engineering-tests', 'frontend-review', 'ux-verification']);
   const expired = derive(new Date('2026-12-29T00:00:00Z'));
   assert.equal(expired.checkpoints.verified.status, 'open');
@@ -92,7 +93,8 @@ test('a bug fix needs only engineering-tests', (t) => {
     assert.equal(derive().checkpoints.verified.missing.length, 1);
     prove('engineering-tests', { covers: {} });
     assert.deepEqual(statuses(derive()),
-      { structure: 'not-applicable', design: 'not-applicable', handoff: 'not-applicable', verified: 'passed' });
+      { brief: 'not-applicable', structure: 'not-applicable', design: 'not-applicable', handoff: 'not-applicable',
+        verified: 'passed' });
     find();
     assert.equal(derive().checkpoints.verified.status, 'open');
     find({ status: 'fixed' });
@@ -139,7 +141,8 @@ test('an audit has every checkpoint not-applicable', (t) => {
 test('while a file is invalid nothing is passed and missing names the file', (t) => {
   const { derive, write, dir } = approved(t);
   write(`${dir}/extra.json`, '{');
-  assert.deepEqual(statuses(derive()), { structure: 'open', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
+  assert.deepEqual(statuses(derive()),
+    { brief: 'not-applicable', structure: 'open', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
   has(derive().checkpoints.structure.missing, /extra\.json/);
 });
 
@@ -231,7 +234,7 @@ test('missing projects, features and broken feature files give a status and no a
   for (const [where, slug] of [[root, 'nope'], [root, '../project'], [root, 'project'], [root, undefined], [path.join(root, 'no'), 'x']]) {
     const status = deriveFeature(where, slug);
     assert.ok(status.invalid.length > 0);
-    assert.deepEqual(Object.keys(status.checkpoints), ['structure', 'design', 'handoff', 'verified']);
+    assert.deepEqual(Object.keys(status.checkpoints), ['brief', 'structure', 'design', 'handoff', 'verified']);
     assert.ok(Object.values(status.checkpoints).every((c) => !['passed', 'not-applicable'].includes(c.status)));
   }
   write(`${dir}/feature.json`, '{"changeType": "audit"}');

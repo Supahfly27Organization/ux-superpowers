@@ -92,9 +92,10 @@ function describeReopening(root, owner, file, rel) {
     const isProject = name === PROJECT;
     const { nodes } = isProject ? loadProject(root) : loadFeature(root, name);
     const status = isProject ? deriveProject(root) : deriveFeature(root, name);
+    const signedAt = (node) => `${checkpointOf(node, status.changeType)} of ${nameOf(name)}`;
     return [...nodes.values()]
       .filter((node) => (node.scope === 'project') === isProject && status.nodes[node.id] === 'approved')
-      .map((node) => ({ ...node, checkpoint: `${checkpointOf(node)} of ${nameOf(name)}` }));
+      .map((node) => ({ ...node, checkpoint: signedAt(node) }));
   });
   const held = nodesOfFile(root, approved, file);
   const ids = new Set(held.map(({ id }) => id));

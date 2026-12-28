@@ -36,11 +36,12 @@ function componentFiles(root, nodes, scope) {
 }
 
 /** Every definition of each ID that belongs to the level itself: its hash, and whether a checkpoint covers it. */
-function definitionsIn({ nodes, duplicates }, scope) {
+function definitionsIn({ feature, nodes, duplicates }, scope) {
   const byId = new Map();
   for (const node of [...nodes.values(), ...[...duplicates.values()].flat()]) {
     if (node.scope !== scope) continue;
-    byId.set(node.id, [...(byId.get(node.id) ?? []), { own: node.own, isCovered: checkpointOf(node) !== null }]);
+    const isCovered = checkpointOf(node, feature?.changeType ?? 'unknown') !== null;
+    byId.set(node.id, [...(byId.get(node.id) ?? []), { own: node.own, isCovered }]);
   }
   return byId;
 }

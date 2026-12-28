@@ -1,11 +1,14 @@
 'use strict';
 
-const { ARCHITECTURE_FILE } = require('./artifacts.cjs');
+const { ARCHITECTURE_FILE, PROJECT } = require('./artifacts.cjs');
 const { pathKey } = require('./paths.cjs');
 
 const DESIGNED = ['greenfield', 'feature', 'redesign'];
 const REPAIRS = ['bugfix', 'refactor'];
 const SETTLED = ['passed', 'waived', 'not-applicable'];
+
+/** The type to judge by. "unknown", of an unreadable feature.json, gets the strictest rules: those of a new product. */
+const judgedType = (changeType) => (changeType === 'unknown' ? 'greenfield' : changeType);
 
 /** True for the decision that lets an emergency go on without its checks at the time `now`. Only a person can make it. */
 const isExceptionInForce = ({ decision, checkpoint, approver, expires }, now) =>
@@ -20,6 +23,7 @@ const isAudit = (changeType) => changeType === 'audit';
 /**
  * The checkpoints in order, with the internal gates (G0 to G6, F0 to F6) that each part decides.
  * - `covers`: the type of each covered node. A document has the type written in feature.json.
+ *   A type that several checkpoints cover belongs to the first one that applies to the type of work.
  * - `needs`: what must hold besides approvals. `module` limits a need to projects with that module.
  *   `repairs` limits it for bug fixes and refactors: "never", or "component" for changes that touch
  *   a component with an approval. Without it the need always applies.
@@ -31,11 +35,20 @@ const CHECKPOINTS = {
     covers: { TOK: ['F0'], CMP: ['F0'], PCMP: ['F0'], API: ['F0'], architecture: ['F0'] },
     needs: [],
   },
+  // The brief of a new product is signed on its own. Elsewhere it is part of the structure.
+  brief: {
+    appliesTo: ['greenfield'],
+    scope: 'feature',
+    covers: { brief: ['G1'], research: ['G1'] },
+    needs: [{ check: 'document', kind: 'brief', gates: ['G1'] }],
+  },
   structure: {
     appliesTo: DESIGNED,
     scope: 'feature',
+    after: 'brief',
     covers: {
-      REQ: ['G0'], US: ['G0'], requirements: ['G0'], brief: ['G1'], blueprint: ['G1'], FLOW: ['G2'], SCR: ['G2'],
+      REQ: ['G0'], US: ['G0'], requirements: ['G0'], brief: ['G1'], research: ['G1'], blueprint: ['G1'],
+      FLOW: ['G2'], SCR: ['G2'],
     },
     needs: [
       { check: 'requirement', gates: ['G0'] },
@@ -116,9 +129,14 @@ const createNeed = (kind, id, message) => (id === undefined ? { kind, message } 
 
 const typeOf = (node) => (node.kind === 'DOC' ? node.data.kind : node.kind);
 
-/** The one checkpoint whose approval covers the node, or null. */
-function checkpointOf(node) {
-  const covers = (name) => CHECKPOINTS[name].scope === node.scope && Object.hasOwn(CHECKPOINTS[name].covers, typeOf(node));
+/**
+ * The one checkpoint whose approval covers the node in this type of work, or null. Work that signs no
+ * design, such as an audit, may still have nodes: they belong where a feature has them.
+ */
+function checkpointOf(node, changeType) {
+  const judged = judgedType(changeType);
+  const type = node.scope === PROJECT ? PROJECT : DESIGNED.find((name) => name === judged) ?? 'feature';
+  const covers = (name) => CHECKPOINTS[name].appliesTo.includes(type) && Object.hasOwn(CHECKPOINTS[name].covers, typeOf(node));
   return ORDER.find(covers) ?? null;
 }
 
@@ -292,7 +310,10 @@ const CHECKS = {
 
 /** The rules of a checkpoint that apply to this change and this project. */
 function rulesOf(checkpoint, { changeType, modules, touchesComponent }) {
+  const signedAt = (kind) => checkpointOf({ kind: 'DOC', scope: 'feature', data: { kind } }, changeType);
   return CHECKPOINTS[checkpoint].needs.filter((rule) => {
+    // The brief is missing only where it is signed.
+    if (rule.check === 'document' && signedAt(rule.kind) !== checkpoint) return false;
     if (rule.module && !modules.includes(rule.module)) return false;
     if (!rule.repairs || !REPAIRS.includes(changeType)) return true;
     return rule.repairs === 'component' && touchesComponent;
@@ -303,6 +324,6 @@ const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
 
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
-  checkRule, checkpointOf, createNeed, isAudit, isExceptionInForce, isOpenCritical, isSettled, neverWaivedBy, nodesForCheck,
-  latest, openCriticalFindings, openOtherFindings, rulesOf, typeOf,
+  checkRule, checkpointOf, createNeed, isAudit, isExceptionInForce, isOpenCritical, isSettled, judgedType, neverWaivedBy,
+  nodesForCheck, latest, openCriticalFindings, openOtherFindings, rulesOf, typeOf,
 };

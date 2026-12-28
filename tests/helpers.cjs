@@ -177,8 +177,10 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
 
   /** Everything up to and including the given checkpoint. */
   const passUpTo = (last = 'verified', owner = slug) => {
+    const isNewProduct = JSON.parse(read(`${folderOf(owner)}/feature.json`)).changeType === 'greenfield';
     const steps = {
       foundation: () => decide('project', 'foundation'),
+      ...(isNewProduct && { brief: () => decide(owner, 'brief') }),
       structure: () => decide(owner, 'structure'),
       design: () => {
         prove('ux-critique', {}, owner);
@@ -208,7 +210,7 @@ function authorsOf(root, covers) {
   return unknown.length ? null : authors;
 }
 
-/** A feature whose four checkpoints are all passed. */
+/** A feature whose checkpoints are all passed. */
 function makeApprovedFeature(options) {
   const feature = makeFeature(options);
   feature.passUpTo('verified');

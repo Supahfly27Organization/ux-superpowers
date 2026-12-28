@@ -114,19 +114,21 @@ contracts can be recorded and are approved with the rest, but no rule asks for t
 
 ## 5. Gates and checkpoints
 
-All 14 gates from the specs exist internally. People see four checkpoints for each feature. The shared files in `project/` have
-one of their own, `foundation` (F0), which a person signs.
+All 14 gates from the specs exist internally. People see four checkpoints for each feature. A new product has one more before
+them, for its brief. The shared files in `project/` have one of their own, `foundation` (F0), which a person signs.
 
 | Checkpoint | Gates | Passes when | Signature |
 |---|---|---|---|
+| **Brief**, only for a new product | G1 | The brief is written. Research, if there is any, is signed with it | Human by default |
 | **1. Structure** | G0, G1, G2 | Requirements accepted; brief, blueprint, flows and wireframes complete; every required state covered | Human by default |
 | **2. Design** | G4, then G3 | Independent reviews done, no open critical finding, personality visible in the screens, prototype stored with its hash | Human by default |
 | **3. Handoff** | G5, F0, F1 | Every requirement has a testable criterion; every screen has a component; component and API contracts valid; frontend architecture approved | Policy: an agent by default |
 | **4. Verified** | F2, F3, F4, F5 and G6, F6 | Build and tests pass, frontend review done, interface matches the approved design | Computed. The CI check can ask for an approving review |
 
 - **The core checks what the files can show:** that the documents, screens, prototype, criteria and contracts exist, are
-  linked and have current results. Rules for wireframes, required states and personality follow with milestone 2. A
-  separate signature for the brief of a new product is decided and follows with milestone 2.
+  linked and have current results. Rules for wireframes, required states and personality follow with milestone 2.
+- **The brief of a new product is signed before the structure,** so that nobody designs for a goal that was not agreed. In a
+  feature or redesign, the brief is signed with the structure.
 - **G6 and F5 are the same check** and share one record.
 - **Reviews come before the design signature,** so the person signing sees them and all open findings in the request. A person
   can sign earlier, but the checkpoint passes only with the reviews.
@@ -138,7 +140,8 @@ one of their own, `foundation` (F0), which a person signs.
 
 | Type of work | Checkpoints |
 |---|---|
-| Greenfield, redesign | All four. A redesign starts from an audit |
+| Greenfield | The brief, then all four |
+| Redesign | All four. It starts from an audit |
 | New feature | All four. The design system is reused, and visual work covers only what is new |
 | Bug fix, refactor | Only checkpoint 4, and there only the tests. The check against the design is added for affected approved components. The CI check refuses new UI files and changes to approved items |
 | Audit | None. Produces findings and changes nothing |

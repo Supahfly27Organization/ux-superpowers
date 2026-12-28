@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { coversFor, deriveProject } = require('../scripts/lib/derive.cjs');
+const { checkpointOf } = require('../scripts/lib/gates.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { makeNode, AGENT } = require('./helpers.cjs');
 const { NOW, LATER, CONFIG, setup, approved, statuses, has, twoChains } = require('./derive-helpers.cjs');
@@ -212,7 +213,8 @@ test('a rejection that was edited afterwards keeps everything from passing', (t)
 
 test('a complete and approved feature passes every checkpoint and every gate', (t) => {
   const status = approved(t).derive();
-  assert.deepEqual(statuses(status), { structure: 'passed', design: 'passed', handoff: 'passed', verified: 'passed' });
+  assert.deepEqual(statuses(status),
+    { brief: 'not-applicable', structure: 'passed', design: 'passed', handoff: 'passed', verified: 'passed' });
   assert.deepEqual([status.feature, status.changeType], ['checkout', 'feature']);
   assert.deepEqual([status.owed, status.invalid, status.problems], [[], [], []]);
   const gates = Object.assign({}, ...Object.values(status.checkpoints).map((c) => c.gates));
@@ -250,7 +252,7 @@ test('a requirement with no screen is named in missing', (t) => {
 test('design stays blocked until structure passes', (t) => {
   const { derive, passUpTo, decide } = setup(t);
   assert.deepEqual(statuses(derive()),
-    { structure: 'awaiting-approval', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
+    { brief: 'not-applicable', structure: 'awaiting-approval', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
   has(derive().checkpoints.design.missing, /structure/);
   passUpTo('foundation');
   decide('checkout', 'structure');
@@ -370,7 +372,8 @@ test('handoff with nothing to approve does not pass', (t) => {
 test('editing a covered source file makes verified stale and leaves design passed', (t) => {
   const { derive, write } = approved(t);
   write('src/PayForm.tsx', 'export const PayForm = () => 1;\n');
-  assert.deepEqual(statuses(derive()), { structure: 'passed', design: 'passed', handoff: 'passed', verified: 'stale' });
+  assert.deepEqual(statuses(derive()),
+    { brief: 'not-applicable', structure: 'passed', design: 'passed', handoff: 'passed', verified: 'stale' });
   has(derive().checkpoints.verified.missing, /engineering-tests/, /src\/PayForm\.tsx/);
   assert.equal(derive().checkpoints.verified.gates.F3, false);
 });
@@ -444,7 +447,8 @@ test('an unapproved node covered by a checkpoint is named in missing', (t) => {
 test('a changed node makes its checkpoint stale and blocks the later ones', (t) => {
   const { derive, editNode } = approved(t);
   editNode('requirements.json', 'REQ-pay-aaaa', { title: 'Changed' });
-  assert.deepEqual(statuses(derive()), { structure: 'stale', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
+  assert.deepEqual(statuses(derive()),
+    { brief: 'not-applicable', structure: 'stale', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
   has(derive().checkpoints.structure.missing, /REQ-pay-aaaa/, /changed/);
   has(derive().checkpoints.structure.missing, /US-pay-aaaa/, /REQ-pay-aaaa/);
   has(derive().checkpoints.structure.missing, /FLOW-pay-aaaa/, /US-pay-aaaa/);
@@ -457,4 +461,143 @@ test('an approved project component stays approved in a second feature', (t) => 
   assert.equal(second.nodes['CMP-button-aaaa'], 'approved');
   assert.equal(second.nodes['SCR-pay-aaaa'], 'draft');
   assert.equal(second.checkpoints.structure.status, 'awaiting-approval');
+});
+
+// ---- The brief of a new product
+
+const BRIEF = 'DOC-brief-aaaa';
+const RESEARCH = 'DOC-research-aaaa';
+/** Adds a research document to the feature. */
+function addResearch({ write, edit, dir }) {
+  write(`${dir}/research.md`, '# Research\n');
+  edit('feature.json', (data) => {
+    data.documents.push({ id: RESEARCH, kind: 'research', path: `${dir}/research.md`, deps: [] });
+  });
+}
+const setBriefDeps = ({ edit }, deps) => edit('feature.json', (data) => { data.documents[0].deps = deps; });
+
+test('a new product has its brief signed before structure', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  addResearch(feature);
+  const { derive, checkpoint, decide, root, slug } = feature;
+  assert.deepEqual(statuses(derive()),
+    { brief: 'awaiting-approval', structure: 'blocked', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
+  assert.deepEqual(checkpoint('brief').gates, { G1: false });
+  has(checkpoint('structure').missing, /The checkpoint brief must pass first/);
+
+  assert.deepEqual(Object.keys(coversFor(root, slug, 'brief')).sort(), [BRIEF, RESEARCH]);
+  assert.ok(![BRIEF, RESEARCH].some((id) => Object.hasOwn(coversFor(root, slug, 'structure'), id)));
+  decide('project', 'foundation');
+  decide(slug, 'brief');
+  assert.deepEqual(statuses(derive()),
+    { brief: 'passed', structure: 'awaiting-approval', design: 'blocked', handoff: 'blocked', verified: 'blocked' });
+  assert.equal(derive().nodes['REQ-pay-aaaa'], 'draft');
+  decide(slug, 'structure');
+  assert.equal(checkpoint('structure').status, 'passed');
+});
+
+test('a complete new product passes all five checkpoints', (t) => {
+  const { derive } = approved(t, { changeType: 'greenfield' });
+  assert.deepEqual(statuses(derive()),
+    { brief: 'passed', structure: 'passed', design: 'passed', handoff: 'passed', verified: 'passed' });
+  assert.deepEqual(derive().problems, []);
+});
+
+test('work on an existing product has its brief signed with structure', (t) => {
+  for (const changeType of ['feature', 'redesign']) {
+    const feature = setup(t, { changeType });
+    addResearch(feature);
+    const { derive, passUpTo, root, slug } = feature;
+    const covers = coversFor(root, slug, 'structure');
+    assert.ok([BRIEF, RESEARCH].every((id) => Object.hasOwn(covers, id)), changeType);
+    assert.deepEqual(coversFor(root, slug, 'brief'), {});
+    passUpTo('structure');
+    const { brief, structure } = statuses(derive());
+    assert.deepEqual([brief, structure], ['not-applicable', 'passed'], changeType);
+    assert.equal(derive().nodes[BRIEF], 'approved');
+  }
+});
+
+test('an edited brief of a new product reopens its signature and holds structure', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const { derive, editNode, passUpTo, write, dir, decide, slug } = feature;
+  editNode('requirements.json', 'REQ-pay-aaaa', { deps: [BRIEF] });
+  passUpTo('verified');
+  write(`${dir}/brief.md`, '# Another brief\n');
+  const { nodes, checkpoints } = derive();
+  assert.deepEqual([checkpoints.brief.status, checkpoints.structure.status, checkpoints.handoff.status],
+    ['stale', 'blocked', 'blocked']);
+  assert.deepEqual([nodes[BRIEF], nodes['REQ-pay-aaaa'], nodes['US-pay-aaaa']], ['changed', 'suspect', 'held']);
+
+  decide(slug, 'brief');
+  assert.deepEqual([derive().checkpoints.brief.status, derive().checkpoints.structure.status], ['passed', 'stale']);
+  decide(slug, 'structure');
+  assert.equal(derive().checkpoints.verified.status, 'passed');
+});
+
+test('a brief of a new product does not wait for a requirement, and a change there does not reopen it', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  setBriefDeps(feature, ['REQ-pay-aaaa']);
+  const { derive, checkpoint, decide, editNode, slug } = feature;
+  assert.deepEqual(checkpoint('brief').needs.map(({ kind, id }) => [kind, id]), [['signature', BRIEF]]);
+  decide(slug, 'brief');
+  assert.equal(checkpoint('brief').status, 'passed');
+  editNode('requirements.json', 'REQ-pay-aaaa', { title: 'Changed' });
+  assert.equal(derive().nodes[BRIEF], 'approved');
+  assert.equal(checkpoint('brief').status, 'passed');
+});
+
+test('a brief of an existing product still waits for a requirement of the same checkpoint', (t) => {
+  const feature = setup(t);
+  setBriefDeps(feature, ['REQ-pay-aaaa']);
+  const { derive, passUpTo, editNode } = feature;
+  passUpTo('structure');
+  editNode('requirements.json', 'REQ-pay-aaaa', { title: 'Changed' });
+  assert.equal(derive().nodes[BRIEF], 'suspect');
+});
+
+test('a missing brief of a new product is named once, and a waiver lets structure go on without it', (t) => {
+  const { checkpoint, decide, edit, passUpTo, slug } = setup(t, { changeType: 'greenfield' });
+  edit('feature.json', (data) => { data.documents = data.documents.filter(({ kind }) => kind !== 'brief'); });
+  edit('feature.json', (data) => { data.documents[0].deps = []; });
+  assert.equal(checkpoint('brief').status, 'open');
+  has(checkpoint('brief').missing, /There is no brief/);
+  assert.ok(!checkpoint('structure').missing.some((text) => /There is no brief/.test(text)));
+
+  passUpTo('foundation');
+  decide(slug, 'brief', { decision: 'waive', reason: 'demo', expires: LATER });
+  decide(slug, 'structure');
+  assert.deepEqual([checkpoint('brief').status, checkpoint('structure').status], ['waived', 'passed']);
+});
+
+test('an agent signs the brief of a new product only where the policy says so', (t) => {
+  const { checkpoint, decide, write, slug } = setup(t, { changeType: 'greenfield' });
+  write(CONFIG, { schema: 'ux/config@1', approvals: { structure: 'agent' } });
+  decide(slug, 'brief', { approver: AGENT });
+  assert.equal(checkpoint('brief').status, 'awaiting-approval');
+  write(CONFIG, { schema: 'ux/config@1', approvals: { brief: 'agent' } });
+  assert.equal(checkpoint('brief').status, 'passed');
+});
+
+test('a feature that turns out to be a new product needs a signature for its brief', (t) => {
+  const { derive, edit } = approved(t);
+  edit('feature.json', (data) => { data.changeType = 'greenfield'; });
+  assert.deepEqual([derive().checkpoints.brief.status, derive().checkpoints.handoff.status], ['awaiting-approval', 'blocked']);
+});
+
+test('checkpointOf depends on the type of work for a brief alone', () => {
+  const doc = (kind) => ({ kind: 'DOC', scope: 'feature', data: { kind } });
+  const types = ['greenfield', 'feature', 'redesign', 'bugfix', 'refactor', 'emergency', 'audit', 'unknown'];
+  // An unknown type gets the strictest rules.
+  const isAlone = (type) => ['greenfield', 'unknown'].includes(type);
+  for (const kind of ['brief', 'research']) {
+    for (const type of types) assert.equal(checkpointOf(doc(kind), type), isAlone(type) ? 'brief' : 'structure', type);
+  }
+  for (const type of [...types, 'project']) {
+    assert.equal(checkpointOf(doc('blueprint'), type), 'structure');
+    assert.equal(checkpointOf({ kind: 'SCR', scope: 'feature' }, type), 'structure');
+    assert.equal(checkpointOf({ kind: 'CMP', scope: 'project' }, type), 'foundation');
+    assert.equal(checkpointOf({ kind: 'CMP', scope: 'feature' }, type), 'design');
+    assert.equal(checkpointOf(doc('architecture'), type), null);
+  }
 });

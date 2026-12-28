@@ -68,6 +68,10 @@ function assertRequestable(root, { feature, checkpoint, kind }) {
     }
   }
   if (!CHECKPOINTS[checkpoint].appliesTo.includes(changeType)) {
+    if (checkpoint === 'brief' && CHECKPOINTS.structure.appliesTo.includes(changeType)) {
+      throw refusal(`Only a new product has a signature for its brief alone. ${feature} has the type ${changeType}, so its brief `
+        + `is signed with structure: ${requestAgain({ feature, checkpoint: 'structure', kind })}`);
+    }
     throw refusal(`${feature} has the type ${changeType}, which has no ${checkpoint} checkpoint: nothing to sign there`);
   }
   if (kind === 'approve' && checkpoint === 'verified') {
@@ -147,9 +151,9 @@ function parseUntil(until, now) {
 
 /** The rejections that hold for exactly this content, as {file, data}. */
 function openRejections(root, owner, checkpoint, covers) {
-  const { nodes } = owner === PROJECT ? loadProject(root) : loadFeature(root, owner);
+  const { feature, nodes } = owner === PROJECT ? loadProject(root) : loadFeature(root, owner);
   const decisions = readFolder(root, owner, 'decisions').filter(({ data }) => data.feature === owner);
-  return nodeStatus.openRejections(checkpoint, covers, { nodes, decisions });
+  return nodeStatus.openRejections(checkpoint, covers, { nodes, changeType: feature?.changeType ?? 'unknown', decisions });
 }
 
 /**
