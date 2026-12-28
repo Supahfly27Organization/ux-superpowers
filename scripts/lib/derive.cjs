@@ -6,7 +6,9 @@ const {
   PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashProjectFile, limitErrors, loadFeature, loadProject,
 } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
-const { CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, isSettled, rulesOf, typeOf } = require('./gates.cjs');
+const {
+  CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, isExceptionInForce, isSettled, rulesOf, typeOf,
+} = require('./gates.cjs');
 const { canonicalJson, sha256 } = require('./hash.cjs');
 const { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes } = require('./node-status.cjs');
 const { layout, matchGlob, pathKey, toRel } = require('./paths.cjs');
@@ -224,8 +226,7 @@ function judgeCheckpoint(checkpoint, state, done) {
 }
 
 const hasException = (state) =>
-  state.changeType === 'emergency' && state.decisions.some(({ data }) =>
-    data.decision === 'exception' && data.checkpoint === 'verified' && Date.parse(data.expires) > state.now);
+  state.changeType === 'emergency' && state.decisions.some(({ data }) => isExceptionInForce(data, state.now));
 
 /** The checks that an emergency still has to catch up on while its exception holds. */
 function owedChecks(state, checkpoints) {

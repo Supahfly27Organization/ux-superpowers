@@ -6,7 +6,7 @@ const { coversFor } = require('../scripts/lib/derive.cjs');
 const { uxCommand } = require('../scripts/lib/paths.cjs');
 const { makeFeature } = require('./helpers.cjs');
 const {
-  UI, FORM, setup, check, assertClean, assertReported, assertNotReported, editForm,
+  UI, FORM, setup, check, assertClean, assertReported, assertNotReported, claimByContract, editForm,
 } = require('./check-helpers.cjs');
 
 // ---- open checkpoints and coverage
@@ -35,7 +35,29 @@ test('a changed UI file that no evidence names is not covered, although the feat
       uxCommand(`evidence checkout engineering-tests --verdict <verdict> --source "${file}" --by <role>:<agent-id>`));
   }
   project.cover('checkout', ['src/Header.tsx', 'src/New.tsx', FORM]);
+  const covered = check(project);
+  assert.deepEqual(covered.errors, []);
+  assertNotReported(covered, 'src/Header.tsx');
+});
+
+test('a new UI file that no component contract lists gives a warning', (t) => {
+  const added = 'src/New.tsx';
+  const project = setup(t);
+  project.write(added, 'c\n');
+  project.cover('checkout', [added, FORM]);
+  const result = check(project);
+  assert.deepEqual(result.errors, []);
+  assertReported(result, 'warnings', added, 'in no component contract', 'PCMP', uxCommand('status checkout'));
+  assert.equal(result.warnings.length, 1);
+
+  claimByContract(project, [FORM, added]);
+  project.passUpTo('verified');
   assertClean(check(project));
+
+  // A file that only moved is not new.
+  const moved = setup(t, { prepare: (p) => p.write('src/Old.tsx', 'a long enough line to be recognized\n') });
+  moved.move('src/Old.tsx', 'src/Renamed.tsx');
+  assertNotReported(check(moved), 'in no component contract');
 });
 
 test('a bug fix whose evidence names one of two changed files does not cover the other', (t) => {

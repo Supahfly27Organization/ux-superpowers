@@ -2,7 +2,9 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
+const { CI_GUIDE } = require('../scripts/lib/paths.cjs');
 const { coversFor } = require('../scripts/lib/derive.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { AGENT } = require('./helpers.cjs');
@@ -75,7 +77,9 @@ test('a repair is judged when its folder is in the diff, and the message says ho
   editForm(project, '<form>new</form>');
   reverify(project);
   project.find({ severity: 'minor', nodes: [] }, 'old');
-  assertReported(check(project), 'errors', FORM, 'The feature old', 'retire', 'docs/ux-superpowers/features/old');
+  assertReported(check(project), 'errors', FORM, 'The feature old', 'is out of date', 'retire', 'docs/ux-superpowers/features/old/',
+    `See "Bug fixes and refactors" in ${CI_GUIDE}`);
+  assert.match(fs.readFileSync(CI_GUIDE, 'utf8'), /^### Bug fixes and refactors$/m);
 });
 
 test('the evidence of a finished repair can still cover a file', (t) => {

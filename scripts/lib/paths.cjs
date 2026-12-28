@@ -85,6 +85,20 @@ function fileKeys(root, rel) {
 }
 
 /**
+ * The glob and, when the folders that it starts with lead through a link, the glob for the place behind
+ * it. Git knows a file only by that place.
+ */
+function globsBehind(root, glob) {
+  const text = glob.replace(/^\.\//, '');
+  const [fixed] = text.split(/[*?]/, 1);
+  const end = fixed === text && !text.endsWith('/') ? text.length : fixed.lastIndexOf('/');
+  if (end <= 0) return [glob];
+  const start = text.slice(0, end);
+  const real = toRel(realPath(path.resolve(root)), realPath(path.resolve(root, start)));
+  return fold(real) === fold(start) ? [glob] : [glob, (real + text.slice(end)).replace(/^\//, '')];
+}
+
+/**
  * A function that tells whether a project-relative path names this file, as it is written or behind
  * links. It remembers its answers, because many nodes are in the same few files.
  */
@@ -136,4 +150,9 @@ function uxCommand(args) {
   return `node "${script}" ${args}`;
 }
 
-module.exports = { findRoot, layout, toRel, pathKey, samePath, realPath, fileKeys, fileMatcher, matchGlob, uxCommand };
+/** The guide to the CI check, for messages. */
+const CI_GUIDE = path.join(__dirname, '..', '..', 'docs', 'ci.md').split(path.sep).join('/');
+
+module.exports = {
+  CI_GUIDE, fileKeys, fileMatcher, findRoot, globsBehind, layout, matchGlob, pathKey, realPath, samePath, toRel, uxCommand,
+};

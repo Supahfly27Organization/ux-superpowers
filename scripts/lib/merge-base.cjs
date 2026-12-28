@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { PROJECT, featureDir, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
-const { layout, uxCommand } = require('./paths.cjs');
+const { fileKeys, globsBehind, layout, uxCommand } = require('./paths.cjs');
 const { misuse, readFolder } = require('./support.cjs');
 
 const DOCS = 'docs/ux-superpowers';
@@ -190,25 +190,31 @@ function validRecords(folder) {
 const decisionsOf = (folder, owner) =>
   readFolder(folder, owner, 'decisions').map(({ data }) => data).filter((data) => data.decision === 'approve');
 
+/** The path keys of listed files, in the project itself and not in the temporary folder. */
+const keysOf = (root, files) => new Set(files.flatMap((file) => fileKeys(root, file)));
+
 /** The approved component contracts of the project, with the files they listed. */
-function sharedClaims(folder) {
+function sharedClaims(root, folder) {
   const decisions = decisionsOf(folder, PROJECT);
   return nodesOf(folder, PROJECT).own
     .filter((node) => node.kind === 'PCMP' && decisions.some(({ covers }) => Object.hasOwn(covers, node.id)))
-    .map((node) => ({ id: node.id, files: node.data.files ?? [] }));
+    .map((node) => ({ id: node.id, files: keysOf(root, node.data.files ?? []) }));
 }
 
 /**
- * What a feature claimed: its sources and the files of its components. changeType is null if unreadable.
+ * What a feature claimed: its sources, as written and as globs behind links, and the path keys of the
+ * files of its components. changeType is null if unreadable.
  * A feature that was never approved has nothing to lose.
  */
-function claimsOf(folder, slug) {
+function claimsOf(root, folder, slug) {
   const { feature, nodes } = loadFeature(folder, slug);
   const files = [...nodes.values()]
     .filter((node) => node.kind === 'PCMP' && node.scope === 'feature')
     .flatMap((node) => node.data.files ?? []);
   const isApproved = decisionsOf(folder, slug).length > 0;
-  return { changeType: feature?.changeType ?? null, isApproved, sources: feature?.sources ?? [], files };
+  const sources = feature?.sources ?? [];
+  const globs = sources.flatMap((glob) => globsBehind(root, glob));
+  return { changeType: feature?.changeType ?? null, isApproved, sources, globs, files: keysOf(root, files) };
 }
 
 /**
@@ -224,8 +230,8 @@ function readBase(root, commit, renamed) {
     const referenced = [...new Set(referencedFiles(folder))].filter((file) => tree.has(file));
     extract(root, folder, referenced.map((file) => [file, tree.get(file)]));
 
-    const features = new Map(featureSlugs(folder).map((slug) => [slug, claimsOf(folder, slug)]));
-    const shared = sharedClaims(folder);
+    const features = new Map(featureSlugs(folder).map((slug) => [slug, claimsOf(root, folder, slug)]));
+    const shared = sharedClaims(root, folder);
     const records = validRecords(folder);
     const approved = approvedNodes(folder);
     if (renamed.size) {

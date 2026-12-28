@@ -7,7 +7,7 @@ const { statusCommand } = require('./check-repairs.cjs');
 const { DESIGNED, REPAIRS, VERIFIED_CHECKS, isSettled } = require('./gates.cjs');
 const { isUiFile, openIssues, unknownLevel } = require('./mapping.cjs');
 const { docsFolder } = require('./merge-base.cjs');
-const { pathKey, uxCommand } = require('./paths.cjs');
+const { CI_GUIDE, fileKeys, pathKey, uxCommand } = require('./paths.cjs');
 const { readFolder } = require('./support.cjs');
 
 const INCLUDE_IT = 'Add it to ui.include in config.json, or take it out of ui.exclude';
@@ -23,7 +23,7 @@ const once = (load) => {
 // ---- Files that are not checked
 
 /** Files that are meant to be UI and that the check does not see. */
-function uncheckedWarnings(root, { changed, renamed }, head, { ui }) {
+function uncheckedWarnings(root, { changed, renamed }, head, ui) {
   const moved = [...renamed]
     .filter(([from, to]) => isUiFile(from, ui) && !isUiFile(to, ui))
     .map(([from, to]) => `${to}: renamed from the UI file ${from}, and ui.include does not match the new name, `
@@ -59,7 +59,8 @@ function retireHint(slug, ui, head, before) {
   const isOffered = REPAIRS.includes(head.features.get(slug).changeType)
     && !DESIGNED.includes(before.features.get(slug)?.changeType)
     && ui.every((item) => item.status === 'D' || !item.claims.includes(slug) || isHeldWithout(slug, item, head));
-  return isOffered ? `. If this fix is finished, you can retire it instead by removing ${docsFolder(slug)}/` : '';
+  return isOffered ? `. If this fix is finished, you can retire it instead by removing ${docsFolder(slug)}/. `
+    + `See "Bug fixes and refactors" in ${CI_GUIDE}` : '';
 }
 
 // ---- What covers a file
@@ -77,7 +78,7 @@ function verifiedFiles(root, slug, head) {
   return new Set(evidence
     .filter((record) => record.verdict === 'pass' && !isFailedSince(record) && isCurrent(record))
     .flatMap((record) => Object.keys(record.sources))
-    .map((file) => pathKey(path.join(root, file))));
+    .flatMap((file) => fileKeys(root, file)));
 }
 
 /**
@@ -86,13 +87,11 @@ function verifiedFiles(root, slug, head) {
  */
 function isReleased(root, item, slug, head) {
   if (head.status(slug).checkpoints.verified.status !== 'waived') return false;
-  const inForce = readFolder(root, slug, 'decisions').map(({ data }) => data).filter((data) =>
-    data.checkpoint === 'verified' && data.approver.type === 'human' && Date.parse(data.expires) > Date.now());
-  const isAlone = speakers(item, head).every((other) => other === slug);
+  if (head.hasException(slug) && speakers(item, head).every((other) => other === slug)) return true;
   const names = ([name, { own }]) => name.startsWith('file:')
-    && pathKey(path.join(root, name.slice(5))) === item.key && own === hashProjectFile(root, item.file);
-  return inForce.some((data) => (data.decision === 'waive' && Object.entries(data.covers).some(names))
-    || (data.decision === 'exception' && isAlone && head.features.get(slug).changeType === 'emergency'));
+    && fileKeys(root, name.slice(5)).includes(item.key) && own === hashProjectFile(root, item.file);
+  return readFolder(root, slug, 'decisions').some(({ data }) => data.decision === 'waive' && data.checkpoint === 'verified'
+    && data.approver.type === 'human' && Date.parse(data.expires) > Date.now() && Object.entries(data.covers).some(names));
 }
 
 /** True when the content of the file has been checked, or a person has released it. */
@@ -134,6 +133,10 @@ function unknownMessage(file) {
     + `Next: ${uxCommand('feature <slug> --title <title> --type <type>')}`;
 }
 
+const unlistedMessage = (file, slug) =>
+  `${file}: this new UI file is in no component contract, so no approval names it. List it under files in a PCMP node and `
+    + `have the handoff approved again. Next: ${statusCommand(slug)}`;
+
 // ---- The judgement
 
 /** Judges each changed UI file. `report(level, message)` files the finding as an error or a warning. */
@@ -145,6 +148,8 @@ function checkUi(root, ui, change, head, config, report) {
   const namedBy = once((slug) => verifiedFiles(root, slug, head));
   const touched = new Set([...head.features.keys()].filter((slug) =>
     change.changed.some(({ path: file }) => file.startsWith(`${docsFolder(slug)}/`))));
+
+  const arrived = new Set(change.renamed.values());
 
   for (const item of ui) {
     const { file, status, components } = item;
@@ -158,6 +163,12 @@ function checkUi(root, ui, change, head, config, report) {
       // Deleting a file that nothing claims leaves no unknown UI behind.
       if (status !== 'D' && !lost.length) report(unknownLevel(config), unknownMessage(file));
       continue;
+    }
+    // What a repair may not add is an error already.
+    const designer = speaking.find((slug) => !head.isRepair(slug));
+    if (status === 'A' && !arrived.has(file) && designer && !components.length
+      && !speaking.some((slug) => head.features.get(slug).files.has(item.key))) {
+      report('warn', unlistedMessage(file, designer));
     }
     const issues = judges(item, head, touched).map(issueOf).filter(Boolean);
     if (components.length) {

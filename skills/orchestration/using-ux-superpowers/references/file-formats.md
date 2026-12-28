@@ -340,7 +340,7 @@ Every `PCMP` node lists its files.
 ```
 
 A `PCMP` node is a component in the code. Its files may not exist yet, but their paths must be decided. This list connects the
-code with the design.
+code with the design. The CI check warns about a new UI file that no `PCMP` node lists.
 
 By default an agent signs the handoff. Compare it with the approved design first:
 
@@ -390,7 +390,8 @@ checks: they count only if they name at least one file. Nobody signs this checkp
   ux exception <feature> --reason "Checkout is down" --until <date>
   ```
 
-  The exception covers only the emergency itself. If the fix changes files of another feature whose handoff has passed, also ask
+  Until a person has confirmed it, the CI check allows an emergency no more than a bug fix: no new UI files and no changes of
+  approved items. The exception covers only the emergency itself. If the fix changes files of another feature whose handoff has passed, also ask
   for a waiver there, after the last edit. It covers the files that `PCMP` nodes list; any other file needs recorded checks:
 
   ```bash

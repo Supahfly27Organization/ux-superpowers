@@ -7,10 +7,11 @@ const { loadConfig } = require('./config.cjs');
 const { uiChanges } = require('./check-claims.cjs');
 const { checkRepairs, statusCommand } = require('./check-repairs.cjs');
 const { checkUi, uncheckedWarnings } = require('./check-ui.cjs');
-const { checkpointOf } = require('./gates.cjs');
+const { REPAIRS, checkpointOf, isExceptionInForce } = require('./gates.cjs');
 const { statusOf } = require('./mapping.cjs');
 const { compareWithBase, docsFolder } = require('./merge-base.cjs');
-const { pathKey, uxCommand } = require('./paths.cjs');
+const { fileKeys, globsBehind, uxCommand } = require('./paths.cjs');
+const { readFolder } = require('./support.cjs');
 
 const CONFIG_FILE = 'docs/ux-superpowers/config.json';
 const RULES_NOTE = 'so this change alters the rules it is judged by. Have it reviewed';
@@ -22,14 +23,13 @@ function hasFiles(dir) {
   return fs.readdirSync(dir, { recursive: true, withFileTypes: true }).some((entry) => entry.isFile());
 }
 
-/** The files that the PCMP nodes among `nodes` list, each with the IDs of those nodes. */
+/** The path keys of the files that the PCMP nodes among `nodes` list, as listed and behind links, each with the IDs of those nodes. */
 function componentFiles(root, nodes, scope) {
   const files = new Map();
   for (const node of nodes.values()) {
     if (node.kind !== 'PCMP' || node.scope !== scope) continue;
     for (const file of node.data.files ?? []) {
-      const key = pathKey(path.join(root, file));
-      files.set(key, [...(files.get(key) ?? []), node.id]);
+      for (const key of new Set(fileKeys(root, file))) files.set(key, [...(files.get(key) ?? []), node.id]);
     }
   }
   return files;
@@ -52,6 +52,7 @@ function readHead(root) {
   const features = new Map([...loaded].map(([slug, { feature, nodes }]) => [slug, {
     changeType: feature?.changeType ?? 'unknown',
     sources: feature?.sources ?? [],
+    globs: (feature?.sources ?? []).flatMap((glob) => globsBehind(root, glob)),
     files: componentFiles(root, nodes, 'feature'),
     nodes,
   }]));
@@ -59,9 +60,15 @@ function readHead(root) {
   const levels = [[PROJECT, definitionsIn(project, 'project')],
     ...[...loaded].map(([slug, level]) => [slug, definitionsIn(level, 'feature')])];
   const cache = {};
+  const isEmergency = (slug) => features.get(slug).changeType === 'emergency';
+  const hasException = (slug) => isEmergency(slug)
+    && readFolder(root, slug, 'decisions').some(({ data }) => isExceptionInForce(data, Date.now()));
   return {
     cache,
     features,
+    hasException,
+    // Without the exception of a person, an emergency may do no more than a bug fix.
+    isRepair: (slug) => REPAIRS.includes(features.get(slug).changeType) || (isEmergency(slug) && !hasException(slug)),
     shared: componentFiles(root, project.nodes, 'project'),
     definitions: new Map(levels),
     status: (slug) => statusOf(root, slug, cache),
@@ -139,9 +146,11 @@ function runCheck(root, { base, approvers }) {
       errors.push(`${CONFIG_FILE}: releaseAssurance is external-verified, but no approving reviewer was given. `
         + `Get the change approved, then run: ${uxCommand('check --base <ref> --approvers <names>')}`);
     }
-    const ui = uiChanges(root, changed, head, config);
+    const behind = (globs) => globs.flatMap((glob) => globsBehind(root, glob));
+    const rules = { include: behind(config.ui.include), exclude: behind(config.ui.exclude) };
+    const ui = uiChanges(root, changed, head, rules);
     checkUi(root, ui, change, head, config, report);
-    warnings.push(...uncheckedWarnings(root, change, head, config));
+    warnings.push(...uncheckedWarnings(root, change, head, rules));
     errors.push(...checkRepairs(change, ui, head, retired));
   }
   return {

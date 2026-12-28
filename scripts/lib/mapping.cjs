@@ -4,7 +4,7 @@ const path = require('node:path');
 const { PROJECT, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
-const { checkpointOf, isSettled, typeOf } = require('./gates.cjs');
+const { checkpointOf, isAudit, isSettled, typeOf } = require('./gates.cjs');
 const { fileKeys, fileMatcher, layout, matchGlob, pathKey, samePath, toRel, uxCommand } = require('./paths.cjs');
 
 const DOCS = 'docs/ux-superpowers';
@@ -60,19 +60,18 @@ function readClaims(root) {
 
 /**
  * The components that list the file, else the features whose sources match it. A redesign of an
- * existing component has no component of its own yet, so it is named after the owners.
+ * existing component has no component of its own yet, so it is named after the owners. The list of an
+ * audit counts only while no other feature claims the file.
  */
 function classifyUi({ lists, features }, absPath, rel) {
-  const listing = lists.filter(({ keys }) => keys.has(pathKey(absPath)));
+  const typeOfFeature = new Map(features.map(({ slug, feature }) => [slug, feature?.changeType]));
+  const matching = features.filter(({ feature }) => feature?.sources.some((glob) => matchGlob(rel, glob))).map(({ slug }) => slug);
+  const redesigns = matching.filter((slug) => typeOfFeature.get(slug) === 'redesign');
+  const isMatched = matching.some((slug) => !isAudit(typeOfFeature.get(slug)));
+  const listing = lists.filter(({ keys, owner }) =>
+    keys.has(pathKey(absPath)) && !(isMatched && isAudit(typeOfFeature.get(owner))));
   const components = new Set(listing.map(({ id }) => id));
   const owners = new Set(listing.map(({ owner }) => owner).filter(Boolean));
-  const matching = [];
-  const redesigns = [];
-  for (const { slug, feature } of features) {
-    if (!feature?.sources.some((glob) => matchGlob(rel, glob))) continue;
-    matching.push(slug);
-    if (feature.changeType === 'redesign') redesigns.push(slug);
-  }
 
   if (components.size) {
     return classification('component', [...new Set([...owners, ...redesigns])], [...components].sort());

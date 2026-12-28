@@ -20,10 +20,10 @@ const typeOf = (slug, head) => head.features.get(slug)?.changeType;
 const isDesigned = (slug, head) => DESIGNED.includes(typeOf(slug, head));
 
 /** `files` is a set or map with the path keys of the component files. */
-const isClaimed = ({ sources, files }, file, key) => files.has(key) || sources.some((glob) => matchGlob(file, glob));
+const isClaimed = ({ globs, files }, file, key) => files.has(key) || globs.some((glob) => matchGlob(file, glob));
 
 /** Every changed UI file with the features and the shared components that claim it at the head. */
-function uiChanges(root, changed, head, { ui }) {
+function uiChanges(root, changed, head, ui) {
   return changed.filter(({ path: file }) => isUiFile(file, ui)).map(({ path: file, status }) => {
     const key = pathKey(path.join(root, file));
     const claims = [...head.features].filter(([, feature]) => isClaimed(feature, file, key)).map(([slug]) => slug);
@@ -64,18 +64,17 @@ function handover(root, item, head, { before, renamed }) {
   const previous = [...renamed].find(([, to]) => to === file)?.[0] ?? (status === 'A' ? null : file);
   if (status === 'D' || !previous) return { lost: [], takers: [] };
   const key = pathKey(path.join(root, previous));
-  const keysOf = (files) => new Set(files.map((name) => pathKey(path.join(root, name))));
   const features = [...before.features]
     .filter(([slug, old]) => old.isApproved && DESIGNED.includes(old.changeType)
       && !(claims.includes(slug) && isDesigned(slug, head)))
-    .filter(([, old]) => isClaimed({ sources: old.sources, files: keysOf(old.files) }, previous, key))
+    .filter(([, old]) => isClaimed(old, previous, key))
     .map(([slug, { changeType }]) => {
       // Without a readable feature.json the type is unknown, not changed.
       const isRetyped = ![undefined, 'unknown'].includes(typeOf(slug, head)) && !isDesigned(slug, head);
       return { kind: 'feature', name: slug, type: isRetyped ? changeType : null };
     });
   const shared = before.shared
-    .filter(({ id, files }) => !components.includes(id) && keysOf(files).has(key))
+    .filter(({ id, files }) => !components.includes(id) && files.has(key))
     .map(({ id }) => ({ kind: 'shared component', name: id, type: null }));
   const lost = [...features, ...shared];
   return { lost, takers: lost.length ? takersOf(item, head) : [] };

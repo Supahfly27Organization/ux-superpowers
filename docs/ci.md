@@ -31,8 +31,10 @@ one run in each.
 | A changed UI file belongs to no feature, or only to audits | Follows `ui.unknown`, never beyond `enforcement`: `block` only warns in `warn` |
 | `releaseAssurance` is `external-verified` and `--approvers` is empty | Error |
 | A bug fix or refactor adds a UI file, or changes or removes an approved item | Error: correct `changeType` |
+| The same for an emergency, while no exception of a person is in force | Error: ask for an exception, or correct `changeType` |
 | A designed feature that changed to another type has an approved item changed or removed | Error: change the type back |
 | `config.json`, or the `changeType` or `sources` of an existing feature, changed | Warning |
+| A new UI file is claimed through `sources` only, so no component contract lists it | Warning: no approval names it |
 | A whole feature folder was removed | Warning: the feature is retired |
 | `ui.include` is empty | Warning: no UI file is checked |
 | A UI file was renamed to a name that `ui.include` does not match | Warning: it is not checked |
@@ -51,7 +53,8 @@ all**, whatever the `sources` of the features say. Files under `docs/ux-superpow
 submodule are not checked**: the diff shows the submodule as one entry. Run the check in the submodule's own repository.
 
 A feature claims a file through its `sources` or through a component contract (PCMP) that lists it. A component contract of
-the project claims it for everyone.
+the project claims it for everyone. An audit claims nothing. A path or pattern that starts with a linked folder also stands
+for the files behind the link, because git knows only those.
 
 Claims count both as they are and as they were at the merge base. A change cannot take an approved claim away and rewrite
 the file in the same step: not by removing the feature, narrowing its `sources`, shortening or removing a contract, and not
@@ -99,6 +102,13 @@ project or a greenfield, feature or redesign: a refactor that promotes a compone
 approved in the same pull request. Anywhere else it counts as removed. A bug fix or refactor is not blamed for design work
 in the same diff: a designed feature whose artifacts or decisions changed and whose handoff is passed, or a project document
 that is approved again.
+
+An emergency is held to the same two rules until a person allows more: it adds no UI file and changes no approved item. An
+exception in force lifts both, and one that has expired does not. Ask for it before the fix goes out:
+
+```bash
+node <plugin>/scripts/ux.cjs exception <feature> --reason <reason> --until <date>
+```
 
 A repair whose folder is not in the diff is finished business: it is not asked again about a file that a designed feature
 claims, although its evidence can still cover that file. Retire a finished repair by removing its folder, and it is not asked

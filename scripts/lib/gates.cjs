@@ -7,6 +7,10 @@ const DESIGNED = ['greenfield', 'feature', 'redesign'];
 const REPAIRS = ['bugfix', 'refactor'];
 const SETTLED = ['passed', 'waived', 'not-applicable'];
 
+/** True for the decision that lets an emergency go on without its checks at the time `now`. Only a person can make it. */
+const isExceptionInForce = ({ decision, checkpoint, approver, expires }, now) =>
+  decision === 'exception' && checkpoint === 'verified' && approver.type === 'human' && Date.parse(expires) > now;
+
 /** True when a checkpoint keeps nothing from going on. */
 const isSettled = ({ status }) => SETTLED.includes(status);
 
@@ -289,5 +293,6 @@ const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
 
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
-  checkRule, checkpointOf, createNeed, isAudit, isOpenCritical, isSettled, neverWaivedBy, nodesForCheck, openCriticalFindings, rulesOf, typeOf,
+  checkRule, checkpointOf, createNeed, isAudit, isExceptionInForce, isOpenCritical, isSettled, neverWaivedBy, nodesForCheck,
+  openCriticalFindings, rulesOf, typeOf,
 };

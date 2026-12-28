@@ -1,7 +1,7 @@
 'use strict';
 
 const { PROJECT } = require('./artifacts.cjs');
-const { DESIGNED, REPAIRS, isSettled } = require('./gates.cjs');
+const { DESIGNED, isSettled } = require('./gates.cjs');
 const { docsFolder } = require('./merge-base.cjs');
 const { uxCommand } = require('./paths.cjs');
 
@@ -20,7 +20,7 @@ function repairsOf(changed, ui, head) {
       && !folders.some((folder) => file.startsWith(`${docsFolder(slug)}/${folder}/`))));
   const touched = changedIn([]);
   const alone = ui.filter(({ claims }) => !claims.some(isDesigned)).flatMap(({ claims }) => claims);
-  const repairs = [...new Set([...touched, ...alone])].filter((slug) => REPAIRS.includes(typeOf(slug))).sort();
+  const repairs = [...new Set([...touched, ...alone])].filter(head.isRepair).sort();
   // A repair records results for designed features, so results alone do not make their folder designed work.
   const finished = changedIn(['evidence', 'findings']).filter((slug) =>
     isDesigned(slug) && isSettled(head.status(slug).checkpoints.handoff));
@@ -66,8 +66,8 @@ const demotedFeatures = (before, head) => [...before.features]
   .map(([slug]) => slug);
 
 /**
- * A bug fix or refactor adds no UI and leaves every approved node as it was. So does a feature that
- * stops being designed work, for the nodes it had approved.
+ * A bug fix or refactor adds no UI and leaves every approved node as it was, and so does an emergency
+ * without an exception. A feature that stops being designed work leaves the nodes it had approved.
  */
 function checkRepairs({ changed, renamed, before }, ui, head, retired) {
   const { repairs, finished } = repairsOf(changed, ui, head);
@@ -75,23 +75,27 @@ function checkRepairs({ changed, renamed, before }, ui, head, retired) {
   if (!repairs.length && !demoted.length) return [];
   const [repair] = repairs;
   const typeOf = (slug) => head.features.get(slug).changeType;
-  const message = (slug, file, what, way) => `${file}: the ${typeOf(slug)} "${slug}" `
-    + `${what}. Set changeType in ${docsFolder(slug)}/feature.json ${way}. Next: ${statusCommand(slug)}`;
+  const message = (slug, file, what, way, next = statusCommand(slug)) => `${file}: the ${typeOf(slug)} "${slug}" `
+    + `${what}. Set changeType in ${docsFolder(slug)}/feature.json ${way}. Next: ${next}`;
+  const blame = (file, what, orApprove = '') => {
+    const way = `to feature or redesign${orApprove}`;
+    if (typeOf(repair) !== 'emergency') return message(repair, file, what, way);
+    return message(repair, file, `${what}, and no exception of a person is in force`, `${way}, or ask a person for an exception`,
+      uxCommand(`exception ${repair} --reason <reason> --until <date>`));
+  };
 
   const arrived = new Set(renamed.values());
   const added = !repair ? [] : ui
     .filter(({ file, status, claims }) => status === 'A' && !arrived.has(file)
       && !claims.some((name) => finished.includes(name)))
-    .map(({ file }) => message(repair, file, 'adds a UI file', 'to feature or redesign'));
+    .map(({ file }) => blame(file, 'adds a UI file'));
   const edited = before.approved
     .filter((node) => !retired.includes(node.owner) && (repair || demoted.includes(node.owner)))
     .filter((node) => !isUnchanged(node, head) && !isDesignWork(node, head, finished, changed))
     .map((node) => {
       const { owner, id, file } = node;
       const orApprove = newPlacesOf(node, head).length ? ', or have it approved in its new place' : '';
-      if (!demoted.includes(owner)) {
-        return message(repair, file, `changes or removes the approved ${id}`, `to feature or redesign${orApprove}`);
-      }
+      if (!demoted.includes(owner)) return blame(file, `changes or removes the approved ${id}`, orApprove);
       const { changeType } = before.features.get(owner);
       const what = `was a ${changeType} at the merge base, and this change changes or removes the approved ${id}`;
       return message(owner, file, what, `back to ${changeType}${orApprove}`);

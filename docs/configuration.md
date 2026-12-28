@@ -87,7 +87,7 @@ How strict the plugin is.
 | `ux check` in CI, open checkpoint | not checked | warning, exit code 0 | error, exit code 1 |
 
 `warn` can still fail `ux check`. These are errors with `warn` too: a changed or removed record, an invalid file, a bug fix
-or refactor that adds a UI file or changes an approved item, an approved item that changes together with the type of its
+or refactor that adds a UI file or changes an approved item, an emergency that does so without an exception, an approved item that changes together with the type of its
 feature, and `external-verified` without `--approvers`. [ci.md](ci.md) has the whole list.
 
 In every mode, the hooks refuse an edit by Claude's file editing tools of a record file (approvals, check results,
@@ -322,8 +322,8 @@ Which checkpoints apply.
 | `greenfield`, `feature` | `structure`, `design`, `handoff`, `verified`. The two behave the same in this version |
 | `redesign` | The same four. It also claims files of existing components, see below |
 | `bugfix`, `refactor` | Only `verified`, with `engineering-tests`. `ux-verification` too when the change touches an approved component |
-| `emergency` | Only `verified`, with all three checks. A person can grant an exception until a date; the checks are still owed. In `ux check` it releases only files that no other feature claims, audits aside |
-| `audit` | None. It reviews and changes nothing, so its `sources` do not claim a file |
+| `emergency` | Only `verified`, with all three checks. A person can grant an exception until a date; the checks are still owed. In `ux check` it releases only files that no other feature claims, audits aside. Without it, `ux check` lets an emergency add no UI file and change no approved item |
+| `audit` | None. It reviews and changes nothing, so neither its `sources` nor its component contracts claim a file |
 
 **A redesign claims every UI file that its `sources` match**, also a file that an existing component lists. Until its
 `handoff` passes, the hooks treat an edit of such a file as an edit of unapproved design. Keep its `sources` narrow.
@@ -341,7 +341,7 @@ The code of the feature. A UI file that matches belongs to it: the hooks check a
 `ux check` asks this feature to cover the change. It also decides whether a bug fix touches an approved component. Only
 files that `ui.include` matches are UI files. A change of the list reopens no approval.
 
-For a file that a component contract lists, the hooks ignore the `sources` of every feature that is not a redesign.
+For a file that a component contract lists, other than that of an audit, the hooks ignore the `sources` of every feature that is not a redesign.
 `ux check` does not: it also asks each feature whose `sources` match, except audits. It does not ask a bug fix or refactor
 whose folder the change leaves alone about a file that a greenfield, feature or redesign claims.
 
