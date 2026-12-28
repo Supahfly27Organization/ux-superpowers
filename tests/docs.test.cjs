@@ -9,6 +9,7 @@ const { CHECKPOINTS } = require('../scripts/lib/gates.cjs');
 const { validate } = require('../scripts/lib/schema.cjs');
 const configSchema = require('../schemas/config.schema.json');
 const featureSchema = require('../schemas/feature.schema.json');
+const { makeProject } = require('./helpers.cjs');
 
 const ROOT = path.join(__dirname, '..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
@@ -86,6 +87,38 @@ test('the names for neverWaive are those of the checkpoints and their checks', (
   const names = Object.entries(CHECKPOINTS).flatMap(([name, { needs }]) => [name, ...needs.flatMap((need) => need.name ?? [])]);
   const table = settings('config.json').get('approvals.neverWaive').split('\n').filter((row) => row.startsWith('| '));
   assert.deepEqual([...new Set(table.flatMap(quoted))].sort(), names.sort());
+});
+
+test('the documented form of a document ID is what the schema accepts', () => {
+  const text = line(settings('feature.json').get('documents[].id'), 'Allowed');
+  const ranges = [...text.matchAll(/`(\w)`–`(\w)`/g)].map(([, from, to]) => `${from}-${to}`).join('');
+  assert.ok(ranges, 'the guide names no ranges of characters');
+  const documented = new RegExp(`^[${ranges}]$`);
+  const { pattern } = featureSchema.properties.documents.items.properties.id;
+  for (const character of 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const isAccepted = new RegExp(pattern).test(`DOC-checkout-aaa${character}`);
+    assert.equal(documented.test(character), isAccepted, character);
+  }
+  assert.ok(text.includes('four characters'));
+});
+
+test('the lowest stopBlocks in the guide is the lowest that the code takes', (t) => {
+  const lowest = Number(/whole number, (\d+) or more/.exec(settings('config.json').get('retries.stopBlocks'))[1]);
+  const errorsFor = (stopBlocks) => {
+    const project = makeProject({ 'docs/ux-superpowers/config.json': { retries: { stopBlocks } } });
+    t.after(project.cleanup);
+    return loadConfig(project.root).errors.length;
+  };
+  assert.equal(errorsFor(lowest), 0);
+  assert.equal(errorsFor(lowest - 1), 1);
+});
+
+const STOP_HOOK = path.join(ROOT, 'scripts', 'hooks', 'stop.cjs');
+
+test('the Stop limit per feature and session is that of the hook', { skip: !fs.existsSync(STOP_HOOK) && 'no Stop hook yet' }, () => {
+  const [, documented] = /at most (\d+) times per feature and session/.exec(settings('config.json').get('retries.stopBlocks'));
+  const [, limit] = /^const MAX_BLOCKS = (\d+);/m.exec(read('scripts/hooks/stop.cjs'));
+  assert.equal(documented, limit);
 });
 
 test('the guide says what the plugin does not promise', () => {

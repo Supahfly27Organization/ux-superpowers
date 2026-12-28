@@ -46,6 +46,18 @@ test('the example is what its README says: everything passed', () => {
   assert.match(shown.stdout, /Next: nothing is open/);
 });
 
+test('the config and the README are what the tests and the reader rely on', () => {
+  assert.deepEqual(JSON.parse(read(path.join(EXAMPLE, 'docs/ux-superpowers/config.json'))),
+    { schema: 'ux/config@1', enforcement: 'warn', ui: { include: ['src/**/*.js'] } });
+  const readme = read(path.join(EXAMPLE, 'README.md')).replace(/\s+/g, ' ');
+  for (const sentence of [
+    '**The approvals and check results here are samples.**',
+    'No person approved anything, and no test or review was run.',
+    '`structure` is now `stale`, and the checkpoints after it are `blocked`.',
+    'Only `verified` changes, to `stale`',
+  ]) assert.ok(readme.includes(sentence), `README.md does not say: ${sentence}`);
+});
+
 test('the status is the same when git checks the files out with CRLF', (t) => {
   const { root } = copyExample(t);
   for (const file of filesBelow(root)) fs.writeFileSync(file, read(file).replace(/\r?\n/g, '\r\n'));
@@ -83,16 +95,18 @@ test('editing one source file puts only the checks of the code out of date', (t)
   assert.ok(Object.values(result.nodes).every((state) => state === 'approved'));
 });
 
+// Only the places where a user name can get in: who signed or produced a record, and paths. The name itself may be an
+// ordinary word such as "root" or "user".
 test('the example names no real person and no place on a disk', () => {
-  const { username } = os.userInfo();
   for (const file of filesBelow(EXAMPLE)) {
     const text = read(file);
     const rel = path.relative(EXAMPLE, file);
-    assert.ok(!new RegExp(`\\b${username.replace(/\W/g, '\\$&')}\\b`, 'i').test(text), `${rel} has the user name`);
     assert.doesNotMatch(text, /[\w.+-]+@[\w-]+\.\w+/, `${rel} has an email address`);
-    assert.doesNotMatch(text, /\b[A-Za-z]:[\\/]|\/(Users|home|tmp|private)\//, `${rel} has an absolute path`);
-    const record = /[\\/](decisions|evidence)[\\/]/.test(file) ? JSON.parse(text) : null;
-    if (record?.approver?.type === 'human') assert.equal(record.approver.id, 'example-person');
-    if (record) assert.equal(record.expires, undefined, `${rel} can expire`);
+    assert.doesNotMatch(text, /\b[A-Za-z]:[\\/]|\\\\\w|(?<![\w.>-])\/(Users|home|root|tmp|private|var|mnt|opt|srv)\//,
+      `${rel} has an absolute path`);
+    if (!/[\\/](decisions|evidence)[\\/]/.test(file)) continue;
+    const { approver, producer, expires } = JSON.parse(text);
+    assert.match((approver ?? producer).id, /^(agent:)?example-(person|lead|reviewer)$/, `${rel} names someone`);
+    assert.equal(expires, undefined, `${rel} can expire`);
   }
 });

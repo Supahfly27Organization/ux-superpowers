@@ -45,7 +45,8 @@ Your keys are laid over the defaults one by one. A list replaces the default lis
 
 - no file counts as UI, so no edit is checked;
 - only a person can approve, and approvals by agents stop counting;
-- no waiver counts, and no new waiver or exception can be requested.
+- no waiver counts, and no new waiver or exception can be requested;
+- `ux check` reports the error and exits 1, whatever `enforcement` the file says.
 
 `ux status <feature>` names the error under `Problems`.
 
@@ -85,8 +86,11 @@ How strict the plugin is.
 | Hint to Claude on a prompt that clearly asks for UX work | none | yes | yes |
 | `ux check` in CI, open checkpoint | not checked | warning, exit code 0 | error, exit code 1 |
 
-In every mode, the hooks refuse an edit of a record file (approvals, check results, findings) by Claude's file editing
-tools. Claude still gets the state of the project at the start of a session, and a note when an edit puts check results
+`warn` can still fail `ux check`. These are errors with `warn` too: a changed or removed record, an invalid file, a bug fix
+or refactor that adds a UI file or changes an approved item, and `external-verified` without `--approvers`.
+
+In every mode, the hooks refuse an edit by Claude's file editing tools of a record file (approvals, check results,
+findings) and of anything under `.ux-superpowers/`, where the plugin keeps its local state. Claude still gets the state of the project at the start of a session, and a note when an edit puts check results
 out of date. With `off`, `ux check` still reports broken or changed records and changes to the rules. The `ux` commands
 work the same in every mode.
 
@@ -131,8 +135,8 @@ Which files are user interface code. **While the list is empty, no file is check
 Files that are not UI code although `ui.include` matches them. Your list replaces the default, so repeat the defaults you
 still want.
 
-Keep prototypes under `docs/ux-superpowers/`, or in a folder that this list names. Elsewhere a prototype counts as UI code.
-Then an edit of it asks for an approved design, and the design cannot be approved without the prototype.
+Keep prototypes under `docs/ux-superpowers/`, or in a folder that this list names. Elsewhere a prototype counts as UI code
+when `ui.include` matches it. Then an edit of it asks for an approved design, and the design cannot be approved without the prototype.
 
 ```json
 { "ui": { "exclude": ["**/*.test.*", "**/*.spec.*", "**/*.stories.*", "prototypes/**"] } }
@@ -330,6 +334,9 @@ The code of the feature. A UI file that matches belongs to it: the hooks check a
 `ux check` asks this feature to cover the change. It also decides whether a bug fix touches an approved component. Only
 files that `ui.include` matches are UI files. A change of the list reopens no approval.
 
+For a file that a component contract lists, the hooks ignore the `sources` of every feature that is not a redesign.
+`ux check` does not: it also asks each feature whose `sources` match.
+
 ### `documents`
 
 - Default: none, required
@@ -340,7 +347,9 @@ The documents of the feature that are approved as a whole, such as the brief.
 ### `documents[].id`
 
 - Default: none, required
-- Allowed: `DOC-<name>-<four letters or digits>`. `ux id DOC <name>` prints a new one
+- Allowed: `DOC-<name>-` and four characters from `a`–`z` and `2`–`7`. `ux id DOC <name>` prints a new one
+
+`<name>` is lowercase letters, digits and hyphens. The last four characters cannot be 0, 1, 8 or 9.
 
 Other items name the document by this ID in their `deps`.
 

@@ -2,6 +2,11 @@
 
 A small shop with two screens, "Pay" and "Receipt". The feature `checkout` has passed every checkpoint.
 
+A checkpoint is a point that a change has to pass before it goes on. A feature like this one has four, in this order:
+`structure` (requirements and screens), `design` (prototypes and design components), `handoff` (acceptance criteria and
+code components) and `verified` (checks of the built code). `stale` means that a checkpoint had passed and something it
+rests on has changed since, and `blocked` that an earlier checkpoint has to pass first.
+
 **The approvals and check results here are samples.** A script wrote them with the plugin's own code. No person
 approved anything, and no test or review was run. `example-person`, `example-lead` and `example-reviewer` do not exist.
 The sample approvals of a person say `"assurance": "local-prompt"`, as real ones do, although nobody typed anything.
@@ -9,7 +14,7 @@ A real local approval is a record of what happened in a session, not proof of wh
 
 ## Try it
 
-You need Node 22 or later. Copy this folder somewhere else, so that your changes do not touch the original, and open a
+You need Node 22 or later, and git for the last step. Copy this folder somewhere else, so that your changes do not touch the original, and open a
 terminal in the copy. Below, `ux` stands for:
 
 ```text
@@ -49,6 +54,24 @@ Undo the change and every checkpoint passes again. An approval is bound to conte
 
 In `src/checkout/receipt.js`, change `Paid` to `Paid in full`. Only `verified` changes, to `stale`: the three checks of
 the code have to run again. No item loses its approval.
+
+### Let the CI check find it
+
+A change through the shell or another editor gets past the hooks. `ux check` reads the difference in git, so it sees the
+change whatever made it. Start from a new copy of this folder:
+
+```text
+git init
+git add .
+git commit -m "Start"
+echo "// changed" >> src/checkout/receipt.js
+git commit -am "Change the receipt"
+ux check --base HEAD~1
+```
+
+The check prints a warning that names `src/checkout/receipt.js`: the feature `checkout` is not verified. It exits with 0,
+because `config.json` says `"enforcement": "warn"`. With `"block"` the same finding is an error and the exit code is 1.
+In a real project `--base` names the branch that the change will be merged into; see `docs/ci.md` in the plugin folder.
 
 ## What to look at
 
