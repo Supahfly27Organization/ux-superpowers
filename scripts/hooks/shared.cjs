@@ -1,26 +1,30 @@
 'use strict';
 
 const path = require('node:path');
-const { PROJECT } = require('../lib/artifacts.cjs');
+const { PROJECT, featureSlugs, loadFeature } = require('../lib/artifacts.cjs');
 const { deriveFeature } = require('../lib/derive.cjs');
 const { typeOf } = require('../lib/gates.cjs');
-const { samePath, uxCommand } = require('../lib/paths.cjs');
+const { layout, samePath, uxCommand } = require('../lib/paths.cjs');
+const { cleanText } = require('../lib/text.cjs');
+const featureSchema = require('../../schemas/feature.schema.json');
 
 const SETTLED = ['passed', 'waived', 'not-applicable'];
 const isOpen = ({ status }) => !SETTLED.includes(status);
 
-/**
- * Text from project files goes into Claude's context through this. On one line and cut, it cannot
- * look like a message of its own.
- */
-function oneLine(text, max = 300) {
-  const line = String(text).replace(/[\s\p{C}]+/gu, ' ').trim();
-  // Cutting can split a character in two, which the API refuses.
-  return line.length > max ? `${line.slice(0, max - 1).toWellFormed()}…` : line;
-}
+// ---- Text for Claude. What comes from the project is quoted, so that it cannot speak for the plugin.
 
 /** Text from project files as a quotation that it cannot end by itself. */
-const quote = (text, max) => `"${oneLine(text, max).replaceAll('"', "'")}"`;
+const quote = (text, limit) => `"${cleanText(text, limit).replaceAll('"', "'")}"`;
+
+/** A name or ID from the disk: as it is when it is only a word, else as a quotation. */
+const nameOf = (text) => (/^[\w-]{1,80}$/.test(text) ? text : quote(text, 80));
+
+const SLUG = new RegExp(featureSchema.properties.slug.pattern);
+/** The name of a feature for use in a command, or null when it could do something else there. */
+const safeOwner = (owner) => (owner === PROJECT || SLUG.test(owner) ? owner : null);
+
+/** The command that shows the details of a feature, or of everything when its name is unsafe. */
+const statusCommand = (owner) => uxCommand(safeOwner(owner) ? `status ${owner}` : 'status');
 
 /** The first items, and how many more there are. */
 function listOf(items, max = 8) {
@@ -30,11 +34,26 @@ function listOf(items, max = 8) {
 
 const addContext = (hookEventName, additionalContext) => ({ hookSpecificOutput: { hookEventName, additionalContext } });
 
-/** The owner, a feature folder or "project", and the path in its folder. Null for a file elsewhere. */
-function placeOf(rel) {
+// ---- Files
+
+/**
+ * The feature, as its folder is spelled on disk, or "project" that a file belongs to, and the path in
+ * its folder. Null for a file elsewhere.
+ */
+function placeOf(root, rel) {
   const match = /^docs\/ux-superpowers\/(?:features\/([^/]+)|project)\/(.+)$/is.exec(rel);
-  return match && { owner: match[1] ?? PROJECT, inside: match[2] };
+  if (!match) return null;
+  const [, typed, inside] = match;
+  const { features } = layout(root);
+  const isTyped = (slug) => samePath(path.join(features, slug), path.join(features, typed));
+  return { owner: typed === undefined ? PROJECT : featureSlugs(root).find(isTyped) ?? typed, inside };
 }
+
+/** The record folder that holds the file, or null. */
+const recordFolder = (root, rel) =>
+  /^(decisions|evidence|findings)\//i.exec(placeOf(root, rel)?.inside ?? '')?.[1].toLowerCase() ?? null;
+
+const ASK_TO_REMOVE = 'No hook or command repairs a file between the records: a person has to remove it.';
 
 /** True when the file defines the node or, for a prototype, is one of its files. */
 function holdsFile(root, node, absPath) {
@@ -42,16 +61,34 @@ function holdsFile(root, node, absPath) {
   return files.some((file) => samePath(path.resolve(root, file), absPath));
 }
 
+/**
+ * The features whose own work a classified UI file is. A redesign that only claims a listed
+ * component is not one of them.
+ */
+function ownersOf(root, { kind, features, components }) {
+  if (kind === 'feature') return features;
+  if (kind !== 'component') return [];
+  return features.filter((name) => {
+    const { nodes } = loadFeature(root, name);
+    return components.some((id) => nodes.get(id)?.scope === 'feature');
+  });
+}
+
+// ---- Status
+
 /** The status of those features whose checkpoint "verified" is open. */
 const unverified = (root, names) =>
   names.map((name) => deriveFeature(root, name)).filter(({ checkpoints }) => isOpen(checkpoints.verified));
 
-/** One line about features from unverified(). */
+/** What features from unverified() lack, and the next command on a line of its own. */
 function describeUnverified([first, ...others]) {
-  const name = oneLine(first.feature, 80);
-  const more = others.length ? ` The same goes for ${listOf(others.map(({ feature }) => oneLine(feature, 80)))}.` : '';
-  return `The feature ${name} has not passed the checkpoint verified: ${oneLine(first.checkpoints.verified.missing[0])}.${more} `
-    + `Details: ${uxCommand(others.length ? 'status' : `status ${name}`)}`;
+  const more = others.length ? ` The same goes for ${listOf(others.map(({ feature }) => nameOf(feature)))}.` : '';
+  return `The feature ${nameOf(first.feature)} has not passed the checkpoint verified: `
+    + `${quote(first.checkpoints.verified.missing[0])}.${more}\n`
+    + `Next: ${others.length ? uxCommand('status') : statusCommand(first.feature)}`;
 }
 
-module.exports = { addContext, describeUnverified, holdsFile, isOpen, listOf, oneLine, placeOf, quote, unverified };
+module.exports = {
+  ASK_TO_REMOVE, addContext, describeUnverified, holdsFile, isOpen, listOf, nameOf, ownersOf, placeOf, quote, recordFolder,
+  safeOwner, statusCommand, unverified,
+};

@@ -127,4 +127,5 @@ function authorsOf(root, covers) {
 
 module.exports = {
   FILE_PREFIX, agentKey, allNodes, appendEvent, authorship, authorsOf, ensureLocal, featureNames: featureSlugs,
+  readEvents,
 };

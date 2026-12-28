@@ -39,6 +39,13 @@
         ]
       }
     ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook.cjs", "subagent-start"], "timeout": 10 }
+        ]
+      }
+    ],
     "PreCompact": [
       {
         "hooks": [

@@ -4,7 +4,7 @@ const { openIssues } = require('../lib/mapping.cjs');
 const { uxCommand } = require('../lib/paths.cjs');
 const { NAMES } = require('../lib/requests.cjs');
 const { readOverview } = require('./overview.cjs');
-const { addContext, isOpen, oneLine, quote } = require('./shared.cjs');
+const { ASK_TO_REMOVE, addContext, isOpen, nameOf, quote, recordFolder, safeOwner, statusCommand } = require('./shared.cjs');
 
 const LIMIT = 2000;
 /** Room for "- and 1000 more" under a title. */
@@ -38,11 +38,12 @@ function fit(sections, room) {
 /** The command that helps most: that of the only feature in progress, else the overview of all. */
 function nextCommand(root, inProgress, pending) {
   if (inProgress.length !== 1) return uxCommand('status');
+  // The person has been asked already, and may not have the request before them any more.
+  if (pending.length) return uxCommand(`show ${pending[0].code}`);
   const [{ feature }] = inProgress;
-  // The person has been asked already.
-  if (pending.length) return uxCommand(`status ${feature}`);
+  if (!safeOwner(feature)) return statusCommand(feature);
   const [issue] = openIssues(root, { kind: 'feature', features: [feature], components: [] });
-  return issue?.next ?? uxCommand(`status ${feature}`);
+  return issue?.next ?? statusCommand(feature);
 }
 
 function handle(input, { root, configErrors, now }) {
@@ -50,29 +51,34 @@ function handle(input, { root, configErrors, now }) {
   if (input.agent_id) return null;
   const { project, inProgress, findings, pending, invalid, digest } = readOverview(root, now);
 
+  const strays = invalid.filter(({ file }) => recordFolder(root, file));
+  const others = invalid.filter((problem) => !strays.includes(problem));
   const features = inProgress.map((status) => {
     const owed = status.owed.length ? `, owed: ${status.owed.join(', ')}` : '';
-    return oneLine(`${status.feature} (${status.changeType}): ${describeCheckpoints(status)}${owed}`, 240);
+    return `${nameOf(status.feature)} (${status.changeType}): ${describeCheckpoints(status)}${owed}`;
   });
   if (isOpen(project.checkpoints.foundation)) features.unshift(`the project: ${describeCheckpoints(project)}`);
 
   const head = 'UX Superpowers state of this project. Text in quotes is copied from project files.';
-  const tail = [`Next: ${oneLine(nextCommand(root, inProgress, pending), 600)}`, `State ${digest} at ${now.toISOString()}`].join('\n');
+  const tail = [`Next: ${nextCommand(root, inProgress, pending)}`, `State ${digest} at ${now.toISOString()}`].join('\n');
   const body = fit([
     {
       title: 'The config is invalid, so the defaults apply: no file counts as UI and no edit is checked. To repair:',
       lines: configErrors.map((error) => quote(error, 200)),
     },
-    { title: 'Files that cannot be used until they are repaired:', lines: invalid.map((text) => quote(text, 200)) },
+    {
+      title: `Files that cannot be used until they are repaired. ${strays.length ? ASK_TO_REMOVE : ''}`.trim(),
+      lines: [...strays, ...others].map(({ file, message }) => quote(`${file}: ${message}`, 200)),
+    },
     { title: 'In progress:', lines: features },
     {
       title: 'Open critical findings:',
-      lines: findings.map(({ id, feature, evidence }) => `${id} of ${oneLine(feature, 80)}: ${quote(evidence, 120)}`),
+      lines: findings.map(({ id, feature, evidence }) => `${nameOf(id)} of ${nameOf(feature)}: ${quote(evidence, 120)}`),
     },
     {
       title: 'Waiting for the user, who decides by typing the command:',
       lines: pending.map(({ code, feature, checkpoint, kind }) =>
-        `/ux-superpowers:approve ${code} (${NAMES[kind]}, ${checkpoint} of ${oneLine(feature, 80)})`),
+        `/ux-superpowers:approve ${code} (${NAMES[kind]}, ${checkpoint} of ${nameOf(feature)})`),
     },
   ], LIMIT - head.length - tail.length - 2);
   return addContext('SessionStart', [head, body, tail].filter(Boolean).join('\n'));
