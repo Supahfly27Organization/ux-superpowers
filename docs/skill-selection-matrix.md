@@ -117,7 +117,7 @@ In the last column, **planned** means a paid comparison (C1 to C7) is designed b
 | ux-critique | Impeccable `critique` | Impeccable finish-reviewer agent; cuellarfr critique by fidelity; Designer Skills visual critique questions | Adapt | Finding schema with evidence, critique of wireframes and flows, check against the brief, synthesis outside the designer's context | **Planned (C1)**, not run |
 | accessibility-review | cuellarfr `accessibility-audit`, corrected | Intent `include`; Vercel web interface guidelines; axe-core and Playwright accessibility snapshots, both from the project | Adapt | Status per criterion (pass, fail, manual test needed, not tested), procedures for the five WCAG 2.2 A and AA criteria axe-core has no rule for, native checks | **Planned (C4)**, not run |
 | usability-testing | Intent `investigate` and `evaluate` | cuellarfr measures and templates; Designer Skills `test-scenario` | Adapt | "Simulated" label enforced by schema, separate files for real and simulated results | Exempt: honesty rule |
-| design-handoff | Anthropic `design-handoff` | designpowers component block; cuellarfr `design-ops` checklist | Adapt | Acceptance criteria per requirement, trace IDs, approval record, "decided" and "open" sections | Exempt: the value is our schema and tracing |
+| design-handoff (`ux-handoff` in this plugin) | Anthropic `design-handoff` | designpowers component block; cuellarfr `design-ops` checklist | Adapt | Acceptance criteria per requirement, trace IDs, approval record, "decided" and "open" sections | Exempt: the value is our schema and tracing |
 | ux-verification | Impeccable finish-reviewer and `audit`, with evidence from the project's own Playwright | Playwright `playwright-trace` and parts of `playwright-cli`; dotnet/skills `test-evidence` wording; method only from Next.js `next-dev-loop` and Microsoft `winui-ui-testing` | Adapt | Evidence format, gate evaluator, "not run" report when a tool is missing, baseline approval, comparison with the approved design, native adapters | Exempt: tools, tested on pages with planted defects |
 
 ### Frontend engineering
@@ -354,6 +354,8 @@ Serious candidates only, with the chosen base first where there is one. Sources 
 | Designer Skills: `prototyping-testing/skills/test-scenario/SKILL.md` | 3 | 3,821 | 4 | 3 | 5 | 5 | 5 | 3 | 5 | 3 | Method only |
 
 #### 16. design-handoff
+
+Called `ux-handoff` in this plugin.
 
 | Source | 1 Cov | 2 Stars | 3 Maint | 4 Method | 5 Lic | 6 Sec | 7 CC | 8 Auto | 9 Tokens | 10 Output | Use |
 |---|---|---|---|---|---|---|---|---|---|---|---|

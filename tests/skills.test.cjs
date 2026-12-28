@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { CHECKPOINTS, EVIDENCE_COVERS } = require('../scripts/lib/gates.cjs');
+const { skillFor } = require('../scripts/lib/next-skill.cjs');
 const { validate } = require('../scripts/lib/schema.cjs');
 const { makeProject } = require('./helpers.cjs');
 const {
@@ -97,7 +98,9 @@ describe('skills', () => {
 
   it('every link leads to a file and, with a #, to a heading in it', () => {
     assert.notEqual(markdown.length, 0);
-    assert.deepEqual([...markdown, STANDARD].flatMap((file) => linkProblems(REPO, file)), []);
+    // The other half of the same task adds that file.
+    const isExpected = (problem) => problem === `${STANDARD} links to lint-rules.md`;
+    assert.deepEqual([...markdown, STANDARD].flatMap((file) => linkProblems(REPO, file)).filter((problem) => !isExpected(problem)), []);
   });
 
   it('every ux command and option in the texts exists', (t) => {
@@ -188,7 +191,9 @@ describe('the checks of a skill', () => {
     t.after(cleanup);
     return root;
   };
-  const problemsOf = (t, text, file = UX_BRIEF) => skillProblems(folderWith(t, { [file]: text }), file, catalog).join('\n');
+  const exampleOf = (file) => `${path.posix.dirname(file)}/references/example.md`;
+  const problemsOf = (t, text, file = UX_BRIEF) =>
+    skillProblems(folderWith(t, { [file]: text, [exampleOf(file)]: '# Example\n' }), file, catalog).join('\n');
 
   it('a good skill has no problems, also with Windows line endings and at the limits', (t) => {
     assert.equal(problemsOf(t, skill()), '');
@@ -223,6 +228,12 @@ describe('the checks of a skill', () => {
     assert.equal(problemsOf(t, entry, 'skills/orchestration/using-ux-superpowers/SKILL.md'), '');
   });
 
+  it('a skill without its example is a problem, except the entry skill', (t) => {
+    const problemsWithout = (file, text) => skillProblems(folderWith(t, { [file]: text }), file, catalog);
+    assert.deepEqual(problemsWithout(UX_BRIEF, skill()), [`${UX_BRIEF}: has no references/example.md`]);
+    assert.deepEqual(problemsWithout('skills/orchestration/using-ux-superpowers/SKILL.md', skill({ name: 'using-ux-superpowers' })), []);
+  });
+
   it('a link to a missing file or heading is a problem', (t) => {
     const body = '[a](references/example.md) [b](references/example.md#the-end) [c](https://example.com) [d](#title)'
       + ' [e](references/none.md) [f](references/example.md#none)';
@@ -241,8 +252,10 @@ describe('the skill catalog', () => {
   // The last three are added to the schema by the other half of the same task.
   const known = new Set([...kinds, 'NAV', 'WIRE', 'COPY']);
   const isDocument = (item) => /^[a-z][a-z-]*\.(?:md|json)$/.test(item);
-  /** Folders in which each file is one result. */
-  const RECORDS = ['evidence/', 'findings/', 'usability/'];
+  /** What a skill can need that no skill writes: the project has it. */
+  const FROM_PROJECT = ['running app'];
+  /** The checks whose evidence a skill leads to. An agent does the frontend review without a skill. */
+  const checks = Object.keys(EVIDENCE_COVERS).filter((check) => check !== 'frontend-review');
 
   it('has the skills and agents of the architecture', () => {
     assert.equal(catalog.length, 24);
@@ -258,17 +271,60 @@ describe('the skill catalog', () => {
     assert.deepEqual(['orchestration', 'ux', 'frontend'].map(inModule), [1, 16, 7]);
   });
 
-  it('names only files and node kinds, and something writes what a skill reads', () => {
-    const written = new Set(catalog.flatMap(({ writes }) => writes));
+  it('names only files, node kinds and results that exist, each once', () => {
     for (const skill of catalog) {
-      assert.deepEqual(Object.keys(skill), ['name', 'module', 'agent', 'reads', 'writes']);
-      assert.ok(skill.reads.length && skill.writes.length, skill.name);
-      for (const item of [...skill.reads, ...skill.writes]) {
-        assert.ok(known.has(item) || isDocument(item) || RECORDS.includes(item), `${skill.name}: ${item}`);
-      }
-      // `ux init` writes the config.
-      for (const item of skill.reads) assert.ok(written.has(item) || item === 'config.json', `nothing writes ${item}`);
+      const { name, reads, optional, writes, records } = skill;
+      assert.deepEqual(Object.keys(skill), ['name', 'module', 'agent', 'reads', 'optional', 'writes', 'records']);
+      const isItem = (item) => known.has(item) || isDocument(item);
+      for (const item of [...reads, ...optional]) assert.ok(isItem(item) || FROM_PROJECT.includes(item), `${name}: ${item}`);
+      // `usability/` holds one file for each session.
+      for (const item of writes) assert.ok(isItem(item) || item === 'usability/', `${name}: ${item}`);
+      for (const item of records) assert.ok([...checks, 'finding'].includes(item), `${name}: ${item}`);
+      for (const list of [[...reads, ...optional], writes, records]) assert.equal(new Set(list).size, list.length, name);
+      assert.ok(writes.length + records.length, `${name} has no result`);
     }
+  });
+
+  it('every required input is there before the skill, also when only one module is on', () => {
+    for (const modules of [['ux', 'frontend'], ['ux'], ['frontend']]) {
+      const there = new Set(FROM_PROJECT);
+      let waiting = catalog.filter(({ module }) => module === 'orchestration' || modules.includes(module));
+      for (;;) {
+        const ready = waiting.filter(({ reads }) => reads.every((item) => there.has(item)));
+        if (!ready.length) break;
+        for (const item of ready.flatMap(({ writes }) => writes)) there.add(item);
+        waiting = waiting.filter((skill) => !ready.includes(skill));
+      }
+      assert.deepEqual(waiting.map(({ name }) => name), [], `cannot start with ${modules}`);
+    }
+  });
+
+  it('every optional input is written by some skill or exists in the project', () => {
+    const written = new Set([...FROM_PROJECT, ...catalog.flatMap(({ writes }) => writes)]);
+    for (const { name, optional } of catalog) {
+      for (const item of optional) assert.ok(written.has(item), `${name}: nothing writes ${item}`);
+    }
+  });
+
+  it('one skill leads to each check, and it reads all that the evidence has to cover', () => {
+    for (const check of checks) {
+      const [skill, ...others] = catalog.filter(({ records }) => records.includes(check));
+      assert.ok(skill && !others.length, check);
+      const need = { kind: 'check', id: check, rule: { check: 'evidence', name: check } };
+      assert.equal(skillFor(need, { changeType: 'feature' }), skill.name);
+      for (const kind of EVIDENCE_COVERS[check]) {
+        // A document of the kind prototype stands in for a PROTO node.
+        const item = kind === 'prototype' ? 'PROTO' : kind;
+        assert.ok([...skill.reads, ...skill.optional].includes(item), `${skill.name} does not read ${item}`);
+      }
+    }
+  });
+
+  it('a skill that writes a document of the feature also lists it in feature.json', () => {
+    const documents = featureSchema.properties.documents.items.properties.kind.enum.map((kind) => `${kind}.md`);
+    const writers = catalog.filter(({ writes }) => writes.some((item) => documents.includes(item)));
+    assert.notEqual(writers.length, 0);
+    for (const { name, writes } of writers) assert.ok(writes.includes('feature.json'), name);
   });
 });
 

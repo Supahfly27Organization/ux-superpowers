@@ -115,9 +115,10 @@ const EVIDENCE_COVERS = {
 const VERIFIED_CHECKS = CHECKPOINTS.verified.needs.flatMap(({ name }) => name ?? []);
 
 /**
- * What can keep a checkpoint from passing. A need is {kind, id?, message}; `id` is the node, check,
- * finding, file or checkpoint it is about. A need about a covered node also has `waitsFor`: the IDs
- * that an approval of this checkpoint does not settle. The kinds:
+ * What can keep a checkpoint from passing. A need is {kind, id?, message, rule?}; `id` is the node, check,
+ * finding, file or checkpoint it is about, and `rule` tells which rule of the table above it comes from.
+ * A need about a covered node also has `waitsFor`: the IDs that an approval of this checkpoint does not
+ * settle. The kinds:
  * - blocked: an earlier checkpoint has to pass first
  * - invalid: a file cannot be read
  * - duplicate: an ID is defined more than once

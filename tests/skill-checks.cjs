@@ -41,7 +41,7 @@ function readFrontmatter(text) {
   };
 }
 
-/** What is wrong with where a skill is and with its SKILL.md, apart from links. */
+/** What is wrong with where a skill is, with its SKILL.md and with its example, apart from links. */
 function skillProblems(root, file, catalog) {
   const text = read(root, file);
   const { fields: { name, description }, problems } = readFrontmatter(text);
@@ -60,6 +60,10 @@ function skillProblems(root, file, catalog) {
   const sections = titles(text, '##');
   if (module !== 'orchestration' && sections.join() !== HEADINGS.join()) {
     problems.push(`the headings are ${sections.join(', ') || 'missing'}, not ${HEADINGS.join(', ')}`);
+  }
+  const example = 'references/example.md';
+  if (module !== 'orchestration' && !fs.existsSync(path.join(root, path.posix.dirname(file), example))) {
+    problems.push(`has no ${example}`);
   }
   return problems.map((problem) => `${file}: ${problem}`);
 }
