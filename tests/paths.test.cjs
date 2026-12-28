@@ -7,7 +7,7 @@ const path = require('node:path');
 const {
   explainPattern, findRoot, layout, toRel, samePath, matchGlob, unmatchedEntries, unmatchedGlobs,
 } = require('../scripts/lib/paths.cjs');
-const { makeProject, quickest } = require('./helpers.cjs');
+const { makeProject, assertGrowsInProportion } = require('./helpers.cjs');
 
 const ignoresCase = process.platform !== 'linux';
 
@@ -107,16 +107,20 @@ test('composed and decomposed accents name the same path', { skip: !ignoresCase 
   assert.ok(matchGlob('src/e\u0301.tsx', 'src/\u00e9.tsx'));
 });
 
-test('repeated wildcards stay fast', async () => {
-  const deep = `${'a/'.repeat(60)}b.ts`;
+test('repeated wildcards stay fast', async (t) => {
   const globs = [`${'**/'.repeat(9)}x.tsx`, `${'**/a/'.repeat(9)}x.tsx`, `${'**'.repeat(9)}x`, `${'*a'.repeat(9)}x`,
     `${'**a'.repeat(9)}x`];
   for (const glob of globs) {
-    const ms = await quickest(() => {
-      assert.equal(matchGlob(deep, glob), false);
-      assert.equal(matchGlob('a'.repeat(120), glob), false);
-    });
-    assert.ok(ms < 200, `${glob} took ${ms} ms`);
+    /** Matches a path of many folders and a long name against the glob, each of about `length` characters. */
+    const match = (length) => {
+      const deep = `${'a/'.repeat(length / 2)}b.ts`;
+      const name = 'a'.repeat(length);
+      return () => {
+        assert.equal(matchGlob(deep, glob), false);
+        assert.equal(matchGlob(name, glob), false);
+      };
+    };
+    await assertGrowsInProportion(t, glob, match(500), match(1_000), 5);
   }
 });
 
