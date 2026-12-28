@@ -1,10 +1,9 @@
 'use strict';
 
-const { randomBytes } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { PROJECT, featureDir, loadFeature } = require('./artifacts.cjs');
+const { PROJECT } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { coversFor, deriveFeature, deriveProject } = require('./derive.cjs');
 const { appendEvent, ensureLocal } = require('./events.cjs');
@@ -13,9 +12,9 @@ const { canonicalJson } = require('./hash.cjs');
 const { layout, toRel, uxCommand } = require('./paths.cjs');
 const { readRecords, writeRecord } = require('./records.cjs');
 const { validate } = require('./schema.cjs');
+const { isBlank, misuse, randomChars, readFeature, recordDir, refusal } = require('./support.cjs');
 const decisionSchema = require('../../schemas/decision.schema.json');
 
-const ALPHABET = 'abcdefghijklmnopqrstuvwxyz234567';
 const CODE = /^[a-z2-7]{6}$/;
 const LIFETIME_MS = 72 * 3_600_000;
 const KINDS = ['approve', 'waive', 'exception'];
@@ -35,34 +34,6 @@ const REQUEST = {
     until: decisionSchema.properties.expires,
   },
 };
-
-/** An error whose message is for the user. The command line exits with `exitCode`. */
-const failure = (exitCode, message) => Object.assign(new Error(message), { exitCode });
-/** A rule of the workflow is not met. */
-const refusal = (message) => failure(1, message);
-/** Wrong usage, or files that cannot be read. */
-const misuse = (message) => failure(2, message);
-
-const isBlank = (text) => typeof text !== 'string' || !text.trim();
-// 256 is a multiple of 32, so every character is equally likely.
-const randomChars = (length) => [...randomBytes(length)].map((byte) => ALPHABET[byte % ALPHABET.length]).join('');
-
-/** A record folder of a feature or of the project. */
-const recordDir = (root, owner, folder) =>
-  path.join(owner === PROJECT ? layout(root).project : featureDir(root, owner), folder);
-
-/** The content of feature.json. Throws when the feature does not exist or the file cannot be used. */
-function readFeature(root, slug) {
-  const dir = featureDir(root, slug);
-  if (!dir || !fs.existsSync(dir)) {
-    throw misuse(`There is no feature "${slug}". See the features with: ${uxCommand('status')}`);
-  }
-  const { feature, invalid } = loadFeature(root, slug);
-  if (feature) return feature;
-  const file = toRel(root, path.join(dir, 'feature.json'));
-  const problems = invalid.filter((problem) => problem.file === file).map(({ message }) => message);
-  throw misuse(`The feature ${slug} cannot be used. Repair ${file}: ${problems.join('; ')}`);
-}
 
 // ---- Rules
 
@@ -378,6 +349,5 @@ function decideByHuman(root, { code, action, reason, sessionId, now = new Date()
 }
 
 module.exports = {
-  NAMES, assertRequestable, assertWaivable, createRequest, decideByHuman, isBlank, misuse, openRejections, pendingRequests,
-  randomChars, readFeature, recordDir, refusal,
+  NAMES, assertRequestable, assertWaivable, createRequest, decideByHuman, misuse, openRejections, pendingRequests, refusal,
 };

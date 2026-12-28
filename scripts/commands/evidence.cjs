@@ -1,0 +1,125 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
+const { authorship } = require('../lib/events.cjs');
+const { EVIDENCE_COVERS, nodesForCheck } = require('../lib/gates.cjs');
+const { matchGlob, toRel, uxCommand } = require('../lib/paths.cjs');
+const { assertOneOf, isBlank, misuse, now, readFeature, refusal, saveRecord } = require('../lib/support.cjs');
+const evidenceSchema = require('../../schemas/evidence.schema.json');
+
+/** The checks about code. Their evidence always includes the files of the feature's components. */
+const CODE_CHECKS = ['engineering-tests', 'frontend-review', 'ux-verification'];
+/** The one check that the author of the work may run. */
+const SELF_CHECK = 'engineering-tests';
+/** Folders that a wildcard in --source does not enter. */
+const SKIPPED_FOLDERS = new Set(['.git', '.ux-superpowers', 'node_modules']);
+
+/** The files below the root that match, as they are spelled on disk. Leading folders without a wildcard are not searched. */
+function findFiles(root, glob) {
+  const parts = glob.replace(/^\.\//, '').replace(/\/$/, '/**').split('/');
+  const wild = parts.findIndex((part) => /[*?]/.test(part));
+  const fixed = wild < 0 ? parts.length - 1 : wild;
+  const isDeep = parts.some((part) => part.includes('**'));
+  const found = [];
+  const walk = (folder, depth) => {
+    for (const entry of fs.readdirSync(path.join(root, folder), { withFileTypes: true })) {
+      const rel = folder ? `${folder}/${entry.name}` : entry.name;
+      const isLink = entry.isSymbolicLink();
+      const target = isLink ? fs.statSync(path.join(root, rel), { throwIfNoEntry: false }) : entry;
+      if (target?.isFile() && matchGlob(rel, glob)) found.push(rel);
+      if (!target?.isDirectory()) continue;
+      const isOnPath = depth < fixed
+        ? matchGlob(rel, parts.slice(0, depth + 1).join('/'))
+        // Links are not followed here, because they can lead back to a folder above.
+        : !isLink && !SKIPPED_FOLDERS.has(entry.name) && (isDeep || depth < parts.length - 1);
+      if (isOnPath) walk(rel, depth + 1);
+    }
+  };
+  walk('', 0);
+  return found;
+}
+
+/** Project-relative with forward slashes, whichever way a path or glob was typed. */
+function toGlob(root, typed) {
+  if (path.isAbsolute(typed)) return toRel(root, typed);
+  return typed.split(path.sep).join('/');
+}
+
+/** The hash of every source: the files named by --source and, for checks about code, the component files. */
+function collectSources(root, check, nodes, globs) {
+  const files = new Set();
+  for (const typed of globs) {
+    const matches = findFiles(root, toGlob(root, typed));
+    if (!matches.length) throw refusal(`No evidence was recorded: --source ${typed} matches no file below ${root}`);
+    for (const file of matches) files.add(file);
+  }
+  const isComponent = ({ kind, scope }) => kind === 'PCMP' && scope === 'feature';
+  for (const { id, file: listedIn, data } of CODE_CHECKS.includes(check) ? nodes.filter(isComponent) : []) {
+    for (const file of data.files ?? []) {
+      if (!hashProjectFile(root, file)) {
+        throw refusal(`No evidence was recorded: ${id} in ${listedIn} lists ${file}, which cannot be read in this project. `
+          + 'Correct the list');
+      }
+      files.add(file);
+    }
+  }
+  return Object.fromEntries([...files].sort().map((file) => {
+    const hash = hashProjectFile(root, file);
+    if (!hash) throw refusal(`No evidence was recorded: ${file} cannot be read`);
+    return [file, hash];
+  }));
+}
+
+/** Whether the reviewer is someone other than the authors. Throws when the reviewer is one of them. */
+function checkIndependence(root, id, covers, sources) {
+  const { authors, complete } = authorship(root, covers, Object.keys(sources));
+  if (id && authors.includes(id)) {
+    throw refusal(`No evidence was recorded: ${id} wrote part of what this review covers. Let another agent review it, `
+      + 'and pass the ID of that agent: --by <role>:<agent-id>');
+  }
+  if (id && complete) return { independence: 'verified' };
+  const why = id ? 'some of the content was edited without a logged author' : '--by has no agent ID';
+  return { independence: 'unverified', why };
+}
+
+function recordEvidence({ root, args: [slug, check], options: { verdict, source = [], report, by } }) {
+  assertOneOf('The check', check, Object.keys(EVIDENCE_COVERS));
+  assertOneOf('--verdict', verdict, evidenceSchema.properties.verdict.enum);
+  const [, role, id = ''] = /^([^:]*)(?::(.*))?$/s.exec(by.trim());
+  if (isBlank(role)) throw misuse('--by has no role. Use --by <role>:<agent-id>');
+  readFeature(root, slug);
+  const loaded = loadFeature(root, slug);
+  if (loaded.invalid.length) {
+    const problems = loaded.invalid.map(({ file, message }) => `${file}: ${message}`);
+    throw misuse(`No evidence was recorded, because it is not clear what it would cover. Repair ${problems.join('; ')}`);
+  }
+
+  const nodes = [...loaded.nodes.values()];
+  const covers = Object.fromEntries(nodesForCheck(check, nodes).map((node) => [node.id, node.own]));
+  const sources = collectSources(root, check, nodes, source);
+  if (!Object.keys(covers).length && !Object.keys(sources).length) {
+    throw refusal(`No evidence was recorded: ${slug} has nothing that ${check} covers. `
+      + 'Name the checked files with --source <glob>');
+  }
+  const record = {
+    schema: 'ux/evidence@1', check, feature: slug, verdict, covers, sources, producer: { type: 'agent', id, role }, at: now(),
+  };
+  if (report !== undefined) {
+    const file = toGlob(root, report);
+    const sha256 = hashProjectFile(root, file);
+    if (!sha256) throw refusal(`No evidence was recorded: the report ${report} cannot be read in this project`);
+    record.report = { path: file, sha256 };
+  }
+  const lines = [`Recorded ${check} for ${slug}: ${verdict}`];
+  if (check !== SELF_CHECK) {
+    const { independence, why } = checkIndependence(root, id, covers, sources);
+    record.details = { independence };
+    lines.push(`Independence of the reviewer: ${independence}${why ? `, because ${why}` : ''}`);
+  }
+  lines.push(`Covers: ${[...Object.keys(covers), ...Object.keys(sources)].join(', ')}`);
+  return [...lines, `Record: ${saveRecord(root, slug, 'evidence', record)}`, `Next: ${uxCommand(`status ${slug}`)}`];
+}
+
+module.exports = { recordEvidence };
