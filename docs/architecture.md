@@ -1,8 +1,9 @@
 # Proposed architecture
 
-> **Status: proposed, waiting for approval.** Nothing described here is built. The evidence is in
+> **Status: approved by the project owner on 2026-12-28,** with recommendations 1 to 8 in section 13. The evaluation budget
+> (decision 9) is still open. Nothing described here is built yet. The evidence is in
 > [upstream research](upstream-research.md) and the [skill selection matrix](skill-selection-matrix.md).
-> [Section 13](#13-decisions-to-approve) lists the decisions to approve.
+> [Section 13](#13-decisions) lists the decisions.
 
 ## 1. What it does
 
@@ -82,7 +83,7 @@ route, including another editor or a git merge, the approval no longer matches.
 ```text
 docs/ux-superpowers/                 committed
   config.json                        policy and UI folders
-  project/                           design system, tokens, components, frontend architecture
+  project/                           personality, design system, tokens, components, frontend architecture
   features/<feature>/                brief, blueprint, flows, screens, copy, handoff
     decisions/                       one file per approval, rejection or waiver
     evidence/                        one file per test or review result
@@ -112,7 +113,7 @@ All 14 gates from the specs exist internally. People see four checkpoints.
 | Checkpoint | Gates | Passes when | Signature |
 |---|---|---|---|
 | **1. Structure** | G0, G1, G2 | Requirements accepted; brief, blueprint, flows and wireframes complete; every required state covered | Human. Greenfield work signs the brief separately |
-| **2. Design** | G4, then G3 | Independent reviews done, no open critical finding, prototype stored with its hash | Human |
+| **2. Design** | G4, then G3 | Independent reviews done, no open critical finding, personality visible in the screens, prototype stored with its hash | Human |
 | **3. Handoff** | G5, F0, F1 | Every requirement has a testable criterion; component and API contracts valid | Policy. F0 is signed once per project |
 | **4. Verified** | F2, F3, F4, F5 and G6, F6 | Build and tests pass, frontend review done, interface matches the approved design | Computed. Human release approval is optional |
 
@@ -181,14 +182,14 @@ missing.
 | user-flow-design | Stories, screens | `flows.json`, Mermaid generated from it |
 | interaction-design | Flows, screens | State matrix for every screen |
 | wireframe-design | Flows, states | Wireframe per screen |
-| ux-writing | Screens, states | `copy.json` with string IDs |
+| ux-writing | Screens, states, personality | `copy.json` with string IDs, voice rules |
 | design-system | Existing code or approved direction | `tokens.json`, `components.json` |
-| visual-design | Brief, wireframes | Compared directions and a recorded choice |
+| visual-design | Brief, wireframes, taste brief | `personality.md`, compared directions and a recorded choice |
 | prototype-design | Wireframes, copy, tokens | Prototype manifest with hashes |
 | ux-critique | Frozen design version | Findings with severity and evidence |
 | accessibility-review | Design or running app | Status for each WCAG 2.2 AA criterion |
 | usability-testing | Flows, prototype | Test plan and results, real or simulated |
-| design-handoff (proposed name: ux-handoff) | Approved design | `handoff.json` and `handoff.md` |
+| ux-handoff | Approved design | `handoff.json` and `handoff.md` |
 | ux-verification | Handoff, running app | Verification record |
 | frontend-architecture | Codebase, requirements | `frontend-architecture.md` |
 | component-development | Component contract | Component, tests |
@@ -201,13 +202,44 @@ missing.
 **Visibility.** Claude Code may not show all 24 descriptions when many plugins are installed. The entry skill names every other
 skill, and the prompt hook suggests the right one. Descriptions stay under 200 characters.
 
+### Look and personality
+
+Generic interfaces come from missing direction, so direction is collected first and checked later. This applies to new
+products, redesigns and new visual patterns. Ordinary features inherit the result.
+
+1. **Taste brief.** The person names three to five products they like, one or two they dislike, and any brand rules. Designs
+   use real content. Placeholder text and invented figures are not accepted.
+2. **Personality.** Three traits, each with what it is and what it is not, for example "direct, not blunt". Each trait must
+   say how it shows in at least three of these: type, color, shape, density, motion, imagery, wording and behavior. A trait that
+   changes nothing on screen is removed.
+3. **One signature element.** Something people would remember, such as a way of showing data, a type treatment or a
+   transition. One is enough.
+4. **Volume by moment.** Personality is louder in onboarding, empty states and success. It is quiet in errors, payments, dense
+   tables and destructive actions. It never reduces accessibility, and motion respects the reduced-motion setting.
+5. **Three directions.** They express the same personality through different typography, density and layout, not only color.
+   Each is shown on the hardest real screen. The person chooses or combines.
+6. **Lock.** The choice becomes tokens, components and voice rules. An existing approved brand or design system always wins.
+
+**Checks**
+
+| Check | Done by | Result |
+|---|---|---|
+| Default fonts and palettes, values outside the system, too many text sizes, poor contrast | Script | Finding |
+| Logo swap: with the logo hidden, could this be any other product? | Independent critic, from screenshots | A generic result returns the design |
+| Blind trait match: which traits do these screens express? The critic answers before seeing `personality.md` | Independent critic | A mismatch returns the design |
+| Does it look good, and does it feel like us? | The person, at checkpoint 2 | Signature |
+| Our screens against plain Claude's, unlabeled | People, before a release | If ours do not clearly win, the skill is changed or cut |
+
+Avoiding known AI patterns is not a style. A design can pass every script check and still be dull, which is why the critic and
+the person decide.
+
 ## 9. Agents
 
 | Agent | Role | Can edit files | Can run commands |
 |---|---|---|---|
 | ux-researcher | Research and synthesis | Yes | No |
 | ux-architect | Brief, blueprint, structure, flows | Yes | No |
-| ui-designer | Visual direction, system, prototype | Yes | No |
+| ui-designer | Personality, visual direction, system, prototype | Yes | No |
 | ux-content-designer | Copy | Yes | No |
 | ux-reviewer | Critique and usability evaluation | **No** | No |
 | ux-qa | Accessibility and verification | **No** | Yes |
@@ -271,7 +303,8 @@ tests/  evals/  examples/  docs/
 - **Every commit, free:** unit, schema, state, concurrency and hook tests on Windows, macOS and Linux. Hooks run against the
   real Claude Code with a scripted stand-in for the model. A test counts the loaded skills, because validation does not.
 - **Before a release, paid:** 15 merged scenarios and 4 bypass attempts, each run several times.
-- **Per skill, paid:** the seven planned skill comparisons and one of the whole plugin against plain Claude.
+- **Per skill, paid:** the seven planned skill comparisons and one of the whole plugin against plain Claude. Visual design is
+  judged by people who do not know which version they are looking at.
 
 **Roadmap.** Each milestone is usable by itself and gets its own implementation plan.
 
@@ -290,7 +323,7 @@ Orchestrators read `ux status --json` and an event log. Timeouts and escalation 
 **Requirements:** Claude Code 2.1.334 or later, and Node on the PATH. The oldest supported Node version will be set by the test
 matrix; the experiments used Node 22.
 
-## 13. Decisions to approve
+## 13. Decisions
 
 | | Decision | Recommendation |
 |---|---|---|
@@ -301,8 +334,8 @@ matrix; the experiments used Node 22.
 | 5 | Treat local approval as a record, and use CI with pull request approval where proof is needed | Yes. Nothing on a developer's own machine can prove it |
 | 6 | Rename `design-handoff` to `ux-handoff` | Yes. Product Superpowers already has a `design-handoff` |
 | 7 | Build in the milestone order above, starting with the core | Yes |
-| 8 | Budget for paid evaluations | Not needed for milestone 1. Decide before milestone 2 |
-| 9 | Open-source license for this plugin | MIT, with the Apache-2.0 parts and other notices listed separately |
+| 8 | Open-source license for this plugin | MIT, with the Apache-2.0 parts and other notices listed separately |
+| 9 | Budget for paid evaluations | **Open.** Not needed for milestone 1. Decide before milestone 2 |
 
 ## 14. Known risks
 
