@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ux/config@1",
+  "title": "Project configuration. Every key is optional and is merged over the defaults.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "ux/config@1"
+    },
+    "enforcement": {
+      "enum": [
+        "off",
+        "warn",
+        "block"
+      ]
+    },
+    "modules": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "ux",
+          "frontend"
+        ]
+      }
+    },
+    "ui": {
+      "type": "object",
+      "properties": {
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "unknown": {
+          "enum": [
+            "off",
+            "warn",
+            "block"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "approvals": {
+      "type": "object",
+      "properties": {
+        "structure": {
+          "enum": [
+            "human",
+            "agent"
+          ]
+        },
+        "design": {
+          "enum": [
+            "human",
+            "agent"
+          ]
+        },
+        "handoff": {
+          "enum": [
+            "human",
+            "agent"
+          ]
+        },
+        "verified": {
+          "const": "computed"
+        },
+        "releaseAssurance": {
+          "enum": [
+            "none",
+            "local-prompt",
+            "external-verified"
+          ]
+        },
+        "neverWaive": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "foundation",
+              "structure",
+              "design",
+              "ux-critique",
+              "accessibility-design",
+              "handoff",
+              "verified",
+              "engineering-tests",
+              "frontend-review",
+              "ux-verification"
+            ]
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "retries": {
+      "type": "object",
+      "properties": {
+        "stopBlocks": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

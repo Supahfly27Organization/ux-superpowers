@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ux/feature@1",
+  "title": "Feature",
+  "type": "object",
+  "required": [
+    "schema",
+    "slug",
+    "title",
+    "changeType",
+    "sources",
+    "documents"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ux/feature@1"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^(?!project$)[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "changeType": {
+      "enum": [
+        "greenfield",
+        "feature",
+        "redesign",
+        "bugfix",
+        "refactor",
+        "emergency",
+        "audit"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "path",
+          "deps"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z]+-[a-z0-9-]+-[a-z2-7]{4}$"
+          },
+          "kind": {
+            "enum": [
+              "brief",
+              "blueprint",
+              "requirements",
+              "architecture",
+              "prototype"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "deps": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}

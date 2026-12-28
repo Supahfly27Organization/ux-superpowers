@@ -1,0 +1,13 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "CMP-button-h3nd",
+      "kind": "CMP",
+      "title": "Primary button",
+      "deps": [
+        "TOK-color-r7ka"
+      ]
+    }
+  ]
+}

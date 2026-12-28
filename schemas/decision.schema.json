@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ux/decision@1",
+  "title": "Decision record. reason and expires depend on the decision and are checked by records.cjs.",
+  "type": "object",
+  "required": [
+    "schema",
+    "decision",
+    "feature",
+    "checkpoint",
+    "covers",
+    "approver",
+    "at"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ux/decision@1"
+    },
+    "decision": {
+      "enum": [
+        "approve",
+        "reject",
+        "waive",
+        "exception"
+      ]
+    },
+    "feature": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "checkpoint": {
+      "enum": [
+        "foundation",
+        "structure",
+        "design",
+        "handoff",
+        "verified"
+      ]
+    },
+    "covers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "own",
+          "deps"
+        ],
+        "properties": {
+          "own": {
+            "type": "string",
+            "minLength": 1
+          },
+          "deps": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      }
+    },
+    "approver": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "assurance"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "human",
+            "agent",
+            "automation"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assurance": {
+          "enum": [
+            "none",
+            "local-prompt",
+            "external-verified"
+          ]
+        }
+      }
+    },
+    "at": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1
+    },
+    "expires": {
+      "type": "string",
+      "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)$"
+    },
+    "supersedes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "request": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

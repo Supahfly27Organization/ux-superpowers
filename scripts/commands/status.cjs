@@ -1,0 +1,140 @@
+'use strict';
+
+const { PROJECT, loadFeature } = require('../lib/artifacts.cjs');
+const { loadConfig } = require('../lib/config.cjs');
+const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
+const { featureNames } = require('../lib/events.cjs');
+const { REPAIRS, isSettled, openCriticalFindings, openOtherFindings } = require('../lib/gates.cjs');
+const { CI_GUIDE, uxCommand } = require('../lib/paths.cjs');
+const { NAMES, pendingRequests } = require('../lib/requests.cjs');
+const {
+  bullets, describeFinding, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote, misuse, readFolder,
+} = require('../lib/support.cjs');
+const { cleanText } = require('../lib/text.cjs');
+
+const CONFIG_FILE = 'docs/ux-superpowers/config.json';
+
+// Longer than usual, because these sentences are ours and only quote text from outside.
+const cleanSentences = (texts) => texts.map((text) => cleanText(text, 600));
+
+/** The open findings of a feature or the project, by severity. */
+function findingsOf(root, { feature }) {
+  const findings = readFolder(root, feature, 'findings').map(({ data }) => data);
+  return [...openCriticalFindings(findings), ...openOtherFindings(findings)];
+}
+
+/** What is left to do when every checkpoint has passed. */
+function nextWithoutCheckpoint(status, { root, isOverview }) {
+  const details = uxCommand(`status ${status.feature}`);
+  if (status.invalid.length) return `repair the files above, then ${details}`;
+  if (status.feature === PROJECT || !findingsOf(root, status).length) return 'nothing is open';
+  if (isOverview) return `see the open findings: ${details}`;
+  return `settle the open findings above. For each one: ${uxCommand(`finding ${status.feature} --id <finding-id> --status fixed`)}`;
+}
+
+/**
+ * One sentence with the next thing to do for a feature or the project. `view` holds what is the same for
+ * all of them: the root, the status of the project, the pending requests, the errors of the config, and
+ * whether this is the overview, which does not say what is missing.
+ */
+function nextStep(status, view) {
+  const { root, project, pending, configErrors, isOverview } = view;
+  const owner = status.feature;
+  // Without the policy nobody knows who may sign what.
+  if (configErrors.length) return `repair ${CONFIG_FILE}, then ${uxCommand(isOverview ? 'status' : `status ${owner}`)}`;
+  const open = Object.keys(status.checkpoints).find((name) => !isSettled(status.checkpoints[name]));
+  const evidence = (check) => uxCommand(`evidence ${owner} ${check} --verdict <verdict> --by <role>:<agent-id>`);
+  if (!open && status.owed.length) return `run ${status.owed[0]}, then ${evidence(status.owed[0])}`;
+  if (!open) return nextWithoutCheckpoint(status, view);
+
+  const requests = pending.filter(({ feature, checkpoint }) => feature === owner && checkpoint === open);
+  if (requests.length) {
+    const shown = requests.map(({ code, kind }) => `${uxCommand(`show ${code}`)} (${NAMES[kind]})`);
+    return `a person decides. Print the open request again and show it: ${shown.join(' or ')}`;
+  }
+
+  const { status: state, needs } = status.checkpoints[open];
+  const ask = uxCommand(`request ${owner} ${open}`);
+  if (state === 'rejected') return `change what was rejected, or ask a person to override the rejection: ${ask}`;
+  const rest = needs.filter((need) => !isSettledByApproval(need) && !isWaiverNote(need, open));
+  if (!rest.length) return isOpenToAgents(root, open) ? uxCommand(`approve ${owner} ${open} --by <role>`) : ask;
+
+  const isFoundationOpen = owner !== PROJECT && !isSettled(project.checkpoints.foundation);
+  const causes = rest.flatMap(({ id, waitsFor = [] }) => [id, ...waitsFor]);
+  if (isFoundationOpen && causes.some((id) => Object.hasOwn(project.nodes, id ?? '') && project.nodes[id] !== 'approved')) {
+    return nextStep(project, view);
+  }
+  if (rest[0].kind === 'check') {
+    const retire = state === 'stale' && REPAIRS.includes(status.changeType)
+      ? `. If this fix is finished and other work claims its files, remove docs/ux-superpowers/features/${owner}/ instead: see ${CI_GUIDE}`
+      : '';
+    return `run ${rest[0].id}, then ${evidence(rest[0].id)}${retire}`;
+  }
+  const details = uxCommand(`status ${owner}`);
+  return isOverview ? `see what is open: ${details}` : `settle the points above, then ${details}`;
+}
+
+function describeStatus(status, view) {
+  const { root, configErrors } = view;
+  const isProject = status.feature === PROJECT;
+  const title = isProject ? '' : cleanText(loadFeature(root, status.feature).feature?.title);
+  const lines = [isProject ? 'Project' : `${cleanText(status.feature)} (${status.changeType})${title && `: ${title}`}`];
+  for (const [name, { status: state, needs }] of Object.entries(status.checkpoints)) {
+    lines.push(`  ${name.padEnd(10)} ${state}`);
+    // A blocked checkpoint waits for the one above it, so its own list can wait too. A waived one needs nothing.
+    if (['blocked', 'waived'].includes(state)) continue;
+    lines.push(...bullets(needs.map((need) => describeNeed(need, needs)), '    '));
+  }
+  const problems = status.problems.filter((text) => !configErrors.includes(text));
+  if (problems.length) lines.push('Problems:', ...bullets(cleanSentences(problems)));
+  const findings = findingsOf(root, status);
+  if (findings.length) lines.push('Open findings:', ...bullets(findings.map(describeFinding)));
+  if (status.owed.length) lines.push(`Owed while the exception holds: ${status.owed.join(', ')}`);
+  return [...lines, `Next: ${nextStep(status, view)}`];
+}
+
+function summarize(status, view) {
+  const states = Object.entries(status.checkpoints).map(([name, { status: state }]) => `${name} ${state}`);
+  const name = status.feature === PROJECT ? 'Project' : `${cleanText(status.feature)} (${status.changeType})`;
+  return [`${name}: ${states.join(', ')}`, `  Next: ${nextStep(status, view)}`];
+}
+
+/** What has to be put right before the rest can be relied on, with an empty line after each part. */
+function describeDamage({ config, errors }, statuses) {
+  const files = new Set(statuses.flatMap(({ invalid }) => invalid.map(({ file, message }) => `${file}: ${message}`)));
+  const lines = [];
+  if (errors.length) {
+    lines.push('The config is invalid, so the defaults apply: no file counts as UI, no edit is checked and no agent can '
+      + 'approve. To repair:', ...bullets(cleanSentences(errors)), '');
+  } else if (!config.ui.include.length) {
+    lines.push(`ui.include in ${CONFIG_FILE} is empty, so no file counts as UI and no edit is checked.`, '');
+  }
+  if (files.size) lines.push('Files to repair:', ...bullets(cleanSentences([...files])), '');
+  return lines;
+}
+
+function showStatus({ root, args: [owner], options: { json } }) {
+  const names = featureNames(root);
+  if (owner !== undefined && owner !== PROJECT && !names.includes(owner)) {
+    throw misuse(`There is no feature "${cleanText(owner)}". Use one of: ${[PROJECT, ...names].join(', ')}`);
+  }
+  const project = deriveProject(root);
+  const settings = loadConfig(root);
+  const viewOf = (isOverview) =>
+    ({ root, project, pending: pendingRequests(root), configErrors: settings.errors, isOverview });
+  if (owner !== undefined) {
+    const status = owner === PROJECT ? project : deriveFeature(root, owner);
+    if (json) return [JSON.stringify(status, null, 2)];
+    return [...describeDamage(settings, [status]), ...describeStatus(status, viewOf(false))];
+  }
+  const features = names.map((name) => deriveFeature(root, name));
+  if (json) return [JSON.stringify({ project, features }, null, 2)];
+  const view = viewOf(true);
+  const lines = [project, ...features].flatMap((status) => summarize(status, view));
+  if (!features.length) {
+    lines.push(`There are no features yet. Create one: ${uxCommand('feature <slug> --title <title> --type <type>')}`);
+  }
+  return [...describeDamage(settings, [project, ...features]), ...lines, `Details: ${uxCommand('status <feature>')}`];
+}
+
+module.exports = { showStatus };

@@ -1,9 +1,11 @@
-# Proposed architecture
+# Architecture
 
 > **Status: approved by the project owner on 2026-12-28,** with recommendations 1 to 8 in section 13. The evaluation budget
-> (decision 9) is still open. Nothing described here is built yet. The evidence is in
-> [upstream research](upstream-research.md) and the [skill selection matrix](skill-selection-matrix.md).
-> [Section 13](#13-decisions) lists the decisions.
+> (decision 9) is still open. Milestone 1, the core, is built: state, command line, approval, hooks, CI check and entry skill.
+> Everything that belongs to a later milestone in the [roadmap](#12-repository-testing-and-roadmap) is still a plan. The evidence
+> is in [upstream research](upstream-research.md) and the [skill selection matrix](skill-selection-matrix.md).
+> [Section 13](#13-decisions) lists the decisions of the owner. Those made during the build are in
+> [decisions.md](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28).
 
 ## 1. What it does
 
@@ -83,14 +85,17 @@ route, including another editor or a git merge, the approval no longer matches.
 ```text
 docs/ux-superpowers/                 committed
   config.json                        policy and UI folders
-  project/                           personality, design system, tokens, components, frontend architecture
+  project/                           personality, design system, tokens, components, frontend architecture, own decisions/
   features/<feature>/                brief, blueprint, flows, screens, copy, handoff
     decisions/                       one file per approval, rejection or waiver
     evidence/                        one file per test or review result
     findings/
 .ux-superpowers/                     local, ignored by git, safe to delete
-  cache/  events/  sessions/  raw/
+  events/  requests/  sessions/
 ```
+
+Deleting the local folder loses the open approval requests and the log of who wrote what, so later reviews of existing work
+count as unverified.
 
 - **One file per decision.** In our test, 24 processes made 1,800 writes with none lost. A single shared state file lost
   1,721 of 1,800 without a lock, and conflicted when two branches approved different features.
@@ -98,72 +103,88 @@ docs/ux-superpowers/                 committed
 - **IDs** such as `SCR-payment-k7q2` include random characters, so branches cannot allocate the same one.
 - **A material change** is any change to a field that the schema does not mark as editorial. No model decides this.
 - **Invalidation stops early.** Only direct dependents need review. Later items wait, and clear themselves if nothing they
-  use changed.
-- **Code changes invalidate test evidence, not the design approval.** If code and design differ, that is a finding or a
-  design change request.
+  use changed. A change in something that a later checkpoint signs does not reopen an item of an earlier one.
+- **Code changes invalidate test evidence, not the design approval.** A change in a file that a
+  component contract lists also ends a waiver of checkpoint 4. If code and design differ, that is a finding or a design change
+  request.
 
 **Traceability:** requirement → story → flow → screen → component → acceptance criterion → production component → test →
-evidence. The first release records requirement, screen, acceptance criterion, component file and evidence. API contracts and
-tasks join with the frontend module.
+evidence. The first release needs requirement, screen or flow, acceptance criterion, component file and evidence. Stories and API
+contracts can be recorded and are approved with the rest, but no rule asks for them yet. Tasks join with the frontend module.
 
 ## 5. Gates and checkpoints
 
-All 14 gates from the specs exist internally. People see four checkpoints.
+All 14 gates from the specs exist internally. People see four checkpoints for each feature. The shared files in `project/` have
+one of their own, `foundation` (F0), which a person signs.
 
 | Checkpoint | Gates | Passes when | Signature |
 |---|---|---|---|
-| **1. Structure** | G0, G1, G2 | Requirements accepted; brief, blueprint, flows and wireframes complete; every required state covered | Human. Greenfield work signs the brief separately |
-| **2. Design** | G4, then G3 | Independent reviews done, no open critical finding, personality visible in the screens, prototype stored with its hash | Human |
-| **3. Handoff** | G5, F0, F1 | Every requirement has a testable criterion; component and API contracts valid | Policy. F0 is signed once per project |
-| **4. Verified** | F2, F3, F4, F5 and G6, F6 | Build and tests pass, frontend review done, interface matches the approved design | Computed. Human release approval is optional |
+| **1. Structure** | G0, G1, G2 | Requirements accepted; brief, blueprint, flows and wireframes complete; every required state covered | Human by default |
+| **2. Design** | G4, then G3 | Independent reviews done, no open critical finding, personality visible in the screens, prototype stored with its hash | Human by default |
+| **3. Handoff** | G5, F0, F1 | Every requirement has a testable criterion; every screen has a component; component and API contracts valid; frontend architecture approved | Policy: an agent by default |
+| **4. Verified** | F2, F3, F4, F5 and G6, F6 | Build and tests pass, frontend review done, interface matches the approved design | Computed. The CI check can ask for an approving review |
 
+- **The core checks what the files can show:** that the documents, screens, prototype, criteria and contracts exist, are
+  linked and have current results. Rules for wireframes, required states and personality follow with milestone 2. Greenfield
+  work has no separate signature for the brief so far.
 - **G6 and F5 are the same check** and share one record.
-- **Reviews come before the design signature,** so the person signing sees the findings.
-- **Rejection** needs a finding and lasts until the content changes.
-- **Waivers** need a human, a reason, a scope and an expiry date. Critical findings are waived one at a time.
+- **Reviews come before the design signature,** so the person signing sees them and all open findings in the request. A person
+  can sign earlier, but the checkpoint passes only with the reviews.
+- **Rejection** needs a reason. It lasts until the content changes, or until a person approves the same content after all.
+- **Waivers** need a human, a reason, a checkpoint and an expiry date. A waiver covers everything open in its checkpoint, and
+  the request names each critical finding. It ends early when the content changes or a new critical finding is recorded.
+- **More rules** that the build added are in
+  [decisions.md](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28).
 
 | Type of work | Checkpoints |
 |---|---|
 | Greenfield, redesign | All four. A redesign starts from an audit |
 | New feature | All four. The design system is reused, and visual work covers only what is new |
-| Bug fix, refactor | Tests and normal review. Checkpoint 4 only for affected approved components |
+| Bug fix, refactor | Only checkpoint 4, and there only the tests. The check against the design is added for affected approved components. The CI check refuses new UI files and changes to approved items |
 | Audit | None. Produces findings and changes nothing |
 | Backend only | None |
-| Emergency fix | Goes through with a logged reason. The missing checks are owed before the next normal release |
+| Emergency fix | Only checkpoint 4. A person can sign an exception with a reason and an end date, and the missing checks stay owed. Without one, the CI check treats it like a bug fix |
 
 ## 6. Human approval
 
-1. A checkpoint is ready, and Claude shows what is to be approved and a short request code.
+1. A checkpoint is ready, and Claude shows what is to be approved and a short request code. The code works once, for 72 hours,
+   and only while the content, the missing points and the open critical findings stay the same.
 2. The person types `/ux-superpowers:approve <code>`.
 3. A hook that fires only for typed commands records the decision and hashes. Claude cannot call this command.
 
 The command line always records its caller as an agent. "Looks good" in chat does not count as approval.
 
-**This is a record, not proof.** A program running under the same account can imitate a person or edit the files. Projects
-that need assurance turn on the CI check together with a protected pull request approval.
+**This is a record, not proof.** A program running under the same account can imitate a person or edit the files. One that
+starts Claude Code with the approval command is recorded as a person. Projects that need assurance turn on the CI check
+together with a protected pull request approval.
 
 ## 7. Hooks
 
-The 20 hooks in the specs become one small Node program registered on nine events.
+The 20 hooks in the specs become one small Node program registered on eight events. [hooks.md](hooks.md) describes each one.
 
 | Event | Covers from the specs | Behavior |
 |---|---|---|
-| SessionStart | ux-bootstrap, frontend-stack-discovery, restoring after compaction | Adds at most 2,000 characters of current state. Silent in projects without UX work |
-| UserPromptSubmit | ux-task-router | Suggests a workflow. Silent for backend tasks |
-| UserPromptExpansion | Human approval | Records a typed approval |
-| PreToolUse | ux-implementation-gate, design-system-protection, approved-design-contract, ux-release-gate, frontend-pr-gate | Checks UI edits, protected files and pull request commands |
-| PostToolUse | ux-artifact-tracker, ux-change-detector, component-compliance, frontend-test-trigger | Reports what changed and which checks are now out of date |
-| SubagentStart | ux-agent-context | Gives the agent its role, inputs and expected output |
-| SubagentStop | ux-agent-validation, frontend-review-gate | Checks the output against its schema and records failures |
-| PreCompact | ux-context-preservation | Asks for open findings and approvals to be kept in the summary |
-| Stop | ux-completion-gate, frontend-completion-gate, ux-task-gate, frontend-acceptance-gate | Checks completion claims, at most twice for the same problem. Never blocks a pause for a person |
+| SessionStart | ux-bootstrap, restoring after compaction. frontend-stack-discovery follows with the framework profiles | Adds at most 2,000 characters of current state. Silent where there is no UX project |
+| UserPromptSubmit | ux-task-router | Suggests a workflow for clearly worded requests and misses many others. Silent for backend tasks |
+| UserPromptExpansion | Human approval | Records a typed approval or rejection |
+| PreToolUse | ux-implementation-gate, design-system-protection, approved-design-contract, ux-release-gate, frontend-pr-gate | Checks UI edits, protected files, and commands that open or merge a pull request or publish a release |
+| PostToolUse | ux-artifact-tracker, ux-change-detector, component-compliance, frontend-test-trigger | Logs who changed what, and reports which checks are now out of date |
+| SubagentStart | ux-agent-context, in part | Logs that the agent exists, so that a reviewer can be told from an invented name. Role, inputs and expected output follow with the agents in milestone 2 |
+| PreCompact | ux-context-preservation | Asks for the names of open features, critical findings and approval requests to be kept in the summary |
+| Stop | ux-completion-gate, frontend-completion-gate, ux-task-gate, frontend-acceptance-gate | Checks completion claims. In `block` it holds Claude back at most twice for the same state and three times per feature and session. Never blocks a pause for a person |
 
-TaskCompleted runs the same check where it is available. It is not relied on, because it rarely fires on current models.
+SubagentStop (ux-agent-validation, frontend-review-gate) is not registered yet. It follows with the agents in milestone 2,
+checks their output against its schema and records failures. TaskCompleted is not used, because it rarely fires on current
+models.
 
-- **Cost:** about 82 ms per hook call on the test machine.
+- **Modes:** `warn` is the default and gives notes, `block` refuses, and `off` stops the checks of edits and release
+  commands. The session overview and the note about outdated evidence stay. Edits of records and of the local folder are
+  refused in every mode.
+- **UI files** are those that `ui.include` in the configuration names. The list starts empty, and then no UI file is checked.
+- **Cost:** 90 to 165 ms per hook call in a small project on the test machine, and up to 0.8 s in the largest one tried.
 - **Failure:** if the hook crashes or Node is missing, work continues and the CI check catches the gap. Failing closed would
   block edits in every project on that machine.
-- **Unknown UI files** are allowed and reported.
+- **Unknown UI files** are allowed and reported. They are refused only when `enforcement` and `ui.unknown` are both `block`.
 - **Shell commands** can bypass edit checks, so hashes are compared again at every checkpoint and in CI.
 - Hooks make no network calls and install nothing.
 
@@ -199,8 +220,9 @@ missing.
 | frontend-performance | Budget, running app | Measurements before and after |
 | frontend-testing | Acceptance criteria | Tests linked to criteria |
 
-**Visibility.** Claude Code may not show all 24 descriptions when many plugins are installed. The entry skill names every other
-skill, and the prompt hook suggests the right one. Descriptions stay under 200 characters.
+**Visibility.** Claude Code may not show all 24 descriptions when many plugins are installed. The entry skill will name every
+other skill. It is the only one so far, and the prompt hook suggests it for clearly worded requests. For all others Claude has
+only the description to go by. Descriptions stay within 200 characters.
 
 ### Look and personality
 
@@ -249,9 +271,10 @@ the person decide.
 | frontend-qa | Tests and release evidence | Tests only | Yes |
 
 - Each agent loads only its own skills.
-- **Independence is checked:** a review does not count if the reviewer also produced the work. Reviewers start with a fresh
-  context, and their verdict is tied to a content hash. An edit made through the shell has no reliable author, so the review is
-  marked "independence unverified".
+- **Independence is checked:** a review is refused if the log knows the reviewer as an author of any version of the work. Reviewers start with a fresh
+  context, and their verdict is tied to a content hash. The review is marked "independence unverified" when no
+  agent ID is given or the log does not know it, or when the content was changed unseen, as through a shell. Such a review still counts, and the approval
+  request shows the mark.
 - "Tests only" and "cannot edit" are working rules. An agent with command access can still write files, which hashes will show.
 
 ## 10. Claude Design
@@ -287,9 +310,9 @@ the rest. Detection is a script that reads each project folder.
 ## 12. Repository, testing and roadmap
 
 ```text
-.claude-plugin/       plugin.json (lists the three skill folders), marketplace.json
+.claude-plugin/       plugin.json (lists each skill folder), marketplace.json
 skills/orchestration/ skills/ux/ skills/frontend/
-agents/  hooks/  scripts/  schemas/  templates/  references/  config/
+agents/  commands/  hooks/  scripts/  schemas/  templates/  references/  config/
 providers/claude-design/  providers/manual/
 profiles/             one folder per framework
 playbooks/            greenfield, new feature, redesign, audit
@@ -300,8 +323,10 @@ tests/  evals/  examples/  docs/
 
 **Testing**
 
-- **Every commit, free:** unit, schema, state, concurrency and hook tests on Windows, macOS and Linux. Hooks run against the
-  real Claude Code with a scripted stand-in for the model. A test counts the loaded skills, because validation does not.
+- **Every commit, free:** unit, schema, state, concurrency and hook tests on Windows, macOS and Linux. A test counts the skills,
+  because validation does not.
+- **By hand, free:** `npm run test:live` runs the plugin in the real Claude Code with a scripted stand-in for the model. It
+  needs an installed Claude Code, so it is not part of CI.
 - **Before a release, paid:** 15 merged scenarios and 4 bypass attempts, each run several times.
 - **Per skill, paid:** the seven planned skill comparisons and one of the whole plugin against plain Claude. Visual design is
   judged by people who do not know which version they are looking at.
@@ -320,8 +345,7 @@ tests/  evals/  examples/  docs/
 The core and command line do not depend on Claude, which is what makes milestone 6 and an external orchestrator possible.
 Orchestrators read `ux status --json` and an event log. Timeouts and escalation wait until one exists to test against.
 
-**Requirements:** Claude Code 2.1.334 or later, and Node on the PATH. The oldest supported Node version will be set by the test
-matrix; the experiments used Node 22.
+**Requirements:** Claude Code 2.1.334 or later, and Node 22 or later on the PATH. CI runs the tests with Node 22, 24 and 26.
 
 ## 13. Decisions
 
@@ -344,5 +368,5 @@ matrix; the experiments used Node 22.
 - **Claude Design is changing quickly.** All its details stay inside one adapter, and the manual route always works.
 - **Too much process.** Bug fixes, refactors and backend work skip most of it. Checkpoints are few by design.
 - **Upstream sources change.** Adapted text is pinned to a reviewed commit and does not update by itself.
-- **Not yet tested:** macOS and Linux behavior, network drives, whether real models follow the hook messages, and whether a
-  scheduled task or nested session can trigger the approval command.
+- **Not yet tested:** the plugin inside Claude Code on macOS and Linux, network drives, whether real models follow the hook
+  messages, whether a task with a fixed time can trigger the approval command, and the CI check as a GitHub workflow.

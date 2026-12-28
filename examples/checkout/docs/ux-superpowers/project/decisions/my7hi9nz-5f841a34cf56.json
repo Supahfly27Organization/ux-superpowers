@@ -1,0 +1,28 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "project",
+  "checkpoint": "foundation",
+  "covers": {
+    "TOK-color-r7ka": {
+      "own": "4c55f72bf3ad4112ca8ed8b3ac7cf219cb2b4f624f6cf140699d9c21360ad1b1",
+      "deps": {}
+    },
+    "CMP-button-h3nd": {
+      "own": "e93d63e48c72aab38ff79aa56d9ae345e7b6573a18a63b223c80906393091b23",
+      "deps": {
+        "TOK-color-r7ka": "4c55f72bf3ad4112ca8ed8b3ac7cf219cb2b4f624f6cf140699d9c21360ad1b1"
+      }
+    },
+    "DOC-frontend-architecture-root": {
+      "own": "42a6cb8b7004fabf16e1ead7a6359af8ac04b3066efc0cf5f6d817cb1834fd65",
+      "deps": {}
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-28T16:21:18.573Z"
+}

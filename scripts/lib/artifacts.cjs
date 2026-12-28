@@ -1,0 +1,197 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { canonicalJson, hashFile, normalizeText, sha256 } = require('./hash.cjs');
+const { explainPattern, layout, toRel } = require('./paths.cjs');
+const { validate } = require('./schema.cjs');
+const featureSchema = require('../../schemas/feature.schema.json');
+const nodesSchema = require('../../schemas/nodes.schema.json');
+
+/** The name that stands for the project level wherever a feature name is expected. */
+const PROJECT = 'project';
+const PROJECT_FILES = ['tokens.json', 'components.json'];
+const ARCHITECTURE = { id: 'DOC-frontend-architecture-root', kind: 'architecture', deps: [] };
+const ARCHITECTURE_FILE = 'frontend-architecture.md';
+
+const EDITORIAL = new Set(
+  Object.entries(nodesSchema.properties.nodes.items.properties)
+    .filter(([, rule]) => rule['x-ux-editorial'])
+    .map(([name]) => name),
+);
+
+const MAX_ERRORS = 20;
+
+/** The first errors of a long list, and how many there are besides them. */
+function limitErrors(errors) {
+  if (errors.length <= MAX_ERRORS) return errors;
+  return [...errors.slice(0, MAX_ERRORS), `and ${errors.length - MAX_ERRORS} more errors`];
+}
+
+/** The folder of a feature, or null when the name cannot be one. */
+function featureDir(root, slug) {
+  const valid = typeof slug === 'string' && /^[^/\\\0]+$/.test(slug) && !['.', '..', PROJECT].includes(slug);
+  return valid ? path.join(layout(root).features, slug) : null;
+}
+
+/** The names of all feature folders, as they are spelled on disk. */
+function featureSlugs(root) {
+  try {
+    const entries = fs.readdirSync(layout(root).features, { withFileTypes: true });
+    return entries.filter((entry) => entry.isDirectory() && featureDir(root, entry.name)).map((entry) => entry.name).sort();
+  } catch {
+    return [];
+  }
+}
+
+/** The hash of a file given relative to the root. Null when it is outside the root or cannot be read. */
+function hashProjectFile(root, rel) {
+  const file = path.resolve(root, rel);
+  const inside = path.relative(path.resolve(root), file);
+  if (path.isAbsolute(rel) || path.isAbsolute(inside) || inside.split(path.sep)[0] === '..') return null;
+  try {
+    return hashFile(file);
+  } catch {
+    return null;
+  }
+}
+
+/** The hash of a node without its editorial fields. `hashOf` gives the hash of a file of a prototype. */
+function hashNode(item, hashOf) {
+  const content = Object.fromEntries(Object.entries(item).filter(([name]) => !EDITORIAL.has(name)));
+  if (item.kind === 'PROTO') content.files = (item.files ?? []).map((rel) => [rel, hashOf(rel)]);
+  return sha256(normalizeText(canonicalJson(content)));
+}
+
+/**
+ * The hash of what an artifact file says about a node: for a prototype the names of its files, not
+ * their content. Short, because every event in the log holds one for each node of its file.
+ */
+const hashDefinition = (item) => hashNode(item, (rel) => rel).slice(0, 16);
+
+/** Collects nodes and whatever is wrong with the files they come from. */
+function createStore(root) {
+  const nodes = new Map();
+  const duplicates = new Map();
+  const invalid = [];
+
+  function add(node) {
+    const first = nodes.get(node.id);
+    if (!first) nodes.set(node.id, node);
+    else if (duplicates.has(node.id)) duplicates.get(node.id).push(node);
+    else duplicates.set(node.id, [first, node]);
+  }
+
+  /**
+   * The parsed file, or null after noting why not. `check` finds errors that the schema cannot. Error
+   * texts leave out absolute paths.
+   */
+  function readJson(file, schema, { optional = false, check = () => [] } = {}) {
+    let text;
+    try {
+      text = fs.readFileSync(file, 'utf8');
+    } catch (error) {
+      const absent = error.code === 'ENOENT';
+      const message = absent ? 'does not exist' : `cannot be read (${error.code})`;
+      if (!(absent && optional)) invalid.push({ file: toRel(root, file), message });
+      return null;
+    }
+    let errors;
+    try {
+      const data = JSON.parse(text.replace(/^\uFEFF/, ''));
+      errors = validate(schema, data);
+      if (!errors.length) errors = check(data);
+      if (!errors.length) return data;
+    } catch (error) {
+      errors = [`is not valid JSON: ${error.message.replace(/\s+/g, ' ')}`];
+    }
+    for (const message of limitErrors(errors)) invalid.push({ file: toRel(root, file), message });
+    return null;
+  }
+
+  const hashItem = (item, file) => hashNode(item, (rel) => {
+    const hash = hashProjectFile(root, rel);
+    if (!hash) invalid.push({ file, message: `${item.id}: cannot read ${rel} in this project` });
+    return hash;
+  });
+
+  function addNodesFile(absPath, scope, options) {
+    const items = readJson(absPath, nodesSchema, options)?.nodes ?? [];
+    const file = toRel(root, absPath);
+    try {
+      const loaded = items.map((data) => {
+        return { id: data.id, kind: data.kind, scope, file, own: hashItem(data, file), deps: data.deps, data };
+      });
+      loaded.forEach(add);
+    } catch (error) {
+      // Values nested so deeply that they cannot be written as JSON.
+      invalid.push({ file, message: `cannot be hashed: ${error.message}` });
+    }
+  }
+
+  function addDocument(data, scope) {
+    const own = hashProjectFile(root, data.path);
+    if (own) add({ id: data.id, kind: 'DOC', scope, file: data.path, own, deps: data.deps, data });
+    else invalid.push({ file: data.path, message: `${data.id}: cannot be read; the path is relative to the project root` });
+  }
+
+  return { nodes, duplicates, invalid, readJson, addNodesFile, addDocument };
+}
+
+function addProject(root, store) {
+  const dir = layout(root).project;
+  for (const name of PROJECT_FILES) store.addNodesFile(path.join(dir, name), 'project', { optional: true });
+  const file = path.join(dir, ARCHITECTURE_FILE);
+  if (fs.existsSync(file)) store.addDocument({ ...ARCHITECTURE, path: toRel(root, file) }, 'project');
+}
+
+const findPatternErrors = ({ sources }) => sources.flatMap((glob, i) => {
+  const problem = explainPattern(glob, 'sources');
+  return problem ? [`/sources/${i}: ${problem}`] : [];
+});
+
+function artifactNames(dir) {
+  try {
+    return fs.readdirSync(dir).sort().filter((name) => name.endsWith('.json') && !name.startsWith('.'));
+  } catch {
+    return []; // feature.json is then reported as missing or unreadable.
+  }
+}
+
+/** The nodes of the project level alone, in the form of loadFeature. */
+function loadProject(root) {
+  const store = createStore(root);
+  addProject(root, store);
+  const { nodes, invalid, duplicates } = store;
+  return { feature: null, nodes, invalid, duplicates };
+}
+
+/**
+ * The nodes of a feature and, unless told otherwise, of the project. `feature` is null when
+ * feature.json cannot be used. `duplicates` maps an ID that is defined more than once to all its
+ * nodes; `nodes` has the first of them.
+ */
+function loadFeature(root, slug, { withProject = true } = {}) {
+  const store = createStore(root);
+  if (withProject) addProject(root, store);
+  const { nodes, invalid, duplicates } = store;
+  const dir = featureDir(root, slug);
+  if (!dir) {
+    invalid.push({ file: toRel(root, layout(root).features), message: `${JSON.stringify(slug)} is not a feature name` });
+    return { feature: null, nodes, invalid, duplicates };
+  }
+  const feature = store.readJson(path.join(dir, 'feature.json'), featureSchema, { check: findPatternErrors });
+  if (feature && feature.slug !== slug) {
+    const file = toRel(root, path.join(dir, 'feature.json'));
+    invalid.push({ file, message: `the slug is "${feature.slug}", but the folder is called "${slug}"` });
+  }
+  for (const document of feature?.documents ?? []) store.addDocument(document, 'feature');
+  for (const name of artifactNames(dir)) {
+    if (name !== 'feature.json') store.addNodesFile(path.join(dir, name), 'feature');
+  }
+  return { feature, nodes, invalid, duplicates };
+}
+
+module.exports = {
+  PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashDefinition, hashNode, hashProjectFile, limitErrors, loadFeature, loadProject,
+};

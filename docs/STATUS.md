@@ -4,8 +4,8 @@ Last updated: 2026-12-28. Update this file at the end of each work session.
 
 ## Where we are
 
-Research, architecture and the milestone 1 plan are finished. **No plugin code exists yet.** The next step is Task 1 of the
-[milestone 1 plan](superpowers/plans/2026-12-28-milestone-1-core.md).
+Milestone 1 is built, reviewed and, with the owner's approval, merged into `main` (2026-12-28). Next is the plan for milestone 2,
+which needs the owner's approval before anything is built.
 
 | Stage | State |
 |---|---|
@@ -13,8 +13,27 @@ Research, architecture and the milestone 1 plan are finished. **No plugin code e
 | Upstream research and skill matrix | Done |
 | Architecture | Approved 2026-12-28 |
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
-| Milestone 1 build | Not started |
+| Milestone 1 build | Done and reviewed, see below |
 | Milestones 2 to 6 | Not planned in detail. Outline in the architecture, "Roadmap" |
+
+### Milestone 1 tasks
+
+| Task | State |
+|---|---|
+| 1. Package skeleton, hashing, paths | Done and reviewed |
+| 2. Schemas, configuration, records | Done and reviewed |
+| 3. Invalidation and checkpoint status | Done and reviewed |
+| 4. Map files to components | Done and reviewed |
+| 5. Approval requests and command line | Done and reviewed |
+| 6. CI check | Done and reviewed. Never run as a GitHub workflow |
+| 7. Hooks | Done and reviewed |
+| 8. Entry skill | Done and reviewed, four model runs done |
+| 9. Live checks, documentation, release package | Done and reviewed. Installed through the marketplace from a local clone on Windows. A clone from GitHub and an update are still to be tried |
+| Independent review of the whole branch | Done. The fixes are made and were reviewed again |
+
+The decisions made during the build are in [decisions.md,
+D4](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28). Progress and review results are in the
+local ledger `.superpowers/sdd/2026-12-28-milestone-1-core/progress.md`, which is not committed.
 
 ## What the project owner decided
 
@@ -42,9 +61,6 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 
 ## Facts that are easy to get wrong
 
-- **Task order.** The owner was told that tasks 4 and 5 could run in parallel. The plan lists task 4 as an input to task 5, and
-  the execution skill does not run two implementers at once. Building in order is the safe reading. Parallel work still fits
-  separate reviews, research and test runs.
 - **Test command.** `node --test tests/` fails on Node 22. Use the quoted glob in the plan.
 - **Skill folders.** Nested skill folders load only if `plugin.json` lists each module folder. Otherwise no skill loads and
   `claude plugin validate` still passes, so tests count the skills.
@@ -54,16 +70,33 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 
 ## Open points
 
-- **Can a scheduled task or nested session trigger the approval command?** Unknown. Task 9 tests it and documents the result.
+- **Approvals by a program.** A script that starts Claude Code with the approval command is recorded as a person. Scheduled
+  wakeups and subagents record nothing. Tasks made with `CronCreate` are not known in interactive sessions. See
+  [hooks](hooks.md).
+- **The prompt hint misses most UX requests.** On prompts it was not built on, it found 11 of 30 clearly worded and 8 of 100
+  indirect ones, with 1 false alarm in 170. Claude has to pick up the skill from its description. Measure this in milestone 2.
 - **Paid evaluation budget.** Not decided. Needed before milestone 2.
-- **Model runs in milestone 1.** Task 8 includes four short runs, which the owner accepted with the plan. The plan says to ask
-  before running more.
-- **Not tested so far:** macOS and Linux, real-model reactions to hook messages, and the output quality of any upstream skill.
+- **Model runs.** The four short runs that the owner accepted with the plan are used. Ask before running more.
+- **Changed from the plan and the architecture during the build:** see
+  [decisions.md, D4](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28). The agent leading the build
+  decided these, and the owner can change them.
+- **For milestone 2: the event log of the hooks only grows.** Every edit reads all of it, and nothing removes old events. After
+  roughly ten weeks of heavy use, an edit takes about 0.7 s.
+- **For milestone 2, first: say when an entry of `ui.include` matches no file.** `src`, `/src/**` or a backslash on Linux and
+  macOS match nothing, and no command reports it. Such files are then not checked.
+- **For milestone 2: small gaps of the CI check.** An exception does not help when a second repair or emergency is in the same
+  pull request. An entry of `ui.exclude` that goes through a link can exclude the real folder too.
+- **For milestone 2: two time limits in tests are too loose** to notice slow code (`routing` and `check-unknown`).
+- **For the owner: a separate signature for the brief of a new product.** The architecture asked for one and the plan left it
+  out. Today the brief is signed together with the structure.
+- **For milestone 2: the CI check has never run as a GitHub workflow.** Only its shell script was tried locally.
+- **Local status can miss a changed file** that no component lists. Only the CI check reports it.
+- **Not tested so far:** real-model reactions to hook messages, and the output quality of any upstream skill.
 - **Before adapting framework skills (milestone 3 onward):** most were only partly read and need a full read first.
 - **Evaluation note 12 is older than D1.** Where they differ, the skill matrix is right.
 
 ## Repository
 
-- `Supahfly27Organization/ux-superpowers` on GitHub, private, branch `main`. Only documents so far.
-- Milestone 1 has no branch or worktree yet. The execution skill sets one up at the start.
+- `Supahfly27Organization/ux-superpowers` on GitHub, private, branch `main`.
+- Milestone 1 came from the branch `milestone-1-core`. Merging later milestones into `main` needs the owner's approval too.
 - The upstream clones were temporary. The skill matrix lists each repository with its exact commit, so they can be cloned again.

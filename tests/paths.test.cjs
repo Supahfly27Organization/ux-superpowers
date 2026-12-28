@@ -1,0 +1,125 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { findRoot, layout, toRel, samePath, matchGlob } = require('../scripts/lib/paths.cjs');
+const { makeProject, quickest } = require('./helpers.cjs');
+
+const ignoresCase = process.platform !== 'linux';
+
+test('nearest config wins in a monorepo', (t) => {
+  const p = makeProject({ 'docs/ux-superpowers/config.json': {}, 'apps/web/docs/ux-superpowers/config.json': {} });
+  t.after(p.cleanup);
+  assert.equal(findRoot(path.join(p.root, 'apps/web/src/a.tsx')), path.join(p.root, 'apps', 'web'));
+  assert.equal(findRoot(path.join(p.root, 'other/b.ts')), p.root);
+});
+
+test('the start folder itself can be the root', (t) => {
+  const p = makeProject({ 'docs/ux-superpowers/config.json': {} });
+  t.after(p.cleanup);
+  assert.equal(findRoot(p.root), p.root);
+});
+
+test('no config above means no root', (t) => {
+  const p = makeProject({ 'src/a.tsx': '' });
+  t.after(p.cleanup);
+  assert.equal(findRoot(path.join(p.root, 'src', 'a.tsx')), null);
+});
+
+test('layout gives absolute paths for committed and local files', () => {
+  const root = path.resolve('project');
+  const docs = path.join(root, 'docs', 'ux-superpowers');
+  const local = path.join(root, '.ux-superpowers');
+  assert.deepEqual(layout(root), {
+    config: path.join(docs, 'config.json'),
+    project: path.join(docs, 'project'),
+    features: path.join(docs, 'features'),
+    local,
+    events: path.join(local, 'events'),
+    sessions: path.join(local, 'sessions'),
+    requests: path.join(local, 'requests'),
+  });
+});
+
+test('relative paths use forward slashes and keep their spelling', () => {
+  const root = path.resolve('my project');
+  assert.equal(toRel(root, path.join(root, 'src', 'Écran Un', 'A.tsx')), 'src/Écran Un/A.tsx');
+  assert.equal(toRel(root, path.resolve('other.ts')), '../other.ts');
+});
+
+test('a root written in another case still gives a relative path', { skip: !ignoresCase }, () => {
+  const root = path.resolve('My Project');
+  assert.equal(toRel(root.toUpperCase(), path.join(root, 'Src', 'A.tsx')), 'Src/A.tsx');
+});
+
+test('backslashes separate folders on Windows', { skip: process.platform !== 'win32' }, () => {
+  assert.equal(toRel('C:\\app', 'c:/app/src\\A.tsx'), 'src/A.tsx');
+  assert.ok(matchGlob('src\\ui\\a.tsx', 'src/ui/**'));
+});
+
+test('globs', () => {
+  assert.ok(matchGlob('src/ui/a/B é.tsx', 'src/ui/**'));
+  assert.ok(!matchGlob('src/uix/a.tsx', 'src/ui/**'));
+  assert.ok(matchGlob('src/a.test.tsx', '**/*.test.*'));
+});
+
+test('a leading or middle **/ also matches no folder', () => {
+  assert.ok(matchGlob('a.test.tsx', '**/*.test.*'));
+  assert.ok(matchGlob('src/a.tsx', 'src/**/a.tsx'));
+  assert.ok(!matchGlob('src/xa.tsx', 'src/**/a.tsx'));
+});
+
+test('a glob may start with ./', () => {
+  assert.ok(matchGlob('src/a.tsx', './src/*.tsx'));
+  assert.ok(matchGlob('a.tsx', './**/*.tsx'));
+});
+
+test('a trailing slash means everything below that folder', () => {
+  assert.ok(matchGlob('src/ui/a/b.tsx', 'src/ui/'));
+  assert.ok(matchGlob('apps/web/generated/a.ts', './**/generated/'));
+  assert.ok(!matchGlob('src/uix/a.tsx', 'src/ui/'));
+  assert.ok(!matchGlob('src/ui', 'src/ui/'));
+});
+
+test('* and ? stay inside one folder', () => {
+  assert.ok(matchGlob('src/a.tsx', 'src/*.tsx'));
+  assert.ok(!matchGlob('src/ui/a.tsx', 'src/*.tsx'));
+  assert.ok(matchGlob('src/a1.ts', 'src/a?.ts'));
+  assert.ok(!matchGlob('src/a/.ts', 'src/a?.ts'));
+});
+
+test('other glob characters are literal', () => {
+  assert.ok(matchGlob('app/(auth)/[id].tsx', 'app/(auth)/[id].tsx'));
+  assert.ok(!matchGlob('src/axts', 'src/a.ts'));
+});
+
+test('Windows and macOS paths ignore case, Linux paths do not', () => {
+  assert.equal(samePath('SRC/Ui/A.tsx', 'src/ui/a.tsx'), ignoresCase);
+  assert.equal(matchGlob('SRC/Ui/A.tsx', 'src/ui/**'), ignoresCase);
+});
+
+test('composed and decomposed accents name the same path', { skip: !ignoresCase }, () => {
+  assert.ok(samePath('src/e\u0301.tsx', 'src/\u00e9.tsx'));
+  assert.ok(matchGlob('src/e\u0301.tsx', 'src/\u00e9.tsx'));
+});
+
+test('repeated wildcards stay fast', async () => {
+  const deep = `${'a/'.repeat(60)}b.ts`;
+  const globs = [`${'**/'.repeat(9)}x.tsx`, `${'**/a/'.repeat(9)}x.tsx`, `${'**'.repeat(9)}x`, `${'*a'.repeat(9)}x`,
+    `${'**a'.repeat(9)}x`];
+  for (const glob of globs) {
+    const ms = await quickest(() => {
+      assert.equal(matchGlob(deep, glob), false);
+      assert.equal(matchGlob('a'.repeat(120), glob), false);
+    });
+    assert.ok(ms < 200, `${glob} took ${ms} ms`);
+  }
+});
+
+test('repeated folder wildcards mean the same as one', () => {
+  for (const rel of ['x.tsx', 'a/x.tsx', 'a/b/x.tsx']) assert.equal(matchGlob(rel, '**/**/**/x.tsx'), true, rel);
+  assert.equal(matchGlob('a/yx.tsx', '**/**/x.tsx'), false);
+  assert.equal(matchGlob('src/x.tsx', 'src/**/**/x.tsx'), true);
+  assert.equal(matchGlob('src/\u{1F600}.tsx', 'src/?.tsx'), true);
+});
