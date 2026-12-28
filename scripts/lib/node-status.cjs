@@ -2,6 +2,7 @@
 
 const { CHECKPOINTS, checkpointOf, isOpenCritical, neverWaivedBy } = require('./gates.cjs');
 const { canonicalJson } = require('./hash.cjs');
+const { findCauses } = require('./waits-for.cjs');
 
 const RANK = Object.fromEntries(Object.keys(CHECKPOINTS).map((name, i) => [name, i]));
 // Below every checkpoint, so that a node that nothing can approve holds everything that uses it.
@@ -203,7 +204,15 @@ function judgeNodes(state) {
     }
     return [...holders];
   };
-  return { results, waivers, looped, holdersOf };
+
+  const causes = new Map();
+  /** The IDs that an approval of the node's own checkpoint does not settle for it, sorted. */
+  const waitsFor = (id) => {
+    const { rank } = results.get(id);
+    if (!causes.has(rank)) causes.set(rank, findCauses(rank, { ...state, sorted, looped, results, isSettled }));
+    return [...causes.get(rank).get(id)].sort();
+  };
+  return { results, waivers, looped, holdersOf, waitsFor };
 }
 
 module.exports = { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes };

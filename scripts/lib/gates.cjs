@@ -88,7 +88,8 @@ const NEEDS_FILES = new Set(['engineering-tests', 'frontend-review', 'ux-verific
 
 /**
  * What can keep a checkpoint from passing. A need is {kind, id?, message}; `id` is the node, check,
- * finding, file or checkpoint it is about.
+ * finding, file or checkpoint it is about. A need about a covered node also has `waitsFor`: the IDs
+ * that an approval of this checkpoint does not settle.
  */
 const NEED_KINDS = [
   'blocked', // An earlier checkpoint has to pass first.
