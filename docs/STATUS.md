@@ -25,8 +25,8 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | 2. A signature of its own for the brief of a new product | Done and reviewed |
 | 3. The contract that both modules use | Done and reviewed. Features whose `structure` had passed open again until every screen describes all ten states |
 | 4. Verdicts from a browser report | Done and reviewed. Needs Playwright 1.64 or later in the user's project |
-| 5. Three independent reviewers | In progress |
-| 6. First versions of six skills | Waiting |
+| 5. Three independent reviewers | Done and reviewed. No real model has run them yet; that happens in tasks 6 and 7. In auto mode nothing asks for a missing verdict |
+| 6. First versions of six skills | In progress |
 | 7. The first screen, then stop | Waiting |
 
 Progress, review results and rulings are in the local ledger
