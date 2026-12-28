@@ -1,8 +1,9 @@
 'use strict';
 
 // Spots clearly worded requests for UX work and stays silent otherwise, on purpose.
-// It matches keywords, so even clearly worded requests are often missed: 12 of 30 on unseen
-// prompts, and 8 of 100 with indirect wording (both as last measured). It runs on every
+// It matches keywords, so even clearly worded requests are often missed: 11 of 30 on unseen
+// prompts, and 8 of 100 with indirect wording, with 1 false alarm in 170 non-UX prompts
+// (measured on this version). It runs on every
 // prompt in every project and only a high-confidence route is shown: a false alarm
 // costs more than a miss, so do not widen these patterns to catch more.
 // Known false alarms, left alone: "add a section to my essay", "add a footer to the email template".
