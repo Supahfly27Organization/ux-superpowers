@@ -170,8 +170,7 @@
                     ],
                     "properties": {
                       "text": {
-                        "type": "string",
-                        "minLength": 1
+                        "type": "string"
                       },
                       "note": {
                         "type": "string"

@@ -146,6 +146,13 @@ function checkpointOf(node, changeType) {
   return ORDER.find(covers) ?? null;
 }
 
+/** Why nothing can approve the node where it is, to follow its name, or null. */
+function explainUncovered(node, changeType) {
+  if (checkpointOf(node, changeType)) return null;
+  const hint = typeOf(node) === 'architecture' ? `: the architecture belongs in project/${ARCHITECTURE_FILE}` : '';
+  return `has the kind ${typeOf(node)}, which cannot be approved at this level${hint}`;
+}
+
 /** Every checkpoint that covers the node in some type of work. */
 const signersOf = (node) => ORDER.filter((name) =>
   CHECKPOINTS[name].scope === node.scope && Object.hasOwn(CHECKPOINTS[name].covers, typeOf(node)));
@@ -352,7 +359,7 @@ const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
 
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
-  checkRule, checkpointOf, createNeed, isAudit, isExceptionInForce, isOpenCritical, isSettled, judgedType, neverWaivedBy,
+  checkRule, checkpointOf, createNeed, explainUncovered, isAudit, isExceptionInForce, isOpenCritical, isSettled, judgedType, neverWaivedBy,
   nodesForCheck, latest, openCriticalFindings, openOtherFindings, rulesOf, shownCheckpoints, signersOf, stateProblems,
   typeOf,
 };

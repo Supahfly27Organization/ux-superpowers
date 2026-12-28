@@ -429,7 +429,8 @@ checks: they count only if they name at least one file. Nobody signs this checkp
 ux lint reorder
 ```
 
-This looks for mistakes in what the files say, such as a screen without a text for a state. `ux lint project` does the same for the
+This looks for mistakes in what the files say, such as a screen without a text for a state, and for files that cannot be used.
+`ux lint project` does the same for the
 shared files, and `--json` prints the result as data. The exit code is 1 if there are errors. Notes do not count.
 
 Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from

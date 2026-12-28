@@ -8,9 +8,9 @@ const os = require('node:os');
 const path = require('node:path');
 const { deriveFeature } = require('../scripts/lib/derive.cjs');
 const { DESIGNED } = require('../scripts/lib/gates.cjs');
-const { lint } = require('../scripts/lib/lint.cjs');
+const { describeProblem, lint } = require('../scripts/lib/lint.cjs');
 const { decideByHuman } = require('../scripts/lib/requests.cjs');
-const { ALL_STATES, makeNode } = require('./helpers.cjs');
+const { ALL_STATES, makeNode, nodesFile } = require('./helpers.cjs');
 const { setup, has } = require('./derive-helpers.cjs');
 
 const REPO = path.join(__dirname, '..');
@@ -111,25 +111,109 @@ test('a rule file that throws is reported as a problem and stops no other rule',
   assert.match(problems[0].message, /could not run.*no such field/);
 });
 
-test('a rule gets the nodes of the feature and of the project, the config and the files of the project', (t) => {
+test('a problem that cannot be used becomes an error of its rule, and the other problems stay', (t) => {
   const f = setup(t);
-  const outside = `${f.root}.txt`;
-  fs.writeFileSync(outside, 'secret');
-  t.after(() => fs.rmSync(outside));
-  const texts = ['prototype/pay.html', 'none.html', `../${path.basename(outside)}`];
+  const good = { id: SCREEN, file: 'a.json', line: 3, message: 'good', severity: 'note' };
+  const { id, file, line, message, severity, ...none } = good;
+  const bad = [
+    'undefined', 'null', '"text"', '[]', ...[
+      none, { ...good, severity: 'Error' }, { ...good, severity: undefined }, { ...good, message: ' ' }, { ...good, message: 3 },
+      { ...good, id: 3 }, { file, line, message, severity }, { ...good, file: '' }, { ...good, file: ['a.json'] },
+      { ...good, line: 0 }, { ...good, line: '3' }, { ...good, line: 1.5 }, { ...good, file: null },
+    ].map((problem) => JSON.stringify(problem)),
+  ];
+  for (const source of bad) {
+    const folder = ruleFolder(t, { 'r.cjs': `module.exports = { rule: 'sloppy', check: () => [${source}, ${JSON.stringify(good)}] };` });
+    const [first, second, ...more] = lint(f.root, 'checkout', { folder });
+    assert.deepEqual([first.rule, first.severity, first.id, first.file, first.line], ['sloppy', 'error', null, null, null], source);
+    assert.match(first.message, /cannot be used/, source);
+    assert.deepEqual([second, more], [{ rule: 'sloppy', ...good }, []], source);
+  }
+});
+
+test('the name of a rule comes from its file, not from its problems, and a line is optional', (t) => {
+  const f = setup(t);
+  const problem = `{ rule: 'other', id: null, file: null, message: 'x', severity: 'error', extra: 1 }`;
   const folder = ruleFolder(t, {
-    'spy.cjs': `module.exports = { rule: 'spy', check: ({ readText, ...context }) =>
-      [{ ...context, texts: ${JSON.stringify(texts)}.map(readText) }] };`,
+    'named.cjs': `module.exports = { rule: 'right', check: () => [${problem}] };`,
+    'unnamed.cjs': `module.exports = { rule: ' ', check: () => [${problem}] };`,
+    'text.cjs': `module.exports = { rule: 'text', check: () => 'ab' };`,
   });
-  const [seen] = lint(f.root, 'checkout', { folder });
+  const rest = { id: null, file: null, line: null, message: 'x', severity: 'error' };
+  const [right, text, unnamed, ...more] = lint(f.root, 'checkout', { folder });
+  assert.deepEqual([right, unnamed, more], [{ rule: 'right', ...rest }, { rule: 'unnamed', ...rest }, []]);
+  assert.match(text.message, /could not run.*list/);
+});
+
+test('a rule that fails names no place on this computer', (t) => {
+  const f = setup(t);
+  const outside = path.join(tempFolder(t), 'none.txt');
+  const folder = ruleFolder(t, {
+    'a-inside.cjs': `module.exports = { rule: 'a', check: ({ root }) => require('fs').readFileSync(require('path').join(root, 'src', 'none.txt')) };`,
+    'b-outside.cjs': `module.exports = { rule: 'b', check: () => require('fs').readFileSync(${JSON.stringify(outside)}) };`,
+    'c-own.cjs': `module.exports = { rule: 'c', check: ({ root }) => { throw new Error('bad: ' + root + '/src/x.css in ' + root); } };`,
+    'd-odd.cjs': `module.exports = { rule: 'd', check: () => { throw Object.create(null); } };`,
+  });
+  const messages = messagesOf(lint(f.root, 'checkout', { folder }));
+  assert.equal(messages.length, 4);
+  assert.match(messages[0], /ENOENT.*src\/none\.txt/);
+  assert.match(messages[1], /ENOENT.*none\.txt/);
+  assert.match(messages[2], /bad: src\/x\.css in \.$/);
+  for (const message of messages) assert.doesNotMatch(message.replaceAll('\\', '/'), /[a-z]:\/|\/ux |'\//i);
+});
+
+/** What a rule gets in a run for this feature or for "project". */
+function contextOf(t, f, slug = 'checkout') {
+  const folder = ruleFolder(t, { 'spy.cjs': `module.exports = { rule: 'spy', check(context) { globalThis.seenByRule = context; return []; } };` });
+  assert.deepEqual(lint(f.root, slug, { folder }), []);
+  const { seenByRule } = globalThis;
+  delete globalThis.seenByRule;
+  return seenByRule;
+}
+
+test('a rule gets the feature, its nodes and those of the project, and the config', (t) => {
+  const f = setup(t);
+  const seen = contextOf(t, f);
   assert.deepEqual([seen.root, seen.slug, seen.changeType], [f.root, 'checkout', 'feature']);
+  assert.deepEqual([seen.feature.sources, seen.feature.documents.length], [['src/**'], 2]);
   assert.ok(seen.nodes.has(SCREEN) && seen.nodes.has('CMP-button-aaaa'));
   assert.equal(seen.config.enforcement, 'warn');
-  assert.deepEqual(seen.texts, ['<form>Pay</form>\n', null, null]);
 
-  const [shared] = lint(f.root, 'project', { folder });
-  assert.equal(shared.slug, 'project');
+  const shared = contextOf(t, f, 'project');
+  assert.deepEqual([shared.slug, shared.changeType, shared.feature], ['project', 'project', null]);
   assert.ok(shared.nodes.has('CMP-button-aaaa') && !shared.nodes.has(SCREEN));
+});
+
+test('readText gives plain text with LF, and null for anything that is no text of the project', (t) => {
+  const f = setup(t);
+  f.write('src/windows.css', '\uFEFFa {\r\n}\r\n');
+  f.write('src/picture.png', Buffer.from([0x89, 0x50, 0x00, 0x01]));
+  f.write('src/large.css', 'x'.repeat(1024 * 1024));
+  f.write('src/too-large.css', 'x'.repeat(1024 * 1024 + 1));
+  const elsewhere = tempFolder(t);
+  fs.writeFileSync(path.join(elsewhere, 'secret.css'), 'secret');
+  fs.symlinkSync(elsewhere, path.join(f.root, 'linked'), 'junction');
+  fs.symlinkSync(path.join(f.root, 'src'), path.join(f.root, 'app'), 'junction');
+
+  const { readText } = contextOf(t, f);
+  assert.equal(readText('prototype/pay.html'), '<form>Pay</form>\n');
+  assert.equal(readText('src/windows.css'), 'a {\n}\n');
+  assert.equal(readText('src/large.css').length, 1024 * 1024);
+  assert.equal(readText('app/windows.css'), 'a {\n}\n');
+  for (const rel of ['src/picture.png', 'src/too-large.css', 'none.css', 'src', 'linked/secret.css', '', undefined,
+    path.relative(f.root, path.join(elsewhere, 'secret.css')), path.join(f.root, 'src/windows.css')]) {
+    assert.equal(readText(rel), null, String(rel));
+  }
+});
+
+test('readText reads a file once in a run, however its path is written', (t) => {
+  const f = setup(t);
+  const { readText } = contextOf(t, f);
+  const before = readText('src/PayForm.tsx');
+  f.write('src/PayForm.tsx', 'changed\n');
+  assert.equal(readText('src/PayForm.tsx'), before);
+  assert.equal(readText('./src/../src/PayForm.tsx'), before);
+  assert.equal(contextOf(t, f).readText('src/PayForm.tsx'), 'changed\n');
 });
 
 test('a file that cannot be used is an error, because no rule has seen what is in it', (t) => {
@@ -139,6 +223,58 @@ test('a file that cannot be used is an error, because no rule has seen what is i
   assert.deepEqual(others, []);
   assert.deepEqual([problem.rule, problem.id, problem.file, problem.severity], ['files', null, `${f.dir}/screens.json`, 'error']);
   assert.match(problem.message, /not valid JSON/);
+});
+
+test('an invalid config and an ID with two definitions are errors', (t) => {
+  const f = setup(t);
+  f.write('docs/ux-superpowers/config.json', { schema: 'ux/config@1', enforcement: 'maybe' });
+  f.write(`${f.dir}/zz.json`, nodesFile(makeNode(SCREEN)));
+  const problems = lint(f.root, 'checkout');
+  assert.deepEqual(problems.map(({ rule, id, file, severity }) => [rule, id, file, severity]), [
+    ['files', null, 'docs/ux-superpowers/config.json', 'error'], ['files', SCREEN, `${f.dir}/screens.json`, 'error'],
+  ]);
+  assert.match(problems[0].message, /^\/enforcement: must be one of/);
+  assert.match(problems[1].message, /more than once.*screens\.json.*zz\.json/);
+  assert.equal(run(f.root, ['lint', 'checkout']).status, 1);
+  assert.deepEqual(lint(f.root, 'project').map(({ file }) => file), ['docs/ux-superpowers/config.json']);
+});
+
+test('a kind that nobody can approve in project/ is an error there', (t) => {
+  const f = setup(t);
+  f.addNodes('components.json', [makeNode('SCR-stray-aaaa')], 'project');
+  const [problem, ...others] = lint(f.root, 'project');
+  assert.deepEqual(others, []);
+  assert.deepEqual([problem.rule, problem.id, problem.file, problem.severity],
+    ['files', 'SCR-stray-aaaa', 'docs/ux-superpowers/project/components.json', 'error']);
+  assert.match(problem.message, /SCR.*cannot be approved/);
+  // It is no problem of the feature.
+  assert.deepEqual(lint(f.root, 'checkout'), []);
+});
+
+test('a line is printed after its file', () => {
+  const problem = { rule: 'colors', id: 'PCMP-pay-aaaa', file: 'src/Pay.tsx', line: 12, message: 'x', severity: 'error' };
+  assert.equal(describeProblem(problem), 'colors: PCMP-pay-aaaa in src/Pay.tsx:12: x');
+  assert.equal(describeProblem({ ...problem, line: null }), 'colors: PCMP-pay-aaaa in src/Pay.tsx: x');
+});
+
+test('the example in docs/lint-rules.md works, and so does its test', (t) => {
+  const guide = fs.readFileSync(path.join(REPO, 'docs/lint-rules.md'), 'utf8').replaceAll('\r\n', '\n');
+  assert.ok(guide.split(/\s+/).filter(Boolean).length < 700);
+  const [rule, itsTest, ...others] = [...guide.matchAll(/^```js\n([\s\S]*?)^```$/gm)].map(([, code]) => code);
+  assert.deepEqual(others, []);
+  const { plugin, rules } = copyPlugin(t);
+  fs.mkdirSync(path.join(plugin, 'tests'));
+  fs.copyFileSync(path.join(__dirname, 'helpers.cjs'), path.join(plugin, 'tests/helpers.cjs'));
+  fs.writeFileSync(path.join(plugin, 'tests/example.test.cjs'), itsTest);
+  const runTest = () => {
+    // Without this variable the inner run would report to the outer one.
+    const { NODE_TEST_CONTEXT, ...env } = process.env;
+    return spawnSync(process.execPath, ['--test', 'tests/example.test.cjs'], { cwd: plugin, env, encoding: 'utf8' });
+  };
+  assert.equal(runTest().status, 1);
+  fs.writeFileSync(path.join(rules, 'todo.cjs'), rule);
+  const { status, stdout } = runTest();
+  assert.equal(status, 0, stdout);
 });
 
 // ---- The command line
@@ -205,6 +341,22 @@ test('ux request shows the errors of lint and works all the same', (t) => {
   assert.equal(deriveFeature(f.root, 'checkout').checkpoints.structure.status, 'passed');
 });
 
+test('a request says only once what is wrong with the files', (t) => {
+  const f = setup(t);
+  const { offline, ...rest } = ALL_STATES;
+  setStates(f, rest);
+  f.write(`${f.dir}/zz.json`, nodesFile(makeNode('US-pay-aaaa')));
+  const structure = run(f.root, ['request', 'checkout', 'structure']).stdout;
+  assert.match(structure, /Still missing[^]*SCR-pay-aaaa.*offline/);
+  assert.equal(structure.match(/does not mention these states/g).length, 1);
+  assert.equal(structure.match(/is defined more than once/g).length, 1);
+  assert.doesNotMatch(structure, /ux lint/);
+  // The design does not ask for the states, so there it is said by lint.
+  const design = run(f.root, ['request', 'checkout', 'design']).stdout;
+  assert.match(design, /ux lint[^]*states: SCR-pay-aaaa.*offline/);
+  assert.equal(design.match(/does not mention these states/g).length, 1);
+});
+
 test('ux request works when lint itself fails, and says so', (t) => {
   const f = setup(t);
   f.passUpTo('foundation');
@@ -212,6 +364,7 @@ test('ux request works when lint itself fails, and says so', (t) => {
   fs.rmSync(rules, { recursive: true });
   const result = run(f.root, ['request', 'checkout', 'structure'], plugin);
   assert.deepEqual([result.status, result.stderr], [0, '']);
-  assert.match(result.stdout, /ux lint.*\n {2}- The check could not run/);
+  assert.match(result.stdout, /ux lint.*\n {2}- The check could not run.*ENOENT/);
+  assert.doesNotMatch(/The check could not run.*/.exec(result.stdout)[0], /[\\/]/);
   assert.equal(approve(f, result).ok, true);
 });

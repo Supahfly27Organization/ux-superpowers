@@ -128,8 +128,9 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
 - **The core checks what the files can show:** that the documents, screens, prototype, criteria and contracts exist, are
   linked and have current results, and that every screen says something about each of ten states. Wireframes, navigation,
   texts and the personality can be recorded and are signed with their checkpoint, but no rule asks for them.
-- **`ux lint` looks for mistakes in what the files say.** Each rule is one file in `scripts/lib/lint/`. Its errors are shown to the
-  person who signs and block nothing, except the states, which `structure` checks too.
+- **`ux lint` looks for mistakes in what the files say.** Each rule is one file in `scripts/lib/lint/`, see
+  [rules for ux lint](lint-rules.md). Its errors are shown to the person who signs and block nothing, except the states,
+  which `structure` checks too.
 - **The brief of a new product is signed before the structure,** so that nobody designs for a goal that was not agreed. In a
   feature or redesign, the brief is signed with the structure.
 - **G6 and F5 are the same check** and share one record.

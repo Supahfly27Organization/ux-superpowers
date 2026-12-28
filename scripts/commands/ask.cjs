@@ -84,10 +84,15 @@ function describeReviews(checkpoint, evidence) {
   });
 }
 
-/** The errors that lint finds, or why it could not run. They stop nothing, and the code is not bound to them. */
-function describeLint(root, feature) {
+/**
+ * The errors that lint finds and that the needs, which are shown as well, do not say already. Or why it could
+ * not run. They stop nothing, and the code is not bound to them.
+ */
+function describeLint(root, feature, needs) {
+  const isSaid = ({ id, file, message }) => needs.some((need) => need.id === (id ?? file) && need.message.endsWith(message));
   try {
-    return limitErrors(lint(root, feature).filter(isError).map(describeProblem));
+    const errors = lint(root, feature).filter((problem) => isError(problem) && !isSaid(problem));
+    return limitErrors(errors.map(describeProblem));
   } catch (error) {
     return [`The check could not run: ${cleanText(error.message)}`];
   }
@@ -124,7 +129,7 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
     ...section('Reviews, as of now:', describeReviews(checkpoint, dataIn('evidence'))),
     ...section(words.findings, shown.findings.map(describeFinding)),
     ...section('Other open findings, as of now:', openOtherFindings(dataIn('findings')).map(describeFinding)),
-    ...section(`From "ux lint ${feature}", for information:`, describeLint(root, feature)),
+    ...section(`From "ux lint ${feature}", for information:`, describeLint(root, feature, shown.needs)),
     ...section(words.unmet, describeUnmet(kind, shown.needs)),
     ...section('Still in the way, and this decision does not change it:',
       kind === 'approve' ? [] : shown.needs.filter((need) => need.kind === 'blocked').map(({ message }) => cleanText(message))),

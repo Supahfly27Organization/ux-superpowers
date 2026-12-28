@@ -100,6 +100,8 @@ test('navigation, wireframes and texts have fields of their own', () => {
   assert.deepEqual(errorsFor('WIRE', {}), ['/files: is required']);
   assert.deepEqual(errorsFor('WIRE', { files: [] }), ['/files: must have at least 1 items']);
   assert.deepEqual(errorsFor('COPY', { strings: { pay: { text: 'Pay', note: 'The button', max: 12 }, title: { text: 'Pay' } } }), []);
+  // An empty text is for lint to find. Here it would make the whole file unusable.
+  assert.deepEqual(errorsFor('COPY', { strings: { pay: { text: '' } } }), []);
   assert.deepEqual(errorsFor('COPY', {}), ['/strings: is required']);
   assert.deepEqual(errorsFor('COPY', { strings: { pay: 'Pay', title: { max: '12' } } }), [
     '/strings/pay: must be of type object', '/strings/title/text: is required', '/strings/title/max: must be of type integer',
