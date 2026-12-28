@@ -1,0 +1,257 @@
+'use strict';
+// Runs the installed Claude Code against a scripted model on localhost. It never uses a
+// person's login or the real API: the child gets an environment built from an allowlist,
+// the mock as base URL, a dummy key and its own configuration folder.
+// Method: docs/research/13-live-hooks.md and docs/research/live-test-harness/.
+const childProcess = require('node:child_process');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+
+const DUMMY_KEY = 'dummy-local-mock';
+
+// An allowlist, so a credential or provider variable added later cannot leak through.
+const INHERITED = new Set([
+  'PATH', 'PATHEXT', 'SYSTEMROOT', 'SYSTEMDRIVE', 'WINDIR', 'COMSPEC', 'OS', 'NUMBER_OF_PROCESSORS',
+  'PROCESSOR_ARCHITECTURE', 'PROGRAMDATA', 'PROGRAMFILES', 'PROGRAMFILES(X86)', 'PROGRAMW6432',
+  'COMMONPROGRAMFILES', 'APPDATA', 'LOCALAPPDATA', 'HOME', 'HOMEDRIVE', 'HOMEPATH', 'USERPROFILE',
+  'USERNAME', 'USER', 'LOGNAME', 'SHELL', 'TERM', 'LANG', 'LC_ALL', 'LC_CTYPE', 'TZ',
+  'TEMP', 'TMP', 'TMPDIR', 'CLAUDE_CODE_GIT_BASH_PATH',
+]);
+
+function buildEnv({ url, configDir, env = process.env }) {
+  if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(url)) throw new Error(`The base URL must be the mock on 127.0.0.1, not ${url}`);
+  const kept = Object.entries(env).filter(([name]) => INHERITED.has(name.toUpperCase()));
+  return {
+    ...Object.fromEntries(kept),
+    ANTHROPIC_BASE_URL: url,
+    ANTHROPIC_API_KEY: DUMMY_KEY,
+    CLAUDE_CONFIG_DIR: configDir,
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+    NO_PROXY: '127.0.0.1,localhost',
+  };
+}
+
+const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile() === true;
+
+// An npm install on Windows leaves claude.cmd, which cannot be started without a shell.
+// Start what the shim starts instead.
+function fromShim(shim) {
+  const match = /"%~?dp0%?\\([^"]+)"\s+%\*/.exec(fs.readFileSync(shim, 'utf8'));
+  if (!match) return null;
+  const target = path.join(path.dirname(shim), ...match[1].split('\\'));
+  if (!isFile(target)) return null;
+  return /\.[cm]?js$/.test(target) ? { command: process.execPath, prefix: [target] } : { command: target, prefix: [] };
+}
+
+function resolveClaude(env = process.env, platform = process.platform) {
+  const windows = platform === 'win32';
+  const value = Object.entries(env).find(([name]) => name.toUpperCase() === 'PATH')?.[1] || '';
+  const names = windows ? ['claude.exe', 'claude.cmd', 'claude.bat'] : ['claude'];
+  for (const dir of value.split(windows ? ';' : ':')) {
+    if (!path.isAbsolute(dir)) continue;
+    for (const name of names) {
+      const file = path.join(dir, name);
+      if (!isFile(file)) continue;
+      const found = /\.(cmd|bat)$/.test(name) ? fromShim(file) : { command: file, prefix: [] };
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function claudeAvailable(env = process.env) {
+  const claude = resolveClaude(env);
+  if (!claude) return { ok: false, reason: 'Claude Code is not installed: no usable "claude" on PATH' };
+  const run = childProcess.spawnSync(claude.command, [...claude.prefix, '--version'], {
+    env: buildEnv({ url: 'http://127.0.0.1:9', configDir: path.join(os.tmpdir(), 'ux-mock-version'), env }),
+    encoding: 'utf8',
+    timeout: 30000,
+  });
+  const version = /\d+\.\d+\.\d+/.exec(run.stdout || '')?.[0];
+  if (run.status !== 0 || !version) {
+    return { ok: false, reason: `Claude Code did not start: ${run.error?.message || run.stderr || `exit ${run.status}`}` };
+  }
+  return { ok: true, version };
+}
+
+// The Messages API reply for one scripted turn.
+function reply(turn, model, nextId) {
+  const content = turn.c.map((part) => (typeof part === 'string'
+    ? { type: 'text', text: part }
+    : { type: 'tool_use', id: `toolu_mock${nextId()}`, name: part.n, input: part.i }));
+  return {
+    id: `msg_mock${nextId()}`,
+    type: 'message',
+    role: 'assistant',
+    model,
+    content,
+    stop_reason: content.some((c) => c.type === 'tool_use') ? 'tool_use' : 'end_turn',
+    stop_sequence: null,
+    usage: { input_tokens: turn.tokens || 1000, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, output_tokens: 20 },
+  };
+}
+
+function send(res, message, stream) {
+  if (!stream) {
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify(message));
+    return;
+  }
+  res.setHeader('content-type', 'text/event-stream');
+  const event = (type, data) => res.write(`event: ${type}\ndata: ${JSON.stringify({ type, ...data })}\n\n`);
+  event('message_start', { message: { ...message, content: [], stop_reason: null } });
+  message.content.forEach((block, index) => {
+    const text = block.type === 'text';
+    event('content_block_start', { index, content_block: text ? { type: 'text', text: '' } : { ...block, input: {} } });
+    event('content_block_delta', {
+      index,
+      delta: text ? { type: 'text_delta', text: block.text } : { type: 'input_json_delta', partial_json: JSON.stringify(block.input) },
+    });
+    event('content_block_stop', { index });
+  });
+  event('message_delta', { delta: { stop_reason: message.stop_reason, stop_sequence: null }, usage: message.usage });
+  event('message_stop', {});
+  res.end();
+}
+
+// scenario({b, sys, tools, all, counts}) returns {key, c: [text | {n: tool, i: input}], tokens?}
+// or nothing for a plain "ok". It may return a promise. `counts` counts earlier turns by key.
+async function startMockApi(scenario) {
+  const requests = [];
+  const errors = [];
+  const counts = {};
+  let id = 0;
+  const nextId = () => String(++id).padStart(6, '0');
+  const json = (res, status, body) => {
+    res.statusCode = status;
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify(body));
+  };
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      req.setEncoding('utf8');
+      let raw = '';
+      for await (const chunk of req) raw += chunk;
+      const route = req.url.split('?')[0];
+      if (req.method === 'POST' && route === '/v1/messages/count_tokens') return json(res, 200, { input_tokens: 100 });
+      if (req.method !== 'POST' || route !== '/v1/messages') {
+        return json(res, 404, { type: 'error', error: { type: 'not_found_error', message: 'mock' } });
+      }
+      const b = JSON.parse(raw);
+      requests.push(b);
+      const sys = typeof b.system === 'string' ? b.system : (b.system || []).map((x) => x.text).join('\n');
+      const tools = (b.tools || []).map((t) => t.name);
+      const turn = (await scenario({ b, sys, tools, all: JSON.stringify(b.messages), counts })) || { key: 'default', c: ['ok'] };
+      counts[turn.key] = (counts[turn.key] || 0) + 1;
+      send(res, reply(turn, b.model, nextId), b.stream);
+    } catch (error) {
+      errors.push(error);
+      // 400, because Claude Code retries a 500.
+      json(res, 400, { type: 'error', error: { type: 'invalid_request_error', message: `mock: ${error.message}` } });
+    }
+  });
+
+  await new Promise((resolve, reject) => server.once('error', reject).listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    requests,
+    errors,
+    close: () => new Promise((resolve) => {
+      server.close(resolve);
+      server.closeAllConnections();
+    }),
+  };
+}
+
+const samePath = (a, b) => path.relative(a, b) === '';
+
+// Settings files override the environment, so they can undo everything above.
+function checkSafeguards({ cwd, configDir, args }) {
+  const forbidden = args.find((arg) => /^--(settings|setting-sources)(=|$)/.test(arg));
+  if (forbidden) throw new Error(`${forbidden} would override the test safeguards`);
+
+  const personal = [path.join(os.homedir(), '.claude'), process.env.CLAUDE_CONFIG_DIR].filter(Boolean);
+  if (personal.some((dir) => samePath(dir, configDir)) || fs.existsSync(path.join(configDir, '.credentials.json'))) {
+    throw new Error(`${configDir} holds a person's configuration; give the run its own config folder`);
+  }
+
+  for (const file of [path.join(cwd, '.claude', 'settings.json'), path.join(configDir, 'settings.json')]) {
+    if (!fs.existsSync(file)) continue;
+    const settings = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const env = Object.keys(settings.env || {}).find((name) => /^(ANTHROPIC_|CLAUDE_CODE_USE_|AWS_|GOOGLE_|AZURE_|CLOUD_ML_|VERTEX_|(HTTPS?|ALL|NO)_PROXY$)/i.test(name));
+    const key = env ? `env.${env}` : ['apiKeyHelper', 'awsAuthRefresh', 'awsCredentialExport'].find((name) => name in settings);
+    if (key) throw new Error(`${file} sets ${key}, which could send the run past the mock`);
+  }
+}
+
+function parseEvents(stdout) {
+  return stdout.split('\n').filter((line) => line.trim()).map((line) => {
+    try {
+      return JSON.parse(line);
+    } catch {
+      return { type: 'raw', text: line };
+    }
+  });
+}
+
+// Kills only the process started here, never its process group or other claude processes.
+function run(command, args, options, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const child = childProcess.spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    let stdout = '';
+    let stderr = '';
+    let timedOut = false;
+    child.stdout.setEncoding('utf8').on('data', (chunk) => { stdout += chunk; });
+    child.stderr.setEncoding('utf8').on('data', (chunk) => { stderr += chunk; });
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL');
+    }, timeoutMs);
+    child.on('error', (error) => {
+      clearTimeout(timer);
+      reject(error);
+    });
+    // Something the child started may still hold the pipes open, which would delay 'close' forever.
+    let drain;
+    child.on('exit', () => {
+      clearTimeout(timer);
+      drain = setTimeout(() => {
+        child.stdout.destroy();
+        child.stderr.destroy();
+      }, 2000);
+    });
+    child.on('close', (code) => {
+      clearTimeout(drain);
+      if (timedOut) stderr += `\nkilled after ${timeoutMs} ms`;
+      resolve({ exitCode: timedOut ? null : code, events: parseEvents(stdout), stderr });
+    });
+  });
+}
+
+// exitCode is null when the run was killed because it exceeded timeoutMs.
+async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutMs = 60000 }) {
+  cwd = path.resolve(cwd);
+  configDir = path.resolve(configDir);
+  checkSafeguards({ cwd, configDir, args });
+  const claude = resolveClaude();
+  if (!claude) throw new Error(claudeAvailable().reason);
+  fs.mkdirSync(configDir, { recursive: true });
+
+  const api = await startMockApi(scenario);
+  try {
+    const result = await run(claude.command, [
+      ...claude.prefix, '-p', prompt, ...args,
+      '--setting-sources', 'project', '--strict-mcp-config',
+      '--output-format', 'stream-json', '--verbose', '--include-hook-events',
+    ], { cwd, env: buildEnv({ url: api.url, configDir }) }, timeoutMs);
+    if (api.errors.length) throw api.errors[0];
+    return { ...result, requests: api.requests };
+  } finally {
+    await api.close();
+  }
+}
+
+module.exports = { claudeAvailable, startMockApi, runClaude, buildEnv, resolveClaude };
