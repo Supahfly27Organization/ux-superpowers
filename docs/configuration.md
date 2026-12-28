@@ -135,6 +135,18 @@ approved `project/frontend-architecture.md`. Without it, neither is needed. The 
 Which files are user interface code. **While the list is empty, no file is checked**, neither by the hooks nor by
 `ux check`, whatever the `sources` of your features say. Files under `docs/ux-superpowers/` never count.
 
+An entry that matches no file checks nothing, so `ux status` and `ux check` name it. `ux status` looks at the files in the
+project folder, without what a wildcard finds in `.git`, `node_modules` or `.ux-superpowers`. `ux check` looks at the files
+of the head commit, and says nothing with `"enforcement": "off"`. It is a warning and leaves `config.json` valid, so you
+can list a folder before its first file is there. Where the entry looks mistyped, the message says what to write:
+
+| Entry | Write |
+|---|---|
+| A folder without a pattern, such as `src` | `src/**` |
+| A leading `/`, such as `/src/**` | `src/**` |
+| Only `.` | `**`, or a folder |
+| A backslash, on Linux and macOS | `/` |
+
 ```json
 { "ui": { "include": ["src/**/*.tsx", "src/**/*.css"] } }
 ```

@@ -5,7 +5,7 @@ const path = require('node:path');
 const { hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
 const { agentKey, authorship } = require('../lib/events.cjs');
 const { EVIDENCE_COVERS, VERIFIED_CHECKS, nodesForCheck } = require('../lib/gates.cjs');
-const { matchGlob, toRel, uxCommand } = require('../lib/paths.cjs');
+const { findFiles, toRel, uxCommand } = require('../lib/paths.cjs');
 const { assertOneOf, bullets, isBlank, misuse, now, readFeature, refusal, saveRecord } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 const { describeRerun, judgeReportFile } = require('../lib/web-report.cjs');
@@ -15,33 +15,6 @@ const evidenceSchema = require('../../schemas/evidence.schema.json');
 const SELF_CHECK = 'engineering-tests';
 /** The tools whose report gives the verdict, and the check that each of them is for. */
 const TOOL_CHECKS = { playwright: 'ux-verification' };
-/** Folders that a wildcard in --source does not enter. */
-const SKIPPED_FOLDERS = new Set(['.git', '.ux-superpowers', 'node_modules']);
-
-/** The files below the root that match, as they are spelled on disk. Leading folders without a wildcard are not searched. */
-function findFiles(root, glob) {
-  const parts = glob.replace(/^\.\//, '').replace(/\/$/, '/**').split('/');
-  const wild = parts.findIndex((part) => /[*?]/.test(part));
-  const fixed = wild < 0 ? parts.length - 1 : wild;
-  const isDeep = parts.some((part) => part.includes('**'));
-  const found = [];
-  const walk = (folder, depth) => {
-    for (const entry of fs.readdirSync(path.join(root, folder), { withFileTypes: true })) {
-      const rel = folder ? `${folder}/${entry.name}` : entry.name;
-      const isLink = entry.isSymbolicLink();
-      const target = isLink ? fs.statSync(path.join(root, rel), { throwIfNoEntry: false }) : entry;
-      if (target?.isFile() && matchGlob(rel, glob)) found.push(rel);
-      if (!target?.isDirectory()) continue;
-      const isOnPath = depth < fixed
-        ? matchGlob(rel, parts.slice(0, depth + 1).join('/'))
-        // Links are not followed here, because they can lead back to a folder above.
-        : !isLink && !SKIPPED_FOLDERS.has(entry.name) && (isDeep || depth < parts.length - 1);
-      if (isOnPath) walk(rel, depth + 1);
-    }
-  };
-  walk('', 0);
-  return found;
-}
 
 /** Project-relative with forward slashes, whichever way a path or glob was typed. */
 function toGlob(root, typed) {
@@ -53,7 +26,7 @@ function toGlob(root, typed) {
 function collectSources(root, check, nodes, globs) {
   const files = new Set();
   for (const typed of globs) {
-    const matches = findFiles(root, toGlob(root, typed));
+    const matches = [...findFiles(root, toGlob(root, typed))];
     if (!matches.length) throw refusal(`No evidence was recorded: --source ${typed} matches no file below ${root}`);
     for (const file of matches) files.add(file);
   }

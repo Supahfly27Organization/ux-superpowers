@@ -5,7 +5,7 @@ const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames } = require('../lib/events.cjs');
 const { REPAIRS, isSettled, openCriticalFindings, openOtherFindings } = require('../lib/gates.cjs');
-const { CI_GUIDE, uxCommand } = require('../lib/paths.cjs');
+const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
 const { NAMES, pendingRequests } = require('../lib/requests.cjs');
 const {
   bullets, describeFinding, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote, misuse, readFolder,
@@ -99,8 +99,20 @@ function summarize(status, view) {
   return [`${name}: ${states.join(', ')}`, `  Next: ${nextStep(status, view)}`];
 }
 
+/** What to say about one entry of ui.include: nothing when it matches a file in the project. */
+function describeEntry(root, entry) {
+  try {
+    const isUnmatched = unmatchedEntries(root, [entry], (glob) => findFiles(root, glob)).length > 0;
+    return isUnmatched ? [`${CONFIG_FILE}: ${describeUnmatched(entry)}`] : [];
+  } catch (error) {
+    if (!error.syscall) throw error; // Only the file system may stand in the way; anything else is a fault of ours.
+    return [`${CONFIG_FILE}: ui.include ${JSON.stringify(entry)} could not be checked: ${toRel(root, error.path)} cannot `
+      + `be read (${error.code}). Repair or remove it, or give access to it, then run: ${uxCommand('status')}`];
+  }
+}
+
 /** What has to be put right before the rest can be relied on, with an empty line after each part. */
-function describeDamage({ config, errors }, statuses) {
+function describeDamage(root, { config, errors }, statuses) {
   const files = new Set(statuses.flatMap(({ invalid }) => invalid.map(({ file, message }) => `${file}: ${message}`)));
   const lines = [];
   if (errors.length) {
@@ -108,6 +120,9 @@ function describeDamage({ config, errors }, statuses) {
       + 'approve. To repair:', ...bullets(cleanSentences(errors)), '');
   } else if (!config.ui.include.length) {
     lines.push(`ui.include in ${CONFIG_FILE} is empty, so no file counts as UI and no edit is checked.`, '');
+  } else {
+    const unmatched = config.ui.include.flatMap((entry) => describeEntry(root, entry));
+    if (unmatched.length) lines.push(...cleanSentences(unmatched), '');
   }
   if (files.size) lines.push('Files to repair:', ...bullets(cleanSentences([...files])), '');
   return lines;
@@ -125,7 +140,7 @@ function showStatus({ root, args: [owner], options: { json } }) {
   if (owner !== undefined) {
     const status = owner === PROJECT ? project : deriveFeature(root, owner);
     if (json) return [JSON.stringify(status, null, 2)];
-    return [...describeDamage(settings, [status]), ...describeStatus(status, viewOf(false))];
+    return [...describeDamage(root, settings, [status]), ...describeStatus(status, viewOf(false))];
   }
   const features = names.map((name) => deriveFeature(root, name));
   if (json) return [JSON.stringify({ project, features }, null, 2)];
@@ -134,7 +149,7 @@ function showStatus({ root, args: [owner], options: { json } }) {
   if (!features.length) {
     lines.push(`There are no features yet. Create one: ${uxCommand('feature <slug> --title <title> --type <type>')}`);
   }
-  return [...describeDamage(settings, [project, ...features]), ...lines, `Details: ${uxCommand('status <feature>')}`];
+  return [...describeDamage(root, settings, [project, ...features]), ...lines, `Details: ${uxCommand('status <feature>')}`];
 }
 
 module.exports = { showStatus };
