@@ -2,324 +2,311 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { execFileSync, spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const { pathToFileURL } = require('node:url');
 const { runCheck } = require('../scripts/lib/check.cjs');
+const { coversFor, deriveFeature } = require('../scripts/lib/derive.cjs');
 const { uxCommand } = require('../scripts/lib/paths.cjs');
-const { makeProject, makeFeature, makeApprovedFeature, makeNode, nodesFile } = require('./helpers.cjs');
-
-const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
-const DOCS = 'docs/ux-superpowers';
-const CONFIG = `${DOCS}/config.json`;
-const UI = { include: ['**/*.tsx'] };
-const FORM = 'src/PayForm.tsx';
-const NEW_PAGE = 'src/Refund.tsx';
-
-function configure(project, { enforcement, ui, approvals } = {}) {
-  project.write(CONFIG, { schema: 'ux/config@1', enforcement, approvals, ui: { ...UI, ...ui } });
-}
-
-function setup(t, { make = makeApprovedFeature, config, ...options } = {}) {
-  const feature = make(options);
-  t.after(feature.cleanup);
-  configure(feature, config);
-  return feature;
-}
-
-const change = (file, status = 'M') => ({ path: file, status });
-const check = ({ root }, changed, approvers = []) => runCheck(root, { changed, approvers });
-const CLEAN = { ok: true, errors: [], warnings: [] };
-
-/** Changes the built form, which makes the verification of its feature out of date. */
-function editForm(feature) {
-  feature.write(FORM, 'export const PayForm = () => <form />;\n');
-  return [change(FORM)];
-}
-
-/** Exactly the list `kind` holds messages, and one of them matches every pattern. */
-function assertReported(result, kind, ...patterns) {
-  const other = kind === 'errors' ? 'warnings' : 'errors';
-  assert.deepEqual(result[other], []);
-  assert.equal(result.ok, kind === 'warnings');
-  assert.ok(result[kind].some((text) => patterns.every((pattern) => text.includes(pattern))), result[kind].join('\n'));
-}
-
-const recordFile = (feature, folder, owner = 'features/checkout') =>
-  `${DOCS}/${owner}/${folder}/${fs.readdirSync(path.join(feature.root, DOCS, owner, folder))[0]}`;
+const { makeFeature } = require('./helpers.cjs');
+const {
+  DOCS, CONFIG, UI, FORM, NEW_PAGE, BUTTON, commit, startRepository, setup, check, merge, assertClean, assertReported, assertNotReported,
+  recordFile, editForm,
+} = require('./check-helpers.cjs');
 
 // ---- records
 
-test('a modified or deleted decision, evidence or finding file is an error in every mode', (t) => {
+test('a record that was valid at the merge base may not be modified or deleted, in every mode', (t) => {
   for (const enforcement of ['off', 'warn']) {
-    const feature = setup(t, { config: { enforcement } });
-    feature.find({ severity: 'minor' });
-    for (const folder of ['decisions', 'evidence', 'findings']) {
-      for (const status of ['M', 'D']) {
-        const file = recordFile(feature, folder);
-        assertReported(check(feature, [change(file, status)]), 'errors', file, 'never changed', uxCommand('status'));
-      }
-      assert.deepEqual(check(feature, [change(recordFile(feature, folder), 'A')]), CLEAN);
-    }
+    const project = setup(t, { config: { enforcement }, prepare: (p) => p.find({ severity: 'minor' }) });
+    const files = ['decisions', 'evidence', 'findings'].map((folder) => recordFile(project, folder));
+    project.write(files[0], `${project.readText(files[0])}\n\n`);
+    project.remove(files[1]);
+    project.write(files[2], '{}');
+    const result = check(project);
+    for (const file of files) assertReported(result, 'errors', file, 'never changed', uxCommand('status'));
   }
 });
 
-test('a folder that only has the name of a record folder holds ordinary files', (t) => {
-  const feature = setup(t);
-  assert.deepEqual(check(feature, [change('src/evidence/upload.ts', 'D'), change(`${DOCS}/notes/decisions/a.md`)]), CLEAN);
+test('a file in a record folder that never was a record can be repaired or removed', (t) => {
+  const project = setup(t, {
+    prepare: (p) => {
+      for (const name of ['notes.json', 'x.tmp', 'Thumbs.db', '.keep']) p.write(`${p.dir}/evidence/${name}`, '{}');
+    },
+  });
+  for (const name of ['notes.json', 'x.tmp', 'Thumbs.db', '.keep']) project.remove(`${project.dir}/evidence/${name}`);
+  assertClean(check(project));
 });
 
-test('an invalid record or artifact is an error, also when enforcement is off', (t) => {
-  const feature = setup(t, { config: { enforcement: 'off' } });
-  feature.write(`${feature.dir}/screens.json`, '{ not json');
-  feature.write(`${feature.dir}/evidence/notes.json`, '{}');
-  feature.write(`${DOCS}/project/tokens.json`, '{ not json');
-  feature.addFeature('other');
-  const result = check(feature, []);
-  assertReported(result, 'errors', `${feature.dir}/screens.json`, 'not valid JSON', uxCommand('status'));
-  assertReported(result, 'errors', `${feature.dir}/evidence/notes.json`, 'not a record file');
+test('a folder that only has the name of a record folder holds ordinary files', (t) => {
+  const project = setup(t, {
+    prepare: (p) => {
+      p.write('src/evidence/upload.ts', 'x\n');
+      p.write(`${DOCS}/notes/decisions/a.md`, 'x\n');
+    },
+  });
+  project.remove('src/evidence/upload.ts');
+  project.write(`${DOCS}/notes/decisions/a.md`, 'y\n');
+  assertClean(check(project));
+});
+
+test('an invalid record or artifact is an error, also when enforcement is off, and named once', (t) => {
+  const project = setup(t, { config: { enforcement: 'off' } });
+  project.write(`${project.dir}/screens.json`, '{ not json');
+  project.write(`${project.dir}/evidence/notes.json`, '{}');
+  project.write(`${DOCS}/project/tokens.json`, '{ not json');
+  project.addFeature('other');
+  const result = check(project);
+  assertReported(result, 'errors', `${project.dir}/screens.json`, 'not valid JSON', uxCommand('status'));
+  assertReported(result, 'errors', `${project.dir}/evidence/notes.json`, 'not a record file');
   assertReported(result, 'errors', `${DOCS}/project/tokens.json`, 'not valid JSON');
-  // Project files are loaded with every feature; each problem is named once.
   assert.equal(new Set(result.errors).size, result.errors.length);
 });
 
 test('an error in config.json is an error in every mode', (t) => {
-  const feature = setup(t);
-  feature.write(CONFIG, { schema: 'ux/config@1', enforcement: 'off', nonsense: true });
-  assertReported(check(feature, []), 'errors', 'config.json', 'nonsense', uxCommand('status'));
+  const project = setup(t);
+  project.write(CONFIG, { schema: 'ux/config@1', enforcement: 'off', nonsense: true });
+  assertReported(check(project), 'errors', 'config.json', 'nonsense', uxCommand('status'));
 });
 
-// ---- open checkpoints
+// ---- the rules that judge a change
+
+test('a change of config.json, changeType or sources is warned about, also with enforcement off', (t) => {
+  const project = setup(t);
+  project.configure({ enforcement: 'off' });
+  project.edit('feature.json', (data) => { data.sources = ['nothing/**']; data.changeType = 'audit'; });
+  const result = check(project);
+  assert.equal(result.ok, true);
+  assertReported(result, 'warnings', CONFIG, 'rules it is judged by');
+  assertReported(result, 'warnings', `${project.dir}/feature.json`, 'changeType', 'sources', 'rules it is judged by');
+});
+
+test('a new feature does not count as a change of the rules', (t) => {
+  const project = setup(t);
+  project.addPlain('fix', 'bugfix', []);
+  assertClean(check(project));
+});
+
+test('an empty ui.include is warned about unless enforcement is off', (t) => {
+  const project = setup(t, { config: { enforcement: 'block', ui: { include: [] } } });
+  editForm(project);
+  const result = check(project);
+  assert.deepEqual(result.errors, []);
+  assertReported(result, 'warnings', 'ui.include', 'no UI file is checked', 'sources');
+  const off = setup(t, { config: { enforcement: 'off', ui: { include: [] } } });
+  assertClean(check(off));
+});
+
+// ---- open checkpoints and coverage
 
 test('a UI file of a feature with an open checkpoint is an error in block and a warning in warn', (t) => {
   for (const [enforcement, kind] of [['block', 'errors'], ['warn', 'warnings']]) {
     const notReady = setup(t, { make: makeFeature, config: { enforcement } });
-    const result = check(notReady, [change(FORM)]);
-    assertReported(result, kind, FORM, 'not ready for code', uxCommand('request project foundation'));
-    // The verification waits for the code gate, so only one of them is named.
-    assert.equal(result[kind].length, 1);
+    editForm(notReady);
+    const first = check(notReady);
+    assertReported(first, kind, FORM, 'not ready for code', uxCommand('request project foundation'));
+    assert.equal(first[kind].length, 1);
 
     const unverified = setup(t, { config: { enforcement } });
-    assert.deepEqual(check(unverified, [change(FORM)]), CLEAN);
-    assertReported(check(unverified, editForm(unverified)), kind, FORM, 'verified', 'out of date', uxCommand('status checkout'));
+    editForm(unverified);
+    assertReported(check(unverified), kind, FORM, 'verified', 'out of date', uxCommand('status checkout'));
   }
 });
 
-test('a bug fix is held by its own verified checkpoint', (t) => {
-  const feature = setup(t, { make: makeFeature, changeType: 'bugfix', config: { enforcement: 'block' } });
-  assertReported(check(feature, [change(FORM)]), 'errors', FORM, 'verified', uxCommand('status checkout'));
+test('a changed UI file that no evidence names is not covered, although the feature is verified', (t) => {
+  const project = setup(t, { prepare: (p) => p.write('src/Header.tsx', 'a\n') });
+  project.write('src/Header.tsx', 'b\n');
+  project.write('src/New.tsx', 'c\n');
+  const result = check(project);
+  for (const file of ['src/Header.tsx', 'src/New.tsx']) {
+    assertReported(result, 'errors', file, 'changed but not covered by the verification',
+      uxCommand(`evidence checkout engineering-tests --verdict <verdict> --source "${file}" --by <role>:<agent-id>`));
+  }
+  project.cover('checkout', ['src/Header.tsx', 'src/New.tsx', FORM]);
+  assertClean(check(project));
 });
 
-test('a deleted UI file counts as a change', (t) => {
-  const feature = setup(t, { config: { enforcement: 'block' } });
-  fs.rmSync(path.join(feature.root, FORM));
-  assertReported(check(feature, [change(FORM, 'D')]), 'errors', FORM, 'verified');
+test('a bug fix whose evidence names one of two changed files does not cover the other', (t) => {
+  const project = setup(t, {
+    prepare: (p) => {
+      p.write('lib/A.tsx', 'a\n');
+      p.write('lib/B.tsx', 'b\n');
+    },
+  });
+  project.addPlain('fix', 'bugfix', ['lib/**']);
+  project.write('lib/A.tsx', 'a2\n');
+  project.write('lib/B.tsx', 'b2\n');
+  project.cover('fix', ['lib/A.tsx']);
+  const result = check(project);
+  assertReported(result, 'errors', 'lib/B.tsx', 'not covered');
+  assertNotReported(result, 'lib/A.tsx');
 });
 
-test('a shared component that is not approved is reported', (t) => {
-  const feature = setup(t, { config: { enforcement: 'block' } });
-  feature.addNodes(
-    'components.json',
-    [makeNode('PCMP-button-aaaa', ['CMP-button-aaaa'], { files: ['src/ui/Button.tsx'] })],
-    'project',
-  );
-  assertReported(check(feature, [change('src/ui/Button.tsx')]), 'errors', 'src/ui/Button.tsx', 'PCMP-button-aaaa');
+test('failed or outdated evidence does not cover a file, a waiver or exception of verified does', (t) => {
+  const prepare = (p) => {
+    p.addPlain('fix', 'bugfix', ['lib/**']);
+    p.write('lib/A.tsx', 'a\n');
+    p.cover('fix', ['lib/A.tsx']);
+  };
+  const stale = setup(t, { prepare });
+  stale.write('lib/A.tsx', 'a2\n');
+  assertReported(check(stale), 'errors', 'lib/A.tsx', 'fix');
+
+  const failed = setup(t, { prepare });
+  failed.write('lib/A.tsx', 'a2\n');
+  failed.cover('fix', ['lib/A.tsx']);
+  failed.prove('engineering-tests', { verdict: 'fail', covers: {}, sources: {} }, 'fix');
+  assertReported(check(failed), 'errors', 'lib/A.tsx', 'fix');
+
+  const waived = setup(t, { prepare });
+  waived.write('lib/A.tsx', 'a2\n');
+  waived.write(`${waived.dir}/handoff.json`, waived.readText(`${waived.dir}/handoff.json`));
+  waived.addFeature('urgent', 'emergency');
+  waived.edit('feature.json', (data) => { data.sources = ['lib/**']; }, 'urgent');
+  waived.edit('feature.json', (data) => { data.sources = []; }, 'fix');
+  waived.decide('urgent', 'verified', { decision: 'exception', reason: 'outage', expires: '2099-01-01T00:00:00Z', covers: {} });
+  assertNotReported(check(waived), 'lib/A.tsx');
+
+  const signed = setup(t, { prepare: (p) => p.write('src/Header.tsx', 'a\n') });
+  signed.write('src/Header.tsx', 'b\n');
+  editForm(signed);
+  signed.decide('checkout', 'verified', {
+    decision: 'waive', reason: 'later', expires: '2099-01-01T00:00:00Z', covers: coversFor(signed.root, 'checkout', 'verified'),
+  });
+  assertClean(check(signed));
+});
+
+test('a project that is new in the change is judged, renames included', (t) => {
+  const project = makeFeature();
+  t.after(project.cleanup);
+  project.write(CONFIG, { schema: 'ux/config@1', ui: UI });
+  project.write('.later', 'x\n');
+  const docs = path.join(project.root, DOCS);
+  fs.renameSync(docs, path.join(project.root, 'held'));
+  startRepository(project.root);
+  fs.renameSync(path.join(project.root, 'held'), docs);
+  fs.renameSync(path.join(project.root, FORM), path.join(project.root, NEW_PAGE));
+  assertReported(check(project), 'warnings', NEW_PAGE, 'not ready for code');
+});
+
+test('the record that names a file must be current, although the verification stays passed without it', (t) => {
+  const helper = 'src/helper.tsx';
+  const recordAll = (project) => {
+    for (const name of ['engineering-tests', 'frontend-review', 'ux-verification']) {
+      project.cover('checkout', [FORM, helper], name);
+    }
+  };
+  const prepare = (p) => p.write(helper, 'a\n');
+
+  const stale = setup(t, { prepare });
+  stale.write(helper, 'b\n');
+  recordAll(stale);
+  stale.write(helper, 'c\n');
+  const result = check(stale);
+  assert.equal(deriveFeature(stale.root, 'checkout').checkpoints.verified.status, 'passed');
+  assertReported(result, 'errors', helper, 'changed but not covered by the verification');
+
+  // A failure since the record that names the file, although a later pass without the file keeps the feature verified.
+  const failed = setup(t, { prepare });
+  failed.write(helper, 'b\n');
+  failed.cover('checkout', [FORM, helper]);
+  failed.prove('engineering-tests', { verdict: 'fail' });
+  failed.prove('engineering-tests');
+  for (const name of ['frontend-review', 'ux-verification']) failed.prove(name);
+  assertReported(check(failed), 'errors', helper, 'not covered');
+
+  const fresh = setup(t, { prepare });
+  fresh.write(helper, 'b\n');
+  recordAll(fresh);
+  assertClean(check(fresh));
+});
+
+test('every feature that claims a shared component is judged', (t) => {
+  const project = setup(t, { prepare: (p) => p.addSharedButton() });
+  project.addPlain('fix', 'bugfix', ['src/ui/**']);
+  project.write(BUTTON, 'export const Button = () => <button />;\n');
+  assertReported(check(project), 'errors', BUTTON, 'fix', 'verified');
+  project.cover('fix', [BUTTON]);
+  project.cover('fix', [BUTTON], 'ux-verification');
+  assertNotReported(check(project), BUTTON);
+});
+
+test('a shared component without a claiming feature needs evidence that names it, and its approval', (t) => {
+  const project = setup(t, { prepare: (p) => { p.addSharedButton(); p.edit('feature.json', (d) => { d.sources = []; }); } });
+  project.write(BUTTON, 'export const Button = () => <button />;\n');
+  assertReported(check(project), 'errors', BUTTON, 'not covered');
+  project.cover('checkout', [BUTTON, FORM]);
+  assertClean(check(project));
+
+  project.editNode('components.json', 'PCMP-button-aaaa', { variants: ['wide'] }, 'project');
+  assertReported(check(project), 'errors', BUTTON, 'PCMP-button-aaaa');
 });
 
 // ---- unknown UI files
 
-test('an unknown UI file follows ui.unknown, whatever the enforcement', (t) => {
-  const changed = [change('pages/About.tsx', 'A')];
-  for (const [unknown, enforcement, kind] of [['block', 'warn', 'errors'], ['warn', 'block', 'warnings']]) {
-    const feature = setup(t, { config: { enforcement, ui: { unknown } } });
-    assertReported(check(feature, changed), kind, 'pages/About.tsx', 'no feature', uxCommand('feature <slug>'));
+test('an unknown UI file follows ui.unknown, which never goes beyond enforcement', (t) => {
+  const cases = [['block', 'block', 'errors'], ['block', 'warn', 'warnings'], ['warn', 'block', 'warnings']];
+  for (const [unknown, enforcement, kind] of cases) {
+    const project = setup(t, { config: { enforcement, ui: { unknown } } });
+    project.write('pages/About.tsx', 'x\n');
+    const result = check(project);
+    assertReported(result, kind, 'pages/About.tsx', 'no feature', uxCommand('feature <slug>'));
+    assert.equal(result.ok, kind === 'warnings');
   }
-  assert.deepEqual(check(setup(t, { config: { ui: { unknown: 'off' } } }), changed), CLEAN);
+  for (const config of [{ enforcement: 'block', ui: { unknown: 'off' } }, { enforcement: 'off', ui: { unknown: 'block' } }]) {
+    const silent = setup(t, { config });
+    silent.write('pages/About.tsx', 'x\n');
+    assertClean(check(silent));
+  }
 });
 
-test('a UI file that only an audit claims is unknown, because an audit changes nothing', (t) => {
-  const feature = setup(t, { make: makeFeature, changeType: 'audit', config: { ui: { unknown: 'block' } } });
-  assertReported(check(feature, [change('src/Other.tsx')]), 'errors', 'src/Other.tsx', 'no feature');
+test('an audit does not speak for a file, also not through a component it lists', (t) => {
+  const project = setup(t, { config: { enforcement: 'block', ui: { unknown: 'block' } } });
+  project.edit('feature.json', (data) => { data.changeType = 'audit'; });
+  editForm(project);
+  const result = check(project);
+  assertReported(result, 'errors', FORM, 'no feature');
+  assertReported(result, 'warnings', 'changeType', 'rules it is judged by');
+});
+
+test('deleting a UI file that no feature claims is not unknown UI', (t) => {
+  const project = setup(t, {
+    config: { enforcement: 'block', ui: { unknown: 'block' } },
+    prepare: (p) => p.write('pages/Old.tsx', 'x\n'),
+  });
+  project.remove('pages/Old.tsx');
+  assertClean(check(project));
+});
+
+test('a deleted file of an unverified feature is still reported', (t) => {
+  const project = setup(t);
+  project.remove(FORM);
+  assertReported(check(project), 'errors', FORM, 'verified');
 });
 
 // ---- external approval
 
 test('external-verified needs the names of the approving reviewers', (t) => {
   const approvals = { releaseAssurance: 'external-verified' };
-  const feature = setup(t, { config: { approvals } });
+  const project = setup(t, { config: { approvals } });
   for (const approvers of [[], ['', ' ']]) {
-    assertReported(check(feature, [], approvers), 'errors', CONFIG, '--approvers', uxCommand('check'));
+    assertReported(check(project, approvers), 'errors', CONFIG, '--approvers', uxCommand('check'));
   }
-  assert.deepEqual(check(feature, [], ['sam']), CLEAN);
+  assertClean(check(project, ['sam']));
 });
 
-// ---- bug fixes and refactors
+// ---- speed
 
-/** An approved feature "checkout" and, beside it, a repair that the change records something for. */
-function setupRepair(t, type, config) {
-  const feature = setup(t, { config });
-  feature.addFeature('fix', type);
-  feature.edit('feature.json', (data) => { data.sources = []; }, 'fix');
-  return { feature, inDiff: change(`${DOCS}/features/fix/feature.json`, 'A') };
-}
-
-test('a bugfix or refactor that adds a UI file must correct its change type', (t) => {
-  for (const type of ['bugfix', 'refactor']) {
-    const { feature, inDiff } = setupRepair(t, type);
-    assertReported(check(feature, [inDiff, change(NEW_PAGE, 'A')]), 'errors', NEW_PAGE, type, 'changeType',
-      uxCommand('status fix'));
-  }
-});
-
-test('a UI file that only a repair claims counts, without any change to its folder', (t) => {
-  const feature = setup(t, { make: makeFeature, changeType: 'bugfix' });
-  const result = check(feature, [change(NEW_PAGE, 'A')]);
-  assert.equal(result.ok, false);
-  assert.match(result.errors.join('\n'), /src\/Refund\.tsx.*bugfix.*changeType/);
-});
-
-test('an old repair does not speak for a file that a designed feature claims', (t) => {
-  const feature = setup(t);
-  feature.addFeature('fix', 'bugfix');
-  const result = check(feature, [change(NEW_PAGE, 'A')]);
-  assert.doesNotMatch(result.errors.join('\n'), /changeType/);
-});
-
-test('a new UI file of designed work in the same change is not blamed on a repair', (t) => {
-  const { feature, inDiff } = setupRepair(t, 'bugfix');
-  const designed = change(`${feature.dir}/feature.json`);
-  assert.deepEqual(check(feature, [inDiff, designed, change(NEW_PAGE, 'A')]).errors, []);
-});
-
-test('a bugfix that edits or removes an approved artifact must correct its change type', (t) => {
-  const { feature, inDiff } = setupRepair(t, 'bugfix');
-  const screens = `${feature.dir}/screens.json`;
-  for (const file of [screens, 'prototype/pay.html', `${DOCS}/project/tokens.json`, `${feature.dir}/brief.md`]) {
-    assertReported(check(feature, [inDiff, change(file)]), 'errors', file, 'approved', 'changeType', uxCommand('status fix'));
-  }
-  fs.rmSync(path.join(feature.root, `${feature.dir}/handoff.json`));
-  assertReported(check(feature, [inDiff, change(`${feature.dir}/handoff.json`, 'D')]), 'errors', 'handoff.json', 'approved');
-  // Without a repair, editing an artifact is ordinary design work.
-  assert.deepEqual(check(feature, [change(screens)]), CLEAN);
-});
-
-test('a component keeps its file with designed work, although only a repair has matching sources', (t) => {
-  const feature = setup(t);
-  feature.addFeature('fix', 'bugfix');
-  feature.edit('feature.json', (data) => { data.sources = []; });
-  const result = check(feature, [change(FORM), change(`${feature.dir}/screens.json`)]);
-  assert.doesNotMatch(result.errors.join('\n'), /changeType/);
-});
-
-test('a rejection does not make a file an approved artifact', (t) => {
-  const { feature, inDiff } = setupRepair(t, 'bugfix');
-  feature.write(`${feature.dir}/notes.json`, nodesFile(makeNode('FLOW-note-aaaa')));
-  feature.decide('checkout', 'structure', {
-    decision: 'reject', reason: 'no', covers: { 'FLOW-note-aaaa': { own: 'x', deps: {} } },
+test('many changed files of many features are judged quickly', (t) => {
+  const project = setup(t, {
+    prepare: (p) => {
+      for (let i = 0; i < 15; i += 1) p.addFeature(`area-${i}`);
+    },
   });
-  assert.deepEqual(check(feature, [inDiff, change(`${feature.dir}/notes.json`)]).errors, []);
-});
-
-test('a bugfix may edit files that were never approved', (t) => {
-  const { feature, inDiff } = setupRepair(t, 'bugfix');
-  assert.deepEqual(check(feature, [inDiff, change(`${DOCS}/features/fix/notes.md`, 'A'), change('README.md')]), CLEAN);
-});
-
-// ---- enforcement off
-
-test('with enforcement off only record problems are reported', (t) => {
-  const config = { enforcement: 'off', ui: { unknown: 'block' }, approvals: { releaseAssurance: 'external-verified' } };
-  const { feature, inDiff } = setupRepair(t, 'bugfix', config);
-  const changed = [...editForm(feature), inDiff, change('pages/About.tsx', 'A'), change(`${feature.dir}/screens.json`)];
-  assert.deepEqual(check(feature, changed), CLEAN);
-});
-
-// ---- the command, on real repositories
-
-function git(cwd, ...args) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-}
-
-function commit(cwd, message) {
-  git(cwd, 'add', '-A');
-  git(cwd, 'commit', '-qm', message);
-}
-
-/** Everything committed on main, then a branch "work" for the change. */
-function startRepository(folder) {
-  git(folder, 'init', '-q', '-b', 'main');
-  git(folder, 'config', 'user.name', 'Test');
-  git(folder, 'config', 'user.email', 'test@example.invalid');
-  git(folder, 'config', 'commit.gpgsign', 'false');
-  commit(folder, 'base');
-  git(folder, 'checkout', '-qb', 'work');
-}
-
-function ux(cwd, ...args) {
-  const { status, stdout, stderr } = spawnSync(process.execPath, [UX, ...args], { cwd, encoding: 'utf8' });
-  return { exit: status, stdout, stderr };
-}
-
-test('a backend-only change passes with no output', (t) => {
-  const feature = setup(t, { config: { enforcement: 'block', ui: { unknown: 'block' } } });
-  startRepository(feature.root);
-  feature.write('src/api/orders.ts', 'export const orders = [];\n');
-  commit(feature.root, 'backend');
-  const { exit, stdout, stderr } = ux(feature.root, 'check', '--base', 'main', '--approvers', '');
-  assert.deepEqual([exit, stdout.trim(), stderr], [0, '', '']);
-});
-
-test('a UI edit made through a shell is caught, because only the diff matters', (t) => {
-  const feature = setup(t, { config: { enforcement: 'block' } });
-  startRepository(feature.root);
-  execFileSync(process.execPath, ['-e', `require('fs').appendFileSync('${FORM}', '// hurry\\n')`], { cwd: feature.root });
-  commit(feature.root, 'shell edit');
-  const { exit, stdout } = ux(feature.root, 'check', '--base', 'main');
-  assert.equal(exit, 1);
-  assert.match(stdout, /^Error: src\/PayForm\.tsx: .*verified/m);
-});
-
-test('a project in a subfolder sees its own files, also with accents and spaces in their names', (t) => {
-  const outer = makeProject({ 'README.md': 'x\n' });
-  t.after(outer.cleanup);
-  const inner = 'apps/a web é';
-  outer.write(`${inner}/${CONFIG}`, { schema: 'ux/config@1', ui: UI });
-  startRepository(outer.root);
-  outer.write(`${inner}/pages/Página de début.tsx`, 'x\n');
-  outer.write('pages/Elsewhere.tsx', 'x\n');
-  commit(outer.root, 'pages');
-  const { exit, stdout } = ux(path.join(outer.root, inner), 'check', '--base', 'main');
-  assert.equal(exit, 0);
-  assert.match(stdout, /^Warning: pages\/Página de début\.tsx: /);
-  assert.doesNotMatch(stdout, /Elsewhere/);
-});
-
-test('a base that starts with "-", is unknown, or a shallow clone ends with exit 2', (t) => {
-  const feature = setup(t);
-  startRepository(feature.root);
-  feature.write('README.md', 'x\n');
-  commit(feature.root, 'second');
-
-  const clone = makeProject();
-  t.after(clone.cleanup);
-  git(clone.root, 'clone', '-q', '--depth', '1', pathToFileURL(feature.root).href, 'copy');
-
-  const cases = [
-    [feature.root, '--base=--output=stolen', /may not start with "-"/],
-    [feature.root, '--base=no-such-branch', /fetch-depth: 0/],
-    [path.join(clone.root, 'copy'), '--base=HEAD', /shallow.*fetch-depth: 0/s],
-  ];
-  for (const [cwd, base, pattern] of cases) {
-    const { exit, stdout, stderr } = ux(cwd, 'check', base);
-    assert.deepEqual([exit, stdout], [2, ''], stderr);
-    assert.match(stderr, pattern);
-    assert.ok(!fs.existsSync(path.join(cwd, 'stolen')));
-  }
-});
-
-test('the command needs --base and is listed in the help', (t) => {
-  const feature = setup(t);
-  assert.equal(ux(feature.root, 'check').exit, 2);
-  assert.match(ux(feature.root, 'help').stdout, /ux check --base <ref>/);
+  for (let i = 0; i < 60; i += 1) project.write(`src/Page${i}.tsx`, 'x\n');
+  commit(project.root);
+  const start = Date.now();
+  runCheck(project.root, { base: 'main', approvers: [] });
+  const took = Date.now() - start;
+  t.diagnostic(`60 files, 16 features: ${took} ms`);
+  assert.ok(took < 4000, `took ${took} ms`);
 });

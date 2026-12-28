@@ -124,8 +124,8 @@ function nextCommand(owner, checkpoint, status) {
 
 const foundationCommand = (project) => nextCommand(PROJECT, 'foundation', project.checkpoints.foundation.status);
 
-function featureIssue(root, slug, project) {
-  const { checkpoints } = deriveFeature(root, slug);
+function featureIssue(root, slug, project, featureStatus) {
+  const { checkpoints } = featureStatus(slug);
   if (SETTLED.includes(checkpoints.handoff.status)) return null;
   const holder = BEFORE_CODE.find((name) => !SETTLED.includes(checkpoints[name].status));
   const { status, missing } = checkpoints[holder];
@@ -152,12 +152,18 @@ function projectIssue(components, project) {
   };
 }
 
-/** What stands in the way of editing a UI file. Anything else has no open issues and costs nothing. */
-function openIssues(root, { kind, features, components }) {
+/**
+ * What stands in the way of editing a UI file. Anything else has no open issues and costs nothing.
+ * A caller that asks about many files passes `derived`, so that each status is computed once.
+ */
+function openIssues(root, { kind, features, components }, derived = {}) {
   if (kind !== 'component' && kind !== 'feature') return [];
+  const {
+    featureStatus = (slug) => deriveFeature(root, slug), projectStatus = () => deriveProject(root),
+  } = derived;
   let status;
-  const project = () => (status ??= deriveProject(root));
-  const issues = features.map((slug) => featureIssue(root, slug, project));
+  const project = () => (status ??= projectStatus());
+  const issues = features.map((slug) => featureIssue(root, slug, project, featureStatus));
   if (components.length) issues.unshift(projectIssue(components, project));
   return issues.filter(Boolean);
 }

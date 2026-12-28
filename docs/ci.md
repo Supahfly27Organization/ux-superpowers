@@ -7,44 +7,99 @@ request does not. `ux check` reads that diff and the project files, so it judges
 node <plugin>/scripts/ux.cjs check --base <ref> [--approvers <names>]
 ```
 
-It compares the commits of `HEAD` since its merge base with `<ref>`. Commit first: the list of changed files comes from the
-commits, while the content is read from the files on disk. Run it in the project folder, the one that holds
-`docs/ux-superpowers/`. A repository with several projects needs one run in each.
+It compares `HEAD` with its merge base with `<ref>`: the list of changed files and the project as it was both come from
+git. Commit first, because the project as it is now is read from the files on disk. Run it in the project folder, the one
+that holds `docs/ux-superpowers/`. The first line says which project was checked. A repository with several projects needs
+one run in each.
 
 | Exit code | Meaning |
 |---|---|
 | 0 | Nothing is in the way. Warnings are printed and do not fail the run |
 | 1 | A rule is not met. Each line names the file, the reason and the next command |
-| 2 | Wrong usage, or the change cannot be read: no project, an unknown base or a shallow clone |
+| 2 | Wrong usage, or the change cannot be read: no project, no repository, an unknown base or a shallow clone |
 
 ## What it reports
 
 | Condition | Result |
 |---|---|
-| A decision, evidence or finding file was modified or deleted | Error |
+| A record that was valid at the merge base was modified or deleted | Error |
 | A record, an artifact or `config.json` is invalid | Error |
-| A changed UI file belongs to a feature whose handoff or verified checkpoint is open | Error in `block`, warning in `warn` |
-| A changed UI file belongs to no feature, or only to an audit | Follows `ui.unknown` |
+| A changed UI file is claimed by a feature whose handoff or verified checkpoint is open | Error in `block`, warning in `warn` |
+| A changed UI file is not covered by the verification | Error in `block`, warning in `warn` |
+| A changed UI file belongs to no feature, or only to audits | Follows `ui.unknown`, never beyond `enforcement`: `block` only warns in `warn` |
 | `releaseAssurance` is `external-verified` and `--approvers` is empty | Error |
-| A bug fix or refactor adds a UI file, or changes a file that was approved | Error: correct `changeType` |
+| A bug fix or refactor adds a UI file, or changes or removes an approved item | Error: correct `changeType` |
+| `config.json`, or the `changeType` or `sources` of an existing feature, changed | Warning |
+| A whole feature folder was removed | Warning: the feature is retired |
+| `ui.include` is empty | Warning: no UI file is checked |
 
-With `"enforcement": "off"` only the first two rows are reported.
+With `"enforcement": "off"` only the two record and file errors and the first two warnings above, with the retirement, are
+reported.
 
 The default is `warn`, so **a new project's check never fails on an open checkpoint**. Set `"enforcement": "block"` in
-`config.json` when it should. A file counts as UI only if `ui.include` matches it, and that list starts empty.
+`config.json` when it should.
 
-A change counts as a bug fix or refactor when it touches the folder of such a feature, or when one of its UI files is claimed
-by such a feature and by no greenfield, feature or redesign one.
+### Which files count as UI
+
+Only files that `ui.include` matches and `ui.exclude` does not. That list starts empty, and then **no UI file is checked at
+all**, whatever the `sources` of the features say. Files under `docs/ux-superpowers/` are never UI. **Files inside a git
+submodule are not checked**: the diff shows the submodule as one entry. Run the check in the submodule's own repository.
+
+A feature claims a file through its `sources` or through a component contract (PCMP) that lists it. A component contract of
+the project claims it for everyone.
+
+### Covered by the verification
+
+A UI file that changed and still exists needs one of these:
+
+- evidence with the verdict `pass` for `engineering-tests`, `frontend-review` or `ux-verification` that names the file in its
+  sources and is current: nothing it names has changed since, and the same check has not failed since. It must belong to a
+  feature that claims the file; for a shared component any feature will do;
+- a waiver or exception of `verified`, in force, for a feature that claims the file.
+
+A checkpoint that says `passed` is not enough on its own. Older evidence can keep it passed while the only record that names
+a changed file is out of date. Record the checks after the last change:
+
+```bash
+node <plugin>/scripts/ux.cjs evidence <feature> engineering-tests --verdict pass --source "<file>" --by <role>:<agent-id>
+```
+
+Every claiming feature is judged, so an old feature with broad `sources` such as `src/**` is asked again whenever a file it
+claims changes. Give a feature the narrowest `sources` that are true, and retire one that is no longer wanted.
+
+### Bug fixes and refactors
+
+A change counts as one when it touches the folder of such a feature, or when one of its UI files is claimed by such a feature
+and by no greenfield, feature or redesign one. It may move files: a renamed file is not a new one, also where a contract
+lists it. It is not blamed for design work in the same diff: a designed feature whose artifacts or decisions changed and
+whose handoff is passed.
+
+## Undoing a change
+
+- **Revert the code and keep the records.** Records are never removed, so take them out of the revert. Where an earlier
+  record still matches the restored files, the check passes. A restored file that no record names is "not covered": record a
+  check for it.
+- **The change was a bug fix or refactor with its own folder.** Remove that whole folder. A `git revert` that removes only its
+  `feature.json` leaves records behind without it, which is an error. Keeping the folder also works, but its evidence is now
+  out of date: run its checks again.
+- **The change moved files that a contract lists.** Revert the artifacts together with the code; the earlier approvals match
+  again.
+- **The change was the first implementation of a feature.** Removing only the code leaves `verified` open and fails under
+  `block`. Remove the whole feature folder, records included, which retires it.
+
+Removing single records stays an error. Deleting a UI file that no feature claims any more is not "unknown UI".
 
 ## GitHub Actions
 
-Save as `.github/workflows/ux-check.yml`.
+Save as `.github/workflows/ux-check.yml`. **This workflow has not been run on GitHub**; only its shell script was tried
+locally, with a stand-in for `gh`.
 
 ```yaml
 name: UX check
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   pull_request_review:
     types: [submitted, dismissed]
 
@@ -71,6 +126,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Check the change
         shell: bash
@@ -80,22 +136,31 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
-          approvers=$(
+          # People whose latest review, comments aside, approves the current head commit.
+          reviewers=$(
             gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews?per_page=100" \
-              --jq '.[] | select(.user != null and .state != "COMMENTED" and .state != "PENDING")
-                    | [.user.login, .state, .commit_id, .author_association] | @tsv' |
+              --jq '.[] | select(.user.type == "User" and .state != "COMMENTED" and .state != "PENDING")
+                    | [.user.login, .state, .commit_id] | @tsv' |
             awk -F '\t' -v head="$HEAD_SHA" '
-              { state[$1] = $2; commit[$1] = $3; role[$1] = $4 }
+              { state[$1] = $2; commit[$1] = $3 }
               END {
                 for (user in state)
-                  if (state[user] == "APPROVED" && commit[user] == head && role[user] ~ /^(OWNER|MEMBER|COLLABORATOR)$/)
-                    printf "%s,", user
+                  if (state[user] == "APPROVED" && commit[user] == head) print user
               }'
           )
+          approvers=
+          while read -r user; do
+            [ -n "$user" ] || continue
+            permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$user/permission" --jq .permission)
+            case $permission in
+              admin | write) approvers="$approvers$user," ;;
+            esac
+          done <<< "$reviewers"
           node .ux-superpowers-plugin/scripts/ux.cjs check --base "origin/$BASE_REF" --approvers "$approvers"
 ```
 
 - `fetch-depth: 0` is required. The default fetches one commit, and the check then ends with exit code 2.
+- `edited` runs the check again when the pull request is pointed at another base branch.
 - For a project in a subfolder, add `working-directory` to the last step and write the script path as
   `"$GITHUB_WORKSPACE/.ux-superpowers-plugin/scripts/ux.cjs"`.
 - If the plugin repository is private, the second checkout needs a `token` that may read it.
@@ -106,17 +171,16 @@ jobs:
 
 ### Approving reviewers
 
-The step keeps each person's latest review, ignoring comments, and counts it when it approves **the current head commit** and
-comes from an owner, member or collaborator. `author_association` does not say whether that person may write to the
-repository, so the branch rule below is what enforces who can approve. The list only matters when `releaseAssurance` is
-`external-verified`:
+A review counts when it approves the current head commit and its author has `admin` or `write` permission on the repository
+(GitHub reports `maintain` as `write` and `triage` as `read`). Each lookup that fails fails the step. The list matters only
+when `releaseAssurance` is `external-verified`:
 
 ```json
 { "approvals": { "releaseAssurance": "external-verified" } }
 ```
 
 Then the check fails on every pull request, also one without UI files, until someone approves it. The approval starts the
-workflow again. If the earlier failed run still blocks the merge, re-run its failed job.
+workflow again, and the required check takes the result of the latest run.
 
 ## Make the check required
 
@@ -133,7 +197,7 @@ In the repository settings, add a branch ruleset for the default branch (or a br
 ```
 
 Step 3 matters. The check reads `config.json` as the pull request leaves it, and the workflow also comes from the pull
-request, so a change to either can switch the check off.
+request, so a change to either can switch the check off. The check warns about a changed `config.json`, and does not fail.
 
 Pull requests with merge conflicts do not run `pull_request` workflows. This workflow does not handle a merge queue, whose
 `merge_group` event carries no pull request.
