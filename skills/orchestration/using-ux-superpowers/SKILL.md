@@ -55,10 +55,10 @@ Without a project, offer to create one with `ux init`. If the person declines, w
 
 "Looks great" or "continue" in chat is feedback, not an approval. Answer it with a request:
 
-1. Run `ux request <feature> <checkpoint>`, or `ux show <code>` if `ux status` names a pending request. If something is still
+1. Run `ux request <feature> <checkpoint>`, or `ux show <code>` if `ux status` names a pending request. If something is
    missing, settle it and run `ux request` again: the old code no longer works.
 2. Tell the person you are talking with, who may not see command output:
-   - what it covers, in plain words, and which files to open;
+   - what it covers and what changed, in plain words, and which files to open;
    - open findings and earlier rejections;
    - the line to send as a message of its own, with the real code: `/ux-superpowers:approve <code>`;
    - how to refuse: `/ux-superpowers:reject <code> <reason>`.
@@ -67,8 +67,8 @@ Without a project, offer to create one with `ux init`. If the person declines, w
 
 A code works once, for 72 hours, while the content, missing points and critical findings stay the same.
 
-Never write files in `decisions/`, `evidence/` or `findings/` yourself. If a person wants to skip a checkpoint, run
-`ux waive`. They confirm it the same way.
+Never write files in `decisions/`, `evidence/`, `findings/` or `.ux-superpowers/` yourself. If a person wants to skip a
+checkpoint, run `ux waive`. They confirm it the same way.
 
 ## 5. When something reopens
 

@@ -80,16 +80,18 @@ In globs, `**` crosses folders, `*` and `?` do not. Braces such as `{ts,tsx}` do
 
 What `enforcement` means:
 
-- `off`: the hooks check nothing before an edit. After one, they may still name evidence that it made out of date.
+- `off`: the hooks check neither edits nor release commands. After an edit, they may still name evidence that it made out of date.
 - `warn`: an edit of UI code without an approved handoff goes through, with a note about what is missing. The same holds for a
-  release command, such as `gh pr create`, while a feature with code to verify is not verified.
-- `block`: both are refused until that is settled.
+  release command, such as `gh pr create`, while a feature whose UI files were edited is not verified.
+- `block`: both are refused until that is settled. Claude is also sent back, a few times at most, when it reports such a feature
+  as done.
 
-A feature has code to verify when its handoff has passed or does not apply, or when its UI files were edited. A pull request with
-only design documents goes through.
+A release command is checked only for features whose UI files were edited with Claude's edit tools on this computer. Edits made in
+any other way are missed. A pull request with only design documents goes through.
 
-`ui.unknown` means the same for UI files that no feature lists. The hooks never treat it more strictly than `enforcement`. In every
-mode they refuse edits of files in `decisions/`, `evidence/` and `findings/`.
+`ui.unknown` means the same for UI files that no feature claims, or only an audit. The hooks never treat it more strictly than
+`enforcement`. In every mode they refuse edits of files in `decisions/`, `evidence/`, `findings/` and `.ux-superpowers/`, and shell
+commands that start Claude with an approval or a rejection.
 
 Everything except `ui.include` is policy. Change it only when the person asks for it, never to get past a checkpoint, and never
 change `approvals` yourself.
@@ -286,8 +288,9 @@ ux evidence reorder accessibility-design --verdict pass --by ux-qa:<agent-id>
   hoped for.
 - `--by` is a role of your choice and the ID of the agent that did the review. An agent that wrote part of the content is
   refused. If you do not know the ID, give the role alone. Never make one up.
-- The output also says if the independence of the reviewer is `verified`. That needs a local log that knows the ID. In this version it
-  nearly always says `unverified`. That is expected, and the review still counts.
+- The output also says if the independence of the reviewer is `verified`. That needs the real ID of the agent that did the review.
+  If it says `unverified` because the ID is missing or unknown, correct the ID and record the check again. Any other reason needs
+  no action. An `unverified` review still counts.
 - `--report <path>` adds a written report.
 
 **Findings.** Record each problem. An open critical one stops the design checkpoint:
@@ -387,10 +390,18 @@ checks: they count only if they name at least one file. Nobody signs this checkp
   ux exception <feature> --reason "Checkout is down" --until <date>
   ```
 
+  The exception covers only the emergency itself. If the fix changes files of another feature whose handoff has passed, also ask
+  for a waiver there, after the last edit. It covers the files that `PCMP` nodes list; any other file needs recorded checks:
+
+  ```bash
+  ux waive <other-feature> verified --reason "Checkout is down" --until <date>
+  ```
+
 - **Audit:** `--type audit`. Add a `SCR` node for each screen you judge, because a finding names the nodes it is about. Then record
   findings.
 - **Going on without passing a checkpoint:** only when a person wants it. A waiver ends on its date, such as `2027-01-31`, when the
-  content changes, or when a critical finding is recorded:
+  content changes, or when a critical finding is recorded. It does not help while an earlier checkpoint is open: the request then
+  lists that one under `Still in the way`:
 
   ```bash
   ux waive reorder design --reason "Reviewer is away" --until <date>
