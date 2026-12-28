@@ -72,4 +72,10 @@ function matchGlob(rel, glob) {
   return new RegExp(`^${source}$`, 'su').test(fold(rel));
 }
 
-module.exports = { findRoot, layout, toRel, samePath, matchGlob };
+/** How to run the command line: `ux` is not on PATH, so messages name the script itself. */
+function uxCommand(args) {
+  const script = path.join(__dirname, '..', 'ux.cjs').split(path.sep).join('/');
+  return `node "${script}" ${args}`;
+}
+
+module.exports = { findRoot, layout, toRel, samePath, matchGlob, uxCommand };
