@@ -115,9 +115,10 @@ const EVIDENCE_COVERS = {
 const VERIFIED_CHECKS = CHECKPOINTS.verified.needs.flatMap(({ name }) => name ?? []);
 
 /**
- * What can keep a checkpoint from passing. A need is {kind, id?, message}; `id` is the node, check,
- * finding, file or checkpoint it is about. A need about a covered node also has `waitsFor`: the IDs
- * that an approval of this checkpoint does not settle. The kinds:
+ * What can keep a checkpoint from passing. A need is {kind, id?, message, rule?}; `id` is the node, check,
+ * finding, file or checkpoint it is about, and `rule` tells which rule of the table above it comes from.
+ * A need about a covered node also has `waitsFor`: the IDs that an approval of this checkpoint does not
+ * settle. The kinds:
  * - blocked: an earlier checkpoint has to pass first
  * - invalid: a file cannot be read
  * - duplicate: an ID is defined more than once
@@ -328,7 +329,15 @@ function rulesOf(checkpoint, { changeType, modules, touchesComponent }) {
   });
 }
 
-const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
+/** The fields that tell a rule of the table from the others. */
+const RULE_FIELDS = ['check', 'kind', 'by', 'name'];
+
+/** The needs of a rule that are not met. Each says in `rule` which one it comes from, which tells what can settle it. */
+function checkRule(rule, state) {
+  const result = CHECKS[rule.check](rule, state);
+  const origin = Object.fromEntries(Object.entries(rule).filter(([field]) => RULE_FIELDS.includes(field)));
+  return { ...result, needs: result.needs.map((need) => ({ ...need, rule: origin })) };
+}
 
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,

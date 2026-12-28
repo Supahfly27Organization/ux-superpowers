@@ -1,0 +1,265 @@
+'use strict';
+
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { deriveFeature } = require('../scripts/lib/derive.cjs');
+const { CHECKPOINTS } = require('../scripts/lib/gates.cjs');
+const { canonicalJson, sha256 } = require('../scripts/lib/hash.cjs');
+const { skillFor } = require('../scripts/lib/next-skill.cjs');
+const { createRequest } = require('../scripts/lib/requests.cjs');
+const catalog = require('../references/skill-catalog.json');
+const { NOW, exception, setup } = require('./derive-helpers.cjs');
+const { makeApprovedFeature, makeNode, nodesFile } = require('./helpers.cjs');
+const { start } = require('./hooks-helpers.cjs');
+
+const REPO = path.join(__dirname, '..');
+const CONFIG = 'docs/ux-superpowers/config.json';
+
+/** The skill for each need of a checkpoint, by the start of its message. */
+function skillsIn(feature, checkpoint) {
+  const { changeType, checkpoints } = feature.derive();
+  return checkpoints[checkpoint].needs.map((need) => [need.message, skillFor(need, { changeType })]);
+}
+const skillOf = (feature, checkpoint, pattern) => {
+  const found = skillsIn(feature, checkpoint).filter(([message]) => pattern.test(message));
+  assert.equal(found.length, 1, `${pattern} in ${JSON.stringify(skillsIn(feature, checkpoint), null, 1)}`);
+  return found[0][1];
+};
+
+describe('skillFor', () => {
+  it('names the skill for everything that is missing before the structure is signed', (t) => {
+    const feature = setup(t);
+    feature.edit('feature.json', (data) => { data.documents = []; });
+    assert.equal(skillOf(feature, 'structure', /^There is no brief/), 'ux-brief');
+    assert.equal(skillOf(feature, 'structure', /^There is no blueprint/), 'ux-blueprint');
+    feature.addNodes('requirements.json', [makeNode('REQ-lost-aaaa')]);
+    assert.equal(skillOf(feature, 'structure', /^No SCR or FLOW depends on REQ-lost-aaaa/), 'ux-blueprint');
+    for (const name of ['requirements', 'screens', 'design', 'handoff']) feature.write(`${feature.dir}/${name}.json`, nodesFile());
+    assert.equal(skillOf(feature, 'structure', /^There is no requirement/), 'ux-brief');
+    assert.equal(skillFor({ kind: 'requirement', id: 'SCR-pay-aaaa', rule: { check: 'statesCovered' }, message: '' }, { changeType: 'feature' }),
+      'interaction-design');
+  });
+
+  it('names the skill for the brief of a new product', (t) => {
+    const feature = setup(t, { changeType: 'greenfield' });
+    feature.edit('feature.json', (data) => { data.documents = []; });
+    assert.equal(skillOf(feature, 'brief', /^There is no brief/), 'ux-brief');
+  });
+
+  it('names the skill for the prototype and the handoff', (t) => {
+    const feature = setup(t);
+    feature.editNode('design.json', 'PROTO-pay-aaaa', { files: [] });
+    assert.equal(skillOf(feature, 'design', /lists no files/), 'prototype-design');
+    feature.write(`${feature.dir}/design.json`, nodesFile());
+    assert.equal(skillOf(feature, 'design', /^There is no prototype/), 'prototype-design');
+    feature.write(`${feature.dir}/handoff.json`, nodesFile(makeNode('PCMP-payform-aaaa')));
+    assert.equal(skillOf(feature, 'handoff', /^No AC depends on/), 'ux-handoff');
+    assert.equal(skillOf(feature, 'handoff', /lists no files/), 'ux-handoff');
+    feature.write(`${feature.dir}/handoff.json`, nodesFile());
+    assert.equal(skillOf(feature, 'handoff', /^There is no component contract/), 'ux-handoff');
+  });
+
+  it('a screen without a component needs the design system, or the design of a feature that reuses it', (t) => {
+    for (const [changeType, skill] of [['feature', 'prototype-design'], ['redesign', 'design-system'], ['greenfield', 'design-system']]) {
+      const feature = setup(t, { changeType });
+      feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa'] });
+      feature.write(`${feature.dir}/design.json`, nodesFile());
+      assert.equal(skillOf(feature, 'handoff', /SCR-pay-aaaa .* has no component/), skill, changeType);
+    }
+  });
+
+  it('an architecture that is missing needs a skill, one that is not approved a signature', (t) => {
+    const feature = setup(t);
+    assert.equal(skillOf(feature, 'handoff', /architecture.* is not approved/), null);
+    fs.rmSync(path.join(feature.root, 'docs/ux-superpowers/project/frontend-architecture.md'));
+    assert.equal(skillOf(feature, 'handoff', /^There is no project\/frontend-architecture/), 'frontend-architecture');
+  });
+
+  it('evidence needs the skill that produces it, and none for the review by an agent', (t) => {
+    const feature = setup(t);
+    assert.equal(skillOf(feature, 'design', /ux-critique/), 'ux-critique');
+    assert.equal(skillOf(feature, 'design', /accessibility-design/), 'accessibility-review');
+    assert.equal(skillOf(feature, 'verified', /engineering-tests/), 'frontend-testing');
+    assert.equal(skillOf(feature, 'verified', /ux-verification/), 'ux-verification');
+    assert.equal(skillOf(feature, 'verified', /frontend-review/), null);
+  });
+
+  it('nothing that a skill cannot settle names one', (t) => {
+    const feature = setup(t);
+    feature.find();
+    feature.addNodes('handoff.json', [makeNode('REQ-pay-aaaa')]);
+    feature.write(`${feature.dir}/broken.json`, '{');
+    const seen = new Set();
+    const check = () => {
+      const { changeType, checkpoints } = feature.derive();
+      for (const need of Object.values(checkpoints).flatMap(({ needs }) => needs)) {
+        if (need.rule && need.rule.check !== 'noCriticalFinding') continue;
+        seen.add(need.kind);
+        assert.equal(skillFor(need, { changeType }), null, need.message);
+      }
+    };
+    check();
+    fs.rmSync(path.join(feature.root, feature.dir, 'broken.json'));
+    feature.removeNode('handoff.json', 'REQ-pay-aaaa');
+    feature.decide('checkout', 'structure', { decision: 'reject', reason: 'Too long' });
+    check();
+    feature.passUpTo('structure');
+    feature.removeNode('requirements.json', 'US-pay-aaaa');
+    feature.editNode('requirements.json', 'REQ-pay-aaaa', { title: 'Pay by card' });
+    check();
+    for (const kind of ['invalid', 'duplicate', 'blocked', 'finding', 'signature', 'rejected', 'changed', 'removed']) {
+      assert.ok(seen.has(kind), `no need of the kind ${kind} was checked`);
+    }
+  });
+
+  it('the text of a message does not matter', (t) => {
+    const feature = setup(t);
+    feature.edit('feature.json', (data) => { data.documents = []; });
+    feature.addNodes('requirements.json', [makeNode('REQ-lost-aaaa')]);
+    const { changeType, checkpoints } = feature.derive();
+    const needs = Object.values(checkpoints).flatMap((checkpoint) => checkpoint.needs);
+    const skillsWith = (more) => needs.map((need) => skillFor({ ...need, ...more }, { changeType }));
+    const skills = skillsWith({});
+    for (const name of ['ux-brief', 'ux-blueprint', 'ux-handoff']) assert.ok(skills.includes(name), name);
+    for (const message of ['', 'There is no blueprint', 'No AC depends on it']) assert.deepEqual(skillsWith({ message }), skills, message);
+  });
+
+  it('every need that a skill can settle names a skill of the catalog', () => {
+    const names = catalog.map(({ name }) => name);
+    // Who can settle a finding depends on what it is about. The frontend review is the work of an agent.
+    const withoutSkill = ['noCriticalFinding', 'frontend-review'];
+    for (const [checkpoint, { needs }] of Object.entries(CHECKPOINTS)) {
+      for (const { check, name, kind, by } of needs) {
+        const skill = skillFor({ kind: 'requirement', rule: { check, name, kind, by }, message: '' }, { changeType: 'feature' });
+        if (withoutSkill.includes(name ?? check)) assert.equal(skill, null, check);
+        else assert.ok(names.includes(skill), `${checkpoint}: ${name ?? check} gives ${skill}`);
+      }
+    }
+  });
+});
+
+describe('the rule of a need', () => {
+  const withoutRule = ({ rule, ...need }) => need;
+
+  it('is in each need that comes from the table, with the fields that tell it from others', (t) => {
+    const feature = setup(t);
+    feature.edit('feature.json', (data) => { data.documents = []; });
+    feature.addNodes('requirements.json', [makeNode('REQ-lost-aaaa')]);
+    const { checkpoints } = feature.derive();
+    assert.deepEqual(checkpoints.structure.needs.flatMap(({ rule }) => rule ?? []), [
+      { check: 'document', kind: 'brief' }, { check: 'document', kind: 'blueprint' },
+      { check: 'requirementsReached', by: ['SCR', 'FLOW'] },
+    ]);
+    const [blocked, critique, accessibility, ...signatures] = checkpoints.design.needs;
+    assert.deepEqual([blocked, critique, accessibility].map(({ id, rule }) => [id, rule]),
+      [
+        ['structure', undefined], ['ux-critique', { check: 'evidence', name: 'ux-critique' }],
+        ['accessibility-design', { check: 'evidence', name: 'accessibility-design' }],
+      ]);
+    assert.notEqual(signatures.length, 0);
+    for (const need of signatures) assert.ok(!Object.hasOwn(need, 'rule'), need.id);
+  });
+
+  it('changes neither the digest nor what an approval code is bound to', (t) => {
+    const feature = setup(t);
+    feature.write(`${feature.dir}/requirements.json`, nodesFile());
+    const { digest, ...status } = deriveFeature(feature.root, 'checkout', { now: NOW });
+    assert.ok(status.checkpoints.structure.needs.some(({ rule }) => rule?.check === 'requirement'));
+    const checkpoints = Object.fromEntries(Object.entries(status.checkpoints)
+      .map(([name, one]) => [name, { ...one, needs: one.needs.map(withoutRule) }]));
+    assert.equal(digest, sha256(canonicalJson({ ...status, checkpoints })).slice(0, 12));
+
+    const terms = { feature: 'checkout', checkpoint: 'structure', kind: 'waive', reason: 'Trial', until: '2027-01-31', now: NOW };
+    const { code } = createRequest(feature.root, terms);
+    const { shown } = JSON.parse(feature.read(`.ux-superpowers/requests/${code}.json`));
+    assert.deepEqual(shown.needs, checkpoints.structure.needs);
+  });
+});
+
+describe('ux status', { concurrency: 8 }, () => {
+  /** A copy of the plugin in which only these skills exist, as "module/name". */
+  function install({ root }, ...skills) {
+    const plugin = path.join(root, 'plugin');
+    for (const folder of ['scripts', 'schemas', 'references']) {
+      fs.cpSync(path.join(REPO, folder), path.join(plugin, folder), { recursive: true });
+    }
+    for (const skill of skills) {
+      fs.mkdirSync(path.join(plugin, 'skills', skill), { recursive: true });
+      fs.writeFileSync(path.join(plugin, 'skills', skill, 'SKILL.md'), '');
+    }
+    return async (...args) => {
+      const { exit, stdout, stderr } = await start([path.join(plugin, 'scripts/ux.cjs'), 'status', ...args], root, '');
+      assert.equal(exit, 0, stderr);
+      return stdout;
+    };
+  }
+  const nextIn = (text) => text.split('\n').filter((line) => /^(?:Next|Skill):/.test(line));
+
+  it('names the skill under the next step, in the overview and as JSON', async (t) => {
+    const feature = setup(t);
+    feature.addFeature('refunds');
+    feature.passUpTo('structure');
+    const status = install(feature, 'ux/ux-critique');
+    const [one, all, json, allJson] = await Promise.all([
+      status('checkout'), status(), status('checkout', '--json'), status('--json'),
+    ]);
+    const [next, skill, ...more] = nextIn(one);
+    assert.match(next, /^Next: run ux-critique, /);
+    assert.deepEqual([skill, more], ['Skill: ux-critique', []]);
+    // The project has nothing open, and refunds only waits for a signature.
+    assert.match(all, /^checkout .*\n {2}Next: run ux-critique, .*\n {2}Skill: ux-critique\nrefunds .*\n {2}Next: .*request refunds structure\n/m);
+    assert.equal(all.match(/Skill:/g).length, 1);
+    assert.equal(JSON.parse(json).skill, 'ux-critique');
+    const { project, features } = JSON.parse(allJson);
+    assert.deepEqual([project, ...features].map((item) => item.skill), [null, 'ux-critique', null]);
+  });
+
+  it('names the skill for the first of several open points', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('foundation');
+    feature.edit('feature.json', (data) => { data.documents = []; });
+    const status = install(feature, 'ux/ux-brief', 'ux/ux-blueprint');
+    assert.match(await status('checkout'), /\nNext: settle the points above, .*\nSkill: ux-brief\n/);
+  });
+
+  it('names no skill that is not installed or whose module is off', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('structure');
+    const status = install(feature, 'ux/ux-brief');
+    assert.doesNotMatch(await status('checkout'), /Skill:/);
+    assert.equal(JSON.parse(await status('checkout', '--json')).skill, null);
+
+    const other = setup(t);
+    other.passUpTo('structure');
+    other.write(CONFIG, { schema: 'ux/config@1', modules: ['frontend'] });
+    assert.doesNotMatch(await install(other, 'ux/ux-critique')('checkout'), /Skill:/);
+  });
+
+  it('names no skill while a person has to decide or a file has to be repaired', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('structure');
+    createRequest(feature.root, { feature: 'checkout', checkpoint: 'design', kind: 'approve' });
+    const status = install(feature, 'ux/ux-critique');
+    const waiting = await status('checkout');
+    assert.match(waiting, /Next: a person decides/);
+    assert.doesNotMatch(waiting, /Skill:/);
+    feature.write(CONFIG, '{');
+    assert.doesNotMatch(await status('checkout'), /Skill:/);
+  });
+
+  it('names the skill for a check that is owed after an exception', async (t) => {
+    const feature = setup(t, { changeType: 'emergency' });
+    feature.decide('checkout', 'verified', { ...exception, expires: '2099-01-01T00:00:00Z' });
+    const status = install(feature, 'frontend/frontend-testing');
+    assert.match(await status('checkout'), /\nNext: run engineering-tests, .*\nSkill: frontend-testing\n/);
+  });
+
+  it('names no skill when everything has passed', async (t) => {
+    const feature = makeApprovedFeature();
+    t.after(feature.cleanup);
+    const status = install(feature, ...catalog.map(({ module, name }) => `${module}/${name}`));
+    assert.doesNotMatch(await status('checkout'), /Skill:/);
+  });
+});

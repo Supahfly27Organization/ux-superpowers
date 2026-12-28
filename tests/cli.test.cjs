@@ -753,9 +753,10 @@ describe('ux', { concurrency: 8 }, () => {
     ]);
     const expected = JSON.parse(JSON.stringify(deriveFeature(feature.root, 'checkout')));
     const foundation = JSON.parse(JSON.stringify(deriveProject(feature.root)));
-    assert.deepEqual(JSON.parse(one.stdout), expected);
-    assert.deepEqual(JSON.parse(project.stdout), foundation);
-    assert.deepEqual(JSON.parse(all.stdout), { project: foundation, features: [expected] });
+    // Only a signature is left in both, so no skill helps.
+    assert.deepEqual(JSON.parse(one.stdout), { ...expected, skill: null });
+    assert.deepEqual(JSON.parse(project.stdout), { ...foundation, skill: null });
+    assert.deepEqual(JSON.parse(all.stdout), { project: { ...foundation, skill: null }, features: [{ ...expected, skill: null }] });
   });
 
   it('status names what is missing and the next command', async (t) => {

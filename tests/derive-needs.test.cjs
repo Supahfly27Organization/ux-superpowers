@@ -70,7 +70,7 @@ test('a need that is about nothing in particular has no id', (t) => {
   const { checkpoint, edit } = setup(t);
   edit('requirements.json', (data) => { data.nodes = []; });
   const need = checkpoint('structure').needs.find(({ message }) => /no requirement/.test(message));
-  assert.deepEqual(Object.keys(need), ['kind', 'message']);
+  assert.deepEqual(Object.keys(need), ['kind', 'message', 'rule']);
 });
 
 test('a node with a missing dependency needs more than a signature', (t) => {
