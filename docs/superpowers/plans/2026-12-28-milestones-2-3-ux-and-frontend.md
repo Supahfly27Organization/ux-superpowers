@@ -187,7 +187,7 @@ test('a rule file that throws is reported as a problem and stops no other rule',
 
 **Interfaces:**
 - Produces: `judgeReport(report: object, { required: string[], newestSource: number }) -> { verdict: 'pass' | 'fail' | 'blocked', problems: string[], tests: { [id]: 'passed' | 'failed' | 'missing' } }`
-- Produces: `findWebTools(root: string) -> { playwright: Tool, axe: Tool }` with `Tool = { status: 'available' | 'tool-missing' | 'version-too-old', version: string | null, install: string }`. It reads `package.json` files only and starts nothing. The lowest Playwright version is 1.62.
+- Produces: `findWebTools(root: string) -> { playwright: Tool, axe: Tool }` with `Tool = { status: 'available' | 'tool-missing' | 'version-too-old', version: string | null, install: string }`. It reads `package.json` files only and starts nothing. The lowest Playwright version is 1.64, the first whose report shows which browser projects were run.
 - Produces: `ux evidence <feature> ux-verification --tool playwright --report <file> --by <role>:<agent-id>`. The verdict is computed. A given `--verdict` that is better than the computed one is refused.
 - A test proves a criterion through the tag `@<AC id>`, for example `{ tag: '@AC-pay-y7mk' }`.
 
