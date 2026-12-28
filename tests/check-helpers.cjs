@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { runCheck } = require('../scripts/lib/check.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
-const { makeApprovedFeature, makeNode } = require('./helpers.cjs');
+const { makeFeature, makeApprovedFeature, makeNode } = require('./helpers.cjs');
 
 const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
 const DOCS = 'docs/ux-superpowers';
@@ -30,11 +30,13 @@ function commit(cwd, message = 'change') {
 
 /** Everything committed on main, then a branch "work" for the change. */
 function startRepository(folder) {
-  git(folder, 'init', '-q', '-b', 'main');
+  git(folder, 'init', '-q', '--template=', '-b', 'main');
   git(folder, 'config', 'user.name', 'Test');
   git(folder, 'config', 'user.email', 'test@example.invalid');
   git(folder, 'config', 'commit.gpgsign', 'false');
   git(folder, 'config', 'core.autocrlf', 'false');
+  // Otherwise every commit starts another git process to look for work, which triples its time on Windows.
+  git(folder, 'config', 'maintenance.auto', 'false');
   commit(folder, 'base');
   git(folder, 'checkout', '-qb', 'work');
 }
@@ -65,13 +67,43 @@ function extend(project) {
   return Object.assign(project, { remove, move, configure, cover, addPlain, addSharedButton, readText: read });
 }
 
+const BLOCK = { enforcement: 'block' };
+const templates = new Map();
+process.on('exit', () => templates.forEach((template) => template.cleanup()));
+
+/** One repository for each kind of project that a test file uses: init and the first commit cost the most. */
+function templateOf(make, options) {
+  const key = `${make.name} ${JSON.stringify(options)}`;
+  if (!templates.has(key)) {
+    const template = extend(make(options));
+    template.configure(BLOCK);
+    startRepository(template.root);
+    templates.set(key, template);
+  }
+  return templates.get(key);
+}
+
+/** A copy of the template, with the helpers of a feature bound to it. */
+function copyOf(template, options) {
+  const project = extend(makeFeature(options));
+  for (const name of fs.readdirSync(project.root)) fs.rmSync(path.join(project.root, name), { recursive: true });
+  fs.cpSync(template.root, project.root, { recursive: true });
+  // Its records must be dated after those that came with the copy.
+  const latest = template.nextTime();
+  while (project.nextTime() < latest);
+  return project;
+}
+
 /** A project whose state on main is what `prepare` leaves, then the branch "work". */
-function setup(t, { make = makeApprovedFeature, config = { enforcement: 'block' }, prepare, ...options } = {}) {
-  const project = extend(make(options));
+function setup(t, { make = makeApprovedFeature, config = BLOCK, prepare, ...options } = {}) {
+  const project = copyOf(templateOf(make, options), options);
   t.after(project.cleanup);
-  project.configure(config);
-  prepare?.(project);
-  startRepository(project.root);
+  if (prepare || config !== BLOCK) {
+    project.configure(config);
+    prepare?.(project);
+    commit(project.root, 'base');
+    git(project.root, 'branch', '-qf', 'main', 'HEAD');
+  }
   return project;
 }
 

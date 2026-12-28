@@ -82,6 +82,15 @@ function classifyUi(root, absPath, rel) {
 }
 
 /**
+ * True for a UI file: inside the project, not one of the plugin's documents, matched by
+ * `ui.include` and not by `ui.exclude`. `rel` is relative to the project root, with forward slashes.
+ */
+function isUiFile(rel, { include, exclude }) {
+  const matches = (glob) => matchGlob(rel, glob);
+  return !isOutside(rel) && !matches(`${DOCS}/**`) && include.some(matches) && !exclude.some(matches);
+}
+
+/**
  * What a file is to the workflow. `components` holds PCMP node IDs. `root` must be the project that
  * holds the file, so pass findRoot(absPath): a worktree has its own. A file that is not UI is
  * answered from the config and its path alone, because every edit in a project asks.
@@ -92,9 +101,7 @@ function classify(root, absPath) {
   if (isOutside(rel)) return classification('not-ui');
   if (matchGlob(rel, `${DOCS}/**`)) return classifyDocs(root, absPath, rel);
 
-  const { include, exclude } = loadConfig(root).config.ui;
-  const matches = (glob) => matchGlob(rel, glob);
-  if (!include.some(matches) || exclude.some(matches)) return classification('not-ui');
+  if (!isUiFile(rel, loadConfig(root).config.ui)) return classification('not-ui');
   return classifyUi(root, absPath, rel);
 }
 
@@ -168,4 +175,4 @@ function openIssues(root, { kind, features, components }, derived = {}) {
   return issues.filter(Boolean);
 }
 
-module.exports = { classify, openIssues };
+module.exports = { classify, isUiFile, openIssues };
