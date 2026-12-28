@@ -1,0 +1,44 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "CMP-payform-e5tb",
+      "kind": "CMP",
+      "title": "Payment form",
+      "deps": [
+        "SCR-pay-j6sc",
+        "CMP-button-h3nd"
+      ]
+    },
+    {
+      "id": "CMP-receipt-q2gv",
+      "kind": "CMP",
+      "title": "Receipt",
+      "deps": [
+        "SCR-receipt-w3pi"
+      ]
+    },
+    {
+      "id": "PROTO-pay-a4zr",
+      "kind": "PROTO",
+      "title": "Prototype of the pay screen",
+      "deps": [
+        "SCR-pay-j6sc"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/checkout/prototype/pay.html"
+      ]
+    },
+    {
+      "id": "PROTO-receipt-u6hn",
+      "kind": "PROTO",
+      "title": "Prototype of the receipt screen",
+      "deps": [
+        "SCR-receipt-w3pi"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/checkout/prototype/receipt.html"
+      ]
+    }
+  ]
+}

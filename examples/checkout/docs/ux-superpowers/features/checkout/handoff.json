@@ -1,0 +1,45 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "AC-pay-y7mk",
+      "kind": "AC",
+      "title": "The button shows the amount that will be charged",
+      "deps": [
+        "REQ-pay-b5ye",
+        "SCR-pay-j6sc"
+      ]
+    },
+    {
+      "id": "AC-receipt-f3dw",
+      "kind": "AC",
+      "title": "The receipt shows the amount and the number of tickets",
+      "deps": [
+        "REQ-receipt-m4qa",
+        "SCR-receipt-w3pi"
+      ]
+    },
+    {
+      "id": "PCMP-payform-s5ao",
+      "kind": "PCMP",
+      "title": "payForm()",
+      "deps": [
+        "CMP-payform-e5tb"
+      ],
+      "files": [
+        "src/checkout/pay-form.js"
+      ]
+    },
+    {
+      "id": "PCMP-receipt-v2cx",
+      "kind": "PCMP",
+      "title": "receipt()",
+      "deps": [
+        "CMP-receipt-q2gv"
+      ],
+      "files": [
+        "src/checkout/receipt.js"
+      ]
+    }
+  ]
+}

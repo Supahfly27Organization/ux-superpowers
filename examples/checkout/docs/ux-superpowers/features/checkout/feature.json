@@ -1,0 +1,25 @@
+{
+  "schema": "ux/feature@1",
+  "slug": "checkout",
+  "title": "Checkout",
+  "changeType": "feature",
+  "sources": [
+    "src/checkout/**"
+  ],
+  "documents": [
+    {
+      "id": "DOC-brief-t2wm",
+      "kind": "brief",
+      "path": "docs/ux-superpowers/features/checkout/brief.md",
+      "deps": []
+    },
+    {
+      "id": "DOC-blueprint-c6xe",
+      "kind": "blueprint",
+      "path": "docs/ux-superpowers/features/checkout/blueprint.md",
+      "deps": [
+        "DOC-brief-t2wm"
+      ]
+    }
+  ]
+}

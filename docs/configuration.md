@@ -1,0 +1,372 @@
+# Configuration
+
+A project has one `config.json`, and each feature has one `feature.json`. Below, `ux` stands for:
+
+```text
+node "<plugin folder>/scripts/ux.cjs"
+```
+
+Settings act in two places: the hooks, which run inside Claude Code sessions, and `ux check`, which runs in CI
+([ci.md](ci.md)). The hooks are a workflow guard, not a security boundary. A local approval is a record, not proof of who
+gave it.
+
+## config.json
+
+The file is `docs/ux-superpowers/config.json`. A folder with this file is a project. Commands look for it in the current
+folder and then upwards, the hooks also upwards from an edited file. `ux init` creates it, with an empty `ui.include`.
+
+Every key is optional. An empty object gives these defaults:
+
+```json
+{
+  "schema": "ux/config@1",
+  "enforcement": "warn",
+  "modules": ["ux", "frontend"],
+  "ui": {
+    "include": [],
+    "exclude": ["**/*.test.*", "**/*.spec.*", "**/*.stories.*"],
+    "unknown": "warn"
+  },
+  "approvals": {
+    "structure": "human",
+    "design": "human",
+    "handoff": "agent",
+    "verified": "computed",
+    "releaseAssurance": "local-prompt",
+    "neverWaive": []
+  },
+  "retries": { "stopBlocks": 2 }
+}
+```
+
+Your keys are laid over the defaults one by one. A list replaces the default list; it does not add to it.
+
+**If the file is invalid** (not JSON, an unknown key, a wrong value), all of it is ignored and the defaults apply. Then:
+
+- no file counts as UI, so no edit is checked;
+- only a person can approve, and approvals by agents stop counting;
+- no waiver counts, and no new waiver or exception can be requested.
+
+`ux status <feature>` names the error under `Problems`.
+
+### Path patterns
+
+`ui.include`, `ui.exclude` and `sources` use the same patterns. A pattern is matched against the path from the project
+folder, with `/` between folders.
+
+- `**` matches any number of folders. `*` and `?` stay within one name.
+- All other characters are literal. `{ts,tsx}` and `[ab]` do not work: write one pattern for each.
+- A leading `./` is ignored. A trailing `/` means everything below that folder.
+- Windows and macOS ignore letter case. Linux does not.
+
+### `schema`
+
+- Default: `"ux/config@1"`
+- Allowed: `ux/config@1`
+
+The version of this file format. It changes nothing.
+
+```json
+{ "schema": "ux/config@1" }
+```
+
+### `enforcement`
+
+- Default: `"warn"`
+- Allowed: `off`, `warn`, `block`
+
+How strict the plugin is.
+
+| | `off` | `warn` | `block` |
+|---|---|---|---|
+| Edit of a UI file whose design is not approved | nothing | a note to Claude, once per file and session | the edit is refused |
+| `gh pr create`, `gh pr merge`, `gh release create` or `npm publish` while a feature with UI files edited here is not verified | nothing | a note to Claude | the command is refused |
+| Claude says the work is done while such a feature is not verified | nothing | a message to you | Claude is told to continue, see `retries.stopBlocks` |
+| Hint to Claude on a prompt that clearly asks for UX work | none | yes | yes |
+| `ux check` in CI, open checkpoint | not checked | warning, exit code 0 | error, exit code 1 |
+
+In every mode, the hooks refuse an edit of a record file (approvals, check results, findings) by Claude's file editing
+tools. Claude still gets the state of the project at the start of a session, and a note when an edit puts check results
+out of date. With `off`, `ux check` still reports broken or changed records and changes to the rules. The `ux` commands
+work the same in every mode.
+
+The refusal of release commands reads the command text. There are ways around it.
+
+```json
+{ "enforcement": "block" }
+```
+
+### `modules`
+
+- Default: `["ux", "frontend"]`
+- Allowed: `ux`, `frontend`
+
+With `frontend`, the checkpoint `handoff` of a new feature or redesign also needs a component contract (`PCMP`) and an
+approved `project/frontend-architecture.md`. Without it, neither is needed. The check `frontend-review` is needed for
+`verified` either way.
+
+`ux` changes nothing in this version.
+
+```json
+{ "modules": ["ux"] }
+```
+
+### `ui.include`
+
+- Default: `[]`
+- Allowed: a list of path patterns
+
+Which files are user interface code. **While the list is empty, no file is checked**, neither by the hooks nor by
+`ux check`, whatever the `sources` of your features say. Files under `docs/ux-superpowers/` never count.
+
+```json
+{ "ui": { "include": ["src/**/*.tsx", "src/**/*.css"] } }
+```
+
+### `ui.exclude`
+
+- Default: `["**/*.test.*", "**/*.spec.*", "**/*.stories.*"]`
+- Allowed: a list of path patterns
+
+Files that are not UI code although `ui.include` matches them. Your list replaces the default, so repeat the defaults you
+still want.
+
+Keep prototypes under `docs/ux-superpowers/`, or in a folder that this list names. Elsewhere a prototype counts as UI code.
+Then an edit of it asks for an approved design, and the design cannot be approved without the prototype.
+
+```json
+{ "ui": { "exclude": ["**/*.test.*", "**/*.spec.*", "**/*.stories.*", "prototypes/**"] } }
+```
+
+### `ui.unknown`
+
+- Default: `"warn"`
+- Allowed: `off`, `warn`, `block`
+
+What happens to a UI file that no feature lists in `sources` and no component contract lists in `files`.
+
+- In the hooks, `enforcement` is the upper limit: an edit is refused only when both are `block`, and nothing happens with
+  `"enforcement": "off"`.
+- In `ux check`, this value applies as written: `block` is an error also with `"enforcement": "warn"`. With
+  `"enforcement": "off"` it is not checked. A file that only an `audit` feature lists counts as unknown here, but not in
+  the hooks.
+
+```json
+{ "ui": { "unknown": "block" } }
+```
+
+### `approvals.structure`
+
+- Default: `"human"`
+- Allowed: `human`, `agent`
+
+Who may approve the checkpoint `structure`. With `human`, a person types `/ux-superpowers:approve <code>`. With `agent`,
+an agent may also run `ux approve <feature> structure --by <role>`. A change back to `human` stops the earlier approvals
+by agents from counting.
+
+The project's shared files (checkpoint `foundation`) always need a person.
+
+```json
+{ "approvals": { "structure": "agent" } }
+```
+
+### `approvals.design`
+
+- Default: `"human"`
+- Allowed: `human`, `agent`
+
+The same for the checkpoint `design`.
+
+```json
+{ "approvals": { "design": "agent" } }
+```
+
+### `approvals.handoff`
+
+- Default: `"agent"`
+- Allowed: `human`, `agent`
+
+The same for the checkpoint `handoff`.
+
+```json
+{ "approvals": { "handoff": "human" } }
+```
+
+### `approvals.verified`
+
+- Default: `"computed"`
+- Allowed: `computed`
+
+Nobody approves `verified`. It passes when the check results for the current content are there. There is nothing to change.
+
+```json
+{ "approvals": { "verified": "computed" } }
+```
+
+### `approvals.releaseAssurance`
+
+- Default: `"local-prompt"`
+- Allowed: `none`, `local-prompt`, `external-verified`
+
+Only `external-verified` changes something: `ux check` then fails unless it gets `--approvers <names>`, the people who
+approved the pull request. It fails also for a change without UI files. It does not check the names; the CI workflow has
+to take them from a trusted place ([ci.md](ci.md)). With `"enforcement": "off"` nothing is asked.
+
+`none` and `local-prompt` behave the same in this version.
+
+```json
+{ "approvals": { "releaseAssurance": "external-verified" } }
+```
+
+### `approvals.neverWaive`
+
+- Default: `[]`
+- Allowed: a list of names of checkpoints and checks
+
+A waiver lets work go on although a checkpoint has not passed. A checkpoint cannot be waived when the list holds its name
+or the name of a check it needs. A waiver recorded earlier stops counting too.
+
+| Checkpoint | Names that forbid its waiver |
+|---|---|
+| foundation | `foundation` |
+| structure | `structure` |
+| design | `design`, `ux-critique`, `accessibility-design` |
+| handoff | `handoff` |
+| verified | `verified`, `engineering-tests`, `frontend-review`, `ux-verification` |
+
+Any other text is accepted and does nothing, so check the spelling.
+
+An exception for an emergency (`ux exception`) still lets these through. The request that the person sees names them.
+
+```json
+{ "approvals": { "neverWaive": ["ux-verification"] } }
+```
+
+### `retries.stopBlocks`
+
+- Default: `2`
+- Allowed: a whole number, 0 or more
+
+Used only with `"enforcement": "block"`. When Claude says the work is done, although a feature with UI files edited in the
+session is not verified, Claude is told to continue. This is how many times that happens for the same state of a feature.
+In one session it happens at most 3 times per feature, whatever the number. With 0 it never happens. It does not happen
+while an approval request waits for a person.
+
+The claim is recognized in plain English only, and some are missed.
+
+```json
+{ "retries": { "stopBlocks": 1 } }
+```
+
+## feature.json
+
+The file is `docs/ux-superpowers/features/<slug>/feature.json`. `ux feature <slug> --title <title> --type <type>` creates
+it, with empty `sources` and `documents`. All keys are required, so there are no defaults. While the file is invalid, no
+checkpoint of the feature passes.
+
+```json
+{
+  "schema": "ux/feature@1",
+  "slug": "checkout",
+  "title": "Checkout",
+  "changeType": "feature",
+  "sources": ["src/checkout/**"],
+  "documents": [
+    {
+      "id": "DOC-checkout-b5ye",
+      "kind": "brief",
+      "path": "docs/ux-superpowers/features/checkout/brief.md",
+      "deps": []
+    }
+  ]
+}
+```
+
+### `schema`
+
+- Default: none, required
+- Allowed: `ux/feature@1`
+
+The version of this file format.
+
+### `slug`
+
+- Default: none, required
+- Allowed: lowercase letters, digits and single hyphens, such as `guest-checkout`. Not `project`
+
+The name of the feature in commands. It must equal the folder name.
+
+### `title`
+
+- Default: none, required
+- Allowed: any text that is not empty
+
+Shown by `ux status`. A change reopens nothing.
+
+### `changeType`
+
+- Default: none, required
+- Allowed: `greenfield`, `feature`, `redesign`, `bugfix`, `refactor`, `emergency`, `audit`
+
+Which checkpoints apply.
+
+| Value | Checkpoints |
+|---|---|
+| `greenfield`, `feature` | `structure`, `design`, `handoff`, `verified`. The two behave the same in this version |
+| `redesign` | The same four. It also claims files of existing components, see below |
+| `bugfix`, `refactor` | Only `verified`, with `engineering-tests`. `ux-verification` too when the change touches an approved component |
+| `emergency` | Only `verified`, with all three checks. A person can grant an exception until a date; the checks are still owed |
+| `audit` | None. It reviews and changes nothing |
+
+**A redesign claims every UI file that its `sources` match**, also a file that an existing component lists. Until its
+`handoff` passes, the hooks treat an edit of such a file as an edit of unapproved design. Keep its `sources` narrow.
+
+`ux check` warns when a change alters `changeType` or `sources` of an existing feature.
+
+### `sources`
+
+- Default: none, required
+- Allowed: a list of path patterns, which may be empty
+
+The code of the feature. A UI file that matches belongs to it: the hooks check an edit against this feature's design, and
+`ux check` asks this feature to cover the change. It also decides whether a bug fix touches an approved component. Only
+files that `ui.include` matches are UI files. A change of the list reopens no approval.
+
+### `documents`
+
+- Default: none, required
+- Allowed: a list, which may be empty. Each entry has the four keys below
+
+The documents of the feature that are approved as a whole, such as the brief.
+
+### `documents[].id`
+
+- Default: none, required
+- Allowed: `DOC-<name>-<four letters or digits>`. `ux id DOC <name>` prints a new one
+
+Other items name the document by this ID in their `deps`.
+
+### `documents[].kind`
+
+- Default: none, required
+- Allowed: `brief`, `blueprint`, `requirements`, `architecture`, `prototype`
+
+`brief`, `blueprint` and `requirements` are approved with `structure`, `prototype` with `design`. `structure` needs a
+`brief` and a `blueprint`. Do not list `architecture` here: the architecture belongs in `project/frontend-architecture.md`,
+and here no checkpoint covers it.
+
+### `documents[].path`
+
+- Default: none, required
+- Allowed: the path of a file, from the project folder
+
+The approval is bound to the content of this file. A change reopens it. Line endings and spaces at the ends of lines do
+not count.
+
+### `documents[].deps`
+
+- Default: none, required
+- Allowed: a list of item IDs, which may be empty
+
+What the document depends on. When one of those changes, the document has to be approved again. An item of a later
+checkpoint is the exception: it is approved there.

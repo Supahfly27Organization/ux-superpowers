@@ -1,0 +1,33 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "REQ-pay-b5ye",
+      "kind": "REQ",
+      "title": "A buyer can pay by card",
+      "deps": []
+    },
+    {
+      "id": "US-pay-n2fo",
+      "kind": "US",
+      "title": "As a buyer I want to see the amount before I pay",
+      "deps": [
+        "REQ-pay-b5ye"
+      ]
+    },
+    {
+      "id": "REQ-receipt-m4qa",
+      "kind": "REQ",
+      "title": "A buyer gets a receipt after a payment",
+      "deps": []
+    },
+    {
+      "id": "US-receipt-d7lu",
+      "kind": "US",
+      "title": "As a buyer I want to see what I paid",
+      "deps": [
+        "REQ-receipt-m4qa"
+      ]
+    }
+  ]
+}
