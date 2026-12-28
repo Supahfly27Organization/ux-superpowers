@@ -125,8 +125,8 @@ one of their own, `foundation` (F0), which a person signs.
 | **4. Verified** | F2, F3, F4, F5 and G6, F6 | Build and tests pass, frontend review done, interface matches the approved design | Computed. The CI check can ask for an approving review |
 
 - **The core checks what the files can show:** that the documents, screens, prototype, criteria and contracts exist, are
-  linked and have current results. Rules for wireframes, required states and personality follow with milestone 2. Greenfield
-  work has no separate signature for the brief so far.
+  linked and have current results. Rules for wireframes, required states and personality follow with milestone 2. A
+  separate signature for the brief of a new product is decided and follows with milestone 2.
 - **G6 and F5 are the same check** and share one record.
 - **Reviews come before the design signature,** so the person signing sees them and all open findings in the request. A person
   can sign earlier, but the checkpoint passes only with the reviews.
@@ -297,9 +297,8 @@ the rest. Detection is a script that reads each project folder.
 
 | Priority | Profiles |
 |---|---|
-| P0 | React, Next.js, .NET MAUI |
-| P1 | Angular, Vue, WPF |
-| P2 | Avalonia, React Native, Flutter, SwiftUI, Jetpack Compose |
+| First | React with TypeScript and Vite |
+| When a project needs it | Next.js, Angular, Vue, Avalonia, React Native, Flutter, SwiftUI, Jetpack Compose |
 
 - **Web:** the project's own Playwright and axe-core. We never install them. If they are missing, the result is "not run,
   blocked", with a command for a person to approve.
@@ -337,12 +336,13 @@ tests/  evals/  examples/  docs/
 |---|---|
 | 1. Core | State, command line, approval, hooks, CI check, entry skill |
 | 2. UX module | The 16 UX skills and 6 agents, Claude Design and manual providers, web verification |
-| 3. Frontend module | 7 skills, 4 agents, React and Next.js profiles |
-| 4. .NET MAUI | Profile and native verification adapters |
-| 5. P1 profiles | Angular, Vue, WPF |
-| 6. P2 profiles and other runtimes | Remaining profiles, then Codex and GitHub Copilot CLI |
+| 3. Frontend module | 7 skills, 4 agents, profile for React with TypeScript and Vite. Built side by side with milestone 2 |
+| Later, when a project needs it | Next.js, other frameworks, Codex and GitHub Copilot CLI |
 
-The core and command line do not depend on Claude, which is what makes milestone 6 and an external orchestrator possible.
+.NET MAUI and WPF, once milestones 4 and 5, were dropped by the owner. See [decisions.md,
+D5](../spec/decisions.md#d5-next-milestones-2026-12-28).
+
+The core and command line do not depend on Claude, which is what makes other runtimes and an external orchestrator possible.
 Orchestrators read `ux status --json` and an event log. Timeouts and escalation wait until one exists to test against.
 
 **Requirements:** Claude Code 2.1.334 or later, and Node 22 or later on the PATH. CI runs the tests with Node 22, 24 and 26.

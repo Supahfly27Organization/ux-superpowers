@@ -213,3 +213,14 @@ The rules themselves:
   folders (R20).
 - **`ux` is not installed as a command.** Messages print the full `node "<plugin>/scripts/ux.cjs"` call, because a plugin with a
   `bin/` folder cannot be installed on claude.ai (R3).
+
+## D5. Next milestones (2026-12-28)
+
+Decided by the project owner.
+
+- **Milestones 2 and 3 are built side by side,** with one plan. The first step takes one simple screen from the brief to working
+  code. It settles the handoff between the two, and work stops there for a review by the owner.
+- **The brief of a brand-new product gets a signature of its own,** before the rest of `structure`. Work on an existing product
+  has no such step. This restores what the architecture asked for.
+- **The frontend is React with TypeScript and Vite.** This profile comes first. .NET is used only for the server, so .NET MAUI
+  and WPF are dropped from the roadmap. Next.js and the other frameworks wait until a project needs them.

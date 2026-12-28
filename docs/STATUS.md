@@ -14,7 +14,7 @@ which needs the owner's approval before anything is built.
 | Architecture | Approved 2026-12-28 |
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
 | Milestone 1 build | Done and reviewed, see below |
-| Milestones 2 to 6 | Not planned in detail. Outline in the architecture, "Roadmap" |
+| Milestones 2 and 3 plan | Being written, one plan for both ([D5](../spec/decisions.md#d5-next-milestones-2026-12-28)) |
 
 ### Milestone 1 tasks
 
@@ -87,8 +87,6 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 - **For milestone 2: small gaps of the CI check.** An exception does not help when a second repair or emergency is in the same
   pull request. An entry of `ui.exclude` that goes through a link can exclude the real folder too.
 - **For milestone 2: two time limits in tests are too loose** to notice slow code (`routing` and `check-unknown`).
-- **For the owner: a separate signature for the brief of a new product.** The architecture asked for one and the plan left it
-  out. Today the brief is signed together with the structure.
 - **For milestone 2: the CI check has never run as a GitHub workflow.** Only its shell script was tried locally.
 - **Local status can miss a changed file** that no component lists. Only the CI check reports it.
 - **Not tested so far:** real-model reactions to hook messages, and the output quality of any upstream skill.
