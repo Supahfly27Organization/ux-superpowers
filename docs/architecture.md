@@ -169,7 +169,7 @@ together with a protected pull request approval.
 
 ## 7. Hooks
 
-The 20 hooks in the specs become one small Node program registered on eight events. [hooks.md](hooks.md) describes each one.
+The 20 hooks in the specs become one small Node program registered on nine events. [hooks.md](hooks.md) describes each one.
 
 | Event | Covers from the specs | Behavior |
 |---|---|---|
@@ -178,13 +178,12 @@ The 20 hooks in the specs become one small Node program registered on eight even
 | UserPromptExpansion | Human approval | Records a typed approval or rejection |
 | PreToolUse | ux-implementation-gate, design-system-protection, approved-design-contract, ux-release-gate, frontend-pr-gate | Checks UI edits, protected files, and commands that open or merge a pull request or publish a release |
 | PostToolUse | ux-artifact-tracker, ux-change-detector, component-compliance, frontend-test-trigger | Logs who changed what, and reports which checks are now out of date |
-| SubagentStart | ux-agent-context, in part | Logs that the agent exists, so that a reviewer can be told from an invented name. Role, inputs and expected output follow with the agents in milestone 2 |
+| SubagentStart | ux-agent-context, in part | Logs that the agent exists, so that a reviewer can be told from an invented name. Role, inputs and expected output are in the files of the agents |
+| SubagentStop | ux-agent-validation, frontend-review-gate, in part | Asks a reviewer once for a missing verdict. Silent in auto mode, where it is not known whether the hook gets the report |
 | PreCompact | ux-context-preservation | Asks for the names of open features, critical findings and approval requests to be kept in the summary |
 | Stop | ux-completion-gate, frontend-completion-gate, ux-task-gate, frontend-acceptance-gate | Checks completion claims. In `block` it holds Claude back at most twice for the same state and three times per feature and session. Never blocks a pause for a person |
 
-SubagentStop (ux-agent-validation, frontend-review-gate) is not registered yet. It follows with the agents in milestone 2,
-checks their output against its schema and records failures. TaskCompleted is not used, because it rarely fires on current
-models.
+TaskCompleted is not used, because it rarely fires on current models.
 
 - **Modes:** `warn` is the default and gives notes, `block` refuses, and `off` stops the checks of edits and release
   commands. The session overview and the note about outdated evidence stay. Edits of records and of the local folder are

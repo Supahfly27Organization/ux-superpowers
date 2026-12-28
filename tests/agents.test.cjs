@@ -1,0 +1,150 @@
+'use strict';
+
+// The reviewers of the plugin: what they may do, which skills they load and what they are told to return.
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { EVIDENCE_COVERS, REPAIRS } = require('../scripts/lib/gates.cjs');
+const { endsWithVerdict } = require('../scripts/hooks/subagent-stop.cjs');
+const { makeProject } = require('./helpers.cjs');
+const { MAX_DESCRIPTION, countWords, read, readFrontmatter } = require('./skill-checks.cjs');
+const catalog = require('../references/skill-catalog.json');
+const evidenceSchema = require('../schemas/evidence.schema.json');
+const findingSchema = require('../schemas/finding.schema.json');
+
+const REPO = path.join(__dirname, '..');
+const MAX_WORDS = 600;
+/** The tools of each reviewer, and the checks that it judges. On Windows without Git Bash, PowerShell is the only shell. */
+const REVIEWERS = {
+  'ux-reviewer': { tools: 'Read, Grep, Glob', checks: ['ux-critique'] },
+  'ux-qa': { tools: 'Read, Grep, Glob, Bash, PowerShell', checks: ['accessibility-design', 'ux-verification'] },
+  'frontend-reviewer': { tools: 'Read, Grep, Glob', checks: ['frontend-review'] },
+};
+/** Any other field could give more rights, such as `memory`, or does nothing in a plugin, such as `permissionMode`. */
+const FIELDS = ['name', 'description', 'tools', 'skills'];
+
+const fileOf = (name) => `agents/${name}.md`;
+
+/** What is wrong with the agent file. A skill that does not exist yet would be left out without a word. */
+function agentProblems(root, name) {
+  const text = read(root, fileOf(name));
+  const { fields, problems } = readFrontmatter(text);
+  if (fields.name !== name) problems.push(`the name is "${fields.name}"`);
+  if (!fields.description) problems.push('has no description');
+  else if (fields.description.length >= MAX_DESCRIPTION) problems.push(`the description has ${fields.description.length} characters`);
+  if (countWords(text) >= MAX_WORDS) problems.push(`has ${countWords(text)} words`);
+  for (const field of Object.keys(fields)) if (!FIELDS.includes(field)) problems.push(`has the field ${field}`);
+  if (fields.tools !== REVIEWERS[name].tools) problems.push(`has the tools ${fields.tools}`);
+  for (const skill of fields.skills?.split(',').map((part) => part.trim()) ?? []) {
+    const entry = catalog.find((one) => one.name === skill);
+    if (!entry) problems.push(`${skill} is not in the catalog`);
+    else if (entry.agent !== name) problems.push(`${skill} belongs to ${entry.agent}`);
+    else if (!fs.existsSync(path.join(root, 'skills', entry.module, skill, 'SKILL.md'))) problems.push(`${skill} does not exist yet`);
+  }
+  return problems;
+}
+
+describe('the reviewers', () => {
+  it('each has its tools, only known fields and skills, and keeps to the limits', () => {
+    for (const name of Object.keys(REVIEWERS)) assert.deepEqual(agentProblems(REPO, name), [], name);
+  });
+
+  it('each names its checks, and every check that needs another agent has one reviewer', () => {
+    for (const [name, { checks }] of Object.entries(REVIEWERS)) {
+      const text = read(REPO, fileOf(name));
+      const named = Object.keys(EVIDENCE_COVERS).filter((check) => text.includes(`\`${check}\``));
+      assert.deepEqual(named.sort(), [...checks].sort(), name);
+    }
+    const judged = Object.values(REVIEWERS).flatMap(({ checks }) => checks);
+    assert.deepEqual([...judged, 'engineering-tests'].sort(), Object.keys(EVIDENCE_COVERS).sort());
+  });
+
+  it('each explains every severity and verdict that can be recorded, and the hook accepts these verdicts', () => {
+    const verdicts = evidenceSchema.properties.verdict.enum;
+    for (const name of Object.keys(REVIEWERS)) {
+      const text = read(REPO, fileOf(name));
+      for (const value of [...findingSchema.properties.severity.enum, ...verdicts]) {
+        assert.match(text, new RegExp(`^- \`${value}\`: \\S`, 'm'), `${name}: ${value}`);
+      }
+      assert.ok(text.includes('| Severity | Node | Evidence | Recommendation |'), name);
+      // The form that the agent is shown, with each verdict in it.
+      const [, form] = /`(Verdict: )<verdict>`/.exec(text) ?? assert.fail(`${name} shows no last line`);
+      for (const verdict of verdicts) assert.ok(endsWithVerdict(`Text\n\n${form}${verdict}`), verdict);
+    }
+  });
+});
+
+describe('what the reviewers are told', () => {
+  /** The text with every break as one space, so that a new line in it changes nothing. */
+  const textOf = (file) => read(REPO, file).replace(/\s+/g, ' ');
+
+  it('only the final report arrives, by whichever way the agent delivers it', () => {
+    for (const name of Object.keys(REVIEWERS)) {
+      assert.ok(textOf(fileOf(name)).includes('Only your final report reaches the main session: your last message or, if you have the tool '
+        + '`SubagentHandback`, its `message`.'), name);
+    }
+  });
+
+  it('the first verdict that applies counts, from fail to pass, and it is not an item of a list', () => {
+    for (const name of Object.keys(REVIEWERS)) {
+      const text = read(REPO, fileOf(name));
+      const order = [...text.matchAll(/^- `([a-z-]+)`: /gm)].map(([, value]) => value)
+        .filter((value) => evidenceSchema.properties.verdict.enum.includes(value));
+      assert.deepEqual(order, ['fail', 'blocked', 'not-verified', 'pass'], name);
+      assert.match(textOf(fileOf(name)), /Take the first (?:one )?that applies/, name);
+      assert.doesNotMatch(text, /^\s*(?:\d+\.|[-*]) .*Verdict:/m, name);
+    }
+  });
+
+  it('the checks of a repair can be done without a design', () => {
+    for (const name of ['ux-qa', 'frontend-reviewer']) {
+      const text = textOf(fileOf(name));
+      for (const type of [...REPAIRS, 'emergency']) assert.ok(text.includes(`\`${type}\``), `${name}: ${type}`);
+      assert.match(text, /expected behavior comes from the task/, name);
+    }
+  });
+
+  it('ux-qa runs Playwright as the guide for browser checks says, and never lets npx install it', () => {
+    const optionsIn = (file) => /npx (?:--no-install )?playwright test ([^`\n]+)/.exec(read(REPO, file))[1].trim();
+    assert.equal(optionsIn(fileOf('ux-qa')), optionsIn('docs/browser-checks.md'));
+    assert.doesNotMatch(read(REPO, fileOf('ux-qa')), /npx (?!--no-install)/);
+  });
+
+  it('ux-qa judges by tests only in ux-verification, and a test that could not run is no failure', () => {
+    const [, design, app] = /### `accessibility-design`\n(.*?)### `ux-verification`\n(.*?)\n## /s.exec(read(REPO, fileOf('ux-qa')))
+      .map((part) => part.replace(/\s+/g, ' '));
+    assert.match(design, /Tests and their tags do not matter here/);
+    assert.doesNotMatch(design, /`fail`|playwright/i);
+    assert.match(app, /only the tests of this feature, by file or `--grep`/);
+    assert.match(app, /If Playwright ran, .*skipped or flaky.*`@<AC ID>`.* means `fail`/);
+    assert.match(app, /"not proven: no test has this tag"/);
+    assert.match(app, /missing, or no test ran: `blocked`/);
+    assert.match(app, /without criteria of its own needs no tags/);
+  });
+});
+
+describe('the checks of an agent', () => {
+  const problemsOf = (t, { skills, files = {}, more = '', tools = 'Read, Grep, Glob', body = 'Text.' } = {}) => {
+    const lines = ['name: ux-reviewer', 'description: "Reviews."', `tools: ${tools}`, ...(skills ? [`skills: ${skills}`] : [])];
+    const project = makeProject({ [fileOf('ux-reviewer')]: `---\n${lines.join('\n')}${more}\n---\n\n${body}\n`, ...files });
+    t.after(project.cleanup);
+    return agentProblems(project.root, 'ux-reviewer');
+  };
+
+  it('a skill has to be in the catalog, belong to the agent and exist', (t) => {
+    const files = { 'skills/ux/ux-critique/SKILL.md': 'x', 'skills/ux/usability-testing/SKILL.md': 'x' };
+    assert.deepEqual(problemsOf(t), []);
+    assert.deepEqual(problemsOf(t, { skills: 'ux-critique, usability-testing', files }), []);
+    assert.deepEqual(problemsOf(t, { skills: 'ux-critique' }), ['ux-critique does not exist yet']);
+    assert.deepEqual(problemsOf(t, { skills: 'ux-critique, ux-magic', files }), ['ux-magic is not in the catalog']);
+    assert.deepEqual(problemsOf(t, { skills: 'ux-verification', files }), ['ux-verification belongs to ux-qa']);
+  });
+
+  it('a right to edit, another field and too many words are problems', (t) => {
+    assert.deepEqual(problemsOf(t, { tools: 'Read, Grep, Glob, Edit' }), ['has the tools Read, Grep, Glob, Edit']);
+    // `memory` would add Read, Write and Edit.
+    assert.deepEqual(problemsOf(t, { more: '\nmemory: project' }), ['has the field memory']);
+    assert.match(problemsOf(t, { body: 'word '.repeat(MAX_WORDS) }).join(), /has 6\d\d words/);
+  });
+});

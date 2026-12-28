@@ -21,6 +21,7 @@ const EVENTS = {
   'pre-tool-use': 'PreToolUse',
   'post-tool-use': 'PostToolUse',
   'subagent-start': 'SubagentStart',
+  'subagent-stop': 'SubagentStop',
   'pre-compact': 'PreCompact',
   stop: 'Stop',
 };

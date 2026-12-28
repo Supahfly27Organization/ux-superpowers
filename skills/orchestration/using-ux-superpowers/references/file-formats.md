@@ -325,8 +325,21 @@ characters that fit. A change of one text reopens this node and what depends on 
 **Reviews.** Finish the design first, because an edit makes the reviews out of date. Then start a new agent for each review, one
 that wrote none of the design and changes nothing:
 
-- `ux-critique`: does it solve the problem, is it clear, does it look right?
-- `accessibility-design`: does it meet WCAG 2.2 AA, as far as a design can show it?
+- `ux-critique`, by the agent `ux-superpowers:ux-reviewer`: does it solve the problem, is it clear, does it look right?
+- `accessibility-design`, by the agent `ux-superpowers:ux-qa`: does it meet WCAG 2.2 AA, as far as a design can show it?
+
+Give a reviewer what it cannot find out itself:
+
+- the name of the feature and of the check
+- `ux-critique`: screenshots of the screens in every state. Without them the look cannot be judged, and the verdict is `not-verified`
+- `frontend-review`: the list of changed files
+- `ux-verification`: the address of the running app, or the command that starts it, and the changed files
+- for a bug fix, a refactor or an emergency: the behavior that is expected, and the feature that owns the component, if there is one
+
+Do not describe the design or its personality: the reviewer reads the files itself. It returns a table of findings and, as its last
+line, `Verdict: <verdict>`. It records nothing, so do that yourself: each row with `ux finding`, as below, and the verdict with
+`ux evidence`. Without a verdict, record none: ask the same agent for it. The ID of the agent is the `agentId` that Claude Code
+names with its result.
 
 Record each result:
 
@@ -350,6 +363,9 @@ ux evidence reorder accessibility-design --verdict pass --by ux-qa:<agent-id>
 ux finding reorder --severity critical --nodes SCR-order-aaaa --evidence "The error is shown by color only" --recommendation "Add a text"
 ux finding reorder --id <finding-id> --status fixed
 ```
+
+`--nodes` is required. For a finding whose node is `none`, as in a bug fix without nodes, tell the person and fix it. Or record it
+in the feature that owns the component, with a node of that feature.
 
 `--severity` is `critical`, `major` or `minor`. `--status` is `fixed` or `wont-fix`; a critical finding cannot be `wont-fix`.
 Fixing a finding changes the design, so both reviews have to be done and recorded again.
@@ -411,12 +427,20 @@ ux request reorder handoff
 ## 7. Verified
 
 After the code is written, record three checks. The author may run `engineering-tests`. The other two need another agent:
-`frontend-review` (code quality) and `ux-verification` (the running app against the approved design).
+`frontend-review` (code quality), by `ux-superpowers:frontend-reviewer`, and `ux-verification` (the running app against the approved
+design), by `ux-superpowers:ux-qa`. What to give them, and what to do with their result, is in step 5 under "Reviews".
 
 ```bash
 ux evidence reorder engineering-tests --verdict pass --by developer
 ux evidence reorder frontend-review --verdict pass --by frontend-reviewer:<agent-id>
 ux evidence reorder ux-verification --verdict pass --by ux-qa:<agent-id>
+```
+
+If `ux-qa` returns the path of a Playwright report, record that check with the report. The verdict is then computed, and it counts
+instead of a better one from `ux-qa`. If `ux-qa` gave a worse one, add it with `--verdict`:
+
+```bash
+ux evidence reorder ux-verification --tool playwright --report playwright-report.json --by ux-qa:<agent-id>
 ```
 
 The files of the `PCMP` nodes are included automatically and must exist. Changing one of them makes the evidence out of date.

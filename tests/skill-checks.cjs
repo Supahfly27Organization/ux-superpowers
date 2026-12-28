@@ -81,4 +81,6 @@ function linkProblems(root, file) {
   return targets.filter(isBroken).map((target) => `${file} links to ${target}`);
 }
 
-module.exports = { FENCE, HEADINGS, MAX_DESCRIPTION, MAX_WORDS, countWords, linkProblems, read, skillProblems, titles };
+module.exports = {
+  FENCE, HEADINGS, MAX_DESCRIPTION, MAX_WORDS, countWords, linkProblems, read, readFrontmatter, skillProblems, titles,
+};

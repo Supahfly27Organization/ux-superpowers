@@ -23,6 +23,7 @@ exceptions: the hint on a prompt, and the answer to a typed approval.
 | `PreToolUse` | Before Claude edits a file or runs a shell command | **Yes** | Notes about the session |
 | `PostToolUse` | After Claude edited a file | No, the edit is done | The log of edits, notes about the session |
 | `SubagentStart` | When Claude starts a subagent | No | One line in the log |
+| `SubagentStop` | When a reviewer of this plugin ends | The reviewer has to go on, once | Notes about the session |
 | `PreCompact` | Before the context is compacted | No | Nothing |
 | `Stop` | When Claude ends its turn | In `block`: Claude has to go on, a few times | Notes about the session |
 
@@ -110,6 +111,18 @@ feature lists the file, the note gives the `ux evidence` command that names it, 
 
 Writes down that the agent exists. So `ux evidence` can tell a real reviewer from an invented name.
 
+### SubagentStop
+
+Looks at the last message of the reviewers `ux-reviewer`, `ux-qa` and `frontend-reviewer`. Its last line has to be `Verdict: pass`,
+`fail`, `blocked` or `not-verified`. If it is not, the reviewer is asked to send the complete result again with a verdict, because
+Claude gets only its last message. That happens once for each reviewer, in `warn` and in `block`. If the verdict is still
+missing, the result goes to Claude as it is.
+
+The hook does not judge the verdict and does not record it: Claude does that with `ux finding` and `ux evidence`.
+
+It stays silent **in auto mode**. There a subagent delivers its report through a tool, `SubagentHandback`. The documentation of
+Claude Code contradicts itself about whether this hook then gets the report, and our tests cannot start a subagent in that mode.
+
 ### PreCompact
 
 Asks that the names of open features, critical findings and approval requests stay in the summary.
@@ -144,7 +157,7 @@ It stays silent while an approval request waits for you. Claude can always end i
 - **Changes in `.ux-superpowers/` through the shell.** They can fake a request, the log of edits or the number of stops.
 - **Claims that the work is done in unusual words**, or in another language than English.
 - **A session that was started above the project folder.** Edits are still checked. The overview at the start, the log of
-  subagents, `Stop` and the check of release commands do not find the project. A typed approval gets the answer that nothing
+  subagents, `SubagentStop`, `Stop` and the check of release commands do not find the project. A typed approval gets the answer that nothing
   was recorded.
 - **A hook that fails.** When `node` is missing, or the hook has an error or runs longer than 10 seconds, the action goes on.
   The reason is in the debug log of Claude Code (`claude --debug`). With a Node.js older than 22 it is the same, but Claude

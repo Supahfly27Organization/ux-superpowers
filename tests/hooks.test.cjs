@@ -26,6 +26,7 @@ describe('hooks', { concurrency: 8 }, () => {
       'pre-tool-use': { tool_name: 'Write', tool_input: { file_path: at(project, 'src/PayForm.tsx') } },
       'post-tool-use': { tool_name: 'Write', tool_input: { file_path: at(project, 'src/PayForm.tsx') } },
       'subagent-start': { agent_id: 'agent-7', agent_type: 'reviewer' },
+      'subagent-stop': { agent_id: 'agent-7', agent_type: 'ux-superpowers:ux-reviewer', last_assistant_message: 'No result.' },
       stop: { last_assistant_message: DONE },
     };
     const outputs = await Promise.all(Object.keys(EVENTS).map((event) => hook(project, event, inputs[event])));
@@ -356,6 +357,7 @@ test('every event is registered in exec form, with a time limit and without onFa
     PreToolUse: 'Write|Edit|NotebookEdit|Bash|PowerShell',
     PostToolUse: 'Write|Edit|NotebookEdit',
     UserPromptExpansion: '^ux-superpowers:(approve|reject)$',
+    SubagentStop: '^ux-superpowers:(ux-reviewer|ux-qa|frontend-reviewer)$',
   };
   assert.deepEqual(Object.keys(hooks).sort(), Object.values(EVENTS).sort());
   for (const [argument, event] of Object.entries(EVENTS)) {

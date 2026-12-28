@@ -194,6 +194,20 @@ runs. The limits of section 0 hold here too: nothing shows what a real model doe
 
 - `agent_id` is the same in `SubagentStart`, in `PreToolUse` and `PostToolUse` inside the agent, and in the `agentId: ...` that the
   main model is told (test). It is absent in the main session. `ux evidence --by reviewer:<id>` therefore works with what Claude sees.
+- **`SubagentStop`** (test, foreground and background): `last_assistant_message` held the text of the agent's last message, and
+  that text was in the result that the main session got. Text beside an earlier tool call was not in the field (single run). Of two text
+  blocks in the last message, only the second was in the field and in the result (single run). After a `decision: "block"` the agent goes on with
+  `stop_hook_active: true`, and the message from before the question was not in the result. So a hook that asks for something missing has to ask
+  for the complete result.
+- `permission_mode` is in the input of `SubagentStop`. In `auto` no subagent started: "Auto mode could not evaluate this action
+  and is blocking it for safety". So `SubagentHandback` is still not observed. The documentation says that the field then is not the
+  report, the changelog of 2.1.353 says that it is.
+- `skills` of a plugin agent takes a list on one line, with or without the prefix of the plugin. A name that does not exist is left
+  out, and the agent starts without it.
+- `tools` of a plugin agent may name a tool that is not there: with `Read, Bash, PowerShell, NoSuchTool` in a session without PowerShell,
+  the agent started with `Read` and `Bash` (single run). The documentation refuses only an agent
+  [without any usable tool](https://code.claude.com/docs/en/errors.md#agent-would-be-spawned-with-zero-tools). So `ux-qa` names both
+  shells: on Windows without Git Bash, PowerShell is the only one. That system was not tried.
 - The end of a background agent arrives as `UserPromptSubmit` with a `<task-notification>` text.
 
 ### Stop, compaction and resume
