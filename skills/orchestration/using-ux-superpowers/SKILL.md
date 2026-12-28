@@ -26,8 +26,8 @@ no `ux status`, no feature, no question about UX. Propose any visible change as 
 | Urgent production fix | `emergency` | Only `verified`, which `ux exception` can postpone |
 | Judge a UI, change nothing | `audit` | None, only findings |
 
-A fix or cleanup in a verified feature needs no new feature. After the edit, `ux status` shows its `verified` as `stale`:
-run and record those checks again in that feature.
+A fix or cleanup in a feature whose `handoff` has passed needs no new feature. Run and record its `verified` checks there, with
+`--source <file>` for files that no `PCMP` lists.
 
 A fix that adds a screen or changes an approved design is a `feature` or a `redesign`.
 

@@ -82,8 +82,11 @@ What `enforcement` means:
 
 - `off`: the hooks check nothing before an edit. After one, they may still name evidence that it made out of date.
 - `warn`: an edit of UI code without an approved handoff goes through, with a note about what is missing. The same holds for a
-  release command such as `gh pr create` while a feature is not verified.
+  release command, such as `gh pr create`, while a feature with code to verify is not verified.
 - `block`: both are refused until that is settled.
+
+A feature has code to verify when its handoff has passed or does not apply, or when its UI files were edited. A pull request with
+only design documents goes through.
 
 `ui.unknown` means the same for UI files that no feature lists. The hooks never treat it more strictly than `enforcement`. In every
 mode they refuse edits of files in `decisions/`, `evidence/` and `findings/`.
@@ -365,8 +368,9 @@ checks: they count only if they name at least one file. Nobody signs this checkp
 
 ## Other types of work
 
-- **Bug fix or refactor in a verified feature:** when it changes files of that feature, the checks of that feature are out of date.
-  Run them again and record them there, as in step 7. `ux status <feature>` lists them.
+- **Bug fix or refactor in a feature whose handoff has passed:** when it changes files of that feature, the checks of that feature
+  are out of date. Run them again and record them there, as in step 7, with `--source <file>` for files that no `PCMP` node lists.
+  `ux status` does not show the checks as out of date when only such a file changed, so do not rely on it here.
 - **Bug fix or refactor in other UI code:** create a feature with `--type bugfix` or `--type refactor`, and list its code under
   `sources`. It needs no documents or nodes. Record the tests with the files that they cover:
 
@@ -376,8 +380,8 @@ checks: they count only if they name at least one file. Nobody signs this checkp
 
   It needs `ux-verification` too if it touches an approved component, but no `frontend-review`. `ux status <feature>` says so.
 - **Emergency:** create a feature with `--type emergency`. It needs all three checks of step 7, each with `--source`. If the fix
-  changes files of a verified feature, the checks of that feature are out of date too: run and record them there as well. To let
-  the fix through before the checks are done, ask a person:
+  changes files of a feature whose handoff has passed, the checks of that feature are out of date too: run and record them there as
+  well, in the same way. To let the fix through before the checks are done, ask a person:
 
   ```bash
   ux exception <feature> --reason "Checkout is down" --until <date>
