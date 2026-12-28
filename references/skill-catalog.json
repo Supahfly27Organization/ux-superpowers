@@ -61,17 +61,17 @@
   },
   {
     "name": "ux-critique", "module": "ux", "agent": "ux-reviewer",
-    "reads": ["brief.md", "SCR", "PROTO"], "optional": ["CMP", "TOK", "COPY", "personality.md"],
+    "reads": ["SCR"], "oneOf": ["PROTO", "WIRE", "running app"], "optional": ["brief.md", "CMP", "TOK", "COPY", "personality.md"],
     "writes": [], "records": ["ux-critique", "finding"]
   },
   {
     "name": "accessibility-review", "module": "ux", "agent": "ux-qa",
-    "reads": ["SCR", "PROTO"], "optional": ["CMP", "TOK", "COPY", "PCMP", "running app"],
+    "reads": ["SCR"], "oneOf": ["PROTO", "running app"], "optional": ["CMP", "TOK", "COPY", "PCMP"],
     "writes": [], "records": ["accessibility-design", "finding"]
   },
   {
     "name": "usability-testing", "module": "ux", "agent": "ux-reviewer",
-    "reads": ["PROTO"], "optional": ["FLOW"],
+    "reads": [], "oneOf": ["PROTO", "running app"], "optional": ["FLOW"],
     "writes": ["usability/"], "records": ["finding"]
   },
   {

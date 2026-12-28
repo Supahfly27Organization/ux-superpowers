@@ -254,6 +254,8 @@ describe('the skill catalog', () => {
   const isDocument = (item) => /^[a-z][a-z-]*\.(?:md|json)$/.test(item);
   /** What a skill can need that no skill writes: the project has it. */
   const FROM_PROJECT = ['running app'];
+  /** All inputs of a skill. `oneOf` is there only when any one of several inputs is enough. */
+  const inputsOf = ({ reads, oneOf = [], optional }) => [...reads, ...oneOf, ...optional];
   /** The checks whose evidence a skill leads to. An agent does the frontend review without a skill. */
   const checks = Object.keys(EVIDENCE_COVERS).filter((check) => check !== 'frontend-review');
 
@@ -273,14 +275,16 @@ describe('the skill catalog', () => {
 
   it('names only files, node kinds and results that exist, each once', () => {
     for (const skill of catalog) {
-      const { name, reads, optional, writes, records } = skill;
-      assert.deepEqual(Object.keys(skill), ['name', 'module', 'agent', 'reads', 'optional', 'writes', 'records']);
+      const { name, reads, oneOf, optional, writes, records } = skill;
+      const fields = ['name', 'module', 'agent', 'reads', ...(oneOf ? ['oneOf'] : []), 'optional', 'writes', 'records'];
+      assert.deepEqual(Object.keys(skill), fields);
+      assert.ok(!oneOf || oneOf.length > 1, `${name}: a choice needs two inputs`);
       const isItem = (item) => known.has(item) || isDocument(item);
-      for (const item of [...reads, ...optional]) assert.ok(isItem(item) || FROM_PROJECT.includes(item), `${name}: ${item}`);
+      for (const item of inputsOf(skill)) assert.ok(isItem(item) || FROM_PROJECT.includes(item), `${name}: ${item}`);
       // `usability/` holds one file for each session.
       for (const item of writes) assert.ok(isItem(item) || item === 'usability/', `${name}: ${item}`);
       for (const item of records) assert.ok([...checks, 'finding'].includes(item), `${name}: ${item}`);
-      for (const list of [[...reads, ...optional], writes, records]) assert.equal(new Set(list).size, list.length, name);
+      for (const list of [inputsOf(skill), writes, records]) assert.equal(new Set(list).size, list.length, name);
       assert.ok(writes.length + records.length, `${name} has no result`);
     }
   });
@@ -299,10 +303,19 @@ describe('the skill catalog', () => {
     }
   });
 
-  it('every optional input is written by some skill or exists in the project', () => {
+  it('every input is written by some skill or exists in the project', () => {
     const written = new Set([...FROM_PROJECT, ...catalog.flatMap(({ writes }) => writes)]);
-    for (const { name, optional } of catalog) {
-      for (const item of optional) assert.ok(written.has(item), `${name}: nothing writes ${item}`);
+    for (const skill of catalog) {
+      for (const item of inputsOf(skill)) assert.ok(written.has(item), `${skill.name}: nothing writes ${item}`);
+    }
+  });
+
+  it('a review or a test with people can start on an existing interface, without a brief or a prototype', () => {
+    const there = ['SCR', 'running app'];
+    for (const name of ['ux-critique', 'accessibility-review', 'usability-testing']) {
+      const { reads, oneOf } = catalog.find((skill) => skill.name === name);
+      assert.deepEqual(reads.filter((item) => !there.includes(item)), [], name);
+      assert.ok(oneOf?.some((item) => there.includes(item)), name);
     }
   });
 
@@ -315,7 +328,7 @@ describe('the skill catalog', () => {
       for (const kind of EVIDENCE_COVERS[check]) {
         // A document of the kind prototype stands in for a PROTO node.
         const item = kind === 'prototype' ? 'PROTO' : kind;
-        assert.ok([...skill.reads, ...skill.optional].includes(item), `${skill.name} does not read ${item}`);
+        assert.ok(inputsOf(skill).includes(item), `${skill.name} does not read ${item}`);
       }
     }
   });

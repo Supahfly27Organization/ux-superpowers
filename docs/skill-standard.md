@@ -54,14 +54,14 @@ The skill must fit the rights of its [agent](architecture.md#9-agents):
 
 ### Needs
 
-The inputs. Stop only without a required one. Without an optional one, go on and say so. If the other module is off, take the
-input from the person or the project.
+The inputs. Stop without a required one, or when none of the `oneOf` inputs is there. Without an optional one, go on and say
+so. If the other module is off, take the input from the person or the project.
 
 > `brief.md`: required. Without it, stop and name the skill `ux-brief`. `US` nodes: optional.
 
 ### Do
 
-The steps, in order. Leave out what Claude does well by itself.
+The steps, in order. Leave out what Claude does well.
 
 > 2. List the states of each screen, the hardest one first.
 
@@ -95,7 +95,7 @@ When to hand back.
 
 Both get the same scenario, files and model, each in its own copy of the project outside the repository. Do not tell
 them the pass criteria. Model runs are agents inside the session: never `claude -p`, never an API key. If you cannot start
-agents, ask whoever gave you the task to run them. Never write their output yourself.
+agents, ask your caller to. Never write their output yourself.
 
 ## Sources and notices
 
@@ -114,7 +114,7 @@ agents, ask whoever gave you the task to run them. Never write their output your
 
 ## What a reviewer checks
 
-`npm test` checks limits, headings, links, catalog, `ux` commands and JSON examples. The rest is for the reviewer:
+`npm test` checks limits, headings, links, catalog, `ux` commands and JSON examples. The reviewer checks:
 
 1. The comparison follows from the two outputs.
 2. Each step helps with something that the first output lacked.
