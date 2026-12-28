@@ -26,8 +26,8 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | 3. The contract that both modules use | Done and reviewed. Features whose `structure` had passed open again until every screen describes all ten states |
 | 4. Verdicts from a browser report | Done and reviewed. Needs Playwright 1.64 or later in the user's project |
 | 5. Three independent reviewers | Done and reviewed. No real model has run them yet; that happens in tasks 6 and 7. In auto mode nothing asks for a missing verdict |
-| 6. First versions of six skills | In progress |
-| 7. The first screen, then stop | Waiting |
+| 6. First versions of six skills | Done and reviewed. Tried by agents on one new screen and one feature in an existing app, never with a real person. The last changes to handoff, code and check texts are tried in task 7 |
+| 7. The first screen, then stop | In progress |
 
 Progress, review results and rulings are in the local ledger
 `.superpowers/sdd/2026-12-28-milestones-2-3-ux-and-frontend/progress.md`, which is not committed.
