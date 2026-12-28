@@ -1360,6 +1360,128 @@ test('needs stays complete under a waiver, while missing is empty', (t) => {
   assert.deepEqual(new Set(needs.map((need) => need.kind)), new Set(['check', 'finding', 'signature']));
 });
 
+test('needs under a waiver names a node that is held within its own checkpoint', (t) => {
+  const { derive, checkpoint, editNode, decide } = approved(t);
+  editNode('requirements.json', 'US-pay-aaaa', { title: 'Changed' });
+  const before = checkpoint('structure').needs;
+  assert.deepEqual(before.map(({ kind, id }) => [kind, id]),
+    [['changed', 'US-pay-aaaa'], ['suspect', 'FLOW-pay-aaaa'], ['held', 'SCR-pay-aaaa']]);
+
+  decide('checkout', 'structure', { decision: 'waive', reason: 'demo', expires: LATER });
+  const { nodes, checkpoints } = derive();
+  assert.deepEqual(checkpoints.structure.needs, before);
+  // The waiver still lets everything through that it let through before.
+  assert.deepEqual([checkpoints.structure.status, checkpoints.structure.missing], ['waived', []]);
+  assert.equal(nodes['SCR-pay-aaaa'], 'approved');
+  assert.deepEqual([checkpoints.design.status, checkpoints.design.needs], ['passed', []]);
+});
+
+test('a waived checkpoint that is still blocked keeps its short list of missing work', (t) => {
+  const { checkpoint, addNodes, editNode, decide, passUpTo } = setup(t);
+  addNodes('handoff.json', [makeNode('API-pay-aaaa'), makeNode('AC-api-aaaa', ['API-pay-aaaa']), makeNode('AC-all-aaaa', ['AC-api-aaaa'])]);
+  passUpTo('verified');
+  addNodes('design.json', [makeNode('CMP-new-aaaa')]);
+  editNode('handoff.json', 'API-pay-aaaa', { title: 'Changed' });
+  decide('checkout', 'handoff', { decision: 'waive', reason: 'demo', expires: LATER });
+  const { status, missing, needs } = checkpoint('handoff');
+  assert.equal(status, 'blocked');
+  assert.deepEqual(needs.map(({ kind, id }) => [kind, id]),
+    [['blocked', 'design'], ['changed', 'API-pay-aaaa'], ['suspect', 'AC-api-aaaa'], ['held', 'AC-all-aaaa']]);
+  assert.deepEqual(missing, needs.slice(0, 3).map((need) => need.message));
+});
+
+/** Ways to leave work open, as {name: change}. A change may return the rejections that a waiver must name. */
+const OPEN_WORK = {
+  'nothing approved': () => {},
+  'a changed story': ({ passUpTo, editNode }) => {
+    passUpTo('verified');
+    editNode('requirements.json', 'US-pay-aaaa', { title: 'Changed' });
+  },
+  'a changed token': ({ passUpTo, editNode }) => {
+    passUpTo('verified');
+    editNode('tokens.json', 'TOK-color-aaaa', { title: 'Changed' }, 'project');
+  },
+  'a story of its own checkpoint behind a later one': ({ passUpTo, addNodes, editNode }) => {
+    addNodes('design.json', [makeNode('CMP-between-aaaa', ['US-pay-aaaa'])]);
+    editNode('screens.json', 'SCR-pay-aaaa', { deps: ['CMP-between-aaaa'] });
+    passUpTo('verified');
+    editNode('requirements.json', 'US-pay-aaaa', { title: 'Changed' });
+  },
+  'a rejected flow': ({ passUpTo, editNode, root, decide }) => {
+    passUpTo('verified');
+    editNode('screens.json', 'FLOW-pay-aaaa', { title: 'Changed' });
+    const { 'FLOW-pay-aaaa': flow } = coversFor(root, 'checkout', 'structure');
+    return { structure: [decide('checkout', 'structure', { decision: 'reject', reason: 'No', covers: { 'FLOW-pay-aaaa': flow } })] };
+  },
+  'a removed story': ({ passUpTo, removeNode }) => {
+    passUpTo('verified');
+    removeNode('requirements.json', 'US-pay-aaaa');
+  },
+  'a cycle': ({ passUpTo, editNode }) => {
+    editNode('requirements.json', 'REQ-pay-aaaa', { deps: ['US-pay-aaaa'] });
+    passUpTo('verified');
+  },
+  'a changed component with others behind it': ({ passUpTo, addNodes, editNode }) => {
+    addNodes('design.json', [makeNode('CMP-form-aaaa', ['CMP-payform-aaaa']), makeNode('CMP-page-aaaa', ['CMP-form-aaaa'])]);
+    addNodes('handoff.json', [makeNode('API-pay-aaaa'), makeNode('AC-api-aaaa', ['API-pay-aaaa']), makeNode('AC-all-aaaa', ['AC-api-aaaa'])]);
+    passUpTo('verified');
+    editNode('design.json', 'CMP-payform-aaaa', { title: 'Changed' });
+    editNode('handoff.json', 'API-pay-aaaa', { title: 'Changed' });
+  },
+  'a stray node': ({ passUpTo, addNodes, editNode }) => {
+    addNodes('components.json', [makeNode('SCR-stray-aaaa')], 'project');
+    editNode('requirements.json', 'US-pay-aaaa', { deps: ['REQ-pay-aaaa', 'SCR-stray-aaaa'] });
+    passUpTo('verified');
+  },
+  'a duplicate': ({ passUpTo, write, dir }) => {
+    passUpTo('verified');
+    write(`${dir}/zz.json`, nodesFile(makeNode('US-pay-aaaa')));
+  },
+  'a critical finding and a changed file': ({ passUpTo, find, write }) => {
+    passUpTo('verified');
+    find();
+    write('src/PayForm.tsx', 'changed');
+  },
+};
+/** Waivers of these do not count, which `needs` explains in one more entry. */
+const REFUSED = { 'a duplicate': ['structure'] };
+
+for (const [name, leaveOpen] of Object.entries(OPEN_WORK)) {
+  test(`needs is the same with and without a waiver: ${name}`, (t) => {
+    for (const waived of ['foundation', 'structure', 'design', 'handoff', 'verified']) {
+      const { root, decide, derive, ...rest } = setup(t);
+      const rejections = leaveOpen({ root, decide, ...rest })?.[waived];
+      const owner = waived === 'foundation' ? 'project' : 'checkout';
+      const look = () => (owner === 'project' ? deriveProject(root, { now: NOW }) : derive()).checkpoints[waived];
+      const before = look();
+      decide(owner, waived, {
+        decision: 'waive', reason: 'demo', expires: LATER, ...(rejections && { supersedes: rejections }),
+      });
+      const { needs, status, missing } = look();
+      const isNote = (need) => /^The waiver of /.test(need.message);
+      assert.deepEqual(needs.filter((need) => !isNote(need)), before.needs, waived);
+
+      const isRefused = Boolean(REFUSED[name]?.includes(waived));
+      assert.equal(needs.some(isNote), isRefused, waived);
+      if (isRefused || ['passed', 'blocked'].includes(before.status)) assert.equal(status, before.status, waived);
+      else assert.deepEqual([status, missing], ['waived', []], waived);
+    }
+  });
+}
+
+test('needs is the same with and without an exception', (t) => {
+  for (const [name, leaveOpen] of Object.entries(OPEN_WORK)) {
+    const { decide, derive, ...rest } = setup(t, { changeType: 'emergency' });
+    leaveOpen({ decide, derive, ...rest });
+    const before = derive().checkpoints;
+    decide('checkout', 'verified', exception);
+    const { verified, ...others } = derive().checkpoints;
+    assert.deepEqual(verified.needs, before.verified.needs, name);
+    assert.equal(verified.status, before.verified.needs.length ? 'waived' : 'passed', name);
+    assert.deepEqual({ ...others, verified: before.verified }, before, name);
+  }
+});
+
 test('needs lists the owed checks under an exception', (t) => {
   const { derive, decide, prove } = setup(t, { changeType: 'emergency' });
   decide('checkout', 'verified', exception);

@@ -159,21 +159,12 @@ function judgeWaiver(checkpoint, state, results) {
 }
 
 /**
- * The status of every node, and which checkpoints are waived.
+ * Adds to the nodes' own statuses what their dependencies mean for them, given the waived ranks.
  * results: Map<id, {status, rank, open, everApproved, changed, rejections}>
  */
-function judgeNodes(state) {
-  const { nodes, decisions, duplicates } = state;
-  const { sorted, looped } = sortByDependency(state);
-  const signed = decisions.filter(isSigned);
-  const results = new Map();
-  for (const node of nodes.values()) {
-    const checkpoint = checkpointOf(node);
-    const own = signed.filter(({ data }) => data.checkpoint === checkpoint && Object.hasOwn(data.covers, node.id));
-    results.set(node.id, { ...judge(node, own, nodes), rank: rankOf(node) });
-  }
-  const waivers = Object.fromEntries(Object.keys(CHECKPOINTS).map((name) => [name, judgeWaiver(name, state, results)]));
-  const waivedRanks = new Set(Object.keys(waivers).filter((name) => waivers[name].isWaived).map((name) => RANK[name]));
+function applyDependencies(judged, waivedRanks, { sorted, looped, ...state }) {
+  const { nodes, duplicates } = state;
+  const results = new Map([...judged].map(([id, result]) => [id, { ...result }]));
   const isSettled = (result) => result.status === 'approved' || waivedRanks.has(result.rank);
 
   // `open` is the earliest checkpoint with an unsettled node among everything a node depends on.
@@ -212,7 +203,32 @@ function judgeNodes(state) {
     if (!causes.has(rank)) causes.set(rank, findCauses(rank, { ...state, sorted, looped, results, isSettled }));
     return [...causes.get(rank).get(id)].sort();
   };
-  return { results, waivers, looped, holdersOf, waitsFor };
+  return { results, holdersOf, waitsFor };
+}
+
+/**
+ * The status of every node, and which checkpoints are waived. `withoutWaiver(checkpoint)` gives the
+ * same results, holdersOf and waitsFor as if that one checkpoint were not waived.
+ */
+function judgeNodes(state) {
+  const { nodes, decisions } = state;
+  const { sorted, looped } = sortByDependency(state);
+  const signed = decisions.filter(isSigned);
+  const judged = new Map();
+  for (const node of nodes.values()) {
+    const checkpoint = checkpointOf(node);
+    const own = signed.filter(({ data }) => data.checkpoint === checkpoint && Object.hasOwn(data.covers, node.id));
+    judged.set(node.id, { ...judge(node, own, nodes), rank: rankOf(node) });
+  }
+  const waivers = Object.fromEntries(Object.keys(CHECKPOINTS).map((name) => [name, judgeWaiver(name, state, judged)]));
+  const waived = Object.keys(waivers).filter((name) => waivers[name].isWaived);
+  const judgeUnder = (names) =>
+    applyDependencies(judged, new Set(names.map((name) => RANK[name])), { ...state, sorted, looped });
+
+  const current = judgeUnder(waived);
+  const withoutWaiver = (checkpoint) =>
+    (waived.includes(checkpoint) ? judgeUnder(waived.filter((name) => name !== checkpoint)) : current);
+  return { ...current, waivers, looped, withoutWaiver };
 }
 
 /** The rejections of exactly this content that no person has overridden, as {file, data}, by the rule of judgeNodes. */

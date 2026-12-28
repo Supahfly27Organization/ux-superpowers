@@ -334,6 +334,30 @@ test('a rejection counts as overridden by the same rule as in the status', (t) =
   assert.notEqual(deriveFeature(feature.root, 'checkout').nodes['SCR-pay-aaaa'], 'rejected');
 });
 
+test('after a rejection and a rework that left the screen as it was, the first approval is enough', (t) => {
+  const feature = setup(t);
+  const { root, dir } = feature;
+  feature.addNodes('design.json', [makeNode('CMP-new-aaaa')]);
+  feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa', 'CMP-button-aaaa', 'CMP-new-aaaa'] });
+  feature.decide('project', 'foundation');
+  reject(feature, createRequest(root, structure).code, { reason: 'Too many steps' });
+  const [rejection] = decisions(feature);
+
+  feature.write(`${dir}/brief.md`, '# Brief\n\nFewer steps\n');
+  feature.editNode('requirements.json', 'REQ-pay-aaaa', { title: 'Pay in one step' });
+  feature.editNode('requirements.json', 'US-pay-aaaa', { title: 'Pay in one step' });
+  feature.editNode('design.json', 'CMP-new-aaaa', { title: 'One step form' });
+  const { nodes } = deriveFeature(root, 'checkout');
+  assert.deepEqual([nodes['US-pay-aaaa'], nodes['SCR-pay-aaaa']], ['changed', 'rejected']);
+
+  const result = approve(feature, createRequest(root, structure).code);
+  assert.equal(result.ok, true, result.message);
+  const approval = decisions(feature).find(({ data }) => data.decision === 'approve');
+  assert.deepEqual(approval.data.supersedes, [rejection.file]);
+  const { status, needs } = deriveFeature(root, 'checkout').checkpoints.structure;
+  assert.deepEqual([status, needs], ['passed', []]);
+});
+
 test('a rejection of older content is not overridden', (t) => {
   const feature = setup(t);
   reject(feature, createRequest(feature.root, structure).code, { reason: 'Too many steps' });
