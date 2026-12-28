@@ -21,6 +21,9 @@ function workspace(t) {
   const root = tempDir(t);
   const cwd = path.join(root, 'my project é');
   fs.mkdirSync(cwd);
+  // Claude Code looks for project skills up to the top of the repository. Without one it would find those in the
+  // home folder of the person when the folder for temporary files is below it.
+  childProcess.execFileSync('git', ['init', '--quiet'], { cwd });
   return { root, cwd, configDir: path.join(root, 'config') };
 }
 
