@@ -94,3 +94,18 @@ test('programming words that double as UI words stay quiet', () => {
     assert.notEqual(routePrompt(text).confidence, 'high', text);
   }
 });
+
+// Written by someone who had not seen routing.cjs: 30 UX prompts and 50 others.
+test('independently written prompts: no false high confidence, and UX requests are found', () => {
+  const independent = require('./fixtures/prompts-independent.json')
+    .map((p) => ({ text: p.text, route: p.expected }));
+  const wanted = independent.filter((p) => p.route !== 'none');
+  assert.deepEqual([wanted.length, independent.length - wanted.length], [30, 50]);
+
+  const shown = (p) => routePrompt(p.text).confidence === 'high';
+  const noise = independent.filter((p) => p.route === 'none' && shown(p));
+  assert.equal(noise.length, 0, `false high-confidence routes:\n${noise.map(show).join('\n')}`);
+
+  const missed = wanted.filter((p) => !shown(p) || routePrompt(p.text).route !== p.route);
+  assert.ok(wanted.length - missed.length >= 27, `${missed.length}/30 missed:\n${missed.map(show).join('\n')}`);
+});

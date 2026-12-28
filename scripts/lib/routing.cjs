@@ -10,56 +10,107 @@ const SILENT = /^\s*\/|<task-notification>|<agent-message|<cross-session-message
 // Enough to find the request; keeps the cost flat when someone pastes a huge log.
 const MAX_LENGTH = 4000;
 
+// ---- What the prompt talks about ----
+
 const UI_NOUN =
   '(?:pages?|screens?|modals?|dialogs?|forms?(?! of\\b)|buttons?|header|footer|sidebar|navbar|navigation|menus?|' +
-  'dashboard|toggle|dropdown|tooltip|wizard|layout|empty state|admin panel|UI|UX|interface|' +
-  'onboarding|(?:checkout|signup|sign-up|login) flow)';
+  '(?:top|tool|search|menu|tab) ?bar|tabs?|sections?|cards?|charts?|banner|dashboard|toggles?|dark mode|' +
+  'dropdown|tooltip|wizard|layout|empty state|admin panel|UI|UX|interface|onboarding|' +
+  '(?:checkout|signup|sign-up|login|booking) flow)';
+const HAS_UI_NOUN = words(UI_NOUN);
 
-// Words that say the request is about code, data or operations. Any one of them
-// keeps the confidence low, even when the prompt also names a page or a form.
-const TECHNICAL = words(
-  'api|endpoints?|database|schema|sql|quer(?:y|ies)|migration|tests?|CI|pipeline|deploy\\w*|server|' +
-    'backend|microservice|docker\\w*|kubernetes|terraform|grafana|metrics|logs?|logging|cron|queue|cach\\w+|' +
-    'memory|performance|slow|latency|bug|errors?|exception|crash\\w*|fail(?:s|ed|ing|ure)?|throws?|' +
-    '[45]\\d\\d|timeout|dependenc(?:y|ies)|librar(?:y|ies)|package\\.json|npm|imports?|bundle|git|merge|' +
-    'commits?|refactor\\w*|script|param(?:eter)?s?|the build|http|webhooks?|handlers?|responses?|' +
-    'pars(?:e|es|er|ers|ing)|csv|json|yaml|e2e|playwright|cypress|selenium|page objects?|backups?'
+// How people describe an interface that does not work for its users.
+const COMPLAINT = words(
+  'mess|cluttered|ugly|confus(?:e|es|ed|ing)|clunky|outdated|dated|terrible|janky|cramped|' +
+    'hard to (?:use|find|spot|read|complete)|(?:get|gets|getting) (?:lost|stuck)|gives? up|drop(?:s|ping)?[ -]off'
 );
 
-const REVIEW = words("review|audit|critique|evaluat(?:e|ion)|assess(?:ment)?|feedback|what(?:'s|s| is) wrong");
-const UX_TERM = words('UX|UI|usability|accessibility|a11y|user experience|heuristic');
+// ---- Audit: asks for a judgment, and about the experience rather than the code ----
+
+const REVIEW = words(
+  "review|audit|critique|evaluat(?:e|ion)|assess(?:ment)?|feedback|what(?:'s|s| is) wrong|look (?:over|at)|" +
+    'walk through|go through|hold up|report (?:every|all|any)|list (?:the|every|everything|all)|' +
+    "no (?:code )?(?:changes|fixes|edits)|(?:don'?t|do not) (?:change|fix)|(?:just|only) (?:want )?the (?:feedback|list)"
+);
+const UX_QUALITY = words(
+  'UX|UI|usability|accessibility|a11y|user experience|heuristics?|hierarchy|spacing|contrast|colou?r[ -]?blind'
+);
 const LOOKS = words('design|look(?:s|ing)?|layout');
 
-const APP = '(?:web ?app|app|ap+lication|website|web ?site|product)';
-const NEW_PRODUCT = [
-  words(`(?:build|make|create|design|desgin|start) (?:me )?(?:a|an) (?:[\\w-]+ ){0,3}?${APP}`),
-  words(`idea for (?:a|an) (?:[\\w-]+ ){0,3}?${APP}`),
-];
-const NAMES_APP = words(APP);
-const FROM_NOTHING = words('from scratch|from zero|brand new|new project|nothing exists');
+// ---- Greenfield: a whole application that does not exist yet ----
 
-const REWORK = words(
-  `(?:redesign|revamp|rework|restyle|reorgani[sz]e|modernize|declutter|clean up)\\b[^.?!\\n]{0,60}?\\b${UI_NOUN}`
+// Words between "a" and "app". No prepositions, so "a screen in the driver app" is not a new app.
+const MODIFIERS = "(?:(?!(?:in|on|for|to|of|from|with|and|the)\\b)[\\w'-]+ ){0,4}?";
+const APP = '(?:web ?app|app|ap+lication|website|web ?site|game|product(?! (?:page|screen|card)))';
+const NEW_APP = words(
+  `(?:(?:build|make|create|design|desgin|start|need|want|'d like|would like)(?: me)?|idea for) (?:a|an) ${MODIFIERS}${APP}`
 );
-const LOOK_BETTER = words(`${UI_NOUN} (?:[\\w-]+ ){0,2}?look (?:better|nicer|cleaner|modern)`);
-const COMPLAINT = words('mess|cluttered|ugly|confusing|clunky|outdated|dated|terrible|hard to (?:use|find)');
+const FROM_NOTHING = words('from scratch|from zero|brand new|nothing exists|no code yet|(?:start(?:ing)? a )?new project:?');
+const NAMES_APP = words(`${APP}|ios|ipad|iphone|android|swiftui`);
+
+// ---- Redesign: existing interface, made better ----
+
+const REWORK_VERB =
+  '(?:redesign|revamp|rework|rethink|restructure|restyle|reorgani[sz]e|moderni[sz]e|declutter|simplify|' +
+  'streamline|clean up|tidy up|polish|facelift)';
+// Verb and noun within one sentence, in either order.
+const REWORK = [
+  words(`${REWORK_VERB}\\b[^.?!\\n]{0,60}?\\b${UI_NOUN}`),
+  words(`${UI_NOUN}\\b[^.?!\\n]{0,40}?\\b${REWORK_VERB}`),
+];
+// "... looks old. Modernize it": the interface is named in one sentence, the verb points back at it.
+const IMPROVE = [
+  words(`${REWORK_VERB} (?:it|this|that)`),
+  words(`make (?:[\\w'-]+ ){0,4}?(?:nicer|prettier|cleaner|better|easier to use)`),
+  words(`${UI_NOUN} (?:[\\w-]+ ){0,2}?look (?:better|nicer|cleaner|modern)`),
+];
+
+// ---- Feature: something new inside an existing interface ----
 
 // "need", "want" and "like" only count before an article: "looks like the page" asks for nothing.
 const ADD = words(
-  `(?:add|build|implement|create|(?:need|want|'d like|would like) (?:a|an)) (?:[\\w'-]+ ){0,4}?${UI_NOUN}`
+  `(?:add|build|implement|create|put|introduce|(?:need|want|'d like|would like) (?:a|an)) ` +
+    `(?:[\\w'-]+ ){0,5}?${UI_NOUN}`
+);
+// Indirect requests: "users should be able to ...", "can we let customers ...".
+const PEOPLE = '(?:users|customers|members|visitors|admins|staff|teachers|students|parents|patients|drivers|people)';
+const ABILITY = words(
+  `${PEOPLE} (?:should|need to|needs to|want to|wants to|must) (?:also )?be able to|(?:let|allow) (?:our |the )?${PEOPLE}`
 );
 
-const HAS_UI_NOUN = words(UI_NOUN);
+// ---- Signs that the request is about code, data or operations ----
 
+const TECHNICAL = [
+  words(
+    'api|endpoints?|database|db|schema|sql|quer(?:y|ies)|migration|tests?|CI|pipeline|deploy\\w*|server|' +
+      'backend|microservice|docker\\w*|kubernetes|terraform|nginx|redis|grafana|metrics|logs|logging|log files?|' +
+      'cron|queue|cach\\w+|memory|performance|slow|latency|bug|exception|stack trace|crash\\w*|' +
+      'fail(?:s|ed|ing|ure)?|throws?|timeout|times out|dependenc(?:y|ies)|librar(?:y|ies)|npm|imports?|bundle|' +
+      'git|merge|rebase|commits?|refactor\\w*|script|param(?:eter)?s?|the build|https?|webhooks?|handlers?|' +
+      'responses?|pars(?:e|es|er|ers|ing)|e2e|playwright|cypress|selenium|page objects?|backups?|axios|' +
+      'functions?|components?|modules?|hooks'
+  ),
+  // Documents have pages and sections too.
+  words('readme|docs|documentation|changelog'),
+  // An "error state" or "error message" is interface work; other errors are not.
+  words('errors?(?! (?:state|message|page|screen)s?\\b)|\\w+Error'),
+  words('(?:authorization|security-policy|request|response) headers?|(?:returns?|status) (?:a )?[45]\\d\\d'),
+  /\.(?:tsx?|jsx|py|cs|go|rs|java|rb|json|ya?ml|sh)\b/i,
+];
+
+const any = (patterns, text) => patterns.some((pattern) => pattern.test(text));
+
+// The first match wins, from the most specific kind of request to the least.
 function workflow(text) {
   const namesUi = HAS_UI_NOUN.test(text);
-  if (REVIEW.test(text) && (UX_TERM.test(text) || (namesUi && LOOKS.test(text)))) return 'audit';
 
-  const newProduct = NEW_PRODUCT.some((pattern) => pattern.test(text));
-  if (newProduct || (FROM_NOTHING.test(text) && NAMES_APP.test(text))) return 'greenfield';
+  const aboutExperience = UX_QUALITY.test(text) || COMPLAINT.test(text) || (namesUi && LOOKS.test(text));
+  if (REVIEW.test(text) && aboutExperience) return 'audit';
 
-  if (REWORK.test(text) || LOOK_BETTER.test(text) || (namesUi && COMPLAINT.test(text))) return 'redesign';
-  if (ADD.test(text)) return 'feature';
+  if (NEW_APP.test(text) || (FROM_NOTHING.test(text) && NAMES_APP.test(text))) return 'greenfield';
+
+  if (any(REWORK, text) || (namesUi && (COMPLAINT.test(text) || any(IMPROVE, text)))) return 'redesign';
+  if (ADD.test(text) || ABILITY.test(text)) return 'feature';
   return 'none';
 }
 
@@ -67,7 +118,7 @@ function routePrompt(text) {
   if (typeof text !== 'string' || SILENT.test(text)) return { route: 'none', confidence: 'low' };
   const request = text.slice(0, MAX_LENGTH).replace(/’/g, "'");
   const route = workflow(request);
-  const confidence = route !== 'none' && !TECHNICAL.test(request) ? 'high' : 'low';
+  const confidence = route !== 'none' && !any(TECHNICAL, request) ? 'high' : 'low';
   return { route, confidence };
 }
 
