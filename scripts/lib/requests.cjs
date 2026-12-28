@@ -7,14 +7,14 @@ const { PROJECT, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { coversFor, deriveFeature, deriveProject } = require('./derive.cjs');
 const { appendEvent, ensureLocal } = require('./events.cjs');
-const { CHECKPOINTS, neverWaivedBy, openCriticalFindings } = require('./gates.cjs');
+const { CHECKPOINTS, isOpenCritical, neverWaivedBy, openCriticalFindings } = require('./gates.cjs');
 const { canonicalJson } = require('./hash.cjs');
 const nodeStatus = require('./node-status.cjs');
 const { layout, toRel, uxCommand } = require('./paths.cjs');
 const { pause } = require('./records.cjs');
 const { validate } = require('./schema.cjs');
 const {
-  assertValidRecord, isBlank, misuse, randomChars, readFeature, readFolder, recordDir, refusal, saveRecord,
+  assertValidRecord, isBlank, isWaiverNote, misuse, randomChars, readFeature, readFolder, recordDir, refusal, saveRecord,
 } = require('./support.cjs');
 const { cleanText } = require('./text.cjs');
 const decisionSchema = require('../../schemas/decision.schema.json');
@@ -103,6 +103,14 @@ function assertWaiverCounts(root, { feature, checkpoint }, now) {
     throw misuse(`No waiver of ${checkpoint} counts while records of ${feature} cannot be used, because they may have ended `
       + `or rejected it. Repair ${[...new Set(damaged)].map((file) => cleanText(file)).join(', ')}`);
   }
+  // Every waiver decided before that time would be older than the finding, which ends it.
+  const isAhead = ({ data }) => isOpenCritical(data) && !(Date.parse(data.at) < now.getTime());
+  const ahead = readFolder(root, feature, 'findings').find(isAhead);
+  if (ahead) {
+    throw refusal(`No waiver of ${checkpoint} counts yet: the critical finding ${cleanText(ahead.data.id)} is dated `
+      + `${ahead.data.at}, in the future, so it would end the waiver at once. The clock of the computer that recorded it may be wrong. `
+      + 'Ask again after that time');
+  }
   const repeated = checkpoints[checkpoint].needs.find(({ kind }) => kind === 'duplicate');
   if (repeated) throw refusal(`No waiver of ${checkpoint} counts yet. ${cleanText(repeated.message, 600)}`);
 }
@@ -147,10 +155,10 @@ function openRejections(root, owner, checkpoint, covers) {
 /**
  * Everything a person is shown before deciding. A request stores it, and its code works only while
  * all of it is still the same. `exempt` names what an exception lets through although the policy
- * never waives it.
+ * never waives it. Why an older waiver does not count is left out: it changes with the time alone.
  */
 function lookAt(root, { feature, checkpoint, kind }, now) {
-  const { needs } = statusOf(root, feature, now).checkpoints[checkpoint];
+  const needs = statusOf(root, feature, now).checkpoints[checkpoint].needs.filter((need) => !isWaiverNote(need, checkpoint));
   const covers = coversFor(root, feature, checkpoint);
   const isLetThrough = (name) => name === checkpoint || needs.some(({ kind: need, id }) => need === 'check' && id === name);
   return {

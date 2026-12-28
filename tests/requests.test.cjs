@@ -549,6 +549,32 @@ test('a waiver that would not count is not requested, and the message names the 
   assert.throws(() => createRequest(twice.root, { ...waiver, checkpoint: 'design' }), /CMP-payform-aaaa is defined more than once/);
 });
 
+test('a waiver is not requested while a critical finding is dated in the future', (t) => {
+  // Such a finding is later than any decision made before that time, so it would end the waiver at once.
+  const { root, find } = setup(t);
+  const at = later(5).toISOString();
+  const { code } = createRequest(root, waiver);
+  find({ at });
+  find({ status: 'fixed', at: later(6).toISOString() });
+  const named = new RegExp(`FND-focus-aaaa is dated ${at}`);
+  assert.throws(() => createRequest(root, waiver), named);
+  assert.match(decideByHuman(root, { code, action: 'approve' }).message, named);
+  assert.ok(createRequest(root, structure).code);
+  assert.ok(createRequest(root, { ...waiver, now: later(7) }).code);
+});
+
+test('the code of a renewed waiver still works after the end of the old waiver', (t) => {
+  const { root, decide, find, passUpTo } = setup(t);
+  passUpTo('foundation');
+  decide('checkout', 'structure', { decision: 'waive', reason: 'demo', expires: later(1).toISOString() });
+  find();
+  const hasNote = (now) => deriveFeature(root, 'checkout', { now }).checkpoints.structure.missing
+    .some((text) => text.includes('waiver of structure does not count'));
+  assert.deepEqual([hasNote(new Date()), hasNote(later(2))], [true, false]);
+  const { code } = createRequest(root, waiver);
+  assert.equal(decideByHuman(root, { code, action: 'approve', now: later(2) }).ok, true);
+});
+
 test('only the exact name of a feature is accepted', (t) => {
   const { root } = setup(t);
   assert.throws(() => createRequest(root, { ...structure, feature: 'Checkout' }), /"Checkout".*exact name: checkout/s);

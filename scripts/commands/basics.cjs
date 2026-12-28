@@ -94,7 +94,7 @@ function approve({ root, args: [feature, checkpoint], options: { by } }) {
   });
   const { status, needs } = deriveFeature(root, feature).checkpoints[checkpoint];
   const outcome = `Approved ${checkpoint} of ${feature} as agent:${cleanText(by)}. The checkpoint is now ${status}.`;
-  return [outcome, ...bullets(needs.map(describeNeed)), `Record: ${file}`];
+  return [outcome, ...bullets(needs.map((need) => describeNeed(need, needs))), `Record: ${file}`];
 }
 
 module.exports = { approve, createFeature, init, printId };

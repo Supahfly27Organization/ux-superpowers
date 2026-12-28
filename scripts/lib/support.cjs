@@ -93,11 +93,28 @@ const isSettledByApproval = ({ kind, waitsFor = [] }) => NODE_NEEDS.includes(kin
 
 const listWaits = (ids) => `${cleanText(ids.join(', '))}${ids.length < MAX_CAUSES ? '' : ', and possibly more'}`;
 
-/** The sentence about a need. That of a new item does not say yet what else it waits for. */
-function describeNeed({ kind, message, waitsFor = [] }) {
-  const more = kind === 'draft' && waitsFor.length ? `. It also waits for ${listWaits(waitsFor)}` : '';
-  return cleanText(message, 600) + more;
+/** What an item of a checkpoint waits for, to follow its ID. `needs` are all needs of the checkpoint. */
+function describeWaits({ id, waitsFor }, needs) {
+  if (!waitsFor.includes(id)) return `waits for ${listWaits(waitsFor)}`;
+  // An item that waits for itself is in a cycle, or between two. Items that wait for each other share one.
+  const isInSameCycle = (other) => needs.some((need) => need.id === other && need.waitsFor?.includes(id));
+  const others = waitsFor.filter((other) => other !== id);
+  const members = others.filter(isInSameCycle);
+  const outside = others.filter((other) => !isInSameCycle(other));
+  const cycle = members.length
+    ? `forms a cycle with ${listWaits(members)}, which`
+    : 'is in a dependency cycle or depends on one, which';
+  return `${cycle} has to be broken${outside.length ? `, and waits for ${listWaits(outside)}` : ''}`;
 }
+
+/** The sentence about one of the needs of a checkpoint. That of a new item does not say yet what else it waits for. */
+function describeNeed(need, needs) {
+  const more = need.kind === 'draft' && need.waitsFor?.length ? `. It also ${describeWaits(need, needs)}` : '';
+  return cleanText(need.message, 600) + more;
+}
+
+/** True for the need that says why an existing waiver of the checkpoint does not count. Nobody has to settle it. */
+const isWaiverNote = ({ kind, id }, checkpoint) => kind === 'requirement' && id === checkpoint;
 
 /** True when an agent may approve this checkpoint. The foundation is not in the policy: it always needs a person. */
 function isOpenToAgents(root, checkpoint) {
@@ -106,6 +123,6 @@ function isOpenToAgents(root, checkpoint) {
 }
 
 module.exports = {
-  assertOneOf, assertValidRecord, bullets, describeNeed, isBlank, isOpenToAgents, isSettledByApproval, listWaits, misuse,
-  newId, now, randomChars, readFeature, readFolder, recordDir, refusal, requireOptions, saveRecord,
+  assertOneOf, assertValidRecord, bullets, describeNeed, describeWaits, isBlank, isOpenToAgents, isSettledByApproval,
+  isWaiverNote, misuse, newId, now, randomChars, readFeature, readFolder, recordDir, refusal, requireOptions, saveRecord,
 };

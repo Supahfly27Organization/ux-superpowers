@@ -3,7 +3,7 @@
 const { PROJECT, loadFeature, loadProject } = require('../lib/artifacts.cjs');
 const { FILE_PREFIX } = require('../lib/events.cjs');
 const { assertRequestable, assertWaivable, createRequest, openRejections, openRequest } = require('../lib/requests.cjs');
-const { bullets, describeNeed, isSettledByApproval, listWaits } = require('../lib/support.cjs');
+const { bullets, describeNeed, describeWaits, isSettledByApproval } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 
 /** What each kind of request is, what happens to unmet needs, and what ends the decision. */
@@ -14,7 +14,8 @@ const KINDS = {
     findings: 'Open critical findings:',
     rejections: 'Confirming overrides the earlier rejection of this same content:',
     unmet: 'Still missing, which this decision does not settle:',
-    end: () => 'It ends when something it covers changes, or something that this depends on.',
+    end: () => 'It ends when something it covers changes, or something that this depends on, '
+      + 'except an item that is signed at a later checkpoint.',
   },
   waive: {
     heading: 'WAIVER REQUEST. This is not an approval: work goes on although this checkpoint has not passed.',
@@ -36,31 +37,44 @@ const KINDS = {
 };
 
 /** Needs with a section of their own. The section about rejections shows the reasons. */
-const OWN_SECTION = ['finding', 'changed', 'suspect', 'removed', 'rejected'];
+const OWN_SECTION = ['blocked', 'finding', 'changed', 'suspect', 'removed', 'rejected'];
 
 const section = (title, lines) => (lines.length ? ['', title, ...bullets(lines)] : []);
 
-function describeCovered(nodes, id) {
-  if (id.startsWith(FILE_PREFIX)) return cleanText(id.slice(FILE_PREFIX.length));
+function describeCovered(nodes, id, { own }) {
+  if (id.startsWith(FILE_PREFIX)) {
+    return `${cleanText(id.slice(FILE_PREFIX.length))}${own === 'missing' ? ' (does not exist)' : ''}`;
+  }
   const { file, data } = nodes.get(id);
   return `${cleanText(id)}${data.title ? ` "${cleanText(data.title)}"` : ''} in ${cleanText(file)}`;
 }
 
 /** The sentences about everything that has no section of its own. */
 function describeUnmet(kind, needs) {
-  const waits = ({ id, waitsFor }) => `${cleanText(id)} waits for ${listWaits(waitsFor)}: settle that first`;
   if (kind !== 'approve') {
-    return needs.filter((need) => !OWN_SECTION.includes(need.kind)).map(describeNeed);
+    return needs.filter((need) => !OWN_SECTION.includes(need.kind)).map((need) => describeNeed(need, needs));
   }
-  return needs.filter((need) => need.kind !== 'finding' && !isSettledByApproval(need))
-    .map((need) => (need.waitsFor?.length ? waits(need) : describeNeed(need)));
+  return needs.filter((need) => need.kind !== 'finding' && !isSettledByApproval(need)).map((need) => {
+    if (!need.waitsFor?.length) return describeNeed(need, needs);
+    const hint = need.waitsFor.includes(need.id) ? '' : ': settle that first';
+    return `${cleanText(need.id)} ${describeWaits(need, needs)}${hint}`;
+  });
+}
+
+/** The covered items without a decision, or none when nothing here was decided before. */
+function newItems(covers, needs) {
+  const idsOf = (...kinds) => needs.filter(({ kind }) => kinds.includes(kind)).map(({ id }) => id);
+  const fresh = idsOf('signature', 'draft');
+  const undecided = [...fresh, ...idsOf('duplicate')];
+  const hasDecision = idsOf('removed').length > 0 || Object.keys(covers).some((id) => !undecided.includes(id));
+  return hasDecision ? fresh : [];
 }
 
 /** Everything the person who signs needs to see, then the code. It says exactly what the code is bound to. */
 function describe(root, { code, feature, checkpoint, kind, covers, shown, reason, until, expires }) {
   const words = KINDS[kind];
   const { nodes } = feature === PROJECT ? loadProject(root) : loadFeature(root, feature);
-  const covered = Object.keys(covers).map((id) => describeCovered(nodes, id));
+  const covered = Object.entries(covers).map(([id, value]) => describeCovered(nodes, id, value));
   const isEmpty = !covered.length && kind === 'waive';
   const idsOf = (name) => shown.needs.filter((need) => need.kind === name).map(({ id }) => cleanText(id));
   const settled = kind === 'approve' ? shown.needs.filter((need) => need.kind === 'held' && isSettledByApproval(need)) : [];
@@ -71,6 +85,7 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
     ...(kind === 'approve' ? [] : [`Reason: ${cleanText(reason, 1000)}`]),
     words.end(until),
     ...section(words.covers, isEmpty ? ['nothing yet: it ends as soon as something is added'] : covered),
+    ...section('New since the last decision:', newItems(covers, shown.needs).map((id) => cleanText(id))),
     ...section('Changed since the last decision:', idsOf('changed')),
     ...section('Removed since the last decision:', idsOf('removed')),
     ...section('Not changed, but depends on something that changed:', idsOf('suspect')),
@@ -82,6 +97,8 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
       `${cleanText(id)} (${cleanText(about.join(', ')) || feature}): ${cleanText(evidence)}. `
         + `Recommended: ${cleanText(recommendation)}`)),
     ...section(words.unmet, describeUnmet(kind, shown.needs)),
+    ...section('Still in the way, and this decision does not change it:',
+      kind === 'approve' ? [] : shown.needs.filter((need) => need.kind === 'blocked').map(({ message }) => cleanText(message))),
     ...section('The policy never waives these (neverWaive in config.json), but an exception lets them through:',
       shown.exempt.map((name) => cleanText(name))),
     '',

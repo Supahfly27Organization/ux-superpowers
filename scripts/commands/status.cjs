@@ -6,7 +6,7 @@ const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames } = require('../lib/events.cjs');
 const { uxCommand } = require('../lib/paths.cjs');
 const { NAMES, pendingRequests } = require('../lib/requests.cjs');
-const { bullets, describeNeed, isOpenToAgents, isSettledByApproval, misuse } = require('../lib/support.cjs');
+const { bullets, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote, misuse } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 
 const SETTLED = ['passed', 'waived', 'not-applicable'];
@@ -30,7 +30,7 @@ function nextStep(root, status, project, pending) {
   const { status: state, needs } = status.checkpoints[open];
   const ask = uxCommand(`request ${owner} ${open}`);
   if (state === 'rejected') return `change what was rejected, or ask a person to override the rejection: ${ask}`;
-  const rest = needs.filter((need) => !isSettledByApproval(need));
+  const rest = needs.filter((need) => !isSettledByApproval(need) && !isWaiverNote(need, open));
   if (!rest.length) return isOpenToAgents(root, open) ? uxCommand(`approve ${owner} ${open} --by <role>`) : ask;
 
   const isFoundationOpen = owner !== PROJECT && !SETTLED.includes(project.checkpoints.foundation.status);
@@ -49,7 +49,8 @@ function describeStatus(root, status, project, pending) {
   for (const [name, { status: state, needs }] of Object.entries(status.checkpoints)) {
     lines.push(`  ${name.padEnd(10)} ${state}`);
     // A blocked checkpoint waits for the one above it, so its own list can wait too. A waived one needs nothing.
-    if (!['blocked', 'waived'].includes(state)) lines.push(...bullets(needs.map(describeNeed), '    '));
+    if (['blocked', 'waived'].includes(state)) continue;
+    lines.push(...bullets(needs.map((need) => describeNeed(need, needs)), '    '));
   }
   const shown = lines.join('\n');
   const repair = cleanSentences(status.invalid.map(({ file, message }) => `${file}: ${message}`))

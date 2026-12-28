@@ -194,7 +194,7 @@ describe('ux', { concurrency: 8 }, () => {
       ux(feature.root, 'request', 'checkout', 'design'), ux(feature.root, 'waive', 'checkout', 'verified', ...terms),
       ux(emergency.root, 'exception', 'checkout', ...terms),
     ]);
-    assertExit(approval, 0, /It ends when something it covers changes/);
+    assertExit(approval, 0, /It ends when something it covers changes.*, except an item that is signed at a later checkpoint/);
     const end = `${UNTIL}T23:59:59.999Z`;
     assertExit(waiver, 0, new RegExp(`It ends on ${end}, or earlier when something it covers is added, changed or removed, or a new critical finding`));
     assert.match(waiver.out, /src\/PayForm\.tsx/);
@@ -234,6 +234,57 @@ describe('ux', { concurrency: 8 }, () => {
     assert.match(result.out, /Removed since the last decision:\n  - REQ-gone-aaaa/);
     assert.match(result.out, /depends on something that changed:\n  - SCR-pay-aaaa/i);
     assert.doesNotMatch(result.out, /Still missing/);
+  });
+
+  it('a waiver or an exception does not claim to let an earlier checkpoint through', async (t) => {
+    const feature = setup(t);
+    const { out, exit } = await ux(feature.root, 'waive', 'checkout', 'handoff', '--reason', 'Demo', '--until', UNTIL);
+    assert.equal(exit, 0);
+    assert.match(out, /this decision does not change it:\n  - The checkpoint design must pass first/);
+    assert.equal(out.match(/must pass first/g).length, 1);
+  });
+
+  it('request names items that are new since the last decision, but not when there was none', async (t) => {
+    const feature = setup(t);
+    feature.decide('project', 'foundation');
+    assert.doesNotMatch((await ux(feature.root, 'request', 'checkout', 'structure')).out, /New since/);
+    feature.decide('checkout', 'structure');
+    feature.addNodes('requirements.json', [makeNode('REQ-extra-aaaa')]);
+    const result = await ux(feature.root, 'request', 'checkout', 'structure');
+    assertExit(result, 0, /New since the last decision:\n  - REQ-extra-aaaa\n\n/);
+  });
+
+  it('a component file that does not exist is shown as missing', async (t) => {
+    const feature = setup(t);
+    feature.addNodes('handoff.json', [makeNode('PCMP-gone-aaaa', [], { files: ['src/Gone.tsx'] })]);
+    const result = await ux(feature.root, 'waive', 'checkout', 'verified', '--reason', 'Demo', '--until', UNTIL);
+    assertExit(result, 0, /- src\/Gone\.tsx \(does not exist\)/);
+    assert.match(result.out, /- src\/PayForm\.tsx\n/);
+  });
+
+  it('items that wait for themselves are named as a cycle that has to be broken', async (t) => {
+    const feature = setup(t);
+    feature.editNode('requirements.json', 'REQ-pay-aaaa', { deps: ['US-pay-aaaa'] });
+    feature.addNodes('requirements.json', [makeNode('REQ-self-aaaa', ['REQ-self-aaaa', 'CMP-button-aaaa'])]);
+    const status = await ux(feature.root, 'status', 'checkout');
+    const request = await ux(feature.root, 'request', 'checkout', 'structure');
+    for (const result of [status, request]) {
+      assertExit(result, 0, /REQ-pay-aaaa.* forms a cycle with US-pay-aaaa, which has to be broken/i);
+      assert.match(result.out, /US-pay-aaaa.* forms a cycle with REQ-pay-aaaa, which has to be broken/i);
+      assert.match(result.out, /REQ-self-aaaa.* cycle.*has to be broken.* waits for CMP-button-aaaa/i);
+      assert.match(result.out, /FLOW-pay-aaaa.* waits for REQ-pay-aaaa, US-pay-aaaa/);
+      assert.doesNotMatch(result.out, /(REQ|US)-pay-aaaa.* waits for/);
+    }
+  });
+
+  it('status leads to the request when only a signature is left after a waiver that does not count', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('foundation');
+    feature.decide('checkout', 'structure', { decision: 'waive', reason: 'Demo', expires: `${UNTIL}T00:00:00Z` });
+    feature.find();
+    feature.find({ status: 'fixed' });
+    const status = await ux(feature.root, 'status', 'checkout');
+    assertExit(status, 0, /waiver of structure does not count[^]*Next: .*request checkout structure/);
   });
 
   it('request names IDs that are defined more than once', async (t) => {
