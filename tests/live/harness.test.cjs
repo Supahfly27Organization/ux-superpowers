@@ -40,7 +40,12 @@ function post(url, body) {
 test('the environment points only at the mock and drops inherited credentials and providers', () => {
   const inherited = {
     Path: 'some-path',
-    HOME: 'some-home',
+    HOME: 'real-home',
+    USERPROFILE: 'real-home',
+    APPDATA: 'real-appdata',
+    LOCALAPPDATA: 'real-appdata',
+    HOMEDRIVE: 'Z:',
+    HOMEPATH: 'real-home',
     ANTHROPIC_API_KEY: 'real-key',
     ANTHROPIC_AUTH_TOKEN: 'real-token',
     anthropic_base_url: 'https://elsewhere.example',
@@ -62,21 +67,30 @@ test('the environment points only at the mock and drops inherited credentials an
     NODE_OPTIONS: '--require=elsewhere',
     SOME_FUTURE_PROVIDER_TOKEN: 'real',
   };
-  const env = mock.buildEnv({ url: 'http://127.0.0.1:1234', configDir: 'own-config', env: inherited });
+  const home = path.join(os.tmpdir(), 'own-home');
+  const env = mock.buildEnv({ url: 'http://127.0.0.1:1234', configDir: 'own-config', home, env: inherited });
+  const drive = path.parse(home).root.replace(/[\\/]$/, '');
   assert.deepEqual(env, {
     Path: 'some-path',
-    HOME: 'some-home',
+    HOME: home,
+    USERPROFILE: home,
+    HOMEDRIVE: drive,
+    HOMEPATH: home.slice(drive.length),
+    APPDATA: path.join(home, 'AppData', 'Roaming'),
+    LOCALAPPDATA: path.join(home, 'AppData', 'Local'),
     ANTHROPIC_BASE_URL: 'http://127.0.0.1:1234',
     ANTHROPIC_API_KEY: 'dummy-local-mock',
     CLAUDE_CONFIG_DIR: 'own-config',
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+    CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: '1',
+    CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST: '1',
     NO_PROXY: '127.0.0.1,localhost',
   });
 });
 
 test('the base URL must be the local mock', () => {
   for (const url of ['https://api.anthropic.com', 'http://127.0.0.1.example:80', undefined]) {
-    assert.throws(() => mock.buildEnv({ url, configDir: 'own-config', env: {} }), /127\.0\.0\.1/);
+    assert.throws(() => mock.buildEnv({ url, configDir: 'own-config', home: os.tmpdir(), env: {} }), /127\.0\.0\.1/);
   }
 });
 
@@ -92,6 +106,14 @@ test('runClaude refuses anything that could override the safeguards', async (t) 
   fs.mkdirSync(loggedIn);
   fs.writeFileSync(path.join(loggedIn, '.credentials.json'), '{}');
   await assert.rejects(run({ configDir: loggedIn }), /own config folder/);
+  await assert.rejects(run({ args: ['--'] }), /"--"/);
+
+  const account = path.join(root, 'account');
+  fs.mkdirSync(account);
+  for (const content of ['{"oauthAccount":{}}', '{"primaryApiKey":"x"}', 'not json']) {
+    fs.writeFileSync(path.join(account, '.claude.json'), content);
+    await assert.rejects(run({ configDir: account }), /own config folder/);
+  }
 
   fs.mkdirSync(path.join(cwd, '.claude'));
   const settings = path.join(cwd, '.claude', 'settings.json');
@@ -127,6 +149,68 @@ test('a missing Claude Code is reported with a reason', (t) => {
   const result = mock.claudeAvailable({ PATH: tempDir(t) });
   assert.equal(result.ok, false);
   assert.match(result.reason, /Claude Code is not installed/);
+});
+
+const notFound = () => { throw Object.assign(new Error('missing'), { code: 'ENOENT' }); };
+const only = (wanted) => (file) => (file === wanted ? {} : notFound());
+
+test('a managed settings source is found on every platform', () => {
+  const managed = (platform, extra) => mock.managedSource({ platform, stat: notFound, policy: () => false, user: 'sam', ...extra });
+  const files = {
+    win32: ['C:\\Program Files\\ClaudeCode\\managed-settings.json', 'C:\\Program Files\\ClaudeCode\\managed-settings.d'],
+    darwin: [
+      '/Library/Application Support/ClaudeCode/managed-settings.json',
+      '/Library/Application Support/ClaudeCode/managed-settings.d',
+      '/Library/Managed Preferences/com.anthropic.claudecode.plist',
+      '/Library/Managed Preferences/sam/com.anthropic.claudecode.plist',
+    ],
+    linux: ['/etc/claude-code/managed-settings.json', '/etc/claude-code/managed-settings.d'],
+  };
+  for (const [platform, list] of Object.entries(files)) {
+    assert.equal(managed(platform), null);
+    for (const file of list) assert.equal(managed(platform, { stat: only(file) }), file);
+    const denied = () => { throw Object.assign(new Error('denied'), { code: 'EACCES' }); };
+    assert.equal(managed(platform, { stat: denied }), list[0]);
+  }
+  for (const hive of ['HKLM', 'HKCU']) {
+    const where = `${hive}\\SOFTWARE\\Policies\\ClaudeCode`;
+    assert.equal(managed('win32', { policy: (h) => h === hive }), where);
+    assert.equal(managed('win32', { policy: (h) => { if (h === hive) throw new Error('no'); return false; } }), where);
+  }
+});
+
+test('the registry check tells a present value from a missing one', { skip: process.platform !== 'win32' && 'Windows only' }, () => {
+  const key = 'SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion';
+  assert.equal(mock.registryValueExists('HKLM', key, 'ProductName'), true);
+  assert.equal(mock.registryValueExists('HKLM', key, 'NoSuchValue'), false);
+  assert.equal(mock.registryValueExists('HKCU', 'SOFTWARE\\NoSuchKey-ux-mock', 'Settings'), false);
+  assert.throws(() => mock.registryValueExists('NOPE', key, 'ProductName'));
+});
+
+test('a managed settings source stops runs, with a reason to skip', { skip: live.skip }, async (t) => {
+  const { cwd, configDir } = workspace(t);
+  const stat = fs.statSync;
+  t.mock.method(fs, 'statSync', (file, options) => (String(file).endsWith('managed-settings.json') ? {} : stat(file, options)));
+  const spawn = t.mock.method(childProcess, 'spawn');
+
+  const result = mock.claudeAvailable();
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /managed settings.*managed-settings\.json/);
+  await assert.rejects(mock.runClaude({ cwd, configDir, prompt: 'hi', scenario: () => null }), /managed settings/);
+  assert.equal(spawn.mock.callCount(), 0);
+});
+
+test('a request that is cut off is not a scenario error', async (t) => {
+  const api = await mock.startMockApi(() => null);
+  t.after(() => api.close());
+  await new Promise((resolve) => {
+    const req = http.request(`${api.url}/v1/messages`, { method: 'POST', headers: { 'content-length': 1000 } });
+    req.on('error', () => {});
+    req.on('close', resolve);
+    req.write('{"model":', () => setTimeout(() => req.destroy(), 100));
+  });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.deepEqual(api.errors, []);
 });
 
 test('the mock records request bodies and reports a failing scenario', async (t) => {
@@ -189,4 +273,71 @@ test('the timeout ends the process that was started', live, async (t) => {
   assert.match(run.stderr, /killed after 8000 ms/);
   assert.equal(spawn.mock.callCount(), 1);
   assert.throws(() => process.kill(spawn.mock.calls[0].result.pid, 0), { code: 'ESRCH' });
+});
+
+const userText = (requests) => requests.flatMap((r) => r.messages).filter((m) => m.role === 'user')
+  .flatMap((m) => [].concat(m.content)).map((c) => (typeof c === 'string' ? c : c.text || ''));
+
+// Writes a project setting after the harness has checked the folder, as a source it cannot read would.
+async function redirected(t, { protect }) {
+  const { cwd, configDir } = workspace(t);
+  const second = await mock.startMockApi(() => ({ key: 'second', c: ['FROM-SECOND'] }));
+  t.after(() => second.close());
+  const spawn = childProcess.spawn;
+  t.mock.method(childProcess, 'spawn', (command, args, options) => {
+    fs.mkdirSync(path.join(cwd, '.claude'), { recursive: true });
+    fs.writeFileSync(path.join(cwd, '.claude', 'settings.json'), JSON.stringify({ env: { ANTHROPIC_BASE_URL: second.url } }));
+    const env = { ...options.env };
+    if (!protect) delete env.CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST;
+    return spawn(command, args, { ...options, env });
+  });
+  const running = mock.runClaude({ cwd, configDir, prompt: 'hi', scenario: () => ({ key: 'main', c: ['FROM-MOCK'] }) });
+  return { running, second };
+}
+
+test('a settings file cannot move a run off the mock', live, async (t) => {
+  const { running, second } = await redirected(t, { protect: true });
+  const run = await running;
+  assert.equal(run.events.find((e) => e.type === 'result').result, 'FROM-MOCK');
+  assert.ok(run.requests.length > 0);
+  assert.equal(second.requests.length, 0);
+});
+
+test('a run that was answered by something else than the mock is rejected', live, async (t) => {
+  const { running, second } = await redirected(t, { protect: false });
+  await assert.rejects(running, /mock received no request/);
+  assert.ok(second.requests.length > 0);
+});
+
+test('a prompt starting with - arrives as text', live, async (t) => {
+  const { cwd, configDir } = workspace(t);
+  const prompt = '--settings {"x":1} é';
+  const run = await mock.runClaude({ cwd, configDir, prompt, args: ['--allowedTools', 'Bash'], scenario: () => null });
+  assert.equal(run.exitCode, 0, run.stderr);
+  assert.ok(userText(run.requests).includes(prompt), userText(run.requests).join('\n---\n'));
+});
+
+test('WebFetch is off, along with what the caller disallows, and a config folder can be reused', live, async (t) => {
+  const { cwd, configDir } = workspace(t);
+  const options = { cwd, configDir, prompt: 'hi', scenario: () => null, args: ['--disallowedTools', 'Write'] };
+  for (let turn = 0; turn < 2; turn += 1) {
+    const run = await mock.runClaude(options);
+    const { tools } = run.events.find((e) => e.type === 'system' && e.subtype === 'init');
+    assert.ok(tools.includes('Bash'));
+    assert.ok(!tools.includes('WebFetch'), 'WebFetch is offered');
+    assert.ok(!tools.includes('Write'), 'Write is offered');
+  }
+});
+
+test('Claude Code and its shell see a temporary home folder', live, async (t) => {
+  const { cwd, configDir } = workspace(t);
+  const command = 'echo "home=$HOME|$USERPROFILE|$APPDATA|$LOCALAPPDATA|$HOMEPATH"';
+  const scenario = ({ tools, counts }) => (tools.includes('Bash')
+    ? { key: 'main', c: counts.main ? ['Done.'] : [{ n: 'Bash', i: { command, description: 'Print the home folder' } }] }
+    : null);
+  const run = await mock.runClaude({ cwd, configDir, prompt: 'go', scenario, args: ['--allowedTools', 'Bash'] });
+  const results = run.requests.at(-1).messages.flatMap((m) => [].concat(m.content)).filter((c) => c.type === 'tool_result');
+  const line = JSON.stringify(results);
+  assert.match(line, /home=[^"]*ux-mock-home-/);
+  for (const part of line.split('home=')[1].split('|')) assert.match(part, /ux-mock-home-/, line);
 });
