@@ -2,7 +2,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { featureSlugs, hashProjectFile, loadFeature, loadProject } = require('./artifacts.cjs');
+const { featureSlugs, hashDefinition, hashProjectFile, loadFeature, loadProject } = require('./artifacts.cjs');
+const { hashLoosely } = require('./hash.cjs');
 const { fileKeys, layout, pathKey } = require('./paths.cjs');
 
 // The files that these nodes list are part of what a reviewer judges.
@@ -24,9 +25,13 @@ function ensureLocal(root) {
 /**
  * Adds one line to the local event log. The log is a hint about who did what, never the status.
  * One write that starts and ends with a newline: a line torn by a crash cannot damage the next one.
- * An edit has `subject` = the project-relative path behind links, `data.typed` = the path as it was
- * typed when that differs, `data.sha256` = the file hash afterwards and, for an artifact file,
- * `data.nodes` = {node ID: own}. An edit that nobody saw has no actor.
+ * An edit has `subject` = the project-relative path behind links and in `data`:
+ * - `typed`: the path as it was typed, when that differs
+ * - `sha256` and `loose`: the hashes of the file afterwards, see hashLoosely
+ * - `nodes`: {node ID: own} of the nodes that it changed
+ * - `definitions`: {node ID: hash} of all nodes that the file holds, see hashDefinition
+ * - `unreadable`: true when it left an artifact file that cannot be used
+ * An edit that nobody saw has no actor.
  */
 function appendEvent(root, { type, feature, subject, actor, data }) {
   const at = new Date().toISOString();
@@ -65,27 +70,59 @@ function allNodes(root) {
 /** One form for every way to write the ID of an agent. Empty when there is no ID. */
 const agentKey = (id) => String(id ?? '').trim().toLowerCase().replace(/^(agent:\s*)+/, '');
 
+/** The loose hash of a file now, or null. */
+function looseHashOf(root, rel) {
+  try {
+    return hashLoosely(fs.readFileSync(path.resolve(root, rel)));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The events that left the file of this node unusable. Nobody can tell what they changed, so they count
+ * as edits of the node when the file had it before or has it afterwards.
+ */
+function findUnreadable(events, id, isInFileNow) {
+  const has = (event) => (event ? Object.hasOwn(event.data?.definitions ?? {}, id) : false);
+  return [...Map.groupBy(events, ({ subject }) => subject).values()].flatMap((list) => list.filter((event, i) => {
+    if (event.data?.unreadable !== true) return false;
+    const isReadable = ({ data }) => data?.unreadable !== true;
+    const next = list.slice(i).find(isReadable);
+    return has(list.slice(0, i).findLast(isReadable)) || (next ? has(next) : isInFileNow(event));
+  }));
+}
+
 /**
  * Everyone who wrote any version of the covered content and of the given files, as far as the log
- * knows. `complete` is false when the current version has no event, or an event has no actor.
+ * knows. `complete` is false when the current version has no event, or an event has no actor, and
+ * `unknown` names the files and nodes for which that is so. A version that differs from the last logged
+ * one only in its form counts as logged.
  * `agents` holds the keys of all agents in the log. `covers` maps node IDs, or `file:<path>`, to a
  * hash or to {own}.
  */
 function authorship(root, covers, files = []) {
   const events = readEvents(root);
-  const bySubject = Map.groupBy(events.filter(({ subject }) => typeof subject === 'string'), ({ subject }) => subject);
+  const fileEvents = events.filter(({ subject }) => typeof subject === 'string');
+  const keyOf = new Map(fileEvents.map(({ subject }) => [subject, pathKey(path.resolve(root, subject))]));
   const nodes = allNodes(root).filter(({ id }) => Object.hasOwn(covers, id));
 
   // An event of an artifact file names all its nodes. Only a new value means that this node was edited.
-  const editsOfNode = (id, own) => {
+  const editsOfNode = (id, own, matching) => {
     const named = events.filter(({ data }) => typeof data?.nodes?.[id] === 'string');
     const edits = named.filter((event, i) => event.data.nodes[id] !== named[i - 1]?.data.nodes[id]);
-    return { edits, isLogged: edits.some(({ data }) => data.nodes[id] === own) };
+    // The files of a prototype are looked at one by one, so here only its definition has to be known.
+    const current = matching.filter((node) => node.own === own).map((node) => hashDefinition(node.data));
+    const isLogged = edits.some(({ data }) => data.nodes[id] === own || current.includes(data.definitions?.[id]));
+    const isInFile = ({ subject }) => matching.some(({ file }) => fileKeys(root, file).includes(keyOf.get(subject)));
+    return { edits: [...edits, ...findUnreadable(fileEvents, id, isInFile)], isLogged };
   };
   const editsOfFile = (rel, hash) => {
     const keys = fileKeys(root, rel);
-    const edits = [...bySubject].filter(([subject]) => keys.includes(pathKey(path.resolve(root, subject)))).flatMap(([, list]) => list);
-    return { edits, isLogged: hash !== null && edits.some(({ data }) => data?.sha256 === hash) };
+    const edits = fileEvents.filter(({ subject }) => keys.includes(keyOf.get(subject)));
+    const loose = edits.at(-1)?.data?.loose;
+    const isReformatted = () => Boolean(loose) && hash === hashProjectFile(root, rel) && loose === looseHashOf(root, rel);
+    return { name: rel, edits, isLogged: hash !== null && (edits.some(({ data }) => data?.sha256 === hash) || isReformatted()) };
   };
 
   const found = [];
@@ -97,10 +134,10 @@ function authorship(root, covers, files = []) {
       continue;
     }
     const matching = nodes.filter((node) => node.id === id);
-    const ways = [editsOfNode(id, own), ...matching.filter(({ kind }) => kind === 'DOC').map(({ file }) => editsOfFile(file, own))];
+    const ways = [editsOfNode(id, own, matching), ...matching.filter(({ kind }) => kind === 'DOC').map(({ file }) => editsOfFile(file, own))];
     // Which files a node listed is unknown once it is gone.
     const isLogged = matching.length > 0 && ways.some((way) => way.isLogged);
-    found.push({ edits: ways.flatMap((way) => way.edits), isLogged });
+    found.push({ name: matching[0]?.kind === 'DOC' ? matching[0].file : id, edits: ways.flatMap((way) => way.edits), isLogged });
     for (const { kind, data } of matching) {
       if (LISTS_FILES.includes(kind)) for (const file of data.files ?? []) listed.add(file);
     }
@@ -112,10 +149,13 @@ function authorship(root, covers, files = []) {
     const key = agentKey(actor?.id);
     if (!authors.has(key)) authors.set(key, String(actor?.id ?? '').trim());
   }
-  const hasUnknown = authors.delete('');
+  authors.delete('');
+  const isUnknown = ({ edits, isLogged }) => !isLogged || edits.some(({ actor }) => !agentKey(actor?.id));
+  const unknown = [...new Set(found.filter(isUnknown).map(({ name }) => name))];
   return {
     authors: [...authors.values()].sort(),
-    complete: !hasUnknown && found.every(({ isLogged }) => isLogged),
+    complete: !unknown.length,
+    unknown,
     agents: new Set(events.filter(({ actor }) => actor?.type === 'agent').map(({ actor }) => agentKey(actor.id)).filter(Boolean)),
   };
 }

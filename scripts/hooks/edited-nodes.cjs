@@ -2,15 +2,13 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { hashProjectFile } = require('../lib/artifacts.cjs');
+const { hashDefinition, hashNode, hashProjectFile } = require('../lib/artifacts.cjs');
 const { allNodes, readEvents } = require('../lib/events.cjs');
-const { canonicalJson, normalizeText, sha256 } = require('../lib/hash.cjs');
-const { fileKeys, pathKey } = require('../lib/paths.cjs');
+const { hashFile, hashLoosely, normalizeText, sha256 } = require('../lib/hash.cjs');
+const { samePath } = require('../lib/paths.cjs');
 const { validate } = require('../lib/schema.cjs');
-const { holdsFile } = require('./shared.cjs');
+const { nodesOfFile } = require('./shared.cjs');
 const nodesSchema = require('../../schemas/nodes.schema.json');
-
-const FIELDS = nodesSchema.properties.nodes.items.properties;
 
 /** Only for comparing lines: a patch can show other spaces than the file has, such as two for a tab. */
 const squeeze = (line) => line.replace(/\s+/g, '');
@@ -49,57 +47,77 @@ function parseNodes(text) {
   }
 }
 
-/** The hash of a node, as artifacts.cjs computes it. `hashOf` gives the hash of a file. */
-function hashNode(item, hashOf) {
-  const content = Object.fromEntries(Object.entries(item).filter(([name]) => !FIELDS[name]?.['x-ux-editorial']));
-  if (item.kind === 'PROTO') content.files = (item.files ?? []).map((rel) => [rel, hashOf(rel)]);
-  return sha256(normalizeText(canonicalJson(content)));
+/** The entry of the log for a version of a file. */
+function describeVersion({ nodes, definitions, isUnreadable, ...hashes }) {
+  return {
+    ...hashes,
+    ...(Object.keys(nodes).length && { nodes }),
+    ...(Object.keys(definitions).length && { definitions }),
+    ...(isUnreadable && { unreadable: true }),
+  };
 }
 
 /**
- * What the log lacks when the content before this edit is not what was logged last: somebody changed
- * the file unseen, for example through a shell. Null when nothing is missing or nothing can be told.
+ * The version before this edit, when it is not the one that was logged last: somebody changed the file
+ * unseen, for example through a shell. Null when nothing is missing, when only the form changed, as
+ * after a formatter, or when nothing can be told.
  */
-function findUnseen(root, file, before, old, held) {
-  const hash = sha256(normalizeText(before));
+function findUnseen(root, file, { text, isExact }, old, isArtifact) {
   const events = readEvents(root).reverse();
-  const last = events.find(({ subject, data }) =>
-    typeof subject === 'string' && typeof data?.sha256 === 'string' && pathKey(path.resolve(root, subject)) === pathKey(file));
-  if (!last || last.data.sha256 === hash) return null;
+  const isOfFile = ({ subject }) => typeof subject === 'string' && samePath(path.resolve(root, subject), file);
+  const last = events.find((event) => isOfFile(event) && typeof event.data?.sha256 === 'string');
+  const hash = sha256(normalizeText(text));
+  const loose = hashLoosely(Buffer.from(text, 'utf8'));
+  // Without a loose hash, text that is not exact can differ from what was logged for no reason.
+  if (!last || last.data.sha256 === hash || (!isExact && !last.data.loose)) return null;
 
-  const hashOf = (rel) => (fileKeys(root, rel).includes(pathKey(file)) ? hash : hashProjectFile(root, rel));
-  // A document, or a prototype with this file, is defined elsewhere.
-  const elsewhere = held.filter(({ kind, file: rel }) => kind === 'DOC' || !fileKeys(root, rel).includes(pathKey(file)));
-  const nodes = Object.fromEntries([
-    ...elsewhere.map(({ id, kind, data }) => [id, kind === 'DOC' ? hash : hashNode(data, hashOf)]),
-    ...(old ?? []).map((item) => [item.id, hashNode(item, hashOf)]),
-  ].filter(([id, own]) => events.find(({ data }) => typeof data?.nodes?.[id] === 'string')?.data.nodes[id] !== own));
-  return { sha256: hash, nodes };
+  const known = events.find((event) => isOfFile(event) && event.data?.definitions)?.data.definitions;
+  const ownOf = (item) => hashNode(item, (rel) => hashProjectFile(root, rel));
+  const isDifferent = (item) => {
+    if (known) return known[item.id] !== hashDefinition(item);
+    return events.find(({ data }) => typeof data?.nodes?.[item.id] === 'string')?.data.nodes[item.id] !== ownOf(item);
+  };
+  const changed = (old ?? []).filter(isDifferent);
+  const isUnreadable = isArtifact && !old; // One missing quote is enough, which the loose hash does not see.
+  if (last.data.loose === loose && !changed.length && !isUnreadable) return null;
+  return describeVersion({
+    sha256: hash,
+    loose,
+    nodes: Object.fromEntries(changed.map((item) => [item.id, ownOf(item)])),
+    definitions: Object.fromEntries((old ?? []).map((item) => [item.id, hashDefinition(item)])),
+    isUnreadable,
+  });
 }
 
 /**
- * What an edit of this file did, as {nodes, unseen}. `nodes` holds the nodes that it changed as
- * {ID: own}, and is null when it changed nothing at all. When the content before is not known, or could
- * not be used, all nodes of the file count as changed. For `unseen` see findUnseen.
+ * What to log about an edit of this file, as {edit, unseen}. `edit` is null when it changed nothing at
+ * all. When the content before is not known, or could not be used, all nodes of the file count as
+ * changed. For `unseen` see findUnseen. `isArtifact` is true for a file that should hold nodes.
  */
-function readEdit(root, file, response) {
+function readEdit(root, file, { response, isArtifact }) {
   const bytes = fs.readFileSync(file);
   const content = bytes.toString('utf8');
   const before = contentBefore(response, content);
-  const held = allNodes(root).filter((node) => holdsFile(root, node, file));
   const old = before && parseNodes(before.text);
 
   // The text of a file in another encoding does not give the hash of the file.
-  const isComparable = before?.isExact && Buffer.from(content, 'utf8').equals(bytes) && !content.includes('\0');
-  const unseen = isComparable ? findUnseen(root, file, before.text, old, held) : null;
-  if (before && normalizeText(before.text) === normalizeText(content)) return { nodes: null, unseen };
+  const isText = Buffer.from(content, 'utf8').equals(bytes) && !content.includes('\0');
+  const unseen = before && isText ? findUnseen(root, file, before, old, isArtifact) : null;
+  if (before && normalizeText(before.text) === normalizeText(content)) return { edit: null, unseen };
 
-  const keep = (rel) => rel; // Files of a prototype do not change with this edit.
+  const held = nodesOfFile(root, allNodes(root), file);
   const isChanged = ({ id, data }) => {
     const item = old?.find((other) => other.id === id);
-    return !item || hashNode(item, keep) !== hashNode(data, keep);
+    return !item || hashDefinition(item) !== hashDefinition(data);
   };
-  return { nodes: Object.fromEntries(held.filter(isChanged).map(({ id, own }) => [id, own])), unseen };
+  const edit = describeVersion({
+    sha256: hashFile(file),
+    loose: hashLoosely(bytes) ?? undefined,
+    nodes: Object.fromEntries(held.filter(isChanged).map(({ id, own }) => [id, own])),
+    definitions: Object.fromEntries(held.filter(({ kind }) => kind !== 'DOC').map(({ id, data }) => [id, hashDefinition(data)])),
+    isUnreadable: isArtifact && !parseNodes(content),
+  });
+  return { edit, unseen };
 }
 
 module.exports = { readEdit };

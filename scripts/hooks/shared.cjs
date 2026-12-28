@@ -4,7 +4,7 @@ const path = require('node:path');
 const { PROJECT, featureSlugs, loadFeature } = require('../lib/artifacts.cjs');
 const { deriveFeature } = require('../lib/derive.cjs');
 const { typeOf } = require('../lib/gates.cjs');
-const { fileKeys, layout, pathKey, samePath, uxCommand } = require('../lib/paths.cjs');
+const { fileMatcher, layout, samePath, uxCommand } = require('../lib/paths.cjs');
 const { cleanText } = require('../lib/text.cjs');
 const featureSchema = require('../../schemas/feature.schema.json');
 
@@ -55,10 +55,10 @@ const recordFolder = (root, rel) =>
 
 const ASK_TO_REMOVE = 'No hook or command repairs a file between the records: a person has to remove it.';
 
-/** True when the file defines the node or, for a prototype, is one of its files. */
-function holdsFile(root, node, absPath) {
-  const files = [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])];
-  return files.some((file) => fileKeys(root, file).includes(pathKey(absPath)));
+/** Those of the nodes that the file defines or, for a prototype, whose content is in it. */
+function nodesOfFile(root, nodes, absPath) {
+  const isFile = fileMatcher(root, absPath);
+  return nodes.filter((node) => [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])].some(isFile));
 }
 
 /**
@@ -89,6 +89,6 @@ function describeUnverified([first, ...others]) {
 }
 
 module.exports = {
-  ASK_TO_REMOVE, addContext, describeUnverified, holdsFile, isOpen, listOf, nameOf, ownersOf, placeOf, quote, recordFolder,
+  ASK_TO_REMOVE, addContext, describeUnverified, isOpen, listOf, nameOf, nodesOfFile, ownersOf, placeOf, quote, recordFolder,
   safeOwner, statusCommand, unverified,
 };

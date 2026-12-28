@@ -1,10 +1,10 @@
 'use strict';
 
 const path = require('node:path');
-const { featureDir, hashProjectFile } = require('../lib/artifacts.cjs');
+const { PROJECT, featureDir, hashProjectFile } = require('../lib/artifacts.cjs');
 const { appendEvent } = require('../lib/events.cjs');
 const { classify } = require('../lib/mapping.cjs');
-const { fileKeys, pathKey, toRel } = require('../lib/paths.cjs');
+const { fileMatcher, toRel } = require('../lib/paths.cjs');
 const { readRecords } = require('../lib/records.cjs');
 const { takeTurn } = require('../lib/session.cjs');
 const { readEdit } = require('./edited-nodes.cjs');
@@ -19,9 +19,15 @@ function outdatedEvidence(root, name, file, sha256) {
     const known = latest.get(record.data.check);
     if (!known || Date.parse(known.data.at) <= Date.parse(record.data.at)) latest.set(record.data.check, record);
   }
-  return [...latest.values()].filter(({ data }) => data.verdict === 'pass' && Object.entries(data.sources)
-    .some(([rel, hash]) => hash !== sha256 && fileKeys(root, rel).includes(pathKey(file))));
+  const isFile = fileMatcher(root, file);
+  return [...latest.values()].filter(({ data }) =>
+    data.verdict === 'pass' && Object.entries(data.sources).some(([rel, hash]) => hash !== sha256 && isFile(rel)));
 }
+
+/** True for the place of a file that holds nodes: the shared files of the project, and those of a feature. */
+const isNodesFile = (place) => (place?.owner === PROJECT
+  ? /^(?:tokens|components)\.json$/i.test(place.inside)
+  : /^(?!feature\.json$)[^/.][^/]*\.json$/i.test(place?.inside ?? ''));
 
 /** Logs the edit in one project and returns what to say about it. `files[0]` is the real path. */
 function track(input, { root, files }) {
@@ -30,19 +36,18 @@ function track(input, { root, files }) {
   const sha256 = hashProjectFile(root, rel);
   if (!sha256) return []; // Already gone again.
   const { session_id: session, agent_id: agent, tool_response: response } = input;
-  const { nodes, unseen } = readEdit(root, file, response);
 
   const cache = {};
   const owners = [...new Set(files.flatMap((name) => ownersOf(root, classify(root, name, cache))))];
-  const feature = files.map((name) => placeOf(root, toRel(root, name))?.owner).find(Boolean) ?? owners[0];
+  const place = files.map((name) => placeOf(root, toRel(root, name))).find(Boolean);
+  const { edit, unseen } = readEdit(root, file, { response, isArtifact: isNodesFile(place) });
   // authorship in events.cjs reads these: it is how a reviewer who wrote the work is recognized.
-  const log = (event, data) => appendEvent(root, {
-    ...event, feature, subject: rel, data: { typed, sha256: data.sha256, ...(Object.keys(data.nodes).length && { nodes: data.nodes }) },
-  });
+  const log = (event, data) =>
+    appendEvent(root, { ...event, feature: place?.owner ?? owners[0], subject: rel, data: { typed, ...data } });
   if (unseen) log({ type: 'artifact.revised' }, unseen);
-  if (!nodes) return [];
+  if (!edit) return [];
   const type = response?.type === 'create' ? 'artifact.created' : 'artifact.revised';
-  log({ type, actor: { type: 'agent', id: agent ?? `main:${session}` } }, { sha256, nodes });
+  log({ type, actor: { type: 'agent', id: agent ?? `main:${session}` } }, edit);
 
   return owners.flatMap((name) => {
     // For the Stop hook: this session worked on the feature.

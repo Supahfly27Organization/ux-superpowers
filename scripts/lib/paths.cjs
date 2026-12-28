@@ -85,6 +85,19 @@ function fileKeys(root, rel) {
 }
 
 /**
+ * A function that tells whether a project-relative path names this file, as it is written or behind
+ * links. It remembers its answers, because many nodes are in the same few files.
+ */
+function fileMatcher(root, absPath) {
+  const key = pathKey(absPath);
+  const known = new Map();
+  return (rel) => {
+    if (!known.has(rel)) known.set(rel, fileKeys(root, rel).includes(key));
+    return known.get(rel);
+  };
+}
+
+/**
  * The positions in `chars` that a match can have reached after `token`, given those before it.
  * Working on all positions at once keeps the time proportional to path length times glob length;
  * a regular expression tries every combination of repeated wildcards.
@@ -123,4 +136,4 @@ function uxCommand(args) {
   return `node "${script}" ${args}`;
 }
 
-module.exports = { findRoot, layout, toRel, pathKey, samePath, realPath, fileKeys, matchGlob, uxCommand };
+module.exports = { findRoot, layout, toRel, pathKey, samePath, realPath, fileKeys, fileMatcher, matchGlob, uxCommand };

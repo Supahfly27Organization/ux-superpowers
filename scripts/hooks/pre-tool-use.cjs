@@ -11,7 +11,7 @@ const { classify, openIssues } = require('../lib/mapping.cjs');
 const { layout, matchGlob, samePath, toRel, uxCommand } = require('../lib/paths.cjs');
 const { takeTurn } = require('../lib/session.cjs');
 const {
-  ASK_TO_REMOVE, addContext, describeUnverified, holdsFile, listOf, nameOf, ownersOf, placeOf, quote, recordFolder, safeOwner,
+  ASK_TO_REMOVE, addContext, describeUnverified, listOf, nameOf, nodesOfFile, ownersOf, placeOf, quote, recordFolder, safeOwner,
   unverified,
 } = require('./shared.cjs');
 const { findRelease, startsApproval } = require('./shell.cjs');
@@ -96,7 +96,7 @@ function describeReopening(root, owner, file, rel) {
       .filter((node) => (node.scope === 'project') === isProject && status.nodes[node.id] === 'approved')
       .map((node) => ({ ...node, checkpoint: `${checkpointOf(node)} of ${nameOf(name)}` }));
   });
-  const held = approved.filter((node) => holdsFile(root, node, file));
+  const held = nodesOfFile(root, approved, file);
   const ids = new Set(held.map(({ id }) => id));
   const users = approved.filter((node) => !ids.has(node.id) && node.deps.some((id) => ids.has(id)));
   const checkpoints = [...new Set(held.map(({ checkpoint }) => checkpoint))];
@@ -143,7 +143,7 @@ function isOnlyAudited(root, { features, components }) {
 /** Why a UI file should not be edited yet, as {mode, text}, or null. */
 function findProblem(root, config, found, rel) {
   if (!['unknown-ui', 'component', 'feature'].includes(found.kind)) return null;
-  if (found.kind === 'unknown-ui' || isOnlyAudited(root, found)) return describeUnknown(root, config, rel);
+  if (found.kind === 'unknown-ui' || isOnlyAudited(root, found)) return { ...describeUnknown(root, config, rel), isUnknown: true };
   const issues = openIssues(root, found);
   if (!issues.length) return null;
   const texts = issues.slice(0, MAX_ISSUES).map(({ feature, message, next }) =>
@@ -176,12 +176,9 @@ function collectNotes({ session_id: session, tool_input: input }, { root, config
   return notes;
 }
 
-/** The strictest problem of a file under all its paths, as {mode, text, rel}, or null. */
-function findStrictest({ root, config, paths }) {
-  if (config.enforcement === 'off') return null;
-  const problems = paths.map(({ rel, found }) => ({ ...findProblem(root, config, found, rel), rel }));
-  return problems.find(({ mode }) => mode === 'block') ?? problems.find(({ mode }) => mode === 'warn') ?? null;
-}
+/** The strictest of the problems, or null. */
+const findStrictest = (problems) =>
+  problems.find(({ mode }) => mode === 'block') ?? problems.find(({ mode }) => mode === 'warn') ?? null;
 
 function checkFile(input, touched) {
   const places = touched.map((place) => {
@@ -192,7 +189,11 @@ function checkFile(input, touched) {
   const [protection] = places.flatMap(({ root, paths }) => paths.map((item) => findProtection(root, item))).filter(Boolean);
   if (protection) return deny(protection);
 
-  const problems = places.map(findStrictest);
+  const judged = places.map(({ root, config, paths }) => paths.flatMap(({ rel, found }) =>
+    (config.enforcement === 'off' ? [] : [{ ...findProblem(root, config, found, rel), kind: found.kind, rel }])));
+  // One path that is claimed is enough: the other one is only another way to the same file.
+  const isClaimed = judged.flat().some(({ kind, isUnknown }) => ['component', 'feature'].includes(kind) && !isUnknown);
+  const problems = judged.map((list) => findStrictest(list.filter(({ isUnknown }) => !(isUnknown && isClaimed))));
   const blocking = problems.find((problem) => problem?.mode === 'block');
   if (blocking) return deny(blocking.text);
   const text = places.flatMap((place, i) => collectNotes(input, place, problems[i])).filter(Boolean).join('\n');
@@ -242,9 +243,9 @@ function findUnreleasable(root, limits) {
   return { held, unknown };
 }
 
-const describeUnchecked = (names) =>
-  `The check ran out of time, so it is not known whether these features have code that is not verified. They were not checked: ${
-    listOf(names.map(nameOf))}. Complete verified for them, or tell the user, who can run this command themselves.\n`
+const describeUnchecked = (names, isBlocking) =>
+  `The check ran out of time before it knew whether these features have code that is not verified: ${listOf(names.map(nameOf))}.\n`
+  + (isBlocking ? 'Tell the user, who can run this command themselves when none of them does.\n' : '')
   + `Next: ${uxCommand('status')}`;
 
 function checkShell({ tool_input: input }, { root, config, limits = LIMITS }) {
@@ -256,10 +257,13 @@ function checkShell({ tool_input: input }, { root, config, limits = LIMITS }) {
   const release = findRelease(input?.command);
   if (!release) return null;
   const { held, unknown } = findUnreleasable(root, limits);
-  const texts = [...(held.length ? [describeUnverified(held)] : []), ...(unknown.length ? [describeUnchecked(unknown)] : [])];
+  const isBlocking = config.enforcement === 'block';
+  const texts = [
+    ...(held.length ? [describeUnverified(held)] : []), ...(unknown.length ? [describeUnchecked(unknown, isBlocking)] : []),
+  ];
   if (!texts.length) return null;
   const text = `${release}: ${texts.join('\n')}`;
-  return config.enforcement === 'block' ? deny(text) : note(text);
+  return isBlocking ? deny(text) : note(text);
 }
 
 function handle(input, context) {

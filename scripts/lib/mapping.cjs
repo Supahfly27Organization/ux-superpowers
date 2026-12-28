@@ -5,7 +5,7 @@ const { PROJECT, featureSlugs, loadFeature, loadProject } = require('./artifacts
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
 const { checkpointOf, typeOf } = require('./gates.cjs');
-const { fileKeys, layout, matchGlob, pathKey, samePath, toRel, uxCommand } = require('./paths.cjs');
+const { fileKeys, fileMatcher, layout, matchGlob, pathKey, samePath, toRel, uxCommand } = require('./paths.cjs');
 
 const DOCS = 'docs/ux-superpowers';
 // Where the files that only the plugin writes are kept. Elsewhere these are ordinary names, also for a feature.
@@ -34,8 +34,8 @@ function ownerOf(root, absPath) {
 function isApproved(root, owner, absPath) {
   const isProject = owner === PROJECT;
   const { nodes } = isProject ? loadProject(root) : loadFeature(root, owner);
-  const holds = (node) => [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])]
-    .some((file) => fileKeys(root, file).includes(pathKey(absPath)));
+  const isFile = fileMatcher(root, absPath);
+  const holds = (node) => [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])].some(isFile);
   const held = [...nodes.values()].filter(holds);
   if (!held.length) return false;
   const status = isProject ? deriveProject(root) : deriveFeature(root, owner);

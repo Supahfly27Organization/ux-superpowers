@@ -45,4 +45,13 @@ function hashFile(absPath) {
   return hashBuffer(fs.readFileSync(absPath));
 }
 
-module.exports = { normalizeText, canonicalJson, sha256, hashBuffer, hashFile };
+/**
+ * A hash that stays the same when a formatter changes the text: without whitespace, quotes, commas,
+ * semicolons and round brackets. Null for content that is not text.
+ */
+function hashLoosely(buf) {
+  if (!isUtf8(buf) || buf.includes(0)) return null;
+  return sha256(buf.toString('utf8').normalize('NFC').replace(/[\s'"`,;()]+/g, ''));
+}
+
+module.exports = { normalizeText, canonicalJson, sha256, hashBuffer, hashFile, hashLoosely };

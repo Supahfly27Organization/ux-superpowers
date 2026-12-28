@@ -78,7 +78,7 @@ function collectSources(root, check, nodes, globs) {
  * An ID that the log does not know may be a mistyped or invented one, so it proves nothing.
  */
 function checkIndependence(root, id, covers, sources) {
-  const { authors, complete, agents } = authorship(root, covers, Object.keys(sources));
+  const { authors, unknown, agents } = authorship(root, covers, Object.keys(sources));
   const key = agentKey(id);
   if (key && authors.some((author) => agentKey(author) === key)) {
     throw refusal(`No evidence was recorded: ${id} wrote part of what this review covers. Let another agent review it, `
@@ -87,7 +87,10 @@ function checkIndependence(root, id, covers, sources) {
   let reason;
   if (!key) reason = '--by has no agent ID';
   else if (!agents.has(key)) reason = `the event log has no agent ${cleanText(id)}`;
-  else if (!complete) reason = 'some of the content was edited without a logged author';
+  else if (unknown.length) {
+    const more = unknown.length > 3 ? ` and ${unknown.length - 3} more` : '';
+    reason = `some of the content was edited without a logged author: ${cleanText(unknown.slice(0, 3).join(', '))}${more}`;
+  }
   return reason ? { independence: 'unverified', reason } : { independence: 'verified' };
 }
 
