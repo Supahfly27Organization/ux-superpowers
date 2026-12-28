@@ -8,7 +8,8 @@ const { quotedPath, toRel } = require('./paths.cjs');
 
 /** `names` are the packages that provide the tool; the first one is suggested. `lowest` is [major, minor]. */
 const TOOLS = {
-  playwright: { names: ['@playwright/test', 'playwright'], lowest: [1, 62], needsBrowser: true },
+  // Reports of Playwright name the projects that were run since 1.64.
+  playwright: { names: ['@playwright/test', 'playwright'], lowest: [1, 64], needsBrowser: true },
   axe: { names: ['@axe-core/playwright', 'axe-core'], lowest: [0, 0], needsBrowser: false },
 };
 const MANAGERS = {

@@ -20,7 +20,7 @@ npx playwright test --reporter=json --forbid-only --update-snapshots=none
 node <plugin>/scripts/ux.cjs evidence <feature> ux-verification --tool playwright --report playwright-report.json --by <role>:<agent-id>
 ```
 
-Run all projects of your configuration at once: a part of them, a shard or a report of `merge-reports` does not count.
+Run all projects of your configuration at once, without shards.
 
 The record keeps the path and hash of the report, the Playwright version and the result for each criterion.
 
@@ -38,17 +38,20 @@ and flaky tests.
 A run does not count, whatever its tests say, when the report shows one of these:
 
 - It started before the last change of a covered file or of a file with acceptance criteria, or it lies in the future.
-- Playwright is older than 1.62, or its version is not in the report. Reports of 1.62 and 1.63 do not name the projects that
-  were run, so they do not count either: use 1.64 or later.
+- Playwright is older than 1.64, or its version is not in the report. Older reports do not name the projects that were run.
+- It is a report of shards joined with `merge-reports`, because that leaves out the settings of the run.
 - Visual checks were switched off (`--ignore-snapshots`, `ignoreSnapshots`), or the run could replace the approved pictures:
   every `--update-snapshots` mode except `none` and `default`.
 - Tests were left out: `--shard`, `--project`, `--last-failed` or `--only-changed`.
 - `forbidOnly` was off. A `test.only` hides all other tests, and the report does not mention them.
 
+These rules apply to every report:
+
 - Every test in the report counts, also those of other features. Run only the tests of this feature if others are not ready,
   by naming their files or with `--grep`.
 - The covered files are those of the `PCMP` nodes and of `--source`; there must be at least one. Their modification time counts,
   so a new checkout needs a new run.
+- Any edit of the file with the acceptance criteria, such as `handoff.json`, makes the report too old, even if no criterion changed.
 - `--verdict` is optional. One that is better than the computed verdict is refused. A worse one is recorded, because a reviewer
   can see more than the tests do.
 - `fail` and `blocked` are recorded too. The output names the criteria that are not proven and what to run next.
@@ -57,5 +60,5 @@ A run does not count, whatever its tests say, when the report shows one of these
 The report is a file in your project, and whoever can write it can also change it. The computed verdict prevents mistakes and
 hasty claims; it is not proof against a forged report.
 
-When Playwright is not installed or older than 1.62, a verdict other than `pass` comes with the command to install it. A person
+When Playwright is not installed or older than 1.64, a verdict other than `pass` comes with the command to install it. A person
 decides whether to run that command.

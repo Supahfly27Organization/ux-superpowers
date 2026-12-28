@@ -103,8 +103,7 @@ function judgeCriterion(id, outcomes) {
 function findWrongSettings({ config }) {
   const [projects, filtered] = [list(config.projects), list(config.filteredProjects)];
   if (!projects.length || !filtered.length) {
-    return ['The report does not say how the tests were run. A report of merge-reports leaves that out, and so does Playwright '
-      + 'below 1.64. Run all tests at once with a current version'];
+    return ['The report does not say how the tests were run. A report of merge-reports leaves that out. Run all tests at once'];
   }
   const wrong = [];
   if (filtered.some((project) => project?.ignoreSnapshots !== false)) {

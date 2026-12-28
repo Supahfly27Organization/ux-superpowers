@@ -144,9 +144,7 @@ test('a test.only that hides a failing test is blocked, with the command to run'
 
 test('a report without the settings of its run is blocked, such as a merged one', () => {
   assertBlocked(fixture('merged'), required, /merge-reports/);
-  // Playwright 1.62 and 1.63 do not write this list.
-  const older = withConfig('passed', (config) => { config.version = '1.62.0'; delete config.filteredProjects; });
-  assertBlocked(older, required, /1\.64/);
+  assertBlocked(withConfig('passed', (config) => { delete config.filteredProjects; }), required, /does not say how the tests were run/);
 });
 
 test('settings of a wrong type never pass and never throw', () => {
@@ -169,10 +167,12 @@ test('settings that do not count block a run with a failed test too', () => {
   assertBlocked(withConfig('failed', (config) => { config.shard = { current: 1, total: 2 }; }), required, /--shard/);
 });
 
-test('a report of a Playwright below 1.62, or without a readable version, is blocked', () => {
-  for (const version of ['1.61.9', '0.99.0', undefined, 'new', '1']) {
-    assertBlocked(withConfig('passed', (config) => { config.version = version; }), required, /1\.62/);
+test('a report of a Playwright below 1.64, or without a readable version, is blocked', () => {
+  for (const version of ['1.63.9', '0.99.0', undefined, 'new', '1']) {
+    assertBlocked(withConfig('passed', (config) => { config.version = version; }), required, /use 1\.64 or later/);
   }
+  const lowest = withConfig('passed', (config) => { config.version = '1.64.0'; });
+  assert.equal(judgeReport(lowest, { required, newestSource: 0 }).verdict, 'pass');
   const next = withConfig('passed', (config) => { config.version = '2.0.0-beta.1'; });
   assert.equal(judgeReport(next, { required, newestSource: 0 }).verdict, 'pass');
 });
@@ -266,17 +266,17 @@ const uses = (name) => ({ devDependencies: { [name]: '^1.0.0' } });
 
 test('installed tools are available with their version', (t) => {
   const both = { devDependencies: { '@playwright/test': '^1.60.0', '@axe-core/playwright': '^4.0.0' } };
-  assert.deepEqual(withPackages(t, { 'package.json': both }, ['@playwright/test@1.62.0', '@axe-core/playwright@4.12.1']), {
-    playwright: { status: 'available', version: '1.62.0', install: '' },
+  assert.deepEqual(withPackages(t, { 'package.json': both }, ['@playwright/test@1.64.0', '@axe-core/playwright@4.12.1']), {
+    playwright: { status: 'available', version: '1.64.0', install: '' },
     axe: { status: 'available', version: '4.12.1', install: '' },
   });
   assert.equal(withPackages(t, { 'package.json': uses('playwright') }, ['playwright@2.0.0']).playwright.status, 'available');
   assert.equal(withPackages(t, { 'package.json': uses('axe-core') }, ['axe-core@4.12.0']).axe.status, 'available');
 });
 
-test('a Playwright below 1.62 is too old', (t) => {
-  assert.deepEqual(withPackages(t, { 'package.json': uses('@playwright/test') }, ['@playwright/test@1.61.9']).playwright, {
-    status: 'version-too-old', version: '1.61.9',
+test('a Playwright below 1.64 is too old', (t) => {
+  assert.deepEqual(withPackages(t, { 'package.json': uses('@playwright/test') }, ['@playwright/test@1.63.9']).playwright, {
+    status: 'version-too-old', version: '1.63.9',
     install: 'npm install --save-dev @playwright/test@latest && npx playwright install chromium',
   });
 });
