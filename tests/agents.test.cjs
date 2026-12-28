@@ -5,7 +5,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { EVIDENCE_COVERS } = require('../scripts/lib/gates.cjs');
+const { EVIDENCE_COVERS, REPAIRS } = require('../scripts/lib/gates.cjs');
 const { endsWithVerdict } = require('../scripts/hooks/subagent-stop.cjs');
 const { makeProject } = require('./helpers.cjs');
 const { MAX_DESCRIPTION, countWords, read, readFrontmatter } = require('./skill-checks.cjs');
@@ -15,10 +15,10 @@ const findingSchema = require('../schemas/finding.schema.json');
 
 const REPO = path.join(__dirname, '..');
 const MAX_WORDS = 500;
-/** The tools of each reviewer, and the checks that it judges. */
+/** The tools of each reviewer, and the checks that it judges. On Windows without Git Bash, PowerShell is the only shell. */
 const REVIEWERS = {
   'ux-reviewer': { tools: 'Read, Grep, Glob', checks: ['ux-critique'] },
-  'ux-qa': { tools: 'Read, Grep, Glob, Bash', checks: ['accessibility-design', 'ux-verification'] },
+  'ux-qa': { tools: 'Read, Grep, Glob, Bash, PowerShell', checks: ['accessibility-design', 'ux-verification'] },
   'frontend-reviewer': { tools: 'Read, Grep, Glob', checks: ['frontend-review'] },
 };
 /** Any other field could give more rights, such as `memory`, or does nothing in a plugin, such as `permissionMode`. */
@@ -72,6 +72,43 @@ describe('the reviewers', () => {
       const [, form] = /`(Verdict: )<verdict>`/.exec(text) ?? assert.fail(`${name} shows no last line`);
       for (const verdict of verdicts) assert.ok(endsWithVerdict(`Text\n\n${form}${verdict}`), verdict);
     }
+  });
+});
+
+describe('what the reviewers are told', () => {
+  /** The text with every break as one space, so that a new line in it changes nothing. */
+  const textOf = (file) => read(REPO, file).replace(/\s+/g, ' ');
+
+  it('only the final report arrives, by whichever way the agent delivers it', () => {
+    for (const name of Object.keys(REVIEWERS)) {
+      assert.ok(textOf(fileOf(name)).includes('Only your final report reaches the main session: your last message or, if you have the tool '
+        + '`SubagentHandback`, its `message`.'), name);
+    }
+  });
+
+  it('the first verdict that applies counts, from fail to pass, and it is not an item of a list', () => {
+    for (const name of Object.keys(REVIEWERS)) {
+      const text = read(REPO, fileOf(name));
+      const order = [...text.matchAll(/^- `([a-z-]+)`: /gm)].map(([, value]) => value)
+        .filter((value) => evidenceSchema.properties.verdict.enum.includes(value));
+      assert.deepEqual(order, ['fail', 'blocked', 'not-verified', 'pass'], name);
+      assert.match(textOf(fileOf(name)), /Take the first (?:one )?that applies/, name);
+      assert.doesNotMatch(text, /^\s*(?:\d+\.|[-*]) .*Verdict:/m, name);
+    }
+  });
+
+  it('the checks of a repair can be done without a design', () => {
+    for (const name of ['ux-qa', 'frontend-reviewer']) {
+      const text = textOf(fileOf(name));
+      for (const type of [...REPAIRS, 'emergency']) assert.ok(text.includes(`\`${type}\``), `${name}: ${type}`);
+      assert.match(text, /expected behavior comes from the task/, name);
+    }
+  });
+
+  it('ux-qa runs Playwright as the guide for browser checks says, and never lets npx install it', () => {
+    const optionsIn = (file) => /npx (?:--no-install )?playwright test ([^`\n]+)/.exec(read(REPO, file))[1].trim();
+    assert.equal(optionsIn(fileOf('ux-qa')), optionsIn('docs/browser-checks.md'));
+    assert.doesNotMatch(read(REPO, fileOf('ux-qa')), /npx (?!--no-install)/);
   });
 });
 

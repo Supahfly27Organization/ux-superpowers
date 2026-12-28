@@ -3,8 +3,8 @@
 const { takeTurn } = require('../lib/session.cjs');
 
 const REVIEWER = /^ux-superpowers:(?:ux-reviewer|ux-qa|frontend-reviewer)$/;
-/** The last line of a result. Emphasis around it, and a full stop, change nothing. */
-const VERDICT = /^[\s*_`]*verdict[*_`]*:[\s*_`]*(?:pass|fail|blocked|not-verified)[\s*_`.]*$/i;
+/** The last line of a result. Marks of a list, a heading or a quote before it, emphasis and a full stop change nothing. */
+const VERDICT = /^\s*(?:>\s*|#{1,6}\s+|[-+*]\s+|\d+[.)]\s+)*[*_`"]*verdict[*_`]*\s*:[\s*_`]*(?:pass|fail|blocked|not-verified)[\s*_`".]*$/i;
 const ASK = 'Your result does not end with a verdict. Only your next message reaches the main session, so send the complete '
   + 'result again: every finding, and what you could not check. Its last line must be "Verdict: <verdict>", where <verdict> is '
   + 'pass, fail, blocked or not-verified. If you could not check something that you need for a pass, it is not a pass.';

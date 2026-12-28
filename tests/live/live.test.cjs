@@ -418,7 +418,12 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     }), { allow: ['Agent'], probe });
 
     const readOnly = ['Read', 'Grep', 'Glob'];
-    assert.deepEqual(tools, { forgets: readOnly, never: [...readOnly, 'Bash'], good: readOnly, later: readOnly });
+    // Which shells there are depends on the computer. One that is listed and not there keeps no agent from starting.
+    const { never: withShell, ...others } = tools;
+    assert.deepEqual(others, { forgets: readOnly, good: readOnly, later: readOnly });
+    const shells = withShell.filter((tool) => !readOnly.includes(tool));
+    assert.equal(withShell.length, readOnly.length + shells.length);
+    assert.ok(shells.length && shells.every((tool) => ['Bash', 'PowerShell'].includes(tool)), withShell.join());
     // The field that the hook reads holds what the main session gets: the last message, and nothing from before.
     // The results are in the order in which the agents ended.
     const results = run.results.map(({ text }) => text).slice(0, 3);

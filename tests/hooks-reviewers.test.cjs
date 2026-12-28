@@ -80,10 +80,12 @@ describe('the hook for reviewers', { concurrency: 8 }, () => {
 test('only a verdict on the last line counts, however it is emphasized', () => {
   for (const text of [
     'Verdict: pass', `${FINDING}\n\nVerdict: not-verified\n\n`, 'Text\r\nVerdict: fail\r\n', '**Verdict: blocked**', '**Verdict:** pass',
-    '`Verdict: pass`', 'verdict: Pass.',
+    '`Verdict: pass`', 'verdict: Pass.', '4. Verdict: pass', '4) **Verdict: fail**', '- Verdict: blocked', '* **Verdict**: pass',
+    '## Verdict: fail', '> Verdict: pass', '> - Verdict: pass', 'Verdict : pass', '**Verdict** : pass', '"Verdict: pass"',
   ]) assert.equal(endsWithVerdict(text), true, text);
   for (const text of [
     '', FINDING, 'Verdict:', 'Verdict: passed', 'Verdict: pass or fail', 'Verdict: pass, fail, blocked or not-verified', 'Verdict: <verdict>',
+    '## Verdict', '- No verdict: pass', '| Verdict: pass |', 'My verdict: pass',
     'Verdict: pass, apart from the header', 'The page says "Verdict: pass"', 'Verdict: pass\n\nTell me if you want more.', 'pass',
   ]) assert.equal(endsWithVerdict(text), false, text);
 });
