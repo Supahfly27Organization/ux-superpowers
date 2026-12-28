@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { makeNode } = require('./helpers.cjs');
 const {
-  FORM, NEW_PAGE, BUTTON, setup, check, assertReported, assertNotReported, editForm, reverify,
+  DOCS, FORM, NEW_PAGE, BUTTON, setup, check, assertReported, assertNotReported, editForm, reverify,
 } = require('./check-helpers.cjs');
 
 // ---- who may take over a file that lost its claim
@@ -164,7 +164,8 @@ test('the message about a lost claim names the ways that keep the file checked',
   claimByContract(project, [OTHER]);
   rewrite(project);
   assertReported(check(project), 'errors', FORM, WAS, 'Keep the claim of the feature',
-    'list it in a component contract of a feature and have its handoff approved', 'in a pull request of its own');
+    'in a component contract of a feature or of the project, and have its handoff or the foundation approved',
+    'in a pull request of its own');
 });
 
 test('a feature that changed its type is told to change it back, and is then judged', (t) => {
@@ -175,6 +176,12 @@ test('a feature that changed its type is told to change it back, and is then jud
   const result = check(project);
   assertReported(result, 'errors', FORM, WAS, `Set changeType in ${project.dir}/feature.json back to feature`);
   assertNotReported(result, 'Keep the claim');
+  // Something else holds the file, so an old repair could be retired. This one was a feature until now.
+  project.addPlain('second', 'feature');
+  const held = check(project);
+  assertReported(held, 'errors', FORM, 'The feature checkout is not verified');
+  assertNotReported(held, 'retire');
+  project.remove(`${DOCS}/features/second`);
 
   setType('feature');
   const followed = check(project);

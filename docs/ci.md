@@ -55,8 +55,9 @@ the project claims it for everyone.
 
 Claims count both as they are and as they were at the merge base. A change cannot take an approved claim away and rewrite
 the file in the same step: not by removing the feature, narrowing its `sources`, shortening or removing a contract, and not
-by changing a greenfield, feature or redesign to any other type. Deleting the code together with the claim is fine. A feature
-or component that had no approval at the merge base has no claim to lose.
+by changing a greenfield, feature or redesign to any other type. Deleting the code together with the claim is fine. A deleted
+file needs no evidence, but open checkpoints of the features that still claim it are reported. A feature or component that
+had no approval at the merge base has no claim to lose.
 
 A file can be handed over in the same change only through an approved contract:
 
@@ -94,9 +95,10 @@ claims changes. Give a feature the narrowest `sources` that are true, and retire
 A change counts as one when it touches the folder of such a feature, or when one of its UI files is claimed by such a feature
 and by no greenfield, feature or redesign one. It may move files: a renamed file is not a new one, also where a contract
 lists it. An approved item that moved as it was is unchanged when it is approved in its new place, which has to be the
-project or a greenfield, feature or redesign. Anywhere else it counts as removed. A bug fix or refactor is not blamed for
-design work in the same diff: a designed feature whose artifacts or decisions changed and whose handoff is passed, or a
-project document that is approved again.
+project or a greenfield, feature or redesign: a refactor that promotes a component to the project needs the foundation
+approved in the same pull request. Anywhere else it counts as removed. A bug fix or refactor is not blamed for design work
+in the same diff: a designed feature whose artifacts or decisions changed and whose handoff is passed, or a project document
+that is approved again.
 
 A repair whose folder is not in the diff is finished business: it is not asked again about a file that a designed feature
 claims, although its evidence can still cover that file. Retire a finished repair by removing its folder, and it is not asked

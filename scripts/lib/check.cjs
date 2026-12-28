@@ -7,6 +7,7 @@ const { loadConfig } = require('./config.cjs');
 const { uiChanges } = require('./check-claims.cjs');
 const { checkRepairs, statusCommand } = require('./check-repairs.cjs');
 const { checkUi, uncheckedWarnings } = require('./check-ui.cjs');
+const { checkpointOf } = require('./gates.cjs');
 const { statusOf } = require('./mapping.cjs');
 const { compareWithBase, docsFolder } = require('./merge-base.cjs');
 const { pathKey, uxCommand } = require('./paths.cjs');
@@ -34,11 +35,12 @@ function componentFiles(root, nodes, scope) {
   return files;
 }
 
-/** The hashes of every definition of each ID that belongs to the level itself. */
+/** Every definition of each ID that belongs to the level itself: its hash, and whether a checkpoint covers it. */
 function definitionsIn({ nodes, duplicates }, scope) {
   const byId = new Map();
   for (const node of [...nodes.values(), ...[...duplicates.values()].flat()]) {
-    if (node.scope === scope) byId.set(node.id, [...(byId.get(node.id) ?? []), node.own]);
+    if (node.scope !== scope) continue;
+    byId.set(node.id, [...(byId.get(node.id) ?? []), { own: node.own, isCovered: checkpointOf(node) !== null }]);
   }
   return byId;
 }

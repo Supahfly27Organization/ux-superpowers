@@ -42,18 +42,23 @@ function isDesignWork({ owner, id }, head, finished, changed) {
 }
 
 /**
- * An approved node is unchanged while its own level still has it as it was, or has moved it away whole:
- * to the project or a designed feature, where it is approved too. Anywhere else it is only parked.
+ * The levels that a node which its own level no longer has moved to as it was. Only the project and
+ * designed features count, and only where a checkpoint covers it: anywhere else it is only parked.
  */
-function isUnchanged({ owner, id, own, moved }, head) {
-  const same = (found) => found === own || found === moved;
-  const here = head.definitions.get(owner)?.get(id);
-  if (here) return here.every(same);
-  const isApprovedIn = (level) => {
-    if (level === PROJECT) return head.projectStatus().nodes[id] === 'approved';
-    return DESIGNED.includes(head.features.get(level).changeType) && head.status(level).nodes[id] === 'approved';
-  };
-  return [...head.definitions].some(([level, byId]) => (byId.get(id) ?? []).some(same) && isApprovedIn(level));
+function newPlacesOf({ owner, id, own, moved }, head) {
+  if (head.definitions.get(owner)?.has(id)) return [];
+  const isPlace = (level) => level === PROJECT || DESIGNED.includes(head.features.get(level).changeType);
+  const isSame = (found) => found.isCovered && (found.own === own || found.own === moved);
+  return [...head.definitions].filter(([level, byId]) => isPlace(level) && (byId.get(id) ?? []).some(isSame))
+    .map(([level]) => level);
+}
+
+/** An approved node is unchanged while its own level still has it as it was, or a new place has approved it. */
+function isUnchanged(node, head) {
+  const here = head.definitions.get(node.owner)?.get(node.id);
+  if (here) return here.every(({ own }) => own === node.own || own === node.moved);
+  const statusIn = (level) => (level === PROJECT ? head.projectStatus() : head.status(level));
+  return newPlacesOf(node, head).some((level) => statusIn(level).nodes[node.id] === 'approved');
 }
 
 /** Features that were designed work at the merge base and are not any more. */
@@ -72,22 +77,26 @@ function checkRepairs({ changed, renamed, before }, ui, head, retired) {
   if (!repairs.length && !demoted.length) return [];
   const [repair] = repairs;
   const typeOf = (slug) => head.features.get(slug).changeType;
-  const message = (slug, file, what, type = 'to feature or redesign') => `${file}: the ${typeOf(slug)} "${slug}" `
-    + `${what}. Set changeType in ${docsFolder(slug)}/feature.json ${type}. Next: ${statusCommand(slug)}`;
+  const message = (slug, file, what, way) => `${file}: the ${typeOf(slug)} "${slug}" `
+    + `${what}. Set changeType in ${docsFolder(slug)}/feature.json ${way}. Next: ${statusCommand(slug)}`;
 
   const arrived = new Set(renamed.values());
   const added = !repair ? [] : ui
     .filter(({ file, status, claims }) => status === 'A' && !arrived.has(file)
       && !claims.some((name) => finished.includes(name)))
-    .map(({ file }) => message(repair, file, 'adds a UI file'));
+    .map(({ file }) => message(repair, file, 'adds a UI file', 'to feature or redesign'));
   const edited = before.approved
     .filter((node) => !retired.includes(node.owner) && (repair || demoted.includes(node.owner)))
     .filter((node) => !isUnchanged(node, head) && !isDesignWork(node, head, finished, changed))
-    .map(({ owner, id, file }) => {
-      if (!demoted.includes(owner)) return message(repair, file, `changes or removes the approved ${id}`);
+    .map((node) => {
+      const { owner, id, file } = node;
+      const orApprove = newPlacesOf(node, head).length ? ', or have it approved in its new place' : '';
+      if (!demoted.includes(owner)) {
+        return message(repair, file, `changes or removes the approved ${id}`, `to feature or redesign${orApprove}`);
+      }
       const { changeType } = before.features.get(owner);
       const what = `was a ${changeType} at the merge base, and this change changes or removes the approved ${id}`;
-      return message(owner, file, what, `back to ${changeType}`);
+      return message(owner, file, what, `back to ${changeType}${orApprove}`);
     });
   return [...added, ...edited];
 }

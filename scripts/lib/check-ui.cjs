@@ -4,7 +4,7 @@ const path = require('node:path');
 const { hashProjectFile } = require('./artifacts.cjs');
 const { handover, isHeldWithout, judges, speakers } = require('./check-claims.cjs');
 const { SETTLED, statusCommand } = require('./check-repairs.cjs');
-const { CHECKPOINTS, REPAIRS } = require('./gates.cjs');
+const { CHECKPOINTS, DESIGNED, REPAIRS } = require('./gates.cjs');
 const { isUiFile, openIssues } = require('./mapping.cjs');
 const { docsFolder } = require('./merge-base.cjs');
 const { pathKey, uxCommand } = require('./paths.cjs');
@@ -53,10 +53,12 @@ function featureIssue(root, slug, head) {
 /**
  * The hint that a repair can be retired, or nothing. It holds only if designed work or the project
  * claims every UI file of the repair: without that, retiring it would leave a changed file that
- * nothing checks. Another repair is no reason, because the same hint would remove that one too.
+ * nothing checks. Another repair is no reason, because the same hint would remove that one too. Nor
+ * may a feature go that was designed work before this change: its claims would still be lost.
  */
-function retireHint(slug, ui, head) {
+function retireHint(slug, ui, head, before) {
   const isOffered = REPAIRS.includes(head.features.get(slug).changeType)
+    && !DESIGNED.includes(before.features.get(slug)?.changeType)
     && ui.every((item) => item.status === 'D' || !item.claims.includes(slug) || isHeldWithout(slug, item, head));
   return isOffered ? `. If this fix is finished, you can retire it instead by removing ${docsFolder(slug)}/` : '';
 }
@@ -65,7 +67,8 @@ function retireHint(slug, ui, head) {
 
 /** The files that current, passing evidence of the verification names. */
 function verifiedFiles(root, slug, head) {
-  const evidence = readFolder(root, slug, 'evidence').map(({ data }) => data).filter((data) => VERIFIED_CHECKS.includes(data.check));
+  const evidence = readFolder(root, slug, 'evidence').map(({ data }) => data)
+    .filter((data) => VERIFIED_CHECKS.includes(data.check));
   const { nodes } = head.features.get(slug);
   const hashOf = once((file) => hashProjectFile(root, file));
   const isCurrent = (record) => Object.entries(record.covers).every(([id, own]) => nodes.get(id)?.own === own)
@@ -119,8 +122,9 @@ function lostMessage(file, { kind, name, type }) {
   const noun = kind === 'feature' ? 'feature' : 'component';
   const keep = type ? `Set changeType in ${docsFolder(name)}/feature.json back to ${type}` : `Keep the claim of the ${noun}`;
   return `${file}: was part of the ${kind} ${name}, which this change takes away from it. ${keep}, or remove the `
-    + `file with the ${noun}. To hand the file over, list it in a component contract of a feature and have its `
-    + `handoff approved, or hand the claim over in a pull request of its own first. Next: ${statusCommand()}`;
+    + `file with the ${noun}. To hand the file over, list it in a component contract of a feature or of the project, `
+    + 'and have its handoff or the foundation approved, or hand the claim over in a pull request of its own first. '
+    + `Next: ${statusCommand()}`;
 }
 
 const takenMessage = (file, { kind, name }, takers) =>
@@ -137,7 +141,7 @@ function unknownMessage(file) {
 function checkUi(root, ui, change, head, config, report) {
   const issueOf = once((slug) => {
     const issue = featureIssue(root, slug, head);
-    return issue?.isVerification ? { ...issue, next: `${issue.next}${retireHint(slug, ui, head)}` } : issue;
+    return issue?.isVerification ? { ...issue, next: `${issue.next}${retireHint(slug, ui, head, change.before)}` } : issue;
   });
   const namedBy = once((slug) => verifiedFiles(root, slug, head));
   const touched = new Set([...head.features.keys()].filter((slug) =>
