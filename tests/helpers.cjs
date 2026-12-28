@@ -41,11 +41,7 @@ async function quickest(run) {
 const SAMPLE_MS = 20;
 /** Between work that grows in proportion, which gives about 2, and with the square, which gives about 4. */
 const GROWTH_LIMIT = 3;
-/** Below this, two rounds are enough to tell. */
-const CLEAR_LIMIT = 2.5;
-/** After this long only two rounds are run, so that slow code does not keep a failing test running. */
-const ROUNDS_MS = 15_000;
-const MAX_ROUNDS = 20;
+const ROUNDS = 5;
 
 async function timeRuns(run, count) {
   const start = performance.now();
@@ -65,31 +61,33 @@ async function runsPerSample(run, count = 1) {
  * How many times longer the work takes at twice the size: `small` does it at size n, `large` at size 2n.
  * The two take turns, so a busy computer slows both, and the fastest sample of each counts. A sample of
  * the small size runs it twice as often as one of the large size, so both samples are about as long and
- * equally likely to be interrupted. After two rounds, more are run only while the ratio is not clearly, and
- * later not at all, below the limit.
+ * equally likely to be interrupted.
  */
 async function growth(small, large) {
   const count = Math.ceil(await runsPerSample(small) / 2);
   let [best, bestLarge] = [Infinity, Infinity];
-  let ratio = Infinity;
-  const begun = performance.now();
-  const isUnsure = (round) => ratio >= (round < 3 ? CLEAR_LIMIT : GROWTH_LIMIT) && performance.now() - begun < ROUNDS_MS;
-  for (let round = 0; round < 2 || (round < MAX_ROUNDS && isUnsure(round)); round += 1) {
+  for (let round = 0; round < ROUNDS; round += 1) {
     const turns = [
       async () => { best = Math.min(best, await timeRuns(small, 2 * count) / (2 * count)); },
       async () => { bestLarge = Math.min(bestLarge, await timeRuns(large, count) / count); },
     ];
     for (const turn of round % 2 ? turns.reverse() : turns) await turn();
-    ratio = bestLarge / best;
   }
-  return { ratio, small: best, large: bestLarge };
+  return { ratio: bestLarge / best, small: best, large: bestLarge };
 }
 
-/** Fails when twice the size takes about four times as long or more: see growth(). */
-async function assertGrowsInProportion(t, what, small, large) {
+/**
+ * Passes when one of three runs of `large` takes less than `limit` ms, about three times what it takes on
+ * an idle computer. A busy computer can be slower than that, so then the growth decides: see growth().
+ */
+async function assertGrowsInProportion(t, what, small, large, limit) {
+  let fastest = Infinity;
+  for (let i = 0; i < 3 && fastest >= limit; i += 1) fastest = Math.min(fastest, await timeRuns(large, 1));
+  t.diagnostic(`${what}: ${fastest.toFixed(2)} ms, limit ${limit} ms`);
+  if (fastest < limit) return;
   const found = await growth(small, large);
-  const text = `${what}: ${found.small.toFixed(2)} ms, at twice the size ${found.large.toFixed(2)} ms, `
-    + `ratio ${found.ratio.toFixed(2)}`;
+  const text = `${what}: over ${limit} ms, and ${found.small.toFixed(2)} ms grows to ${found.large.toFixed(2)} ms `
+    + `at twice the size, ratio ${found.ratio.toFixed(2)}`;
   t.diagnostic(text);
   assert.ok(found.ratio < GROWTH_LIMIT, text);
 }

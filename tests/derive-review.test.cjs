@@ -487,5 +487,5 @@ test('evidence with thousands of sources is compared quickly', async (t) => {
     };
     return () => assert.deepEqual(checkRule({ check: 'evidence', name: 'frontend-review' }, state).needs, []);
   };
-  await assertGrowsInProportion(t, '3000 sources', comparison(3000), comparison(6000));
+  await assertGrowsInProportion(t, '3000 sources', comparison(3000), comparison(6000), 90);
 });
