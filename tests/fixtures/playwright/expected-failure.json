@@ -1,0 +1,203 @@
+{
+  "config": {
+    "argv": [
+      "C:\\nodejs\\node.exe",
+      "C:\\project\\node_modules\\@playwright\\test\\cli.js",
+      "test",
+      "--reporter=json",
+      "tests/expected-failure.spec.js"
+    ],
+    "configFile": "C:\\project\\playwright.config.js",
+    "rootDir": "C:/project/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": true,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "C:/project/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "C:/project/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "C:\\project\\test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "C:\\project\\tests",
+        "snapshotDir": "C:\\project\\tests",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/161.0.8219.4 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "none",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "expected-failure.spec.js",
+      "file": "expected-failure.spec.js",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "a visitor books",
+          "ok": true,
+          "tags": [
+            "AC-book-aaaa"
+          ],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "fail",
+                  "description": "Booking is not built yet",
+                  "location": {
+                    "file": "C:\\project\\tests\\expected-failure.spec.js",
+                    "line": 3,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "failed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 324,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('output')\nExpected: \u001b[32m\"Booked\"\u001b[39m\nReceived: \u001b[31m\"Nothing\"\u001b[39m\nTimeout:  200ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('output') with timeout 200ms\u001b[22m\n\u001b[2m  - waiting for locator('output')\u001b[22m\n\u001b[2m    6 × locator resolved to <output>Nothing</output>\u001b[22m\n\u001b[2m      - unexpected value \"Nothing\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('output')\nExpected: \u001b[32m\"Booked\"\u001b[39m\nReceived: \u001b[31m\"Nothing\"\u001b[39m\nTimeout:  200ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('output') with timeout 200ms\u001b[22m\n\u001b[2m  - waiting for locator('output')\u001b[22m\n\u001b[2m    6 × locator resolved to <output>Nothing</output>\u001b[22m\n\u001b[2m      - unexpected value \"Nothing\"\u001b[22m\n\n    at C:\\project\\tests\\expected-failure.spec.js:5:40",
+                    "location": {
+                      "file": "C:\\project\\tests\\expected-failure.spec.js",
+                      "column": 40,
+                      "line": 5
+                    },
+                    "snippet": " \u001b[90m 3 |\u001b[39m   test\u001b[33m.\u001b[39mfail(\u001b[36mtrue\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'Booking is not built yet'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m 4 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[32m'data:text/html,<output>Nothing</output>'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 5 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'output'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'Booked'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m200\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m   |\u001b[39m                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 6 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 7 |\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "C:\\project\\tests\\expected-failure.spec.js",
+                        "column": 40,
+                        "line": 5
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('output')\nExpected: \u001b[32m\"Booked\"\u001b[39m\nReceived: \u001b[31m\"Nothing\"\u001b[39m\nTimeout:  200ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('output') with timeout 200ms\u001b[22m\n\u001b[2m  - waiting for locator('output')\u001b[22m\n\u001b[2m    6 × locator resolved to <output>Nothing</output>\u001b[22m\n\u001b[2m      - unexpected value \"Nothing\"\u001b[22m\n\n\n  3 |   test.fail(true, 'Booking is not built yet');\n  4 |   await page.goto('data:text/html,<output>Nothing</output>');\n> 5 |   await expect(page.locator('output')).toHaveText('Booked', { timeout: 200 });\n    |                                        ^\n  6 | });\n  7 |\n    at C:\\project\\tests\\expected-failure.spec.js:5:40"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-28T19:36:10.375Z",
+                  "annotations": [
+                    {
+                      "type": "fail",
+                      "description": "Booking is not built yet",
+                      "location": {
+                        "file": "C:\\project\\tests\\expected-failure.spec.js",
+                        "line": 3,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "C:\\project\\test-results\\expected-failure-a-visitor-books-chromium\\error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "C:\\project\\tests\\expected-failure.spec.js",
+                    "column": 40,
+                    "line": 5
+                  }
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "40c4354f15c4e8556dbb-6e26ba73768bb4f04dd0",
+          "file": "expected-failure.spec.js",
+          "line": 2,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-28T19:36:09.790Z",
+    "duration": 1078.6570000000002,
+    "expected": 1,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

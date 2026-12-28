@@ -6,12 +6,16 @@ const { hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
 const { agentKey, authorship } = require('../lib/events.cjs');
 const { EVIDENCE_COVERS, VERIFIED_CHECKS, nodesForCheck } = require('../lib/gates.cjs');
 const { findFiles, toRel, uxCommand } = require('../lib/paths.cjs');
-const { assertOneOf, isBlank, misuse, now, readFeature, refusal, saveRecord } = require('../lib/support.cjs');
+const { assertOneOf, bullets, isBlank, misuse, now, readFeature, refusal, saveRecord } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
+const { describeRerun, judgeReportFile } = require('../lib/web-report.cjs');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
 
 /** The one check that the author of the work may run. */
 const SELF_CHECK = 'engineering-tests';
+/** The tools whose report gives the verdict, and the check that each of them is for. */
+const TOOL_CHECKS = { playwright: 'ux-verification' };
+
 /** Project-relative with forward slashes, whichever way a path or glob was typed. */
 function toGlob(root, typed) {
   if (path.isAbsolute(typed)) return toRel(root, typed);
@@ -64,9 +68,36 @@ function checkIndependence(root, id, covers, sources) {
   return reason ? { independence: 'unverified', reason } : { independence: 'verified' };
 }
 
-function recordEvidence({ root, args: [slug, check], options: { verdict, source = [], report, by } }) {
+function assertTool(tool, check) {
+  assertOneOf('--tool', tool, Object.keys(TOOL_CHECKS));
+  if (check !== TOOL_CHECKS[tool]) throw misuse(`--tool ${tool} gives the verdict of ${TOOL_CHECKS[tool]}, not of ${check}`);
+}
+
+/** Judges the report of a tool: the verdict, what the record keeps, and the lines for the user. */
+function judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report }) {
+  const criteria = nodes.filter(({ kind, scope }) => kind === 'AC' && scope === 'feature');
+  const { verdict, computed, problems, sha256, details } =
+    judgeReportFile(root, report, { criteria, sources: Object.keys(sources), given });
+  const lines = bullets(problems);
+  if (verdict !== computed) lines.unshift(`The report alone gives ${computed}. The worse verdict of --verdict counts`);
+  return {
+    verdict, details, lines, fields: { tool, report: { path: report, sha256 } },
+    next: computed === 'pass' ? null : describeRerun(root, { slug, check, report, source }),
+  };
+}
+
+/** The path and hash of a report that nobody judges here. */
+function describeReport(root, typed) {
+  const file = toGlob(root, typed);
+  const sha256 = hashProjectFile(root, file);
+  if (!sha256) throw refusal(`No evidence was recorded: the report ${typed} cannot be read in this project`);
+  return { path: file, sha256 };
+}
+
+function recordEvidence({ root, args: [slug, check], options: { verdict: given, source = [], report, tool, by } }) {
   assertOneOf('The check', check, Object.keys(EVIDENCE_COVERS));
-  assertOneOf('--verdict', verdict, evidenceSchema.properties.verdict.enum);
+  if (tool !== undefined) assertTool(tool, check);
+  if (tool === undefined || given !== undefined) assertOneOf('--verdict', given, evidenceSchema.properties.verdict.enum);
   const [role, id = ''] = by.trim().split(/:(.*)/s).map((part) => part.trim());
   if (isBlank(role)) throw misuse('--by has no role. Use --by <role>:<agent-id>');
   readFeature(root, slug);
@@ -83,23 +114,22 @@ function recordEvidence({ root, args: [slug, check], options: { verdict, source 
     throw refusal(`No evidence was recorded: ${slug} has nothing that ${check} covers. `
       + 'Name the checked files with --source <glob>');
   }
+  const judged = tool && judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report: toGlob(root, report) });
+  const verdict = judged?.verdict ?? given;
   const record = {
     schema: 'ux/evidence@1', check, feature: slug, verdict, covers, sources, producer: { type: 'agent', id, role }, at: now(),
+    ...judged?.fields,
   };
-  if (report !== undefined) {
-    const file = toGlob(root, report);
-    const sha256 = hashProjectFile(root, file);
-    if (!sha256) throw refusal(`No evidence was recorded: the report ${report} cannot be read in this project`);
-    record.report = { path: file, sha256 };
-  }
-  const lines = [`Recorded ${check} for ${slug}: ${verdict}`];
+  if (!judged && report !== undefined) record.report = describeReport(root, report);
+  const lines = [`Recorded ${check} for ${slug}: ${verdict}`, ...(judged?.lines ?? [])];
   if (check !== SELF_CHECK) {
-    record.details = checkIndependence(root, id, covers, sources);
-    const { independence, reason } = record.details;
+    const { independence, reason } = checkIndependence(root, id, covers, sources);
+    record.details = { ...judged?.details, independence, ...(reason && { reason }) };
     lines.push(`Independence of the reviewer: ${independence}${reason ? `, because ${reason}` : ''}`);
   }
   lines.push(`Covers: ${cleanText([...Object.keys(covers), ...Object.keys(sources)].join(', '), 2000)}`);
-  return [...lines, `Record: ${saveRecord(root, slug, 'evidence', record)}`, `Next: ${uxCommand(`status ${slug}`)}`];
+  const next = judged?.next ?? [`Next: ${uxCommand(`status ${slug}`)}`];
+  return [...lines, `Record: ${saveRecord(root, slug, 'evidence', record)}`, ...next];
 }
 
 module.exports = { recordEvidence };

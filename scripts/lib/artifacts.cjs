@@ -44,13 +44,17 @@ function featureSlugs(root) {
   }
 }
 
-/** The hash of a file given relative to the root. Null when it is outside the root or cannot be read. */
-function hashProjectFile(root, rel) {
+/** The absolute path of a file given relative to the root, or null when it is outside the root. */
+function resolveProjectFile(root, rel) {
   const file = path.resolve(root, rel);
   const inside = path.relative(path.resolve(root), file);
-  if (path.isAbsolute(rel) || path.isAbsolute(inside) || inside.split(path.sep)[0] === '..') return null;
+  return path.isAbsolute(rel) || path.isAbsolute(inside) || inside.split(path.sep)[0] === '..' ? null : file;
+}
+
+/** The hash of a file given relative to the root. Null when it is outside the root or cannot be read. */
+function hashProjectFile(root, rel) {
   try {
-    return hashFile(file);
+    return hashFile(resolveProjectFile(root, rel));
   } catch {
     return null;
   }
@@ -194,4 +198,5 @@ function loadFeature(root, slug, { withProject = true } = {}) {
 
 module.exports = {
   PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashDefinition, hashNode, hashProjectFile, limitErrors, loadFeature, loadProject,
+  resolveProjectFile,
 };
