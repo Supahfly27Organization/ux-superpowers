@@ -74,6 +74,35 @@ describe('overview', { concurrency: 8 }, () => {
     assert.doesNotMatch(await ux(passed, 'status', 'checkout'), /nothing is open/);
   });
 
+  // ---- Entries of ui.include
+
+  const include = (feature, globs, more) =>
+    feature.write(CONFIG, { schema: 'ux/config@1', ui: { include: globs }, ...more });
+  const entries = (text) => [...text.matchAll(/ui\.include "([^"]*)" matches no file/g)].map((found) => found[1]);
+
+  it('the status names every entry of ui.include that matches no file', async (t) => {
+    const feature = setup(t);
+    feature.write('Makefile', 'all:\n');
+    feature.write('node_modules/kit/Button.vue', 'x\n');
+    feature.write('.ux-superpowers/Draft.vue', 'x\n');
+    include(feature, ['src/**', './src/', 'src/PayForm.tsx', 'Makefile', 'node_modules/kit/**', 'src', '/src/**', '.', '**/*.vue']);
+    const [all, one] = await Promise.all([ux(feature, 'status'), ux(feature, 'status', 'checkout')]);
+    for (const text of [all, one]) {
+      assert.deepEqual(entries(text), ['src', '/src/**', '.', '**/*.vue']);
+      assert.match(text, /"src" matches no file: .*"src\/\*\*"/);
+      assert.match(text, /"\*\*\/\*\.vue" matches no file yet/);
+      assert.doesNotMatch(text, /config is invalid|is empty/);
+    }
+  });
+
+  it('the status says nothing about an empty ui.include while the config is invalid', async (t) => {
+    const feature = setup(t);
+    include(feature, ['app/**'], { unknownKey: true });
+    const text = await ux(feature, 'status');
+    assert.match(text, /config is invalid/);
+    assert.doesNotMatch(text, /is empty|matches no file/);
+  });
+
   // ---- Reviews and findings
 
   it('a request shows the reviews and every open finding', async (t) => {

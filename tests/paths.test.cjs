@@ -3,7 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { findRoot, layout, toRel, samePath, matchGlob } = require('../scripts/lib/paths.cjs');
+const {
+  explainPattern, findRoot, layout, toRel, samePath, matchGlob, unmatchedGlobs,
+} = require('../scripts/lib/paths.cjs');
 const { makeProject, quickest } = require('./helpers.cjs');
 
 const ignoresCase = process.platform !== 'linux';
@@ -122,4 +124,33 @@ test('repeated folder wildcards mean the same as one', () => {
   assert.equal(matchGlob('a/yx.tsx', '**/**/x.tsx'), false);
   assert.equal(matchGlob('src/x.tsx', 'src/**/**/x.tsx'), true);
   assert.equal(matchGlob('src/\u{1F600}.tsx', 'src/?.tsx'), true);
+});
+
+test('a pattern that can never match says why', () => {
+  assert.match(explainPattern('src', 'ui.include'), /src\/\*\*/);
+  assert.match(explainPattern('/src/**', 'ui.include'), /without the leading/);
+  assert.match(explainPattern('.', 'ui.include'), /\*\*/);
+});
+
+test('only ui.include gets these hints, and only for what looks wrong', () => {
+  for (const glob of ['src', '/src/**', '.']) {
+    for (const setting of ['sources', 'ui.exclude']) assert.equal(explainPattern(glob, setting), null, `${setting} ${glob}`);
+  }
+  for (const glob of ['src/', 'src/**', 'src/App.tsx', '*']) assert.equal(explainPattern(glob, 'ui.include'), null, glob);
+});
+
+test('on Linux and macOS a backslash gets the hint to use "/"', { skip: process.platform === 'win32' }, () => {
+  assert.match(explainPattern('src\\**', 'ui.include'), /Use "\/"/);
+});
+
+test('unmatchedGlobs names only what matches no file', () => {
+  assert.deepEqual(unmatchedGlobs(['src/**', 'app/**'], ['src/a.tsx']), ['app/**']);
+});
+
+test('unmatchedGlobs reads no further once every pattern has matched', () => {
+  function* files() {
+    yield 'src/a.tsx';
+    throw new Error('read on');
+  }
+  assert.deepEqual(unmatchedGlobs(['src/**'], files()), []);
 });

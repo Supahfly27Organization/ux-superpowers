@@ -252,7 +252,9 @@ function readBase(root, commit, renamed) {
 function compareWithBase(root, base) {
   const { commit, prefix } = findMergeBase(root, base);
   const { changed, renamed } = readChanges(root, commit);
-  return { prefix, changed, renamed, before: readBase(root, commit, renamed) };
+  // Submodules have no name here.
+  const files = [...listTree(root, 'HEAD').keys()].filter(Boolean);
+  return { prefix, files, changed, renamed, before: readBase(root, commit, renamed) };
 }
 
 module.exports = { compareWithBase, docsFolder };
