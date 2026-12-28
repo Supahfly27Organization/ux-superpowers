@@ -180,10 +180,8 @@ function applyRenames(folder, renamed) {
  */
 function approvedNodes(folder) {
   return owners(folder).flatMap((owner) => {
-    const base = owner === PROJECT ? layout(folder).project : featureDir(folder, owner);
-    const decisions = readRecords(path.join(base, 'decisions'), RECORD_SCHEMAS.decisions).records
-      .filter(({ data }) => data.decision === 'approve');
-    const isApproved = ({ id, own }) => decisions.some(({ data }) => data.covers[id]?.own === own);
+    const decisions = decisionsOf(folder, owner);
+    const isApproved = ({ id, own }) => decisions.some(({ covers }) => covers[id]?.own === own);
     return nodesOf(folder, owner).own.filter(isApproved)
       .map(({ id, own, file }) => ({ owner, id, own, moved: own, file }));
   });
@@ -197,18 +195,36 @@ function validRecords(folder) {
   })));
 }
 
-/** What a feature claimed: its sources and the files of its components. changeType is null if unreadable. */
+const decisionsOf = (folder, owner) => {
+  const base = owner === PROJECT ? layout(folder).project : featureDir(folder, owner);
+  return readRecords(path.join(base, 'decisions'), RECORD_SCHEMAS.decisions).records
+    .map(({ data }) => data).filter((data) => data.decision === 'approve');
+};
+
+/** The approved component contracts of the project, with the files they listed. */
+function sharedClaims(folder) {
+  const decisions = decisionsOf(folder, PROJECT);
+  return nodesOf(folder, PROJECT).own
+    .filter((node) => node.kind === 'PCMP' && decisions.some(({ covers }) => Object.hasOwn(covers, node.id)))
+    .map((node) => ({ id: node.id, files: node.data.files ?? [] }));
+}
+
+/**
+ * What a feature claimed: its sources and the files of its components. changeType is null if unreadable.
+ * A feature that was never approved has nothing to lose.
+ */
 function claimsOf(folder, slug) {
   const { feature, nodes } = loadFeature(folder, slug);
   const files = [...nodes.values()]
     .filter((node) => node.kind === 'PCMP' && node.scope === 'feature')
     .flatMap((node) => node.data.files ?? []);
-  return { changeType: feature?.changeType ?? null, sources: feature?.sources ?? [], files };
+  const isApproved = decisionsOf(folder, slug).length > 0;
+  return { changeType: feature?.changeType ?? null, isApproved, sources: feature?.sources ?? [], files };
 }
 
 /**
  * What the project held at the merge base: its valid records, its approved nodes and what each of
- * its features claimed. The files are written to a temporary folder and read like any project.
+ * its features and shared components claimed. The files are written to a temporary folder and read like any project.
  */
 function readBase(root, commit, renamed) {
   const tree = listTree(root, commit);
@@ -220,6 +236,7 @@ function readBase(root, commit, renamed) {
     extract(root, folder, referenced.map((file) => [file, tree.get(file)]));
 
     const features = new Map(featureSlugs(folder).map((slug) => [slug, claimsOf(folder, slug)]));
+    const shared = sharedClaims(folder);
     const records = validRecords(folder);
     const approved = approvedNodes(folder);
     if (renamed.size) {
@@ -230,7 +247,7 @@ function readBase(root, commit, renamed) {
         nodesOf(folder, owner).own.map(({ id, own }) => [`${owner} ${id}`, own])));
       for (const node of approved) node.moved = moved.get(`${node.owner} ${node.id}`) ?? node.own;
     }
-    return { records, approved, features };
+    return { records, approved, features, shared };
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

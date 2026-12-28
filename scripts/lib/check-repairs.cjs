@@ -41,30 +41,51 @@ function isDesignWork({ owner, id }, head, finished, changed) {
     && changed.some(({ path: file }) => file.startsWith(`${docsFolder(PROJECT)}/decisions/`));
 }
 
-/** An approved node is unchanged while its own level still has it as it was, or has moved it away whole. */
+/**
+ * An approved node is unchanged while its own level still has it as it was, or has moved it away whole.
+ * The folder of a repair is no place to move it to: nothing there is designed work.
+ */
 function isUnchanged({ owner, id, own, moved }, head) {
+  const same = (found) => found === own || found === moved;
   const here = head.definitions.get(owner)?.get(id);
-  if (here) return here.every((found) => found === own || found === moved);
-  return head.anywhere.has(`${id} ${own}`) || head.anywhere.has(`${id} ${moved}`);
+  if (here) return here.every(same);
+  return [...head.definitions].some(([level, byId]) =>
+    !REPAIRS.includes(head.features.get(level)?.changeType) && (byId.get(id) ?? []).some(same));
 }
 
-/** A bug fix or refactor adds no UI and leaves every approved node as it was. */
+/** Features that were designed work at the merge base and are not any more. */
+const demotedFeatures = (before, head) => [...before.features]
+  .filter(([slug, { changeType }]) => DESIGNED.includes(changeType)
+    && head.features.has(slug) && !DESIGNED.includes(head.features.get(slug).changeType))
+  .map(([slug]) => slug);
+
+/**
+ * A bug fix or refactor adds no UI and leaves every approved node as it was. So does a feature that
+ * stops being designed work, for the nodes it had approved.
+ */
 function checkRepairs({ changed, renamed, before }, ui, head, retired) {
   const { repairs, finished } = repairsOf(changed, ui, head);
-  if (!repairs.length) return [];
-  const [slug] = repairs;
-  const message = (file, what) => `${file}: the ${head.features.get(slug).changeType} "${slug}" ${what}. Set changeType `
-    + `in ${docsFolder(slug)}/feature.json to feature or redesign. Next: ${statusCommand(slug)}`;
+  const demoted = demotedFeatures(before, head);
+  if (!repairs.length && !demoted.length) return [];
+  const [repair] = repairs;
+  const typeOf = (slug) => head.features.get(slug).changeType;
+  const message = (slug, file, what, types = 'feature or redesign') => `${file}: the ${typeOf(slug)} "${slug}" `
+    + `${what}. Set changeType in ${docsFolder(slug)}/feature.json to ${types}. Next: ${statusCommand(slug)}`;
 
   const arrived = new Set(renamed.values());
-  const added = ui
+  const added = !repair ? [] : ui
     .filter(({ file, status, claims }) => status === 'A' && !arrived.has(file)
       && !claims.some((name) => finished.includes(name)))
-    .map(({ file }) => message(file, 'adds a UI file'));
+    .map(({ file }) => message(repair, file, 'adds a UI file'));
   const edited = before.approved
-    .filter((node) => !retired.includes(node.owner))
+    .filter((node) => !retired.includes(node.owner) && (repair || demoted.includes(node.owner)))
     .filter((node) => !isUnchanged(node, head) && !isDesignWork(node, head, finished, changed))
-    .map((node) => message(node.file, `changes or removes the approved ${node.id}`));
+    .map(({ owner, id, file }) => {
+      if (!demoted.includes(owner)) return message(repair, file, `changes or removes the approved ${id}`);
+      const { changeType } = before.features.get(owner);
+      const what = `was a ${changeType} at the merge base, and this change changes or removes the approved ${id}`;
+      return message(owner, file, what, `back to ${changeType}`);
+    });
   return [...added, ...edited];
 }
 

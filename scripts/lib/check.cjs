@@ -67,7 +67,6 @@ function readHead(root) {
     features,
     shared: componentFiles(root, project.nodes, 'project'),
     definitions: new Map(levels),
-    anywhere: new Set(levels.flatMap(([, byId]) => [...byId].flatMap(([id, owns]) => owns.map((own) => `${id} ${own}`)))),
     status: once((slug) => deriveFeature(root, slug)),
     projectStatus: once(() => deriveProject(root)),
   };

@@ -76,7 +76,8 @@ test('an approved node that moved to another level as it was is not blamed', (t)
   const screens = JSON.parse(project.readText(`${project.dir}/screens.json`));
   project.removeNode('screens.json', 'SCR-pay-aaaa');
   const moved = screens.nodes.filter((node) => node.id === 'SCR-pay-aaaa');
-  project.write('docs/ux-superpowers/features/fix/screens.json', { ...screens, nodes: moved });
+  project.addPlain('other', 'feature', []);
+  project.write('docs/ux-superpowers/features/other/screens.json', { ...screens, nodes: moved });
   assertNotReported(check(project), 'changeType');
 });
 

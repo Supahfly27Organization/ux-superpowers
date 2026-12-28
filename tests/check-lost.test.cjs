@@ -7,7 +7,7 @@ const { FORM, DOCS, setup, check, assertReported, assertNotReported, editForm } 
 
 // ---- claims that a change takes away
 
-const WAS = 'was part of the feature checkout, which this change removes';
+const WAS = 'was part of the feature checkout, which this change takes away from it';
 const HEADER = 'src/Header.tsx';
 const rewrite = (project) => editForm(project, '<form>new</form>');
 const dropFromContract = (project) => {

@@ -26,10 +26,11 @@ one run in each.
 | A record, an artifact or `config.json` is invalid | Error |
 | A changed UI file is claimed by a feature whose handoff or verified checkpoint is open | Error in `block`, warning in `warn` |
 | A changed UI file is not covered by the verification | Error in `block`, warning in `warn` |
-| A changed UI file still exists, and a designed feature that claimed it no longer does | Error in `block`, warning in `warn` |
+| A changed UI file still exists, and an approved feature or shared component that claimed it no longer does | Error in `block`, warning in `warn` |
 | A changed UI file belongs to no feature, or only to audits | Follows `ui.unknown`, never beyond `enforcement`: `block` only warns in `warn` |
 | `releaseAssurance` is `external-verified` and `--approvers` is empty | Error |
 | A bug fix or refactor adds a UI file, or changes or removes an approved item | Error: correct `changeType` |
+| A designed feature that changed to another type has an approved item changed or removed | Error: change the type back |
 | `config.json`, or the `changeType` or `sources` of an existing feature, changed | Warning |
 | A whole feature folder was removed | Warning: the feature is retired |
 | `ui.include` is empty | Warning: no UI file is checked |
@@ -51,10 +52,12 @@ submodule are not checked**: the diff shows the submodule as one entry. Run the 
 A feature claims a file through its `sources` or through a component contract (PCMP) that lists it. A component contract of
 the project claims it for everyone.
 
-Claims count both as they are and as they were at the merge base. A change cannot drop a greenfield, feature or redesign
-claim and rewrite the file in the same step, whether by removing the feature, narrowing its `sources`, shortening a contract
-or turning it into an audit. Deleting the code together with the feature is fine, and so is moving a file into a component
-contract of the project.
+Claims count both as they are and as they were at the merge base. A change cannot take an approved claim away and rewrite
+the file in the same step: not by removing the feature, narrowing its `sources`, shortening or removing a contract, and not
+by changing a greenfield, feature or redesign to any other type. Deleting the code together with the claim is fine. So is
+handing the file over, in the same change, to a component contract of the project or to a greenfield, feature or redesign
+whose handoff has passed. Any other handover goes in a pull request of its own first. A feature or component that had no
+approval at the merge base has no claim to lose.
 
 ### Covered by the verification
 
@@ -64,7 +67,9 @@ A UI file that changed and still exists needs one of these:
   sources and is current: nothing it names has changed since, and the same check has not failed since. It must belong to a
   feature that claims the file; for a shared component any feature will do. Evidence of an audit never counts;
 - a waiver of `verified`, in force, whose record names the file. It releases those files and no others;
-- an exception of `verified`, in force, when no other feature claims the file.
+- an exception of `verified`, in force, when no other feature claims the file. A file that a greenfield, feature or redesign
+  claims, through `sources` only as well, is therefore released by recorded evidence and not by the exception of an
+  emergency.
 
 A checkpoint that says `passed` is not enough on its own. Older evidence can keep it passed while the only record that names
 a changed file is out of date. Record the checks after the last change:
@@ -80,12 +85,16 @@ claims changes. Give a feature the narrowest `sources` that are true, and retire
 
 A change counts as one when it touches the folder of such a feature, or when one of its UI files is claimed by such a feature
 and by no greenfield, feature or redesign one. It may move files: a renamed file is not a new one, also where a contract
-lists it. It is not blamed for design work in the same diff: a designed feature whose artifacts or decisions changed and
-whose handoff is passed, or a project document that is approved again.
+lists it. An approved item that moved to another feature or to the project as it was is unchanged, unless it moved into the
+folder of a bug fix or refactor. It is not blamed for design work in the same diff: a designed feature whose artifacts or
+decisions changed and whose handoff is passed, or a project document that is approved again.
 
 A repair whose folder is not in the diff is finished business: it is not asked again about a file that a designed feature
 claims, although its evidence can still cover that file. Retire a finished repair by removing its folder, and it is not asked
-about its other files either.
+about its other files either. The check suggests that only when something else claims every changed file of the repair.
+
+A feature that stops being a greenfield, feature or redesign keeps its approved items: changing or removing one is an
+error, whatever its new type.
 
 ## Undoing a change
 
