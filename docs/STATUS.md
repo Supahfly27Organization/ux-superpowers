@@ -24,10 +24,10 @@ Milestone 1 is being built on the branch `milestone-1-core`, which is pushed. No
 | 3. Invalidation and checkpoint status | Done and reviewed |
 | 4. Map files to components | Done and reviewed |
 | 5. Approval requests and command line | Done and reviewed |
-| 6. CI check | Built and reviewed, fixes being written |
-| 7. Hooks | Prompt routing done; the rest built and reviewed, fixes being written |
-| 8. Entry skill | Built and corrected; last text check and two model runs wait for Task 7 |
-| 9. Live checks, documentation, release package | Scripted model done; settings guide and example being written; live tests and README wait for Tasks 6 to 8 |
+| 6. CI check | Built, fourth round of review fixes running |
+| 7. Hooks | Done and reviewed |
+| 8. Entry skill | Done and reviewed, four model runs done |
+| 9. Live checks, documentation, release package | Settings guide and example done and reviewed; live tests, README and hooks guide being written |
 
 Tasks 6 to 9 are on their own branches (`m1-task6` to `m1-task9b`) until their review is clean. Progress, review results and every decision made during the build are
 in the local ledger `.superpowers/sdd/2026-12-28-milestone-1-core/progress.md`, which is not committed.
