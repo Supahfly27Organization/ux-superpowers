@@ -9,5 +9,5 @@
   "engines": {
     "claude-code": ">=2.1.334"
   },
-  "skills": ["./skills/orchestration/"]
+  "skills": ["./skills/orchestration/", "./skills/ux/", "./skills/frontend/"]
 }

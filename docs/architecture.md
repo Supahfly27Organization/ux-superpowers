@@ -228,9 +228,9 @@ missing.
 | frontend-performance | Budget, running app | Measurements before and after |
 | frontend-testing | Acceptance criteria | Tests linked to criteria |
 
-**Visibility.** Claude Code may not show all 24 descriptions when many plugins are installed. The entry skill will name every
-other skill. It is the only one so far, and the prompt hook suggests it for clearly worded requests. For all others Claude has
-only the description to go by. Descriptions stay within 200 characters.
+**Visibility.** Claude Code may not show all 24 descriptions when many plugins are installed. The entry skill names every
+other skill that exists, `ux status` names the one for the next step, and the prompt hook suggests the entry skill for clearly
+worded requests. Descriptions stay within 200 characters.
 
 ### Look and personality
 

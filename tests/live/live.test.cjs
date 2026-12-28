@@ -14,7 +14,9 @@ const { createRequest } = require('../../scripts/lib/requests.cjs');
 const { claudeAvailable, runClaude } = require('./mock-api.cjs');
 
 const PLUGIN = path.join(__dirname, '..', '..');
-const NAMES = ['ux-superpowers:approve', 'ux-superpowers:reject', 'ux-superpowers:using-ux-superpowers'];
+const SKILLS = ['design-to-code', 'prototype-design', 'using-ux-superpowers', 'ux-blueprint', 'ux-brief', 'ux-handoff', 'ux-verification']
+  .map((name) => `ux-superpowers:${name}`);
+const NAMES = ['ux-superpowers:approve', 'ux-superpowers:reject', ...SKILLS].sort();
 const REVIEWERS = ['ux-superpowers:frontend-reviewer', 'ux-superpowers:ux-qa', 'ux-superpowers:ux-reviewer'];
 const available = claudeAvailable();
 const skip = available.ok ? false : `live tests need Claude Code. ${available.reason}`;
@@ -108,7 +110,8 @@ function script(turns, agents = {}) {
     if (texts.some((text) => /Do NOT call any tools/.test(text))) return { key: 'summary', c: ['<summary>MOCK SUMMARY</summary>'] };
     // Claude Code also makes small requests of its own, without tools.
     if (tools.length < 2) return { key: 'aux', c: ['ok'] };
-    const name = Object.keys(agents).find((key) => texts.includes(`TASK ${key}`));
+    // Claude Code adds a line break to the task of an agent that has skills.
+    const name = Object.keys(agents).find((key) => texts.some((text) => text.trim() === `TASK ${key}`));
     const key = name ?? 'main';
     const turn = (name ? agents[name] : turns)[counts[key] ?? 0] ?? ['ok'];
     return { key, c: typeof turn === 'function' ? await turn(request) : turn };
@@ -168,7 +171,7 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     assert.deepEqual(project.records('decisions'), []);
   });
 
-  it('the plugin loads one skill, two commands and three reviewers', { skip }, async (t) => {
+  it('the plugin loads seven skills, two commands and three reviewers', { skip }, async (t) => {
     const run = await start(t, setup(t), 'hello', [['ok']]);
     const ours = (names) => names.filter((name) => name.includes('ux-superpowers')).sort();
     assert.deepEqual(run.init.plugin_errors ?? [], []);
@@ -177,7 +180,7 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     assert.deepEqual(ours(run.init.skills), NAMES);
     assert.deepEqual(ours(run.init.agents), REVIEWERS);
     const offered = [...run.system.matchAll(/^- (ux-superpowers:[\w-]+): /gm)].map(([, name]) => name);
-    assert.deepEqual(offered.sort(), [...REVIEWERS, 'ux-superpowers:using-ux-superpowers'].sort());
+    assert.deepEqual(offered.sort(), [...REVIEWERS, ...SKILLS].sort());
   });
 
   it('typing the approval command records a decision, and Claude is told', { skip }, async (t) => {
@@ -440,6 +443,21 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     ].sort());
     const asked = run.requests.filter((request) => textsOf(request, 'user').some((text) => /does not end with a verdict/.test(text)));
     assert.equal(asked.length, 3);
+  });
+
+  it('ux-qa starts with its skill in front of it, and the other reviewers with none', { skip }, async (t) => {
+    const seen = {};
+    const looking = (name) => [(request) => {
+      seen[name] = [...textsOf(request, 'system'), ...textsOf(request, 'user')].join('\n');
+      return ['Verdict: pass'];
+    }];
+    await start(t, setup(t), 'go', script([[agent('qa', REVIEWERS[1]), agent('ux', REVIEWERS[2]), agent('code', REVIEWERS[0])]], {
+      qa: looking('qa'), ux: looking('ux'), code: looking('code'),
+    }), { allow: ['Agent'] });
+    const heading = '# UX verification\n';
+    assert.deepEqual(Object.entries(seen).map(([name, text]) => [name, text.includes(heading)]).sort(),
+      [['code', false], ['qa', true], ['ux', false]]);
+    assert.doesNotMatch(seen.qa, /\$\{CLAUDE_PLUGIN_ROOT\}/, 'the path of the plugin is filled in');
   });
 
   it('state text is present again after compaction and after a resume', { skip }, async (t) => {

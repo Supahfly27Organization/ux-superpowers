@@ -9,13 +9,10 @@ UX Superpowers records which design a person approved, so that a change reopens 
 
 `ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`, run inside the project.
 
-Write the artifacts by hand with the person, following [file-formats.md](references/file-formats.md). UX and frontend
-skills arrive later.
-
 ## 1. Choose the type of work
 
-If the work touches neither UI code nor anything people see or do, this skill does not apply. Do the task and skip the rest:
-no `ux status`, no feature, no question about UX. Propose any visible change as separate work.
+If the work touches neither UI code nor anything people see or do, just do the task: no `ux status`, no feature, no question about
+UX. Propose any visible change as separate work.
 
 | Work | `--type` | Checkpoints |
 |---|---|---|
@@ -26,31 +23,37 @@ no `ux status`, no feature, no question about UX. Propose any visible change as 
 | Urgent production fix | `emergency` | Only `verified`, which `ux exception` can postpone |
 | Judge a UI, change nothing | `audit` | None, only findings |
 
-A fix or cleanup in a feature whose `handoff` has passed needs no new feature. Run and record its `verified` checks there, with
+A fix in a feature whose `handoff` has passed needs no new feature. Run and record its `verified` checks there, with
 `--source <file>` for files that no `PCMP` lists.
 
 A fix that adds a screen or changes an approved design is a `feature` or `redesign`.
 
 ## 2. See where things stand
 
-Run `ux status`, then `ux status <feature>`. Its `Next:` line gives the next step.
+Run `ux status`, then `ux status <feature>`. `Next:` gives the next step, `Skill:` the skill to load for it. Without a
+`Skill:` line, use [file-formats.md](references/file-formats.md).
 
-Without a project, offer to create one with `ux init`. If the person declines, work without this skill.
+Without a project, offer `ux init`. If the person declines, work without this skill.
 
 ## 3. The checkpoints
 
-| Checkpoint | Passes when | Signed by |
-|---|---|---|
-| `brief` | New products only: the brief is complete | A person |
-| `structure` | Brief, blueprint, requirements, flows and screens are complete | A person |
-| `design` | Prototype done, critique and accessibility review by another agent passed, no open critical finding | A person |
-| `handoff` | Requirements have acceptance criteria, screens have components, at least one code component lists its files | An agent, or a person by config |
-| `verified` | Tests passed, and another agent's frontend review and design check | Nobody: computed from evidence |
+| Checkpoint | Skills | Passes when | Signed by |
+|---|---|---|---|
+| `brief` | `ux-brief` | New products only: brief complete | A person |
+| `structure` | `ux-brief`, `ux-blueprint` | Blueprint, requirements and screens complete | A person |
+| `design` | `prototype-design` | Prototype done, critique and accessibility review passed, no open critical finding | A person |
+| `handoff` | `ux-handoff` | Requirements have criteria, screens have components, code components list files | An agent, or a person by config |
+| `verified` | `design-to-code`, then `ux-verification` | Tests, frontend review and design check passed | Nobody: computed from evidence |
+
+Load the skill, do its work yourself, run `ux lint <feature>`, get the signature. Only reviews need a new agent: `ux-reviewer`,
+`ux-qa` or `frontend-reviewer`.
+
+A new product needs two things without a skill yet. `prototype-design` adds colors, type and components to the feature.
+Write `frontend-architecture.md` with the person before `handoff`. They sign it: `ux request project foundation`.
 
 - `config.json` can also let agents sign `brief`, `structure` and `design`. The `Next:` line shows which: `ux request`
   asks a person, `ux approve` signs as an agent. Never change these settings yourself.
-- A person always signs shared files: `ux request project foundation`.
-- Before `handoff` has passed, write no UI code for the feature, not even a rough version.
+- Before `handoff` has passed, write no UI code for the feature.
 
 ## 4. Ask for approval
 
@@ -88,10 +91,9 @@ only `verified`.
 ## 6. Other frameworks
 
 This skill comes after Product Superpowers' approved stories and before superpowers:brainstorming, which starts after `handoff`.
-Give it the feature folder: screens, wording, components and acceptance criteria are decided; data, state,
-libraries and rollout are open. Repeat the acceptance criteria in every UI task.
+Give it `handoff.md`, which says what is decided and what is open. Repeat the acceptance criteria in every UI task.
 
-Without stories, agree on short requirements with the person. Without Superpowers, build from the handoff.
+Without Superpowers, build with `design-to-code`.
 
 ## 7. Limits
 

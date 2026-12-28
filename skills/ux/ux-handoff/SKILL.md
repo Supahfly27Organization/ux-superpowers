@@ -1,0 +1,57 @@
+---
+name: ux-handoff
+description: "Use when a design is approved and has to be handed to whoever builds it: acceptance criteria, components with file paths, API contract, and what is decided or open."
+---
+
+# UX handoff
+
+Turn an approved design into something that can be built and tested without asking again.
+
+## Needs
+
+- **`REQ`, `SCR`, `CMP` and `PROTO` nodes:** required. Missing screens: `ux-blueprint`. Missing prototype or components:
+  `prototype-design`. `ux status <feature>` has to show `design` as `passed` or `waived`; otherwise its `Next:` line says what to do.
+- **`project/frontend-architecture.md`:** required while the module `frontend` is on. If it is missing, main session: describe the
+  framework, folders, state, data access, styling and testing as they are or as the person decided them, and ask for the signature
+  with `ux request project foundation`. As long as it is not signed, `handoff` cannot pass.
+- `TOK` and `COPY` nodes: optional. Without `COPY`, the words of the prototype count.
+- The existing code, if there is any: its components, its folders, its tests.
+
+## Do
+
+1. Open the prototype in every state. Hand over what is there, not what you would like to be there.
+2. Write the acceptance criteria. Each `AC` proves one thing that a test in a browser can see:
+   - at least one for each requirement in scope, and one for each state in which the person could lose something, be misled or be
+     stuck. A state that only looks different needs none.
+   - `given` holds the data that the test needs, `when` one action, `then` the exact words or the element that appears, and what
+     must not appear.
+   - data that several criteria need stands once, under **Test data** in `handoff.md`. A `given` names it and says only what differs.
+3. Write the components. One `PCMP` for each part that is built, tested and changed on its own, with `files` in the folders of the
+   architecture. Look for an existing component first and name its file. `states` says which states of the screen it shows.
+4. Write the contract with the server. One `API` for each request: what is sent, what comes back, every way it can fail, and which
+   state of the screen each failure leads to. If nobody has confirmed it, say `"assumed": true`.
+5. Write `handoff.md`, one page: **Decided** (do not reopen, with the ID of each), **Open for the build** (data, state, libraries,
+   rollout), **Questions** (who has to answer, and what waits for it), and how the tests are tagged: `@<AC ID>`.
+
+## Write
+
+`ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`. Formats: step 6 of
+[file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#6-handoff). A finished one:
+[example](references/example.md).
+
+- `handoff.json` with the `AC`, `API` and `PCMP` nodes, and `handoff.md`.
+
+Main session: `ux lint <feature>`, then `ux status <feature>`. When only the approval is missing, compare the handoff with the
+prototype once more and run `ux approve <feature> handoff --by <role>`, or `ux request <feature> handoff` if a person signs it.
+
+## Done when
+
+- Each `then` can be answered with yes or no by a test, and quotes the design word for word.
+- Every requirement in scope and every state with a way to lose something has an `AC`.
+- Every `CMP` is built by a `PCMP`, and every `PCMP` lists its files.
+- Every failure in an `API` node leads to a state that the prototype shows.
+
+## Stop when
+
+- The design lacks a state or a text that a criterion needs. It goes back to `prototype-design`: the handoff changes no design.
+- The architecture and the design contradict each other.
