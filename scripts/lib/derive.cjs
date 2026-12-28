@@ -252,7 +252,7 @@ function owedChecks(state, checkpoints) {
 // ---- Results
 
 /**
- * The needs without the name of their rule. It only helps to find the next step, so the digest and the
+ * The needs without the rule they come from. It only helps to find the next step, so the digest and the
  * approval codes leave it out: they stay the same when a rule gets another name.
  */
 const withoutRules = (needs) => needs.map(({ rule, ...need }) => need);

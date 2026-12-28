@@ -328,10 +328,14 @@ function rulesOf(checkpoint, { changeType, modules, touchesComponent }) {
   });
 }
 
-/** The needs of a rule that are not met. Each has the name of its check in `rule`, which tells what can settle it. */
+/** The fields that tell a rule of the table from the others. */
+const RULE_FIELDS = ['check', 'kind', 'by', 'name'];
+
+/** The needs of a rule that are not met. Each says in `rule` which one it comes from, which tells what can settle it. */
 function checkRule(rule, state) {
   const result = CHECKS[rule.check](rule, state);
-  return { ...result, needs: result.needs.map((need) => ({ ...need, rule: rule.check })) };
+  const origin = Object.fromEntries(Object.entries(rule).filter(([field]) => RULE_FIELDS.includes(field)));
+  return { ...result, needs: result.needs.map((need) => ({ ...need, rule: origin })) };
 }
 
 module.exports = {

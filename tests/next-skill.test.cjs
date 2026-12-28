@@ -38,7 +38,7 @@ describe('skillFor', () => {
     assert.equal(skillOf(feature, 'structure', /^No SCR or FLOW depends on REQ-lost-aaaa/), 'ux-blueprint');
     for (const name of ['requirements', 'screens', 'design', 'handoff']) feature.write(`${feature.dir}/${name}.json`, nodesFile());
     assert.equal(skillOf(feature, 'structure', /^There is no requirement/), 'ux-brief');
-    assert.equal(skillFor({ kind: 'requirement', id: 'SCR-pay-aaaa', rule: 'statesCovered', message: '' }, { changeType: 'feature' }),
+    assert.equal(skillFor({ kind: 'requirement', id: 'SCR-pay-aaaa', rule: { check: 'statesCovered' }, message: '' }, { changeType: 'feature' }),
       'interaction-design');
   });
 
@@ -95,7 +95,7 @@ describe('skillFor', () => {
     const check = () => {
       const { changeType, checkpoints } = feature.derive();
       for (const need of Object.values(checkpoints).flatMap(({ needs }) => needs)) {
-        if (need.rule && need.rule !== 'noCriticalFinding') continue;
+        if (need.rule && need.rule.check !== 'noCriticalFinding') continue;
         seen.add(need.kind);
         assert.equal(skillFor(need, { changeType }), null, need.message);
       }
@@ -114,14 +114,25 @@ describe('skillFor', () => {
     }
   });
 
+  it('the text of a message does not matter', (t) => {
+    const feature = setup(t);
+    feature.edit('feature.json', (data) => { data.documents = []; });
+    feature.addNodes('requirements.json', [makeNode('REQ-lost-aaaa')]);
+    const { changeType, checkpoints } = feature.derive();
+    const needs = Object.values(checkpoints).flatMap((checkpoint) => checkpoint.needs);
+    const skillsWith = (more) => needs.map((need) => skillFor({ ...need, ...more }, { changeType }));
+    const skills = skillsWith({});
+    for (const name of ['ux-brief', 'ux-blueprint', 'ux-handoff']) assert.ok(skills.includes(name), name);
+    for (const message of ['', 'There is no blueprint', 'No AC depends on it']) assert.deepEqual(skillsWith({ message }), skills, message);
+  });
+
   it('every need that a skill can settle names a skill of the catalog', () => {
     const names = catalog.map(({ name }) => name);
     // Who can settle a finding depends on what it is about. The frontend review is the work of an agent.
     const withoutSkill = ['noCriticalFinding', 'frontend-review'];
     for (const [checkpoint, { needs }] of Object.entries(CHECKPOINTS)) {
       for (const { check, name, kind, by } of needs) {
-        const message = check === 'document' ? `There is no ${kind}: write it` : `No ${by?.join(' or ')} depends on it`;
-        const skill = skillFor({ kind: 'requirement', id: name, rule: check, message }, { changeType: 'feature' });
+        const skill = skillFor({ kind: 'requirement', rule: { check, name, kind, by }, message: '' }, { changeType: 'feature' });
         if (withoutSkill.includes(name ?? check)) assert.equal(skill, null, check);
         else assert.ok(names.includes(skill), `${checkpoint}: ${name ?? check} gives ${skill}`);
       }
@@ -132,11 +143,21 @@ describe('skillFor', () => {
 describe('the rule of a need', () => {
   const withoutRule = ({ rule, ...need }) => need;
 
-  it('is named in each need that comes from the table', (t) => {
-    const { checkpoints } = setup(t).derive();
+  it('is in each need that comes from the table, with the fields that tell it from others', (t) => {
+    const feature = setup(t);
+    feature.edit('feature.json', (data) => { data.documents = []; });
+    feature.addNodes('requirements.json', [makeNode('REQ-lost-aaaa')]);
+    const { checkpoints } = feature.derive();
+    assert.deepEqual(checkpoints.structure.needs.flatMap(({ rule }) => rule ?? []), [
+      { check: 'document', kind: 'brief' }, { check: 'document', kind: 'blueprint' },
+      { check: 'requirementsReached', by: ['SCR', 'FLOW'] },
+    ]);
     const [blocked, critique, accessibility, ...signatures] = checkpoints.design.needs;
     assert.deepEqual([blocked, critique, accessibility].map(({ id, rule }) => [id, rule]),
-      [['structure', undefined], ['ux-critique', 'evidence'], ['accessibility-design', 'evidence']]);
+      [
+        ['structure', undefined], ['ux-critique', { check: 'evidence', name: 'ux-critique' }],
+        ['accessibility-design', { check: 'evidence', name: 'accessibility-design' }],
+      ]);
     assert.notEqual(signatures.length, 0);
     for (const need of signatures) assert.ok(!Object.hasOwn(need, 'rule'), need.id);
   });
@@ -145,7 +166,7 @@ describe('the rule of a need', () => {
     const feature = setup(t);
     feature.write(`${feature.dir}/requirements.json`, nodesFile());
     const { digest, ...status } = deriveFeature(feature.root, 'checkout', { now: NOW });
-    assert.ok(status.checkpoints.structure.needs.some(({ rule }) => rule === 'requirement'));
+    assert.ok(status.checkpoints.structure.needs.some(({ rule }) => rule?.check === 'requirement'));
     const checkpoints = Object.fromEntries(Object.entries(status.checkpoints)
       .map(([name, one]) => [name, { ...one, needs: one.needs.map(withoutRule) }]));
     assert.equal(digest, sha256(canonicalJson({ ...status, checkpoints })).slice(0, 12));
