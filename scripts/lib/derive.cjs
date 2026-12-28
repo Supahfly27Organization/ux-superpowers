@@ -251,6 +251,19 @@ function owedChecks(state, checkpoints) {
 
 // ---- Results
 
+/**
+ * The needs without the name of their rule. It only helps to find the next step, so the digest and the
+ * approval codes leave it out: they stay the same when a rule gets another name.
+ */
+const withoutRules = (needs) => needs.map(({ rule, ...need }) => need);
+
+/** A short hash of the whole status. */
+function digestOf(status) {
+  const checkpoints = Object.fromEntries(Object.entries(status.checkpoints)
+    .map(([name, checkpoint]) => [name, { ...checkpoint, needs: withoutRules(checkpoint.needs) }]));
+  return sha256(canonicalJson({ ...status, checkpoints })).slice(0, 12);
+}
+
 function describeProblems(state, checkpoints) {
   const { nodes, duplicates, looped, dependencies } = state;
   const missingDeps = [...nodes.values()].flatMap((node) =>
@@ -320,7 +333,7 @@ function derive(root, owner, scope, now) {
     invalid: state.invalid,
     problems: describeProblems(state, judged),
   };
-  return { ...status, digest: sha256(canonicalJson(status)).slice(0, 12) };
+  return { ...status, digest: digestOf(status) };
 }
 
 /** The status of a feature, computed from its files. Bad input ends up in `invalid` or `problems`. */
@@ -338,4 +351,4 @@ function coversFor(root, owner, checkpoint) {
   return coversOf(checkpoint, scope, { ...load(root, owner, scope), fileHash: (rel) => hashProjectFile(root, rel) });
 }
 
-module.exports = { coversFor, deriveFeature, deriveProject };
+module.exports = { coversFor, deriveFeature, deriveProject, withoutRules };

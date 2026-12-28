@@ -5,6 +5,7 @@ const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames } = require('../lib/events.cjs');
 const { REPAIRS, isSettled, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
+const { availableSkillFor } = require('../lib/next-skill.cjs');
 const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
 const { NAMES, pendingRequests } = require('../lib/requests.cjs');
 const {
@@ -33,31 +34,39 @@ function nextWithoutCheckpoint(status, { root, isOverview }) {
 }
 
 /**
- * One sentence with the next thing to do for a feature or the project. `view` holds what is the same for
- * all of them: the root, the status of the project, the pending requests, the errors of the config, and
- * whether this is the overview, which does not say what is missing.
+ * The next thing to do for a feature or the project, as one sentence in `text`. `need` is the open point
+ * that it is about, if there is one. `view` holds what is the same for all of them: the root, the status of
+ * the project, the pending requests, the config and its errors, and whether this is the overview, which
+ * does not say what is missing.
  */
 function nextStep(status, view) {
   const { root, project, pending, configErrors, isOverview } = view;
   const owner = status.feature;
   // Without the policy nobody knows who may sign what.
-  if (configErrors.length) return `repair ${CONFIG_FILE}, then ${uxCommand(isOverview ? 'status' : `status ${owner}`)}`;
+  if (configErrors.length) {
+    return { text: `repair ${CONFIG_FILE}, then ${uxCommand(isOverview ? 'status' : `status ${owner}`)}` };
+  }
   const open = Object.keys(status.checkpoints).find((name) => !isSettled(status.checkpoints[name]));
-  const evidence = (check) => uxCommand(`evidence ${owner} ${check} --verdict <verdict> --by <role>:<agent-id>`);
-  if (!open && status.owed.length) return `run ${status.owed[0]}, then ${evidence(status.owed[0])}`;
-  if (!open) return nextWithoutCheckpoint(status, view);
+  const runCheck = (need, more = '') => {
+    const record = uxCommand(`evidence ${owner} ${need.id} --verdict <verdict> --by <role>:<agent-id>`);
+    return { text: `run ${need.id}, then ${record}${more}`, need };
+  };
+  if (!open && status.owed.length) {
+    return runCheck(status.checkpoints.verified.needs.find(({ kind, id }) => kind === 'check' && id === status.owed[0]));
+  }
+  if (!open) return { text: nextWithoutCheckpoint(status, view) };
 
   const requests = pending.filter(({ feature, checkpoint }) => feature === owner && checkpoint === open);
   if (requests.length) {
     const shown = requests.map(({ code, kind }) => `${uxCommand(`show ${code}`)} (${NAMES[kind]})`);
-    return `a person decides. Print the open request again and show it: ${shown.join(' or ')}`;
+    return { text: `a person decides. Print the open request again and show it: ${shown.join(' or ')}` };
   }
 
   const { status: state, needs } = status.checkpoints[open];
   const ask = uxCommand(`request ${owner} ${open}`);
-  if (state === 'rejected') return `change what was rejected, or ask a person to override the rejection: ${ask}`;
+  if (state === 'rejected') return { text: `change what was rejected, or ask a person to override the rejection: ${ask}` };
   const rest = needs.filter((need) => !isSettledByApproval(need) && !isWaiverNote(need, open));
-  if (!rest.length) return isOpenToAgents(root, open) ? uxCommand(`approve ${owner} ${open} --by <role>`) : ask;
+  if (!rest.length) return { text: isOpenToAgents(root, open) ? uxCommand(`approve ${owner} ${open} --by <role>`) : ask };
 
   const isFoundationOpen = owner !== PROJECT && !isSettled(project.checkpoints.foundation);
   const causes = rest.flatMap(({ id, waitsFor = [] }) => [id, ...waitsFor]);
@@ -68,10 +77,22 @@ function nextStep(status, view) {
     const retire = state === 'stale' && REPAIRS.includes(status.changeType)
       ? `. If this fix is finished and other work claims its files, remove docs/ux-superpowers/features/${owner}/ instead: see ${CI_GUIDE}`
       : '';
-    return `run ${rest[0].id}, then ${evidence(rest[0].id)}${retire}`;
+    return runCheck(rest[0], retire);
   }
   const details = uxCommand(`status ${owner}`);
-  return isOverview ? `see what is open: ${details}` : `settle the points above, then ${details}`;
+  return { text: isOverview ? `see what is open: ${details}` : `settle the points above, then ${details}`, need: rest[0] };
+}
+
+/** The next step and the skill for it, or null when no skill that can be used here settles it. */
+function findNext(status, view) {
+  const { text, need } = nextStep(status, view);
+  const { changeType } = status;
+  return { text, skill: need ? availableSkillFor(need, { changeType, modules: view.config.modules }) : null };
+}
+
+function describeNext(status, view) {
+  const { text, skill } = findNext(status, view);
+  return [`Next: ${text}`, ...(skill ? [`Skill: ${skill}`] : [])];
 }
 
 function describeStatus(status, view) {
@@ -90,13 +111,13 @@ function describeStatus(status, view) {
   const findings = findingsOf(root, status);
   if (findings.length) lines.push('Open findings:', ...bullets(findings.map(describeFinding)));
   if (status.owed.length) lines.push(`Owed while the exception holds: ${status.owed.join(', ')}`);
-  return [...lines, `Next: ${nextStep(status, view)}`];
+  return [...lines, ...describeNext(status, view)];
 }
 
 function summarize(status, view) {
   const states = shownCheckpoints(status).map(([name, { status: state }]) => `${name} ${state}`);
   const name = status.feature === PROJECT ? 'Project' : `${cleanText(status.feature)} (${status.changeType})`;
-  return [`${name}: ${states.join(', ')}`, `  Next: ${nextStep(status, view)}`];
+  return [`${name}: ${states.join(', ')}`, ...describeNext(status, view).map((line) => `  ${line}`)];
 }
 
 /** What to say about one entry of ui.include: nothing when it matches a file in the project. */
@@ -136,15 +157,19 @@ function showStatus({ root, args: [owner], options: { json } }) {
   const project = deriveProject(root);
   const settings = loadConfig(root);
   const viewOf = (isOverview) =>
-    ({ root, project, pending: pendingRequests(root), configErrors: settings.errors, isOverview });
+    ({ root, project, pending: pendingRequests(root), config: settings.config, configErrors: settings.errors, isOverview });
+  const toData = (status, view) => ({ ...status, skill: findNext(status, view).skill });
   if (owner !== undefined) {
     const status = owner === PROJECT ? project : deriveFeature(root, owner);
-    if (json) return [JSON.stringify(status, null, 2)];
-    return [...describeDamage(root, settings, [status]), ...describeStatus(status, viewOf(false))];
+    const view = viewOf(false);
+    if (json) return [JSON.stringify(toData(status, view), null, 2)];
+    return [...describeDamage(root, settings, [status]), ...describeStatus(status, view)];
   }
   const features = names.map((name) => deriveFeature(root, name));
-  if (json) return [JSON.stringify({ project, features }, null, 2)];
   const view = viewOf(true);
+  if (json) {
+    return [JSON.stringify({ project: toData(project, view), features: features.map((status) => toData(status, view)) }, null, 2)];
+  }
   const lines = [project, ...features].flatMap((status) => summarize(status, view));
   if (!features.length) {
     lines.push(`There are no features yet. Create one: ${uxCommand('feature <slug> --title <title> --type <type>')}`);

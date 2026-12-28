@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { PROJECT, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
-const { coversFor, deriveFeature, deriveProject } = require('./derive.cjs');
+const { coversFor, deriveFeature, deriveProject, withoutRules } = require('./derive.cjs');
 const { appendEvent, ensureLocal } = require('./events.cjs');
 const { CHECKPOINTS, isOpenCritical, neverWaivedBy, openCriticalFindings } = require('./gates.cjs');
 const { canonicalJson } = require('./hash.cjs');
@@ -166,7 +166,8 @@ function openRejections(root, owner, checkpoint, covers) {
  * never waives it. Why an older waiver does not count is left out: it changes with the time alone.
  */
 function lookAt(root, { feature, checkpoint, kind }, now) {
-  const needs = statusOf(root, feature, now).checkpoints[checkpoint].needs.filter((need) => !isWaiverNote(need, checkpoint));
+  const found = statusOf(root, feature, now).checkpoints[checkpoint].needs;
+  const needs = withoutRules(found.filter((need) => !isWaiverNote(need, checkpoint)));
   const covers = coversFor(root, feature, checkpoint);
   const isLetThrough = (name) => name === checkpoint || needs.some(({ kind: need, id }) => need === 'check' && id === name);
   return {

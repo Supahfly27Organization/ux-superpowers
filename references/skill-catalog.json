@@ -1,0 +1,122 @@
+[
+  {
+    "name": "using-ux-superpowers", "module": "orchestration", "agent": null,
+    "reads": ["config.json", "feature.json"],
+    "writes": ["feature.json"]
+  },
+  {
+    "name": "ux-brief", "module": "ux", "agent": "ux-architect",
+    "reads": ["research.md"],
+    "writes": ["brief.md", "REQ", "US"]
+  },
+  {
+    "name": "ux-research", "module": "ux", "agent": "ux-researcher",
+    "reads": ["brief.md"],
+    "writes": ["research.md"]
+  },
+  {
+    "name": "ux-blueprint", "module": "ux", "agent": "ux-architect",
+    "reads": ["brief.md", "REQ", "US"],
+    "writes": ["blueprint.md", "SCR"]
+  },
+  {
+    "name": "information-architecture", "module": "ux", "agent": "ux-architect",
+    "reads": ["blueprint.md", "SCR"],
+    "writes": ["NAV"]
+  },
+  {
+    "name": "user-flow-design", "module": "ux", "agent": "ux-architect",
+    "reads": ["REQ", "US", "SCR"],
+    "writes": ["FLOW"]
+  },
+  {
+    "name": "interaction-design", "module": "ux", "agent": "ux-architect",
+    "reads": ["FLOW", "SCR"],
+    "writes": ["SCR"]
+  },
+  {
+    "name": "wireframe-design", "module": "ux", "agent": "ux-architect",
+    "reads": ["FLOW", "SCR", "NAV"],
+    "writes": ["WIRE"]
+  },
+  {
+    "name": "ux-writing", "module": "ux", "agent": "ux-content-designer",
+    "reads": ["SCR", "personality.md"],
+    "writes": ["COPY"]
+  },
+  {
+    "name": "design-system", "module": "ux", "agent": "ui-designer",
+    "reads": ["SCR", "personality.md"],
+    "writes": ["TOK", "CMP"]
+  },
+  {
+    "name": "visual-design", "module": "ux", "agent": "ui-designer",
+    "reads": ["brief.md", "WIRE"],
+    "writes": ["personality.md"]
+  },
+  {
+    "name": "prototype-design", "module": "ux", "agent": "ui-designer",
+    "reads": ["SCR", "WIRE", "COPY", "TOK", "CMP", "personality.md"],
+    "writes": ["PROTO", "CMP"]
+  },
+  {
+    "name": "ux-critique", "module": "ux", "agent": "ux-reviewer",
+    "reads": ["brief.md", "SCR", "PROTO", "CMP", "TOK", "personality.md"],
+    "writes": ["evidence/", "findings/"]
+  },
+  {
+    "name": "accessibility-review", "module": "ux", "agent": "ux-qa",
+    "reads": ["SCR", "PROTO", "CMP", "TOK", "PCMP"],
+    "writes": ["evidence/", "findings/"]
+  },
+  {
+    "name": "usability-testing", "module": "ux", "agent": "ux-reviewer",
+    "reads": ["FLOW", "PROTO"],
+    "writes": ["usability/", "findings/"]
+  },
+  {
+    "name": "ux-handoff", "module": "ux", "agent": "ux-architect",
+    "reads": ["REQ", "SCR", "COPY", "CMP", "PROTO"],
+    "writes": ["handoff.md", "AC", "API", "PCMP"]
+  },
+  {
+    "name": "ux-verification", "module": "ux", "agent": "ux-qa",
+    "reads": ["AC", "SCR", "PROTO", "PCMP"],
+    "writes": ["evidence/", "findings/"]
+  },
+  {
+    "name": "frontend-architecture", "module": "frontend", "agent": "frontend-architect",
+    "reads": ["REQ", "API"],
+    "writes": ["frontend-architecture.md"]
+  },
+  {
+    "name": "component-development", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["PCMP", "CMP", "TOK", "COPY", "frontend-architecture.md"],
+    "writes": ["PCMP"]
+  },
+  {
+    "name": "design-to-code", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["PROTO", "AC", "PCMP", "CMP", "TOK", "COPY", "frontend-architecture.md"],
+    "writes": ["PCMP", "findings/"]
+  },
+  {
+    "name": "client-state-management", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["SCR", "API", "frontend-architecture.md"],
+    "writes": ["PCMP"]
+  },
+  {
+    "name": "api-integration", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["API", "frontend-architecture.md"],
+    "writes": ["API", "PCMP"]
+  },
+  {
+    "name": "frontend-performance", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["PCMP", "frontend-architecture.md"],
+    "writes": ["PCMP", "findings/"]
+  },
+  {
+    "name": "frontend-testing", "module": "frontend", "agent": "frontend-qa",
+    "reads": ["AC", "API", "PCMP"],
+    "writes": ["evidence/"]
+  }
+]

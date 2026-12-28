@@ -328,7 +328,11 @@ function rulesOf(checkpoint, { changeType, modules, touchesComponent }) {
   });
 }
 
-const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
+/** The needs of a rule that are not met. Each has the name of its check in `rule`, which tells what can settle it. */
+function checkRule(rule, state) {
+  const result = CHECKS[rule.check](rule, state);
+  return { ...result, needs: result.needs.map((need) => ({ ...need, rule: rule.check })) };
+}
 
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
