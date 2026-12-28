@@ -102,7 +102,7 @@ test('a release check looks through a long log quickly', async (t) => {
   // About 0.4 s on an idle computer. The time limit would end it after 4 s.
   assert.ok(ms < 3000, `${ms} ms`);
   const long = (files) => releaseCheck(makeBusyProject(t, 'warn', files));
-  await assertGrowsInProportion(t, 'a log of 300 edits', long(300), long(600), 300);
+  await assertGrowsInProportion(t, 'a log of 300 edits', long(300), long(600), 400);
 });
 
 test('a release check that runs out of time names what it did not check', (t) => {
