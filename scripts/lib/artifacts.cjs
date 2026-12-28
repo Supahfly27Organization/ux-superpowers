@@ -1,0 +1,155 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { canonicalJson, hashFile, normalizeText, sha256 } = require('./hash.cjs');
+const { layout, toRel } = require('./paths.cjs');
+const { validate } = require('./schema.cjs');
+const featureSchema = require('../../schemas/feature.schema.json');
+const nodesSchema = require('../../schemas/nodes.schema.json');
+
+/** The name that stands for the project level wherever a feature name is expected. */
+const PROJECT = 'project';
+const PROJECT_FILES = ['tokens.json', 'components.json'];
+const ARCHITECTURE = { id: 'DOC-frontend-architecture-root', kind: 'architecture', deps: [] };
+const ARCHITECTURE_FILE = 'frontend-architecture.md';
+
+const EDITORIAL = new Set(
+  Object.entries(nodesSchema.properties.nodes.items.properties)
+    .filter(([, rule]) => rule['x-ux-editorial'])
+    .map(([name]) => name),
+);
+
+/** The folder of a feature, or null when the name cannot be one. */
+function featureDir(root, slug) {
+  const valid = typeof slug === 'string' && /^[^/\\\0]+$/.test(slug) && !['.', '..', PROJECT].includes(slug);
+  return valid ? path.join(layout(root).features, slug) : null;
+}
+
+/** The hash of a file given relative to the root. Null when it is outside the root or cannot be read. */
+function hashProjectFile(root, rel) {
+  const file = path.resolve(root, rel);
+  const inside = path.relative(path.resolve(root), file);
+  if (path.isAbsolute(rel) || path.isAbsolute(inside) || inside.split(path.sep)[0] === '..') return null;
+  try {
+    return hashFile(file);
+  } catch {
+    return null;
+  }
+}
+
+/** Collects nodes and whatever is wrong with the files they come from. */
+function createStore(root) {
+  const nodes = new Map();
+  const duplicates = new Map();
+  const invalid = [];
+
+  function add(node) {
+    const first = nodes.get(node.id);
+    if (first) duplicates.set(node.id, [...(duplicates.get(node.id) ?? [first.file]), node.file]);
+    else nodes.set(node.id, node);
+  }
+
+  /** The parsed file, or null after noting why not. Error texts leave out absolute paths. */
+  function readJson(file, schema, { optional = false } = {}) {
+    let text;
+    try {
+      text = fs.readFileSync(file, 'utf8');
+    } catch (error) {
+      const absent = error.code === 'ENOENT';
+      const message = absent ? 'does not exist' : `cannot be read (${error.code})`;
+      if (!(absent && optional)) invalid.push({ file: toRel(root, file), message });
+      return null;
+    }
+    let errors;
+    try {
+      const data = JSON.parse(text.replace(/^\uFEFF/, ''));
+      errors = validate(schema, data);
+      if (!errors.length) return data;
+    } catch (error) {
+      errors = [`is not valid JSON: ${error.message.replace(/\s+/g, ' ')}`];
+    }
+    invalid.push(...errors.map((message) => ({ file: toRel(root, file), message })));
+    return null;
+  }
+
+  function hashNode(item, file) {
+    const content = Object.fromEntries(Object.entries(item).filter(([name]) => !EDITORIAL.has(name)));
+    if (item.kind === 'PROTO') {
+      content.files = (item.files ?? []).map((rel) => {
+        const hash = hashProjectFile(root, rel);
+        if (!hash) invalid.push({ file, message: `${item.id}: cannot read ${rel} in this project` });
+        return [rel, hash];
+      });
+    }
+    return sha256(normalizeText(canonicalJson(content)));
+  }
+
+  function addNodesFile(absPath, scope, options) {
+    const items = readJson(absPath, nodesSchema, options)?.nodes ?? [];
+    const file = toRel(root, absPath);
+    try {
+      const loaded = items.map((data) => {
+        return { id: data.id, kind: data.kind, scope, file, own: hashNode(data, file), deps: data.deps, data };
+      });
+      loaded.forEach(add);
+    } catch (error) {
+      // Values nested so deeply that they cannot be written as JSON.
+      invalid.push({ file, message: `cannot be hashed: ${error.message}` });
+    }
+  }
+
+  function addDocument(data, scope) {
+    const own = hashProjectFile(root, data.path);
+    if (own) add({ id: data.id, kind: 'DOC', scope, file: data.path, own, deps: data.deps, data });
+    else invalid.push({ file: data.path, message: `${data.id}: cannot be read; the path is relative to the project root` });
+  }
+
+  return { nodes, duplicates, invalid, readJson, addNodesFile, addDocument };
+}
+
+function addProject(root, store) {
+  const dir = layout(root).project;
+  for (const name of PROJECT_FILES) store.addNodesFile(path.join(dir, name), 'project', { optional: true });
+  const file = path.join(dir, ARCHITECTURE_FILE);
+  if (fs.existsSync(file)) store.addDocument({ ...ARCHITECTURE, path: toRel(root, file) }, 'project');
+}
+
+function artifactNames(dir) {
+  try {
+    return fs.readdirSync(dir).sort().filter((name) => name.endsWith('.json') && !name.startsWith('.'));
+  } catch {
+    return []; // feature.json is then reported as missing or unreadable.
+  }
+}
+
+/** The nodes of the project level alone, in the form of loadFeature. */
+function loadProject(root) {
+  const store = createStore(root);
+  addProject(root, store);
+  const { nodes, invalid, duplicates } = store;
+  return { feature: null, nodes, invalid, duplicates };
+}
+
+/**
+ * The nodes of a feature and of the project. `feature` is null when feature.json cannot be used.
+ * `duplicates` maps an ID to the files that define it; the node of the first file is kept.
+ */
+function loadFeature(root, slug) {
+  const store = createStore(root);
+  addProject(root, store);
+  const { nodes, invalid, duplicates } = store;
+  const dir = featureDir(root, slug);
+  if (!dir) {
+    invalid.push({ file: toRel(root, layout(root).features), message: `${JSON.stringify(slug)} is not a feature name` });
+    return { feature: null, nodes, invalid, duplicates };
+  }
+  const feature = store.readJson(path.join(dir, 'feature.json'), featureSchema);
+  for (const document of feature?.documents ?? []) store.addDocument(document, 'feature');
+  for (const name of artifactNames(dir)) {
+    if (name !== 'feature.json') store.addNodesFile(path.join(dir, name), 'feature');
+  }
+  return { feature, nodes, invalid, duplicates };
+}
+
+module.exports = { PROJECT, ARCHITECTURE_FILE, featureDir, hashProjectFile, loadFeature, loadProject };

@@ -22,4 +22,168 @@ function makeProject(files = {}) {
   return { root, write, read, cleanup };
 }
 
-module.exports = { makeProject };
+const BASE = 'docs/ux-superpowers';
+const HUMAN = { type: 'human', id: 'sam', assurance: 'local-prompt' };
+const AGENT = { type: 'agent', id: 'agent:lead', assurance: 'none' };
+
+const folderOf = (owner) => (owner === 'project' ? `${BASE}/project` : `${BASE}/features/${owner}`);
+const makeNode = (id, deps = [], more = {}) => ({ id, kind: id.split('-')[0], title: id, deps, ...more });
+const nodesFile = (...nodes) => ({ schema: 'ux/nodes@1', nodes });
+
+const projectFiles = () => ({
+  [`${BASE}/config.json`]: { schema: 'ux/config@1' },
+  [`${BASE}/project/frontend-architecture.md`]: '# Frontend architecture\n',
+  [`${BASE}/project/tokens.json`]: nodesFile(makeNode('TOK-color-aaaa')),
+  [`${BASE}/project/components.json`]: nodesFile(makeNode('CMP-button-aaaa', ['TOK-color-aaaa'])),
+  'prototype/pay.html': '<form>Pay</form>\n',
+  'src/PayForm.tsx': 'export const PayForm = () => null;\n',
+});
+
+/** One payment chain that meets every need of every checkpoint, apart from records. */
+const featureFiles = (slug, changeType) => {
+  const dir = folderOf(slug);
+  return {
+    [`${dir}/feature.json`]: {
+      schema: 'ux/feature@1',
+      slug,
+      title: slug,
+      changeType,
+      sources: ['src/**'],
+      documents: [
+        { id: 'DOC-brief-aaaa', kind: 'brief', path: `${dir}/brief.md`, deps: [] },
+        { id: 'DOC-blueprint-aaaa', kind: 'blueprint', path: `${dir}/blueprint.md`, deps: ['DOC-brief-aaaa'] },
+      ],
+    },
+    [`${dir}/brief.md`]: '# Brief\n',
+    [`${dir}/blueprint.md`]: '# Blueprint\n',
+    [`${dir}/requirements.json`]: nodesFile(makeNode('REQ-pay-aaaa'), makeNode('US-pay-aaaa', ['REQ-pay-aaaa'])),
+    [`${dir}/screens.json`]: nodesFile(
+      makeNode('FLOW-pay-aaaa', ['US-pay-aaaa']),
+      makeNode('SCR-pay-aaaa', ['FLOW-pay-aaaa', 'CMP-button-aaaa']),
+    ),
+    [`${dir}/design.json`]: nodesFile(
+      makeNode('CMP-payform-aaaa', ['SCR-pay-aaaa', 'CMP-button-aaaa']),
+      makeNode('PROTO-pay-aaaa', ['SCR-pay-aaaa'], { files: ['prototype/pay.html'] }),
+    ),
+    [`${dir}/handoff.json`]: nodesFile(
+      makeNode('AC-pay-aaaa', ['REQ-pay-aaaa', 'SCR-pay-aaaa']),
+      makeNode('PCMP-payform-aaaa', ['CMP-payform-aaaa'], { files: ['src/PayForm.tsx'] }),
+    ),
+  };
+};
+
+/**
+ * A project with one complete feature and no records yet. Records get increasing times in the
+ * past, so a later record is always later. `owner` is a feature slug or "project".
+ */
+function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
+  // Loaded here so that the tests of the lower modules do not depend on these.
+  const { loadFeature } = require('../scripts/lib/artifacts.cjs');
+  const { coversFor } = require('../scripts/lib/derive.cjs');
+  const { nodesForCheck } = require('../scripts/lib/gates.cjs');
+  const { hashFile } = require('../scripts/lib/hash.cjs');
+  const { writeRecord } = require('../scripts/lib/records.cjs');
+
+  const project = makeProject({ ...projectFiles(), ...featureFiles(slug, changeType) });
+  const { root, read, write } = project;
+  let minutes = 0;
+  const nextTime = () => new Date(Date.UTC(2026, 11, 1) + (minutes += 1) * 60_000).toISOString();
+  const put = (owner, folder, record) => writeRecord(path.join(root, folderOf(owner), folder), record);
+
+  /** Changes a JSON file in place: edit('screens.json', (data) => { ... }). */
+  const edit = (name, change, owner = slug) => {
+    const rel = `${folderOf(owner)}/${name}`;
+    const data = JSON.parse(read(rel));
+    change(data);
+    write(rel, data);
+  };
+  const editNode = (name, id, fields, owner = slug) =>
+    edit(name, (data) => Object.assign(data.nodes.find((node) => node.id === id), fields), owner);
+  const addNodes = (name, nodes, owner = slug) => edit(name, (data) => data.nodes.push(...nodes), owner);
+  const removeNode = (name, id, owner = slug) =>
+    edit(name, (data) => { data.nodes = data.nodes.filter((node) => node.id !== id); }, owner);
+
+  /** Records a human approval of everything the checkpoint covers now. `extra` replaces fields. */
+  const decide = (owner, checkpoint, extra = {}) =>
+    put(owner, 'decisions', {
+      schema: 'ux/decision@1',
+      decision: 'approve',
+      feature: owner,
+      checkpoint,
+      covers: coversFor(root, owner, checkpoint),
+      approver: HUMAN,
+      at: nextTime(),
+      ...extra,
+    });
+
+  /** Records passing evidence for the current content. `extra` replaces fields. */
+  const prove = (check, extra = {}, owner = slug) => {
+    const nodes = [...loadFeature(root, owner).nodes.values()];
+    const checked = nodesForCheck(check, nodes);
+    const files = checked.filter((node) => node.kind === 'PCMP').flatMap((node) => node.data.files);
+    return put(owner, 'evidence', {
+      schema: 'ux/evidence@1',
+      check,
+      feature: owner,
+      verdict: 'pass',
+      covers: Object.fromEntries(checked.map((node) => [node.id, node.own])),
+      sources: Object.fromEntries(files.map((file) => [file, hashFile(path.join(root, file))])),
+      producer: { type: 'agent', id: 'reviewer-1', role: 'reviewer' },
+      at: nextTime(),
+      ...extra,
+    });
+  };
+
+  const find = (extra = {}, owner = slug) =>
+    put(owner, 'findings', {
+      schema: 'ux/finding@1',
+      id: 'FND-focus-aaaa',
+      feature: owner,
+      severity: 'critical',
+      status: 'open',
+      nodes: ['SCR-pay-aaaa'],
+      evidence: 'The focus order skips the amount field',
+      recommendation: 'Put the amount field first',
+      at: nextTime(),
+      ...extra,
+    });
+
+  const addFeature = (name, type = 'feature') => {
+    for (const [rel, content] of Object.entries(featureFiles(name, type))) write(rel, content);
+  };
+
+  /** Everything up to and including the given checkpoint. */
+  const passUpTo = (last = 'verified', owner = slug) => {
+    const steps = {
+      foundation: () => decide('project', 'foundation'),
+      structure: () => decide(owner, 'structure'),
+      design: () => {
+        prove('ux-critique', {}, owner);
+        prove('accessibility-design', {}, owner);
+        decide(owner, 'design');
+      },
+      handoff: () => decide(owner, 'handoff', { approver: AGENT }),
+      verified: () => {
+        for (const check of ['engineering-tests', 'frontend-review', 'ux-verification']) prove(check, {}, owner);
+      },
+    };
+    for (const [name, run] of Object.entries(steps)) {
+      run();
+      if (name === last) return;
+    }
+  };
+
+  return {
+    ...project, slug, dir: folderOf(slug), nextTime,
+    edit, editNode, addNodes, removeNode, decide, prove, find, addFeature, passUpTo,
+  };
+}
+
+/** A feature whose four checkpoints are all passed. */
+function makeApprovedFeature(options) {
+  const feature = makeFeature(options);
+  feature.passUpTo('verified');
+  return feature;
+}
+
+module.exports = { makeProject, makeFeature, makeApprovedFeature, makeNode, nodesFile, HUMAN, AGENT };
