@@ -8,7 +8,7 @@ const { hashBuffer } = require('./hash.cjs');
 const { quotedPath, uxCommand } = require('./paths.cjs');
 const { refusal } = require('./support.cjs');
 const { cleanText } = require('./text.cjs');
-const { LOWEST_PLAYWRIGHT, findWebTools } = require('./web-tools.cjs');
+const { LOWEST_PLAYWRIGHT, findWebTools, isPlaywrightTooOld } = require('./web-tools.cjs');
 
 // The verdict of a browser check, computed from the JSON report of Playwright. The report comes from the
 // project, so every value in it may be missing, of another type or made to mislead.
@@ -16,6 +16,13 @@ const { LOWEST_PLAYWRIGHT, findWebTools } = require('./web-tools.cjs');
 const MAX_MEGABYTES = 64;
 const MAX_LISTED = 20;
 const MAX_ERRORS = 5;
+/** How far the clock that wrote the report may be ahead of this one. */
+const CLOCK_DIFFERENCE_MS = 5 * 60_000;
+const RUN_COMMAND = 'npx playwright test --reporter=json --forbid-only --update-snapshots=none';
+/** Modes in which a screenshot without a match fails. The others replace the approved picture or add one. */
+const STRICT_SNAPSHOTS = ['none', 'default'];
+/** Options that leave tests out without a trace in the list of tests. */
+const PARTIAL_OPTIONS = ['--last-failed', '--only-changed'];
 /** What Playwright says when a browser cannot start because it is not on this computer. */
 const NO_BROWSER = /^(Error: )?browserType\.\w+: (Executable doesn't exist at|Chromium distribution '[^']*' is not found)/;
 /** Results of a test that did not get to its end. */
@@ -27,6 +34,8 @@ const OUTCOMES = {
   'expected-to-fail': 'is marked with test.fail(), so it shows that something does not work',
   skipped: 'was skipped or never started',
 };
+/** The outcomes of a test that ran and does not prove anything. */
+const FAILING = ['failed', 'flaky', 'expected-to-fail'];
 const RANKS = { fail: 0, blocked: 1, 'not-verified': 1, pass: 2 };
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -35,8 +44,15 @@ const show = (value, limit = 200) =>
   cleanText(stripVTControlCharacters(typeof value === 'string' ? value.slice(0, 4 * limit) : ''), limit);
 
 const startOf = (report) => Date.parse(typeof report?.stats?.startTime === 'string' ? report.stats.startTime : '');
+const isStale = (report, newestSource) => startOf(report) < newestSource;
 const isPlaywrightReport = (report) => Array.isArray(report?.suites) && Array.isArray(report.errors)
   && typeof report.config === 'object' && !Number.isNaN(startOf(report));
+
+/** The version of Playwright that wrote the report, or null. */
+function versionOf({ config }) {
+  const version = config?.version;
+  return typeof version === 'string' && /^\d+\.\d+\.[\w.+-]{1,40}$/.test(version) ? version : null;
+}
 
 /** Every test of the report with the spec it belongs to. A spec has one test for each project. */
 function* eachTest(report) {
@@ -76,36 +92,79 @@ function judgeCriterion(id, outcomes) {
   if (!outcomes.size) {
     return lacks('missing', `no test in the report has its tag. Write { tag: '@${id}' } at the test that proves it`);
   }
-  if (['failed', 'flaky', 'expected-to-fail'].some((outcome) => outcomes.has(outcome))) {
+  if (FAILING.some((outcome) => outcomes.has(outcome))) {
     return lacks('failed', 'a test with its tag did not pass');
   }
   if (outcomes.size > 1 || !outcomes.has('passed')) return lacks('missing', 'a test with its tag did not run');
   return { status: 'passed' };
 }
 
-/** What keeps the run as a whole from counting. */
-function findBlocks(report, newestSource, counts, total) {
-  const blocks = [];
+/** What was wrong with the settings of the run, so that its tests could pass without showing anything. */
+function findWrongSettings({ config }) {
+  const [projects, filtered] = [list(config.projects), list(config.filteredProjects)];
+  if (!projects.length || !filtered.length) {
+    return ['The report does not say how the tests were run. A report of merge-reports leaves that out, and so does Playwright '
+      + 'below 1.64. Run all tests at once with a current version'];
+  }
+  const wrong = [];
+  if (filtered.some((project) => project?.ignoreSnapshots !== false)) {
+    wrong.push('Visual checks were switched off: run without --ignore-snapshots, and without ignoreSnapshots in the configuration');
+  }
+  if (!STRICT_SNAPSHOTS.includes(config.updateSnapshots)) {
+    wrong.push(`Pictures to compare with could be replaced during the run, by the mode "${show(config.updateSnapshots)}": `
+      + 'run with --update-snapshots=none');
+  }
+  if (config.shard) wrong.push('Only a part of the tests was run: leave out --shard');
+  for (const option of PARTIAL_OPTIONS) {
+    const isUsed = list(config.argv).some((argument) => typeof argument === 'string' && argument.split('=', 1)[0] === option);
+    if (isUsed) wrong.push(`Only a part of the tests was run: leave out ${option}`);
+  }
+  const ran = new Set(filtered.map((project) => project?.name));
+  const left = projects.filter((project) => typeof project?.name !== 'string' || !ran.has(project.name));
+  if (left.length) {
+    const names = left.slice(0, MAX_ERRORS).map((project) => `"${show(project?.name, 60)}"`).join(', ');
+    const more = left.length > MAX_ERRORS ? ` and ${left.length - MAX_ERRORS} more` : '';
+    wrong.push(`Not every project of the configuration was run: ${names}${more} is missing. Leave out --project`);
+  }
+  if (config.forbidOnly !== true) wrong.push(`A test.only could hide other tests. Run: ${RUN_COMMAND}`);
+  return wrong;
+}
+
+/** Why the run does not count at all, whatever its tests say. */
+function findInvalid(report, newestSource) {
+  const invalid = [];
   const date = (time) => new Date(time).toISOString();
-  if (startOf(report) < newestSource) {
-    blocks.push(`The report is from ${date(startOf(report))}, before the last change of the code at ${date(newestSource)}: `
-      + 'run the tests again');
+  const start = startOf(report);
+  if (isStale(report, newestSource)) {
+    invalid.push(`The report is from ${date(start)}, before the last change at ${date(newestSource)}: run the tests again`);
   }
-  for (const error of report.errors.slice(0, MAX_ERRORS)) {
-    blocks.push(`Playwright reported a problem with the run: "${show(error?.message)}"`);
+  if (start > Date.now() + CLOCK_DIFFERENCE_MS) {
+    invalid.push(`The report is from ${date(start)}, which is in the future: check the clock and run the tests again`);
   }
+  const version = versionOf(report);
+  if (version && !isPlaywrightTooOld(version)) return [...invalid, ...findWrongSettings(report)];
+  return [...invalid, `The report is from ${version ? `Playwright ${version}` : 'an unknown version of Playwright'}: `
+    + `use ${LOWEST_PLAYWRIGHT} or later`];
+}
+
+/** What kept a run that counts from being complete. */
+function findInterruptions({ errors }, counts, total) {
+  const found = errors.slice(0, MAX_ERRORS).map((error) =>
+    // Code can throw something other than an error; Playwright then writes it as a value.
+    `Playwright reported a problem with the run: "${show(error?.message) || show(error?.value) || 'a problem without a message'}"`);
+  if (errors.length > MAX_ERRORS) found.push(`and ${errors.length - MAX_ERRORS} more problems with the run`);
   const missing = counts.get('no-browser');
   if (missing) {
-    blocks.push(`Not run, blocked: the browser is not installed for ${missing} test${missing > 1 ? 's' : ''}. `
+    found.push(`Not run, blocked: the browser is not installed for ${missing} test${missing > 1 ? 's' : ''}. `
       + 'A person has to approve the download: npx playwright install');
-  } else if ((counts.get('skipped') ?? 0) === total) blocks.push('No test ran');
-  return blocks;
+  } else if ((counts.get('skipped') ?? 0) === total) found.push('No test ran');
+  return found;
 }
 
 /**
  * Computes the verdict from the single tests; the totals and the exit code of a run also accept skipped
  * and flaky tests. `required` are the IDs of the criteria, `newestSource` is the time of the last change
- * of the code. "blocked" means that the run does not count, "fail" that it counts and lacks something.
+ * of what it has to prove. "blocked" means that the run does not count, "fail" that it counts and lacks something.
  * A test is "missing" for a criterion when none has its tag or one with its tag did not run.
  */
 function judgeReport(report, { required, newestSource }) {
@@ -132,13 +191,14 @@ function judgeReport(report, { required, newestSource }) {
   }
   if (unlisted) listed.push(`and ${unlisted} more tests that did not pass`);
 
-  const blocks = findBlocks(report, newestSource, counts, total);
+  const invalid = findInvalid(report, newestSource);
+  const interruptions = findInterruptions(report, counts, total);
   const criteria = required.map((id) => ({ id, ...judgeCriterion(id, found.get(id)) }));
-  const problems = [...blocks, ...criteria.flatMap(({ problem }) => problem ?? []), ...listed];
-  const hasFailure = ['failed', 'flaky', 'expected-to-fail'].some((outcome) => counts.has(outcome));
+  const problems = [...invalid, ...interruptions, ...criteria.flatMap(({ problem }) => problem ?? []), ...listed];
+  const hasFailure = FAILING.some((outcome) => counts.has(outcome));
   let verdict = problems.length ? 'fail' : 'pass';
-  // A test that failed is a result, also in a run that stopped early. A result about older code is none.
-  if (startOf(report) < newestSource || (blocks.length && !hasFailure)) verdict = 'blocked';
+  // A test that failed is a result, also in a run that stopped early.
+  if (invalid.length || (interruptions.length && !hasFailure)) verdict = 'blocked';
   return { verdict, problems, tests: Object.fromEntries(criteria.map(({ id, status }) => [id, status])) };
 }
 
@@ -170,28 +230,31 @@ function readReport(root, rel) {
 }
 
 /**
- * Judges a report file for a feature. `sources` are the files that the evidence covers. A verdict that the
- * caller gives may only be worse than the computed one: a reviewer can see more than the tests do.
+ * Judges a report file for a feature. `criteria` are its AC nodes and `sources` the files that the evidence
+ * covers. A verdict that the caller gives may only be worse than the computed one: a reviewer can see more
+ * than the tests do.
  */
-function judgeReportFile(root, rel, { required, sources, given }) {
+function judgeReportFile(root, rel, { criteria, sources, given }) {
   if (!sources.length) {
     throw refusal('No evidence was recorded: without a source file nobody can tell whether the report is about the current code. '
       + 'Name the code with --source <glob>');
   }
   const { report, sha256 } = readReport(root, rel);
-  const newest = sources.map((file) => ({ file, time: fs.statSync(path.join(root, file)).mtimeMs }))
+  // A criterion that was changed after the run is not proven by it either.
+  const files = [...new Set([...sources, ...criteria.map(({ file }) => file)])];
+  const newest = files.map((file) => ({ file, time: fs.statSync(path.join(root, file)).mtimeMs }))
     .reduce((a, b) => (b.time > a.time ? b : a));
-  const { verdict: computed, problems, tests } = judgeReport(report, { required, newestSource: newest.time });
+  const { verdict: computed, problems, tests } = judgeReport(report, {
+    required: criteria.map(({ id }) => id), newestSource: newest.time,
+  });
   // A pattern in --source may also match files that the run itself writes.
-  if (startOf(report) < newest.time) problems.push(`The covered file that changed last is ${cleanText(newest.file)}`);
+  if (isStale(report, newest.time)) problems.push(`The file that changed last is ${cleanText(newest.file)}`);
   if (RANKS[given] > RANKS[computed]) {
     throw refusal(`No evidence was recorded: --verdict "${given}" is better than what the report shows, which is "${computed}". `
       + `Leave out --verdict to record that. ${problems.join('; ')}`);
   }
   const verdict = RANKS[given] < RANKS[computed] ? given : computed;
-  const version = report.config?.version;
-  const toolVersion = typeof version === 'string' && /^\d[\w.+-]{0,40}$/.test(version) ? version : null;
-  return { verdict, computed, problems, sha256, details: { toolVersion, computed, tests } };
+  return { verdict, computed, problems, sha256, details: { toolVersion: versionOf(report), computed, tests } };
 }
 
 /** The lines that tell how to get a new report after one that is not a pass. */
@@ -203,8 +266,7 @@ function describeRerun(root, { slug, check, report, source }) {
   const globs = source.length ? ` --source ${source.map(quotedPath).join(' ')}` : '';
   return [
     ...(status === 'available' ? [] : [`${why}. A person has to approve this command: ${install}`]),
-    `Next: solve this and run the tests again, with PLAYWRIGHT_JSON_OUTPUT_FILE set to ${quotedPath(report)}: `
-      + 'npx playwright test --reporter=json --update-snapshots=none',
+    `Next: solve this and run the tests again, with PLAYWRIGHT_JSON_OUTPUT_FILE set to ${quotedPath(report)}: ${RUN_COMMAND}`,
     `Then: ${uxCommand(`evidence ${slug} ${check} --tool playwright --report ${quotedPath(report)}${globs} --by <role>:<agent-id>`)}`,
   ].map((line) => cleanText(line, 2000));
 }

@@ -16,9 +16,11 @@ test('a visitor books a room', { tag: '@AC-book-y7mk' }, async ({ page }) => { /
 Set the environment variable `PLAYWRIGHT_JSON_OUTPUT_FILE` to a file in the project, for example `playwright-report.json`. Then:
 
 ```bash
-npx playwright test --reporter=json --update-snapshots=none
+npx playwright test --reporter=json --forbid-only --update-snapshots=none
 node <plugin>/scripts/ux.cjs evidence <feature> ux-verification --tool playwright --report playwright-report.json --by <role>:<agent-id>
 ```
+
+Run all projects of your configuration at once: a part of them, a shard or a report of `merge-reports` does not count.
 
 The record keeps the path and hash of the report, the Playwright version and the result for each criterion.
 
@@ -31,9 +33,20 @@ and flaky tests.
 |---|---|
 | `pass` | Every test in the report ran and passed the first time, and every acceptance criterion of the feature has one. Without criteria, as in a bug fix, one passed test is enough |
 | `fail` | A test failed, was skipped (`skip`, `fixme`), passed only when repeated or is marked with `test.fail()`, or a criterion has no test |
-| `blocked` | The run does not count: it started before the last change of a covered file, no test ran, a browser is missing, or Playwright reported a problem with the run |
+| `blocked` | The run does not count, see below. Or no test failed, but none ran, a browser is missing, or Playwright reported a problem with the run |
 
-- Every test in the report counts, also those of other features. Run only the tests of this feature if others are not ready.
+A run does not count, whatever its tests say, when the report shows one of these:
+
+- It started before the last change of a covered file or of a file with acceptance criteria, or it lies in the future.
+- Playwright is older than 1.62, or its version is not in the report. Reports of 1.62 and 1.63 do not name the projects that
+  were run, so they do not count either: use 1.64 or later.
+- Visual checks were switched off (`--ignore-snapshots`, `ignoreSnapshots`), or the run could replace the approved pictures:
+  every `--update-snapshots` mode except `none` and `default`.
+- Tests were left out: `--shard`, `--project`, `--last-failed` or `--only-changed`.
+- `forbidOnly` was off. A `test.only` hides all other tests, and the report does not mention them.
+
+- Every test in the report counts, also those of other features. Run only the tests of this feature if others are not ready,
+  by naming their files or with `--grep`.
 - The covered files are those of the `PCMP` nodes and of `--source`; there must be at least one. Their modification time counts,
   so a new checkout needs a new run.
 - `--verdict` is optional. One that is better than the computed verdict is refused. A worse one is recorded, because a reviewer

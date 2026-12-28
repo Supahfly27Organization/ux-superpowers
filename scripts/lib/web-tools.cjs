@@ -100,4 +100,7 @@ function findWebTools(root) {
   return { playwright: findTool(base, folders, TOOLS.playwright), axe: findTool(base, folders, TOOLS.axe) };
 }
 
-module.exports = { LOWEST_PLAYWRIGHT: TOOLS.playwright.lowest.join('.'), findWebTools };
+const LOWEST_PLAYWRIGHT = TOOLS.playwright.lowest.join('.');
+const isPlaywrightTooOld = (version) => isTooOld(version, TOOLS.playwright.lowest);
+
+module.exports = { LOWEST_PLAYWRIGHT, findWebTools, isPlaywrightTooOld };

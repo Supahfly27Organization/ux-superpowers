@@ -102,6 +102,100 @@ test('a run that stopped early is not a pass, also for the tests before that', (
   assert.match(problems.join('\n'), /"Testing stopped early after 1 maximum allowed failures\."/);
 });
 
+/** Asserts that this run does not count at all, whatever its tests say. */
+function assertBlocked(report, ids, pattern) {
+  const { verdict, problems } = judgeReport(report, { required: ids, newestSource: 0 });
+  assert.equal(verdict, 'blocked', problems.join('\n'));
+  assert.match(problems.join('\n'), pattern);
+}
+/** A recorded report with other settings. */
+function withConfig(name, change) {
+  const report = fixture(name);
+  change(report.config);
+  return report;
+}
+
+test('a run whose visual checks were off or overwrote their baselines is blocked', () => {
+  assertBlocked(fixture('ignored-snapshots'), required, /--ignore-snapshots/);
+  assertBlocked(fixture('updated-snapshots'), required, /"all"[^]*--update-snapshots=none/);
+  for (const mode of ['changed', 'missing', undefined, { toString: 1 }]) {
+    assertBlocked(withConfig('passed', (config) => { config.updateSnapshots = mode; }), required, /--update-snapshots=none/);
+  }
+  const byDefault = withConfig('passed', (config) => { config.updateSnapshots = 'default'; });
+  assert.equal(judgeReport(byDefault, { required, newestSource: 0 }).verdict, 'pass');
+  const second = withConfig('passed', ({ projects, filteredProjects }) => {
+    projects.push({ ...projects[0], name: 'phone' });
+    filteredProjects.push({ ...filteredProjects[0], name: 'phone', ignoreSnapshots: true });
+  });
+  assertBlocked(second, required, /--ignore-snapshots/);
+});
+
+test('a run of only a part of the tests is blocked', () => {
+  assertBlocked(fixture('shard'), required, /--shard/);
+  assertBlocked(fixture('one-of-two-projects'), required, /"firefox"[^]*--project/);
+  assertBlocked(fixture('last-failed'), required, /--last-failed/);
+  assertBlocked(fixture('only-changed'), required, /--only-changed/);
+  assertBlocked(withConfig('passed', ({ argv }) => { argv.push('--only-changed=main'); }), required, /--only-changed/);
+});
+
+test('a test.only that hides a failing test is blocked, with the command to run', () => {
+  assertBlocked(fixture('only'), required, /npx playwright test --reporter=json --forbid-only --update-snapshots=none/);
+});
+
+test('a report without the settings of its run is blocked, such as a merged one', () => {
+  assertBlocked(fixture('merged'), required, /merge-reports/);
+  // Playwright 1.62 and 1.63 do not write this list.
+  const older = withConfig('passed', (config) => { config.version = '1.62.0'; delete config.filteredProjects; });
+  assertBlocked(older, required, /1\.64/);
+});
+
+test('settings of a wrong type never pass and never throw', () => {
+  for (const key of ['projects', 'filteredProjects', 'updateSnapshots', 'forbidOnly', 'version']) {
+    for (const value of [null, 7, 'x', {}, [null], [7]]) {
+      const report = withConfig('passed', (config) => { config[key] = value; });
+      assert.equal(judgeReport(report, { required, newestSource: 0 }).verdict, 'blocked', `${key}: ${JSON.stringify(value)}`);
+    }
+  }
+});
+
+test('strange arguments of the run are ignored', () => {
+  for (const argv of [null, 'x', [null, 7, { toString: 1 }, '--last-failed-file=x.json']]) {
+    const report = withConfig('passed', (config) => { config.argv = argv; });
+    assert.equal(judgeReport(report, { required, newestSource: 0 }).verdict, 'pass');
+  }
+});
+
+test('settings that do not count block a run with a failed test too', () => {
+  assertBlocked(withConfig('failed', (config) => { config.shard = { current: 1, total: 2 }; }), required, /--shard/);
+});
+
+test('a report of a Playwright below 1.62, or without a readable version, is blocked', () => {
+  for (const version of ['1.61.9', '0.99.0', undefined, 'new', '1']) {
+    assertBlocked(withConfig('passed', (config) => { config.version = version; }), required, /1\.62/);
+  }
+  const next = withConfig('passed', (config) => { config.version = '2.0.0-beta.1'; });
+  assert.equal(judgeReport(next, { required, newestSource: 0 }).verdict, 'pass');
+});
+
+test('a report from the future is blocked, apart from a small difference between clocks', () => {
+  const startIn = (minutes) => {
+    const report = fixture('passed');
+    report.stats.startTime = new Date(Date.now() + minutes * 60_000).toISOString();
+    return report;
+  };
+  assertBlocked(startIn(10), required, /future/);
+  assert.equal(judgeReport(startIn(2), { required, newestSource: 0 }).verdict, 'pass');
+});
+
+test('a problem with the run is never shown as empty', () => {
+  assert.match(judge('thrown-value').problems.join('\n'), /"'The test data is not there'"/);
+  for (const error of [{}, null, { message: '', value: 7 }]) {
+    const report = fixture('passed');
+    report.errors = [error];
+    assertBlocked(report, required, /problem with the run: "[^"]*without a message/);
+  }
+});
+
 test('the totals of the report are not trusted', () => {
   const report = fixture('failed');
   Object.assign(report.stats, { expected: 2, unexpected: 0 });
@@ -139,6 +233,7 @@ test('text of a report cannot fake a line or fill the screen', () => {
   const { problems } = judgeReport(report, { required, newestSource: 0 });
   assert.ok(problems.length < 40, `${problems.length} problems`);
   assert.match(problems.join('\n'), /980 more tests/);
+  assert.match(problems.join('\n'), /and 995 more problems/);
   for (const problem of problems) {
     assert.doesNotMatch(problem, /[\n\u001b\u202e]|\[8m/);
     assert.ok(problem.length < 600, problem);
@@ -241,10 +336,10 @@ function setup(t, { changeType, criteria = ['AC-book-aaaa'] } = {}) {
     const [template] = data.nodes.filter(({ kind }) => kind === 'AC');
     data.nodes = [...criteria.map((id) => ({ ...template, id })), ...data.nodes.filter(({ kind }) => kind !== 'AC')];
   });
-  setTime(feature, '2026-12-01');
+  for (const file of ['src/PayForm.tsx', `${feature.dir}/handoff.json`]) setTime(feature, file, '2026-12-01');
   return feature;
 }
-const setTime = ({ root }, date) => fs.utimesSync(path.join(root, 'src/PayForm.tsx'), new Date(date), new Date(date));
+const setTime = ({ root }, file, date) => fs.utimesSync(path.join(root, file), new Date(date), new Date(date));
 
 function records({ root }) {
   const { records: found, problems } = readRecords(path.join(root, 'docs/ux-superpowers/features/checkout/evidence'), evidenceSchema);
@@ -286,7 +381,7 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
       assert.match(out, new RegExp(`Recorded ux-verification for checkout: ${verdict}\\n`));
       assert.match(out, /AC-book-aaaa[^]*AC-other-aaaa/);
       assert.match(out, /Playwright was not found .* A person has to approve this command: npm install --save-dev @playwright\/test/);
-      assert.match(out, /Next: .*npx playwright test --reporter=json/);
+      assert.match(out, /Next: .*npx playwright test --reporter=json --forbid-only --update-snapshots=none/);
       assert.match(out, /evidence checkout ux-verification --tool playwright --report "reports\/run\.json"/);
       const [record] = records(feature);
       assert.equal(record.verdict, verdict);
@@ -298,19 +393,27 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
 
   it('a report from before the last change of a covered file is blocked, --source included', async (t) => {
     const [component, source] = [setup(t), setup(t)];
-    setTime(component, '2099-01-01');
+    setTime(component, 'src/PayForm.tsx', '2099-01-01');
     source.write('src/pay.css', 'a{}');
-    fs.utimesSync(path.join(source.root, 'src/pay.css'), new Date('2099-01-01'), new Date('2099-01-01'));
+    setTime(source, 'src/pay.css', '2099-01-01');
     const cases = [
       [await check(component, 'passed'), 'src/PayForm.tsx'], [await check(source, 'passed', '--source', 'src/*.css'), 'src/pay.css'],
     ];
     for (const [{ out }, file] of cases) {
       assert.match(out, /checkout: blocked[^]*run the tests again/);
-      assert.ok(out.includes(`The covered file that changed last is ${file}\n`), out);
+      assert.ok(out.includes(`The file that changed last is ${file}\n`), out);
     }
     assert.match(cases[1][0].out, /--source "src\/\*\.css" --by/);
     assert.equal((await check(source, 'passed')).exit, 0);
     assert.deepEqual(records(source).map(({ verdict }) => verdict).sort(), ['blocked', 'pass']);
+  });
+
+  it('a report from before the last change of the criteria is blocked', async (t) => {
+    const feature = setup(t);
+    feature.editNode('handoff.json', 'AC-book-aaaa', { title: 'Something else' });
+    setTime(feature, `${feature.dir}/handoff.json`, '2099-01-01');
+    const { out } = await check(feature, 'passed');
+    assert.match(out, /checkout: blocked[^]*run the tests again[^]*changed last is .*handoff\.json/);
   });
 
   it('a verdict that is better than the computed one is refused, a worse one is recorded', async (t) => {
