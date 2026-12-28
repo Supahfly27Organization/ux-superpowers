@@ -90,6 +90,17 @@ test('a code that was used without a record says that nothing was recorded', (t)
   assert.deepEqual(pendingRequests(feature.root), []);
 });
 
+test('a used code whose request cannot be read is reported as used, not as a file error', (t) => {
+  // On Windows, opening a file that another session is deleting fails with a permission error.
+  const feature = setup(t);
+  const { code } = createRequest(feature.root, structure);
+  const file = path.join(feature.root, '.ux-superpowers/requests', code);
+  fs.writeFileSync(`${file}.used`, '');
+  fs.rmSync(`${file}.json`);
+  fs.mkdirSync(`${file}.json`);
+  assert.match(approve(feature, code).message, /already used or unknown/);
+});
+
 test('a new request never gets a code that was used before', (t) => {
   const { root, write } = setup(t);
   write('.ux-superpowers/requests/aaaaaa.used', '');
@@ -517,6 +528,25 @@ test('verified cannot be waived when there is nothing that the waiver could be b
   feature.edit('feature.json', (data) => { data.changeType = 'emergency'; });
   assert.throws(ask, /exception checkout/);
   assert.equal(approve(feature, createRequest(feature.root, exception).code).ok, true);
+});
+
+test('a waiver that would not count is not requested, and the message names the files to repair', (t) => {
+  for (const folder of ['decisions', 'evidence', 'findings']) {
+    const feature = setup(t);
+    const { code } = createRequest(feature.root, waiver);
+    const files = [1, 2].map((n) => `${feature.dir}/${folder}/m${n}-000000000000.json`);
+    for (const file of files) feature.write(file, '{');
+    const named = new RegExp(files.join('.*'), 's');
+    assert.throws(() => createRequest(feature.root, waiver), named);
+    const refused = approve(feature, code);
+    assert.equal(refused.ok, false);
+    assert.match(refused.message, named);
+    // An approval does not depend on them, and an exception holds whatever the records say.
+    assert.ok(createRequest(feature.root, structure).code);
+  }
+  const twice = setup(t);
+  twice.addNodes('handoff.json', [makeNode('CMP-payform-aaaa')]);
+  assert.throws(() => createRequest(twice.root, { ...waiver, checkpoint: 'design' }), /CMP-payform-aaaa is defined more than once/);
 });
 
 test('only the exact name of a feature is accepted', (t) => {

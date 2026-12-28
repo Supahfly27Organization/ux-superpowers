@@ -196,7 +196,7 @@ describe('ux', { concurrency: 8 }, () => {
     ]);
     assertExit(approval, 0, /It ends when something it covers changes/);
     const end = `${UNTIL}T23:59:59.999Z`;
-    assertExit(waiver, 0, new RegExp(`It ends on ${end}, or earlier when something it covers changes or a new critical finding`));
+    assertExit(waiver, 0, new RegExp(`It ends on ${end}, or earlier when something it covers is added, changed or removed, or a new critical finding`));
     assert.match(waiver.out, /src\/PayForm\.tsx/);
     assertExit(exception, 0, new RegExp(`It holds until ${end}, whatever changes`));
     assert.match(exception.out, /never waives[^]*- engineering-tests/);
@@ -265,6 +265,21 @@ describe('ux', { concurrency: 8 }, () => {
       const request = await ux(root, 'request', 'checkout', 'structure');
       assertExit(status, 0, /SCR-pay-aaaa.* waits for CMP-button-aaaa[^]*Next: .*request project foundation/);
       assertExit(request, 0, /Still missing[^]*SCR-pay-aaaa waits for CMP-button-aaaa/);
+    }
+  });
+
+  it('says that there may be more when an item waits for as many IDs as status lists', async (t) => {
+    const shared = Array.from({ length: 101 }, (_, i) => `CMP-b${i}-aaaa`);
+    for (const [count, isCut] of [[99, false], [101, true]]) {
+      const feature = setup(t);
+      feature.addNodes('components.json', shared.map((id) => makeNode(id)), 'project');
+      feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa', ...shared.slice(0, count)] });
+      const status = await ux(feature.root, 'status', 'checkout');
+      const request = await ux(feature.root, 'request', 'checkout', 'structure');
+      for (const result of [status, request]) {
+        assertExit(result, 0, /SCR-pay-aaaa[^\n]* waits for CMP-b0-aaaa/);
+        assert.equal(/SCR-pay-aaaa[^\n]*and possibly more/.test(result.out), isCut);
+      }
     }
   });
 

@@ -3,7 +3,7 @@
 const { PROJECT, loadFeature, loadProject } = require('../lib/artifacts.cjs');
 const { FILE_PREFIX } = require('../lib/events.cjs');
 const { assertRequestable, assertWaivable, createRequest, openRejections, openRequest } = require('../lib/requests.cjs');
-const { bullets, describeNeed, isSettledByApproval } = require('../lib/support.cjs');
+const { bullets, describeNeed, isSettledByApproval, listWaits } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 
 /** What each kind of request is, what happens to unmet needs, and what ends the decision. */
@@ -22,7 +22,8 @@ const KINDS = {
     findings: 'Open critical findings, let through by this decision:',
     rejections: 'Let through although a person or an agent rejected this same content:',
     unmet: 'Not met, and let through by this decision:',
-    end: (until) => `It ends on ${until}, or earlier when something it covers changes or a new critical finding is recorded.`,
+    end: (until) => `It ends on ${until}, or earlier when something it covers is added, changed or removed, `
+      + 'or a new critical finding is recorded.',
   },
   exception: {
     heading: 'EXCEPTION REQUEST. This is not an approval: the emergency may go out, and its checks are owed.',
@@ -47,7 +48,7 @@ function describeCovered(nodes, id) {
 
 /** The sentences about everything that has no section of its own. */
 function describeUnmet(kind, needs) {
-  const waits = ({ id, waitsFor }) => `${cleanText(id)} waits for ${cleanText(waitsFor.join(', '))}: settle that first`;
+  const waits = ({ id, waitsFor }) => `${cleanText(id)} waits for ${listWaits(waitsFor)}: settle that first`;
   if (kind !== 'approve') {
     return needs.filter((need) => !OWN_SECTION.includes(need.kind)).map(describeNeed);
   }

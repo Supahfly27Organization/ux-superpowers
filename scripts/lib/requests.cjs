@@ -14,7 +14,7 @@ const { layout, toRel, uxCommand } = require('./paths.cjs');
 const { pause } = require('./records.cjs');
 const { validate } = require('./schema.cjs');
 const {
-  assertValidRecord, isBlank, misuse, randomChars, readFeature, readFolder, refusal, saveRecord,
+  assertValidRecord, isBlank, misuse, randomChars, readFeature, readFolder, recordDir, refusal, saveRecord,
 } = require('./support.cjs');
 const { cleanText } = require('./text.cjs');
 const decisionSchema = require('../../schemas/decision.schema.json');
@@ -76,6 +76,8 @@ function assertRequestable(root, { feature, checkpoint, kind }) {
   }
 }
 
+const statusOf = (root, owner, now) => (owner === PROJECT ? deriveProject(root, { now }) : deriveFeature(root, owner, { now }));
+
 /** The policy in config.json. Throws when it cannot be read, because nothing may be let through then. */
 function readPolicy(root) {
   const { config, errors } = loadConfig(root);
@@ -90,6 +92,19 @@ function assertWaivable(root, { feature, checkpoint }) {
   if (!entry) return;
   throw refusal(`The checkpoint ${checkpoint} cannot be waived: `
     + `approvals.neverWaive in config.json lists ${cleanText(entry)}. See what is missing: ${uxCommand(`status ${feature}`)}`);
+}
+
+/** Throws when the files are in a state in which no waiver of this checkpoint counts, so nobody is asked for one. */
+function assertWaiverCounts(root, { feature, checkpoint }, now) {
+  const { checkpoints, invalid } = statusOf(root, feature, now);
+  const folders = ['decisions', 'evidence', 'findings'].map((name) => `${toRel(root, recordDir(root, feature, name))}/`);
+  const damaged = invalid.map(({ file }) => file).filter((file) => folders.some((folder) => file.startsWith(folder)));
+  if (damaged.length) {
+    throw misuse(`No waiver of ${checkpoint} counts while records of ${feature} cannot be used, because they may have ended `
+      + `or rejected it. Repair ${[...new Set(damaged)].map((file) => cleanText(file)).join(', ')}`);
+  }
+  const repeated = checkpoints[checkpoint].needs.find(({ kind }) => kind === 'duplicate');
+  if (repeated) throw refusal(`No waiver of ${checkpoint} counts yet. ${cleanText(repeated.message, 600)}`);
 }
 
 /** Throws when a decision would be about nothing. */
@@ -135,8 +150,7 @@ function openRejections(root, owner, checkpoint, covers) {
  * never waives it.
  */
 function lookAt(root, { feature, checkpoint, kind }, now) {
-  const status = feature === PROJECT ? deriveProject(root, { now }) : deriveFeature(root, feature, { now });
-  const { needs } = status.checkpoints[checkpoint];
+  const { needs } = statusOf(root, feature, now).checkpoints[checkpoint];
   const covers = coversFor(root, feature, checkpoint);
   const isLetThrough = (name) => name === checkpoint || needs.some(({ kind: need, id }) => need === 'check' && id === name);
   return {
@@ -155,13 +169,14 @@ function lookAt(root, { feature, checkpoint, kind }, now) {
 const requestFile = (root, code) => path.join(layout(root).requests, `${code}.json`);
 /** An empty file that stays behind for every code that was used. */
 const usedFile = (root, code) => path.join(layout(root).requests, `${code}.used`);
+const isUsed = (root, code) => fs.existsSync(usedFile(root, code));
 
 function saveRequest(root, request) {
   ensureLocal(root);
   fs.mkdirSync(layout(root).requests, { recursive: true });
   for (;;) {
     const code = randomChars(6);
-    if (fs.existsSync(usedFile(root, code))) continue;
+    if (isUsed(root, code)) continue;
     try {
       fs.writeFileSync(requestFile(root, code), `${JSON.stringify(request, null, 2)}\n`, { flag: 'wx' });
       return code;
@@ -177,7 +192,8 @@ function readRequest(root, code) {
   try {
     text = fs.readFileSync(requestFile(root, code), 'utf8');
   } catch (error) {
-    if (error.code === 'ENOENT') return null;
+    // Windows answers with a permission error while another session deletes the request that it used.
+    if (error.code === 'ENOENT' || isUsed(root, code)) return null;
     throw error;
   }
   let request;
@@ -206,6 +222,7 @@ function createRequest(root, { feature, checkpoint, kind, reason, until, now = n
   }
   const asked = lookAt(root, { feature, checkpoint, kind }, start);
   assertCovers({ feature, checkpoint, kind }, asked.covers);
+  if (kind === 'waive') assertWaiverCounts(root, { feature, checkpoint }, start);
   const expires = new Date(start.getTime() + LIFETIME_MS).toISOString();
   const code = saveRequest(root, { feature, checkpoint, kind, ...terms, ...asked, expires });
   return { code, covers: asked.covers, expires };
@@ -262,13 +279,15 @@ function assertConfirmable(root, request, now) {
   const { kind, covers, until } = request;
   assertRequestable(root, request);
   assertCovers(request, covers);
-  if (kind === 'waive') assertWaivable(root, request);
+  if (kind === 'waive') {
+    assertWaivable(root, request);
+    assertWaiverCounts(root, request, now);
+  }
   if (kind !== 'approve' && !(Date.parse(until) > now.getTime())) {
     throw refusal(`The end date of this ${NAMES[kind]} has passed. Ask for a new code: ${requestAgain(request)}`);
   }
 }
 
-const isUsed = (root, code) => fs.existsSync(usedFile(root, code));
 const normalizeCode = (typed) => String(typed ?? '').trim().toLowerCase();
 
 const unknownCode = (code) =>
@@ -279,14 +298,15 @@ const unknownCode = (code) =>
  * that is left without a record means that the session which used the code stopped in between.
  */
 function explainUsed(root, code) {
+  let request;
   for (let attempt = 0; attempt < RECORD_WAIT_ATTEMPTS; attempt += 1) {
-    const request = readRequest(root, code);
+    request = readRequest(root, code);
     if (!request || !isUsed(root, code)) return unknownCode(code);
     if (readFolder(root, request.feature, 'decisions').some(({ data }) => data.request === code)) return unknownCode(code);
     pause(RECORD_WAIT_MS); // Another session may be writing it right now.
   }
   return refusal(`The session that used the code ${code} stopped before it wrote the decision, so there is none. `
-    + `Ask for a new code: ${requestAgain(readRequest(root, code))}`);
+    + `Ask for a new code: ${requestAgain(request)}`);
 }
 
 /** The request of a code that a person can still confirm. Throws an error that says why there is none. */
@@ -389,8 +409,7 @@ function describeOutcome(root, request, record, now) {
     ? `Rejected: ${what}. Reason: ${cleanText(record.reason)}.`
     : `The ${NAMES[kind]} was refused: ${what} still has to pass.`;
   const overrides = record.supersedes ? ` This overrides ${record.supersedes.length} earlier rejection(s).` : '';
-  const derived = feature === PROJECT ? deriveProject(root, { now }) : deriveFeature(root, feature, { now });
-  const { status, missing } = derived.checkpoints[checkpoint];
+  const { status, missing } = statusOf(root, feature, now).checkpoints[checkpoint];
   const open = missing.length ? ` Still open: ${cleanText(missing[0], 600)}.` : '';
   return `${refused ? denied : confirmed[kind]}${overrides} The checkpoint is now ${status}.${open} `
     + `Details: ${uxCommand(`status ${feature}`)}`;

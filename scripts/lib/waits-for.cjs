@@ -78,4 +78,4 @@ function findCauses(rank, { sorted, looped, results, isSettled, nodes, duplicate
   return causes;
 }
 
-module.exports = { findCauses };
+module.exports = { MAX_CAUSES, findCauses };

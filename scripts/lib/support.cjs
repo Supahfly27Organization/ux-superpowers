@@ -7,6 +7,7 @@ const { loadConfig } = require('./config.cjs');
 const { layout, toRel, uxCommand } = require('./paths.cjs');
 const { checkRecord, readRecords, writeRecord } = require('./records.cjs');
 const { cleanText } = require('./text.cjs');
+const { MAX_CAUSES } = require('./waits-for.cjs');
 
 // What the commands and the typed decisions share.
 
@@ -90,9 +91,11 @@ const NODE_NEEDS = ['signature', 'draft', 'removed', 'changed', 'suspect', 'held
 /** True when an approval of the checkpoint settles the need. `waitsFor` names what it would not settle. */
 const isSettledByApproval = ({ kind, waitsFor = [] }) => NODE_NEEDS.includes(kind) && !waitsFor.length;
 
+const listWaits = (ids) => `${cleanText(ids.join(', '))}${ids.length < MAX_CAUSES ? '' : ', and possibly more'}`;
+
 /** The sentence about a need. That of a new item does not say yet what else it waits for. */
 function describeNeed({ kind, message, waitsFor = [] }) {
-  const more = kind === 'draft' && waitsFor.length ? `. It also waits for ${cleanText(waitsFor.join(', '))}` : '';
+  const more = kind === 'draft' && waitsFor.length ? `. It also waits for ${listWaits(waitsFor)}` : '';
   return cleanText(message, 600) + more;
 }
 
@@ -103,6 +106,6 @@ function isOpenToAgents(root, checkpoint) {
 }
 
 module.exports = {
-  assertOneOf, assertValidRecord, bullets, describeNeed, isBlank, isOpenToAgents, isSettledByApproval, misuse, newId, now,
-  randomChars, readFeature, readFolder, recordDir, refusal, requireOptions, saveRecord,
+  assertOneOf, assertValidRecord, bullets, describeNeed, isBlank, isOpenToAgents, isSettledByApproval, listWaits, misuse,
+  newId, now, randomChars, readFeature, readFolder, recordDir, refusal, requireOptions, saveRecord,
 };
