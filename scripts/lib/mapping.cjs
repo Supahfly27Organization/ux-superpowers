@@ -9,8 +9,9 @@ const { checkpointOf, typeOf } = require('./gates.cjs');
 const { layout, matchGlob, samePath, toRel, uxCommand } = require('./paths.cjs');
 
 const DOCS = 'docs/ux-superpowers';
-// The folders of the files that only the plugin writes. Elsewhere these are ordinary folder names.
-const RECORD_FOLDERS = ['decisions', 'evidence', 'findings'];
+// Where the files that only the plugin writes are kept. Elsewhere these are ordinary names, also for a feature.
+const RECORD_GLOBS = ['project', 'features/*']
+  .flatMap((owner) => ['decisions', 'evidence', 'findings'].map((folder) => `${DOCS}/${owner}/${folder}/**`));
 /** What has to pass before code is written, in order. */
 const BEFORE_CODE = ['structure', 'design', 'handoff'];
 const SETTLED = ['passed', 'waived', 'not-applicable'];
@@ -52,17 +53,21 @@ function isApproved(root, owner, absPath) {
 }
 
 function classifyDocs(root, absPath, rel) {
-  if (RECORD_FOLDERS.some((folder) => matchGlob(rel, `${DOCS}/**/${folder}/**`))) return classification('record');
+  if (RECORD_GLOBS.some((glob) => matchGlob(rel, glob))) return classification('record');
   const owner = ownerOf(root, absPath);
   if (owner && isApproved(root, owner, absPath)) return classification('approved-artifact', [owner]);
   return classification('not-ui');
 }
 
-/** The components that list the file, else the features whose sources match it. */
+/**
+ * The components that list the file, else the features whose sources match it. A redesign of an
+ * existing component has no component of its own yet, so it is named after the owners.
+ */
 function classifyUi(root, absPath, rel) {
   const components = new Set();
   const owners = new Set();
   const matching = [];
+  const redesigns = [];
   const isListed = (node) => node.kind === 'PCMP'
     && (node.data.files ?? []).some((file) => samePath(path.resolve(root, file), absPath));
   const addListed = (nodes) => {
@@ -75,10 +80,14 @@ function classifyUi(root, absPath, rel) {
   for (const slug of featureSlugs(root)) {
     const { feature, nodes } = loadFeature(root, slug);
     if (addListed(nodes).some((node) => node.scope === 'feature')) owners.add(slug);
-    if (feature?.sources.some((glob) => matchGlob(rel, glob))) matching.push(slug);
+    if (!feature?.sources.some((glob) => matchGlob(rel, glob))) continue;
+    matching.push(slug);
+    if (feature.changeType === 'redesign') redesigns.push(slug);
   }
 
-  if (components.size) return classification('component', [...owners], [...components].sort());
+  if (components.size) {
+    return classification('component', [...new Set([...owners, ...redesigns])], [...components].sort());
+  }
   return matching.length ? classification('feature', matching) : classification('unknown-ui');
 }
 

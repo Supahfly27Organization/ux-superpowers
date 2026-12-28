@@ -249,3 +249,61 @@ test('next names the foundation when the handoff waits for the architecture', (t
   feature.write('docs/ux-superpowers/project/frontend-architecture.md', '# Frontend architecture, revised\n');
   assert.equal(issuesFor(feature, 'src/PayForm.tsx')[0].next, uxCommand('status'));
 });
+
+// ---- Feature names that are also record folder names
+
+for (const slug of ['decisions', 'evidence', 'findings']) {
+  test(`the artifacts of a feature called ${slug} are not records, but its record files are`, (t) => {
+    const feature = setup(t, { slug });
+    assert.equal(look(feature, `${feature.dir}/screens.json`).kind, 'not-ui');
+    assert.equal(look(feature, `${feature.dir}/brief.md`).kind, 'not-ui');
+    for (const folder of ['decisions', 'evidence', 'findings']) {
+      assert.equal(look(feature, `${feature.dir}/${folder}/new.json`).kind, 'record', folder);
+    }
+  });
+}
+
+// ---- Redesigns of existing components
+
+/** An approved checkout, and a second feature over the same files that has no component yet. */
+function withSecondFeature(t, type) {
+  const feature = setup(t, { make: makeApprovedFeature });
+  feature.addFeature('refresh', type);
+  feature.removeNode('handoff.json', 'PCMP-payform-aaaa', 'refresh');
+  return feature;
+}
+
+test('a redesign of an existing component is reported', (t) => {
+  const feature = withSecondFeature(t, 'redesign');
+  assert.deepEqual(look(feature, 'src/PayForm.tsx'), result('component', ['checkout', 'refresh'], ['PCMP-payform-aaaa']));
+  const issues = issuesFor(feature, 'src/PayForm.tsx');
+  assert.deepEqual(issues.map((issue) => issue.feature), ['refresh']);
+  assert.equal(issues[0].checkpoint, 'handoff');
+});
+
+test('the owner of the component comes before a redesign', (t) => {
+  const feature = setup(t);
+  feature.addFeature('aaa-refresh', 'redesign');
+  feature.removeNode('handoff.json', 'PCMP-payform-aaaa', 'aaa-refresh');
+  assert.deepEqual(look(feature, 'src/PayForm.tsx').features, ['checkout', 'aaa-refresh']);
+});
+
+test('a second feature that is not a redesign is not reported for an existing component', (t) => {
+  const feature = withSecondFeature(t, 'feature');
+  assert.deepEqual(look(feature, 'src/PayForm.tsx').features, ['checkout']);
+  assert.deepEqual(issuesFor(feature, 'src/PayForm.tsx'), []);
+});
+
+test('an open redesign of an approved shared component is reported', (t) => {
+  const feature = withSecondFeature(t, 'redesign');
+  addSharedButton(feature);
+  feature.decide('project', 'foundation');
+  assert.deepEqual(look(feature, 'src/ui/Button.tsx'), result('component', ['refresh'], ['PCMP-button-aaaa']));
+  assert.deepEqual(issuesFor(feature, 'src/ui/Button.tsx').map((issue) => issue.feature), ['refresh']);
+});
+
+test('a redesign whose handoff has passed is not reported', (t) => {
+  const feature = withSecondFeature(t, 'redesign');
+  feature.passUpTo('handoff', 'refresh');
+  assert.deepEqual(issuesFor(feature, 'src/PayForm.tsx'), []);
+});
