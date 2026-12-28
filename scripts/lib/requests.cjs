@@ -318,14 +318,28 @@ function explainUsed(root, code) {
     + `Ask for a new code: ${requestAgain(request)}`);
 }
 
+/**
+ * Runs checks that throw when the request can no longer be decided. A decision that another session
+ * records in the meantime looks like a change of the content, so a code that is used by now is called that.
+ */
+function checkUnused(root, code, checks) {
+  try {
+    checks();
+  } catch (error) {
+    throw isUsed(root, code) || !fs.existsSync(requestFile(root, code)) ? explainUsed(root, code) : error;
+  }
+}
+
 /** The request of a code that a person can still confirm. Throws an error that says why there is none. */
 function openRequest(root, typed, now = new Date()) {
   const code = normalizeCode(typed);
   const request = CODE.test(code) ? readRequest(root, code) : null;
   if (!request) throw unknownCode(code);
   if (isUsed(root, code)) throw explainUsed(root, code);
-  assertConfirmable(root, request, now);
-  assertOpen(root, request, now);
+  checkUnused(root, code, () => {
+    assertConfirmable(root, request, now);
+    assertOpen(root, request, now);
+  });
   return { code, ...request };
 }
 
@@ -433,8 +447,10 @@ function decide(root, { code: typed, action, reason, sessionId, now }) {
   if (action === 'reject' && isBlank(reason)) {
     throw misuse(`A rejection needs a reason. Type: /ux-superpowers:reject ${code} <reason>`);
   }
-  if (action === 'approve') assertConfirmable(root, request, now);
-  assertOpen(root, request, now);
+  checkUnused(root, code, () => {
+    if (action === 'approve') assertConfirmable(root, request, now);
+    assertOpen(root, request, now);
+  });
 
   const record = buildRecord(request, { code, action, reason, now });
   assertValidRecord('decisions', record); // Before the code is used up.

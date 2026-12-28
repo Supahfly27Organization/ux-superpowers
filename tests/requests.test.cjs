@@ -12,7 +12,7 @@ const { coversFor, deriveFeature } = require('../scripts/lib/derive.cjs');
 const { appendEvent, authorship } = require('../scripts/lib/events.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { readRecords } = require('../scripts/lib/records.cjs');
-const { createRequest, decideByHuman, pendingRequests } = require('../scripts/lib/requests.cjs');
+const { createRequest, decideByHuman, openRequest, pendingRequests } = require('../scripts/lib/requests.cjs');
 const { authorsOf, makeFeature, makeNode } = require('./helpers.cjs');
 const decisionSchema = require('../schemas/decision.schema.json');
 
@@ -226,6 +226,62 @@ test('two processes that decide with the same code at once record one decision',
     assert.equal(decisions(feature).length, round);
   }
 });
+
+/** Lets something happen right after the first look at whether the code was used. */
+function afterFirstLook(t, happen) {
+  const { existsSync } = fs;
+  let isFirst = true;
+  const mock = t.mock.method(fs, 'existsSync', (file) => {
+    const answer = existsSync(file);
+    if (isFirst && String(file).endsWith('.used')) {
+      isFirst = false;
+      happen();
+    }
+    return answer;
+  });
+  return () => {
+    mock.mock.restore();
+    assert.equal(isFirst, false, 'nothing happened in between');
+  };
+}
+
+const lateAnswers = {
+  approve: (feature, code) => approve(feature, code).message,
+  reject: (feature, code) => reject(feature, code, { reason: 'no' }).message,
+  show: ({ root }, code) => {
+    try {
+      return `shown: ${openRequest(root, code).code}`;
+    } catch (error) {
+      return error.message;
+    }
+  },
+};
+
+for (const [name, answer] of Object.entries(lateAnswers)) {
+  test(`a code that another session uses during the checks is called used: ${name}`, (t) => {
+    for (const decision of [approve, reject]) {
+      const feature = setup(t);
+      const { code } = createRequest(feature.root, structure);
+      let other;
+      const restore = afterFirstLook(t, () => { other = decision(feature, code, { reason: 'first' }); });
+      const message = answer(feature, code);
+      restore();
+      assert.equal(other.ok, true, other.message);
+      assert.match(message, /already used or unknown/);
+      assert.equal(decisions(feature).length, 1);
+    }
+  });
+
+  test(`a change during the checks keeps its own message while the code is not used: ${name}`, (t) => {
+    const feature = setup(t);
+    const { code } = createRequest(feature.root, structure);
+    const restore = afterFirstLook(t, () => feature.find());
+    const message = answer(feature, code);
+    restore();
+    assert.match(message, /changed since this request.*FND-focus-aaaa/s);
+    assert.equal(decisions(feature).length, 0);
+  });
+}
 
 // ---- A code is bound to what the person was shown
 
