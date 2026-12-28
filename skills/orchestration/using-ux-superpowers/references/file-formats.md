@@ -7,7 +7,7 @@ an app that shows past orders gets an "Order again" button.
 
 Contents: [Rules](#rules-for-all-files) · [1. Project](#1-set-up-the-project) · [2. Shared files](#2-describe-what-all-features-share) ·
 [3. Feature](#3-create-the-feature) · [4. Structure](#4-structure) · [5. Design](#5-design) · [6. Handoff](#6-handoff) ·
-[7. Verified](#7-verified) · [Other types of work](#other-types-of-work) · [Kinds and dependencies](#kinds-and-dependencies) ·
+[7. Verified](#7-verified) · [ux lint](#check-the-files-with-ux-lint) · [Other types of work](#other-types-of-work) · [Kinds and dependencies](#kinds-and-dependencies) ·
 [What reopens what](#what-reopens-what) · [Messages](#messages-and-what-to-do)
 
 ## Rules for all files
@@ -16,7 +16,7 @@ Contents: [Rules](#rules-for-all-files) · [1. Project](#1-set-up-the-project) �
 docs/ux-superpowers/              commit this folder
   config.json                     UI files and policy
   project/                        shared by all features
-    tokens.json  components.json  frontend-architecture.md
+    tokens.json  components.json  frontend-architecture.md  personality.md
     decisions/                    written by ux only
   features/<feature>/
     feature.json                  title, type, code, documents
@@ -40,8 +40,8 @@ docs/ux-superpowers/              commit this folder
   { "schema": "ux/nodes@1", "nodes": [{ "id": "REQ-reorder-k7q2", "kind": "REQ", "title": "Repeat a past order", "deps": [] }] }
   ```
 
-- `id`, `kind`, `title` and `deps` are required. Put the content in further fields with names of your choice, such as `text`,
-  `states` or `copy`. The person who signs sees the title in the request, so make it say what the node is.
+- `id`, `kind`, `title` and `deps` are required. The kinds `SCR`, `NAV`, `WIRE` and `COPY` have a field with a fixed form, see steps 4
+  and 5. Put all other content in further fields with names of your choice, such as `text` or `steps`. The person who signs sees the title in the request, so make it say what the node is.
 - `deps` lists the IDs of the nodes that this one is based on. The later node names the earlier one.
 - Every `*.json` file directly in the feature folder, except `feature.json`, must be a nodes file. You choose the file names
   and how the nodes are spread over them. Files in subfolders are not read as nodes.
@@ -108,6 +108,9 @@ Create the folder `docs/ux-superpowers/project/` if it is not there.
 `docs/ux-superpowers/project/frontend-architecture.md` is needed for every handoff while the `frontend` module is on. Describe
 the framework, folders, state, data access, styling and testing as they are. It is loaded automatically: do not list it under
 `documents` in `feature.json`.
+
+`docs/ux-superpowers/project/personality.md` is optional: how the product looks, sounds and behaves, and why. It is loaded in the same
+way, with the ID `DOC-personality-root`. Name that ID in the `deps` of a node that should be looked at again when the personality changes.
 
 `tokens.json` and `components.json` are optional. No other `.json` file in `project/` is read. List only what the features
 use, not the whole library. Get the IDs with `ux id TOK action` and `ux id CMP button`.
@@ -176,7 +179,7 @@ The name uses lowercase letters, digits and single hyphens. It cannot be `projec
 ## 4. Structure
 
 Needed: a brief, a blueprint, at least one requirement, and for every requirement a flow or a screen that depends on it,
-directly or through other nodes.
+directly or through other nodes. Every screen says what it shows in each of the ten states below.
 
 `brief.md`: the problem, for whom, the outcome that shows success, and what is out of scope. Mark assumptions as such.
 
@@ -189,7 +192,7 @@ ux request <feature> brief
 
 For a `feature` or a `redesign`, both are signed together with the structure.
 
-`blueprint.md`: the screens, how people get from one to the next, and what each screen shows in every state.
+`blueprint.md`: the screens, and how people get from one to the next.
 
 `requirements.json`:
 
@@ -227,13 +230,39 @@ For a `feature` or a `redesign`, both are signed together with the structure.
       "states": {
         "default": "Items, total and the button Order again",
         "loading": "The button is busy and cannot be pressed twice",
-        "partly available": "Names the items that are sold out and offers to add the rest",
-        "error": "Says that nothing was added and offers to try again"
+        "empty": { "notApplicable": "A past order always has items" },
+        "error": "Says that nothing was added and offers to try again",
+        "success": "Opens the cart, which names what was added",
+        "disabled": "If every item is sold out, the button is off and a text says why",
+        "permission-denied": "Asks to sign in, then comes back to this order",
+        "offline": "Shows the order from the last visit. The button says that it needs a connection",
+        "partial-data": "Names the items that are sold out and offers to add the rest",
+        "destructive-action": { "notApplicable": "Nothing is deleted or replaced: the items are added to the cart" }
       }
+    },
+    {
+      "id": "NAV-account-aaaa", "kind": "NAV", "title": "Menu of the account area", "deps": ["SCR-order-aaaa"],
+      "items": [{ "label": "Past orders", "target": "SCR-order-aaaa", "roles": ["customer"] }]
+    },
+    {
+      "id": "WIRE-order-aaaa", "kind": "WIRE", "title": "Wireframe of the past order screen", "deps": ["SCR-order-aaaa"],
+      "files": ["docs/ux-superpowers/features/reorder/wireframes/order.html"]
     }
   ]
 }
 ```
+
+**`states` of a `SCR` node** has exactly the ten names of this example. Each value is a text that says what the screen shows, or
+`{ "notApplicable": "<reason>" }` when that cannot happen. An empty text or reason does not count. While a name is missing or
+unknown, `structure` does not pass.
+
+**`NAV` and `WIRE`** are optional:
+
+- One `NAV` node is one navigation area, such as the main menu. Each entry of `items` needs a `label`, a `target` (the ID of a screen,
+  or an address) and `roles`, the list of who sees it.
+- One `WIRE` node is the wireframe of one screen. `files` needs at least one file. As with a prototype, the content of these files is part
+  of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
+  Keep them under `docs/ux-superpowers/`, so that they never count as UI code.
 
 A screen depends on the shared project components it uses. It never depends on the components of its own feature: those are
 designed later and depend on the screen.
@@ -259,7 +288,7 @@ state. While a file that a `PROTO` node lists does not exist, no checkpoint of t
 Keep prototypes under `docs/ux-superpowers/`, or in a folder that `ui.exclude` names. Anywhere else a prototype counts as UI code
 without an approved design as soon as `ui.include` matches it.
 
-`design.json` holds the prototype and the components and tokens that only this feature has:
+`design.json` holds the prototype, the texts of the screens, and the components and tokens that only this feature has:
 
 ```json
 {
@@ -268,11 +297,18 @@ without an approved design as soon as `ui.include` matches it.
     {
       "id": "CMP-reorder-aaaa", "kind": "CMP", "title": "Order again button with result message",
       "deps": ["SCR-order-aaaa", "CMP-button-aaaa"],
-      "copy": { "action": "Order again", "error": "Nothing was added. Try again." }
+      "variants": ["ready", "busy", "failed"]
+    },
+    {
+      "id": "COPY-order-aaaa", "kind": "COPY", "title": "Texts of the past order screen", "deps": ["SCR-order-aaaa"],
+      "strings": {
+        "action": { "text": "Order again", "note": "Label of the button", "max": 16 },
+        "error": { "text": "Nothing was added. Try again." }
+      }
     },
     {
       "id": "PROTO-reorder-aaaa", "kind": "PROTO", "title": "Prototype of the past order screen",
-      "deps": ["SCR-order-aaaa", "CMP-reorder-aaaa"],
+      "deps": ["SCR-order-aaaa", "CMP-reorder-aaaa", "COPY-order-aaaa"],
       "files": ["docs/ux-superpowers/features/reorder/prototype/order.html"]
     }
   ]
@@ -281,6 +317,10 @@ without an approved design as soon as `ui.include` matches it.
 
 A feature component depends on every screen it appears on. `files` must list every file of the prototype, styles and images
 included: only listed files are part of the approval.
+
+A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
+In `strings`, each text has a key of your choice, the `text` itself and, if you like, a `note` for translators and `max`, the most
+characters that fit. A change of one text reopens this node and what depends on it. The texts of the other screens stay approved.
 
 **Reviews.** Finish the design first, because an edit makes the reviews out of date. Then start a new agent for each review, one
 that wrote none of the design and changes nothing:
@@ -383,6 +423,18 @@ The files of the `PCMP` nodes are included automatically and must exist. Changin
 Add other files with `--source`, for example `--source "src/orders/**"`. A feature without `PCMP` nodes needs `--source` in all three
 checks: they count only if they name at least one file. Nobody signs this checkpoint.
 
+## Check the files with `ux lint`
+
+```bash
+ux lint reorder
+```
+
+This looks for mistakes in what the files say, such as a screen without a text for a state. `ux lint project` does the same for the
+shared files, and `--json` prints the result as data. The exit code is 1 if there are errors. Notes do not count.
+
+Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from
+passing. The states are also a rule of `structure`, which does.
+
 ## Other types of work
 
 - **Bug fix or refactor in a feature whose handoff has passed:** when it changes files of that feature, the checks of that feature
@@ -412,8 +464,8 @@ checks: they count only if they name at least one file. Nobody signs this checkp
   ux waive <other-feature> verified --reason "Checkout is down" --until <date>
   ```
 
-- **Audit:** `--type audit`. Add a `SCR` node for each screen you judge, because a finding names the nodes it is about. Then record
-  findings. `ux status <feature>` lists those that are open.
+- **Audit:** `--type audit`. Add a `SCR` node for each screen you judge, because a finding names the nodes it is about. It needs no
+  `states`. Then record findings. `ux status <feature>` lists those that are open.
 - **Going on without passing a checkpoint:** only when a person wants it. A waiver ends on its date, such as `2027-01-31`, when the
   content or the type of work changes, or when a critical finding is recorded. It does not help while an earlier
   checkpoint is open: the request then lists that one under `Still in the way`:
@@ -431,10 +483,13 @@ checks: they count only if they name at least one file. Nobody signs this checkp
 | `REQ` | Requirement. `"outOfScope": true` keeps it on record without work | Nothing, or the `requirements` document | structure |
 | `US` | User story | Its `REQ` | structure |
 | `FLOW` | Steps through screens | Its `US` or `REQ` | structure |
-| `SCR` | Screen with its states | Its `FLOW`, `US` or `REQ`, and the shared project components it uses | structure |
+| `SCR` | Screen. Needs all ten `states` | Its `FLOW`, `US` or `REQ`, and the shared project components it uses | structure |
+| `NAV` | Navigation area. Needs `items` | The screens it leads to | structure |
+| `WIRE` | Wireframe of one screen. Needs `files` | Its `SCR` | structure |
+| `COPY` | Texts of one screen. Needs `strings` | Its `SCR` | design |
 | `CMP` | Designed component | In a feature: the screens it appears on and the shared components it uses | design |
 | `TOK` | Color, spacing, type size and so on | Nothing, or other tokens | design |
-| `PROTO` | Prototype. Needs `files` | The screens and components it shows | design |
+| `PROTO` | Prototype. Needs `files` | The screens, components and texts it shows | design |
 | `AC` | Acceptance criterion | The `REQ` it proves, and its screen | handoff |
 | `API` | Contract with the backend | The `REQ` it serves | handoff |
 | `PCMP` | Component in the code. Needs `files` | The `CMP` it builds, and its `API` | handoff |
@@ -460,6 +515,7 @@ A decision covers a node together with the current content of its `deps`. That i
 | `ux status` says | Do |
 |---|---|
 | `has no approval yet` | Settle the other points of this checkpoint, then run the command in the `Next:` line |
+| `does not mention these states`, `has neither a text nor a reason`, `has no "states"` | Complete `states` of that screen, see step 4 |
 | `No SCR or FLOW depends on REQ-...`, `No AC depends on REQ-...` | Add what is missing, with the requirement in its `deps`, or mark the requirement out of scope |
 | `waits for ...` | A node of the same checkpoint: one approval settles both. A shared node: `ux request project foundation`. Any other: settle that node first. `ux request` lists what is still missing, with these IDs |
 | `was rejected (...)` | A rejection marks everything in the checkpoint. Change what the reason names and leave the rest. Then run `ux request`, although the status still says `rejected`: the new approval also overrides the rejection of the unchanged parts |

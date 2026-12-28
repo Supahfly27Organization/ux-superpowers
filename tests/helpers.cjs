@@ -41,7 +41,24 @@ const HUMAN = { type: 'human', id: 'sam', assurance: 'local-prompt' };
 const AGENT = { type: 'agent', id: 'agent:lead', assurance: 'none' };
 
 const folderOf = (owner) => (owner === 'project' ? `${BASE}/project` : `${BASE}/features/${owner}`);
-const makeNode = (id, deps = [], more = {}) => ({ id, kind: id.split('-')[0], title: id, deps, ...more });
+/** A screen has to say something about each of these states. */
+const ALL_STATES = {
+  default: 'The amount and the button Pay',
+  loading: 'The button is busy',
+  empty: { notApplicable: 'There is always an amount' },
+  error: 'Says that nothing was charged',
+  success: 'Goes on to the receipt',
+  disabled: { notApplicable: 'The button always works' },
+  'permission-denied': { notApplicable: 'Everyone may pay' },
+  offline: 'Says that there is no connection',
+  'partial-data': { notApplicable: 'The amount comes in one piece' },
+  'destructive-action': { notApplicable: 'Nothing is deleted' },
+};
+/** A node whose kind is the first part of its ID. A screen comes with all its states. */
+function makeNode(id, deps = [], more = {}) {
+  const kind = id.split('-')[0];
+  return { id, kind, title: id, deps, ...(kind === 'SCR' && { states: ALL_STATES }), ...more };
+}
 const nodesFile = (...nodes) => ({ schema: 'ux/nodes@1', nodes });
 
 const projectFiles = () => ({
@@ -222,4 +239,6 @@ function makeApprovedFeature(options) {
   return feature;
 }
 
-module.exports = { makeProject, quickest, authorsOf, makeFeature, makeApprovedFeature, makeNode, nodesFile, HUMAN, AGENT };
+module.exports = {
+  makeProject, quickest, authorsOf, makeFeature, makeApprovedFeature, makeNode, nodesFile, ALL_STATES, HUMAN, AGENT,
+};

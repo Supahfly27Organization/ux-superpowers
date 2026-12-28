@@ -88,6 +88,6 @@ test('a feature that claims a file by its sources comes before an audit that lis
   assertReported(result, 'errors', 'lib/Alone.tsx', 'belongs to no feature');
 
   // What the feature lacks counts, as for any file it claims.
-  project.editNode('screens.json', 'SCR-pay-aaaa', { states: ['empty'] });
+  project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'another' });
   assert.match(denialOf(await beforeEdit(project, 'src/Total.tsx')), /checkout is not ready for code/);
 });

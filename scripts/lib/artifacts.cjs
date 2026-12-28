@@ -11,14 +11,24 @@ const nodesSchema = require('../../schemas/nodes.schema.json');
 /** The name that stands for the project level wherever a feature name is expected. */
 const PROJECT = 'project';
 const PROJECT_FILES = ['tokens.json', 'components.json'];
-const ARCHITECTURE = { id: 'DOC-frontend-architecture-root', kind: 'architecture', deps: [] };
 const ARCHITECTURE_FILE = 'frontend-architecture.md';
+/** The documents of the project, by file name. No file lists them, so their IDs are fixed. */
+const PROJECT_DOCUMENTS = {
+  [ARCHITECTURE_FILE]: { id: 'DOC-frontend-architecture-root', kind: 'architecture', deps: [] },
+  'personality.md': { id: 'DOC-personality-root', kind: 'personality', deps: [] },
+};
 
 const EDITORIAL = new Set(
   Object.entries(nodesSchema.properties.nodes.items.properties)
     .filter(([, rule]) => rule['x-ux-editorial'])
     .map(([name]) => name),
 );
+
+/** The kinds whose files are part of what is signed. The code that a PCMP lists is not. */
+const KINDS_WITH_CONTENT = ['PROTO', 'WIRE'];
+
+/** The files whose content is part of the node, besides the file that defines it. */
+const contentFiles = ({ kind, data }) => (KINDS_WITH_CONTENT.includes(kind) ? data.files ?? [] : []);
 
 const MAX_ERRORS = 20;
 
@@ -60,16 +70,16 @@ function hashProjectFile(root, rel) {
   }
 }
 
-/** The hash of a node without its editorial fields. `hashOf` gives the hash of a file of a prototype. */
+/** The hash of a node without its editorial fields. `hashOf` gives the hash of a file of a prototype or wireframe. */
 function hashNode(item, hashOf) {
   const content = Object.fromEntries(Object.entries(item).filter(([name]) => !EDITORIAL.has(name)));
-  if (item.kind === 'PROTO') content.files = (item.files ?? []).map((rel) => [rel, hashOf(rel)]);
+  if (KINDS_WITH_CONTENT.includes(item.kind)) content.files = (item.files ?? []).map((rel) => [rel, hashOf(rel)]);
   return sha256(normalizeText(canonicalJson(content)));
 }
 
 /**
- * The hash of what an artifact file says about a node: for a prototype the names of its files, not
- * their content. Short, because every event in the log holds one for each node of its file.
+ * The hash of what an artifact file says about a node: for a prototype or wireframe the names of its
+ * files, not their content. Short, because every event in the log holds one for each node of its file.
  */
 const hashDefinition = (item) => hashNode(item, (rel) => rel).slice(0, 16);
 
@@ -145,8 +155,10 @@ function createStore(root) {
 function addProject(root, store) {
   const dir = layout(root).project;
   for (const name of PROJECT_FILES) store.addNodesFile(path.join(dir, name), 'project', { optional: true });
-  const file = path.join(dir, ARCHITECTURE_FILE);
-  if (fs.existsSync(file)) store.addDocument({ ...ARCHITECTURE, path: toRel(root, file) }, 'project');
+  for (const [name, document] of Object.entries(PROJECT_DOCUMENTS)) {
+    const file = path.join(dir, name);
+    if (fs.existsSync(file)) store.addDocument({ ...document, path: toRel(root, file) }, 'project');
+  }
 }
 
 const findPatternErrors = ({ sources }) => sources.flatMap((glob, i) => {
@@ -200,6 +212,6 @@ function loadFeature(root, slug, { withProject = true } = {}) {
 }
 
 module.exports = {
-  PROJECT, UNKNOWN_TYPE, ARCHITECTURE_FILE, featureDir, featureSlugs, hashDefinition, hashNode, hashProjectFile, limitErrors,
-  loadFeature, loadProject, resolveProjectFile,
+  PROJECT, UNKNOWN_TYPE, ARCHITECTURE_FILE, KINDS_WITH_CONTENT, contentFiles, featureDir, featureSlugs, hashDefinition,
+  hashNode, hashProjectFile, limitErrors, loadFeature, loadProject, resolveProjectFile,
 };

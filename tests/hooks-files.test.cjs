@@ -260,6 +260,14 @@ describe('hooks', { concurrency: 8 }, () => {
     assert.deepEqual(Object.keys(eventsOf(project)[0].data.nodes), ['PROTO-pay-aaaa']);
   });
 
+  it('an edit of a wireframe file is an edit of its node, by the agent that made it', async (t) => {
+    const project = setup(t);
+    project.write('wireframes/pay.html', '<p>Pay</p>\n');
+    project.addNodes('screens.json', [makeNode('WIRE-pay-aaaa', ['SCR-pay-aaaa'], { files: ['wireframes/pay.html'] })]);
+    await edit(project, 'wireframes/pay.html', '<p>Pay now</p>\n', { agent_id: 'drawer' });
+    assert.deepEqual(Object.keys(eventsOf(project)[0].data.nodes), ['WIRE-pay-aaaa']);
+  });
+
   it('a file is unknown only when none of its paths is claimed', async (t) => {
     const project = setup(t, { config: { enforcement: 'block', ui: { include: ['src/**', 'app/**'], unknown: 'block' } } });
     fs.symlinkSync(at(project, 'src'), at(project, 'app'), 'junction');

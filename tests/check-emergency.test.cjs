@@ -47,7 +47,7 @@ test('an emergency adds UI files only while an exception of a person is in force
 test('an emergency changes approved items only while an exception of a person is in force', (t) => {
   const project = setup(t);
   project.addPlain('urgent', 'emergency', []);
-  project.editNode('screens.json', 'SCR-pay-aaaa', { states: ['empty'] });
+  project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'another' });
   assertReported(check(project), 'errors', 'the emergency "urgent" changes or removes the approved SCR-pay-aaaa', ASK);
   allow(project);
   assertNotReported(check(project), 'SCR-pay-aaaa');
