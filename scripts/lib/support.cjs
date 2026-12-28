@@ -1,16 +1,22 @@
 'use strict';
 
-const { randomBytes } = require('node:crypto');
-const fs = require('node:fs');
+const crypto = require('node:crypto');
 const path = require('node:path');
-const { PROJECT, featureDir, loadFeature } = require('./artifacts.cjs');
+const { PROJECT, featureDir, featureSlugs, loadFeature } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { layout, toRel, uxCommand } = require('./paths.cjs');
-const { writeRecord } = require('./records.cjs');
+const { checkRecord, readRecords, writeRecord } = require('./records.cjs');
+const { cleanText } = require('./text.cjs');
 
 // What the commands and the typed decisions share.
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz234567';
+/** The schema of the records in each folder. */
+const SCHEMAS = {
+  decisions: require('../../schemas/decision.schema.json'),
+  evidence: require('../../schemas/evidence.schema.json'),
+  findings: require('../../schemas/finding.schema.json'),
+};
 
 /** An error whose message is for the user. The command line exits with `exitCode`. */
 const failure = (exitCode, message) => Object.assign(new Error(message), { exitCode });
@@ -19,15 +25,16 @@ const refusal = (message) => failure(1, message);
 /** Wrong usage, or files that cannot be read. */
 const misuse = (message) => failure(2, message);
 
-const isBlank = (text) => typeof text !== 'string' || !text.trim();
+/** Also true for text without a visible character. */
+const isBlank = (text) => typeof text !== 'string' || !cleanText(text);
 // 256 is a multiple of 32, so every character is equally likely.
-const randomChars = (length) => [...randomBytes(length)].map((byte) => ALPHABET[byte % ALPHABET.length]).join('');
+const randomChars = (length) => [...crypto.randomBytes(length)].map((byte) => ALPHABET[byte % ALPHABET.length]).join('');
 
 const bullets = (lines, indent = '  ') => lines.map((line) => `${indent}- ${line}`);
 const now = () => new Date().toISOString();
 
 function assertOneOf(name, value, allowed) {
-  if (!allowed.includes(value)) throw misuse(`${name} "${value}" is not known. Use one of ${allowed.join(', ')}`);
+  if (!allowed.includes(value)) throw misuse(`${name} "${cleanText(value)}" is not known. Use one of ${allowed.join(', ')}`);
 }
 
 function requireOptions(options, names) {
@@ -48,25 +55,46 @@ const recordDir = (root, owner, folder) =>
 
 /** The content of feature.json. Throws when the feature does not exist or the file cannot be used. */
 function readFeature(root, slug) {
-  const dir = featureDir(root, slug);
-  if (!dir || !fs.existsSync(dir)) {
-    throw misuse(`There is no feature "${slug}". See the features with: ${uxCommand('status')}`);
+  // Not a test on disk: Windows and macOS also find "Checkout" there, and records need the exact name.
+  const names = featureSlugs(root);
+  if (!names.includes(slug)) {
+    const meant = names.find((name) => name.toLowerCase() === String(slug).toLowerCase());
+    throw misuse(`There is no feature "${cleanText(slug)}". `
+      + (meant ? `Use the exact name: ${meant}` : `See the features with: ${uxCommand('status')}`));
   }
   const { feature, invalid } = loadFeature(root, slug);
   if (feature) return feature;
-  const file = toRel(root, path.join(dir, 'feature.json'));
+  const file = toRel(root, path.join(featureDir(root, slug), 'feature.json'));
   const problems = invalid.filter((problem) => problem.file === file).map(({ message }) => message);
   throw misuse(`The feature ${slug} cannot be used. Repair ${file}: ${problems.join('; ')}`);
 }
 
+/** Throws when readers would refuse this record. One invalid file keeps a whole feature from passing. */
+function assertValidRecord(folder, record) {
+  const errors = checkRecord(SCHEMAS[folder], record);
+  if (errors.length) throw misuse(`Nothing was recorded, because the record would not be valid: ${errors.join('; ')}`);
+}
+
+/** The valid records in a folder of a feature or of the project, as {file, data}. */
+const readFolder = (root, owner, folder) => readRecords(recordDir(root, owner, folder), SCHEMAS[folder]).records;
+
 /** Writes a record and returns its path relative to the root. */
 function saveRecord(root, owner, folder, record) {
+  assertValidRecord(folder, record);
   const dir = recordDir(root, owner, folder);
   return toRel(root, path.join(dir, writeRecord(dir, record)));
 }
 
-/** What a checkpoint lacks besides a signature: derive.cjs says "request approval" where a decision settles it. */
-const beyondSignature = (missing) => missing.filter((text) => !text.includes('request approval'));
+const NODE_NEEDS = ['signature', 'draft', 'removed', 'changed', 'suspect', 'held', 'rejected'];
+
+/** True when an approval of the checkpoint settles the need. `waitsFor` names what it would not settle. */
+const isSettledByApproval = ({ kind, waitsFor = [] }) => NODE_NEEDS.includes(kind) && !waitsFor.length;
+
+/** The sentence about a need. That of a new item does not say yet what else it waits for. */
+function describeNeed({ kind, message, waitsFor = [] }) {
+  const more = kind === 'draft' && waitsFor.length ? `. It also waits for ${cleanText(waitsFor.join(', '))}` : '';
+  return cleanText(message, 600) + more;
+}
 
 /** True when an agent may approve this checkpoint. The foundation is not in the policy: it always needs a person. */
 function isOpenToAgents(root, checkpoint) {
@@ -75,6 +103,6 @@ function isOpenToAgents(root, checkpoint) {
 }
 
 module.exports = {
-  assertOneOf, beyondSignature, bullets, isBlank, isOpenToAgents, misuse, newId, now, randomChars, readFeature, recordDir,
-  refusal, requireOptions, saveRecord,
+  assertOneOf, assertValidRecord, bullets, describeNeed, isBlank, isOpenToAgents, isSettledByApproval, misuse, newId, now,
+  randomChars, readFeature, readFolder, recordDir, refusal, requireOptions, saveRecord,
 };

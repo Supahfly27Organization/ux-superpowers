@@ -9,7 +9,10 @@ const { allNodes, ensureLocal } = require('../lib/events.cjs');
 const { findRoot, layout, toRel, uxCommand } = require('../lib/paths.cjs');
 const { assertRequestable, openRejections } = require('../lib/requests.cjs');
 const { validate } = require('../lib/schema.cjs');
-const { assertOneOf, bullets, isOpenToAgents, misuse, newId, now, refusal, saveRecord } = require('../lib/support.cjs');
+const {
+  assertOneOf, bullets, describeNeed, isOpenToAgents, misuse, newId, now, refusal, saveRecord,
+} = require('../lib/support.cjs');
+const { cleanText } = require('../lib/text.cjs');
 const featureSchema = require('../../schemas/feature.schema.json');
 const nodesSchema = require('../../schemas/nodes.schema.json');
 
@@ -89,9 +92,9 @@ function approve({ root, args: [feature, checkpoint], options: { by } }) {
     approver: { type: 'agent', id: `agent:${by}`, assurance: 'none' },
     at: now(),
   });
-  const { status, missing } = deriveFeature(root, feature).checkpoints[checkpoint];
-  const outcome = `Approved ${checkpoint} of ${feature} as agent:${by}. The checkpoint is now ${status}.`;
-  return [outcome, ...bullets(missing), `Record: ${file}`];
+  const { status, needs } = deriveFeature(root, feature).checkpoints[checkpoint];
+  const outcome = `Approved ${checkpoint} of ${feature} as agent:${cleanText(by)}. The checkpoint is now ${status}.`;
+  return [outcome, ...bullets(needs.map(describeNeed)), `Record: ${file}`];
 }
 
 module.exports = { approve, createFeature, init, printId };

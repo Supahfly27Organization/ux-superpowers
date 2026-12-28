@@ -2,13 +2,14 @@
 'use strict';
 
 const { parseArgs } = require('node:util');
-const { request, requestException, waive } = require('./commands/ask.cjs');
+const { request, requestException, show, waive } = require('./commands/ask.cjs');
 const { approve, createFeature, init, printId } = require('./commands/basics.cjs');
 const { recordEvidence } = require('./commands/evidence.cjs');
 const { recordFinding } = require('./commands/finding.cjs');
 const { showStatus } = require('./commands/status.cjs');
 const { findRoot, uxCommand } = require('./lib/paths.cjs');
 const { misuse, requireOptions } = require('./lib/support.cjs');
+const { cleanText } = require('./lib/text.cjs');
 
 /**
  * To add a command, add an entry. `args` is [fewest, most] positional arguments and `options` maps
@@ -30,6 +31,7 @@ const COMMANDS = {
     usage: 'request <feature> <checkpoint>', about: 'Asks a person to approve. For shared files: request project foundation',
     args: [2, 2], run: request,
   },
+  show: { usage: 'show <code>', about: 'Prints an open request again, with what it covers', args: [1, 1], run: show },
   waive: {
     usage: 'waive <feature> <checkpoint> --reason <reason> --until <date>', about: 'Asks a person for a waiver', args: [2, 2],
     options: { reason: 'text', until: 'text' }, required: ['reason', 'until'], run: waive,
@@ -79,8 +81,13 @@ function parse({ args: [fewest, most], options: types = {}, required = [] }, arg
     if (token.kind === 'positional') target.push(token.value);
     else target = types[token.name] === 'list' ? values[token.name] : args;
   }
-  if (args.length < fewest) throw misuse('An argument is missing');
-  if (args.length > most) throw misuse(`"${args[most]}" is one argument too many`);
+  if (args.length < fewest) {
+    const greedy = Object.keys(types).find((name) => types[name] === 'list' && values[name]?.length > 1);
+    throw misuse(greedy
+      ? `An argument is missing. --${greedy} takes every value after it up to the next option: put the arguments first`
+      : 'An argument is missing');
+  }
+  if (args.length > most) throw misuse(`"${cleanText(args[most])}" is one argument too many`);
   requireOptions(values, required);
   return { args, options: values };
 }
@@ -90,21 +97,30 @@ function main([name, ...argv], cwd) {
   if (['help', '--help', '-h'].includes(name)) return { lines: help(), exitCode: 0 };
   if (name === undefined) throw misuse(help().join('\n'));
   if (!Object.hasOwn(COMMANDS, name)) {
-    throw misuse(`There is no command "${name}". Use one of ${Object.keys(COMMANDS).join(', ')}. See ${uxCommand('help')}`);
+    throw misuse(`There is no command "${cleanText(name)}". Use one of ${Object.keys(COMMANDS).join(', ')}. See ${uxCommand('help')}`);
   }
   const command = COMMANDS[name];
+  if (argv.includes('--help') || argv.includes('-h')) {
+    return { lines: [`Usage: ${uxCommand(command.usage)}`, command.about], exitCode: 0 };
+  }
   let parsed;
   try {
     parsed = parse(command, argv);
   } catch (error) {
-    throw misuse(`${error.message}\nUsage: ${uxCommand(command.usage)}`);
+    throw misuse(`${cleanText(error.message)}\nUsage: ${uxCommand(command.usage)}`);
   }
   const root = findRoot(cwd);
   if (!root && !command.withoutProject) {
     throw misuse(`There is no UX Superpowers project in ${cwd} or above it. `
       + `Create one with "ux init" in the project folder: ${uxCommand('init')}`);
   }
-  const result = command.run({ root, cwd, ...parsed });
+  let result;
+  try {
+    result = command.run({ root, cwd, ...parsed });
+  } catch (error) {
+    // Errors quote arguments, reasons and file contents.
+    throw Object.assign(new Error(cleanText(error.message, 4000)), { exitCode: error.exitCode });
+  }
   return Array.isArray(result) ? { lines: result, exitCode: 0 } : result;
 }
 

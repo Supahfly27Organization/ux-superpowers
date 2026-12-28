@@ -201,4 +201,13 @@ function judgeNodes(state) {
   return { results, waivers, looped, holdersOf };
 }
 
-module.exports = { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes };
+/** The rejections of exactly this content that no person has overridden, as {file, data}, by the rule of judgeNodes. */
+function openRejections(checkpoint, covers, { nodes, decisions }) {
+  const signed = decisions.filter(({ data }) => data.checkpoint === checkpoint && isSigned({ data }));
+  const results = new Map(Object.keys(covers).filter((id) => nodes.has(id)).map((id) =>
+    [id, judge(nodes.get(id), signed.filter(({ data }) => Object.hasOwn(data.covers, id)), nodes)]));
+  const files = new Set(rejectionsOf(checkpoint, covers, { decisions }, results));
+  return decisions.filter(({ file }) => files.has(file));
+}
+
+module.exports = { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes, openRejections };

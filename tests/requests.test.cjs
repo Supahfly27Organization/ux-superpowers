@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const crypto = require('node:crypto');
 const { once } = require('node:events');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -80,6 +81,24 @@ test('a used code stays used when its request file could not be deleted', (t) =>
   assert.match(approve(feature, code).message, /already used or unknown/);
 });
 
+test('a code that was used without a record says that nothing was recorded', (t) => {
+  const feature = setup(t);
+  const { code } = createRequest(feature.root, structure);
+  // What a crash between the claim and the record leaves behind.
+  feature.write(`.ux-superpowers/requests/${code}.used`, '');
+  assertRefused(feature, approve(feature, code), /stopped before.*ux\.cjs" request checkout structure/s);
+  assert.deepEqual(pendingRequests(feature.root), []);
+});
+
+test('a new request never gets a code that was used before', (t) => {
+  const { root, write } = setup(t);
+  write('.ux-superpowers/requests/aaaaaa.used', '');
+  const bytes = [Buffer.alloc(6, 0), Buffer.alloc(6, 1)];
+  const { randomBytes } = crypto;
+  t.mock.method(crypto, 'randomBytes', (size) => bytes.shift() ?? randomBytes(size));
+  assert.equal(createRequest(root, structure).code, 'bbbbbb');
+});
+
 test('an approval records what was covered, who signed and how', (t) => {
   const feature = setup(t);
   const { code, covers } = createRequest(feature.root, structure);
@@ -138,6 +157,15 @@ test('an expired code is refused, for approving and for rejecting', (t) => {
   assert.equal(approve(feature, code, { now: later(71) }).ok, true);
 });
 
+test('missing options are refused without an error', (t) => {
+  const feature = setup(t);
+  for (const options of [undefined, null, {}, { action: 'approve', now: null }]) {
+    assertRefused(feature, decideByHuman(feature.root, options), /approve or reject|unknown/);
+  }
+  const { code } = createRequest(feature.root, structure);
+  assertRefused(feature, approve(feature, code, { now: 'yesterday' }), /./);
+});
+
 test('an unknown action records nothing', (t) => {
   const feature = setup(t);
   const { code } = createRequest(feature.root, structure);
@@ -188,6 +216,62 @@ test('two processes that decide with the same code at once record one decision',
   }
 });
 
+// ---- A code is bound to what the person was shown
+
+const designs = {
+  approve: { feature: 'checkout', checkpoint: 'design', kind: 'approve' },
+  waive: { feature: 'checkout', checkpoint: 'design', kind: 'waive', reason: 'demo', until: waiver.until },
+};
+
+test('a code does not work after a new critical finding, for any kind of request', (t) => {
+  for (const request of [designs.approve, designs.waive, structure, { ...waiver, checkpoint: 'verified' }]) {
+    const feature = setup(t);
+    const { code } = createRequest(feature.root, request);
+    feature.find({ evidence: 'The total is hidden' });
+    assertRefused(feature, approve(feature, code), /changed since this request.*(FND-focus-aaaa|total is hidden)/s);
+    assertRefused(feature, reject(feature, code, { reason: 'no' }), /changed since this request/);
+    assert.deepEqual(pendingRequests(feature.root), []);
+  }
+  const emergency = setup(t, { changeType: 'emergency' });
+  const { code } = createRequest(emergency.root, exception);
+  emergency.find();
+  assertRefused(emergency, approve(emergency, code), /changed since this request/);
+});
+
+test('a code does not work after a check failed or a need was met', (t) => {
+  const failed = setup(t);
+  failed.prove('ux-critique');
+  const waive = createRequest(failed.root, designs.waive).code;
+  failed.prove('ux-critique', { verdict: 'fail' });
+  assertRefused(failed, approve(failed, waive), /changed since this request.*ux-critique result is "fail"/s);
+
+  const met = setup(t);
+  const { code } = createRequest(met.root, designs.approve);
+  met.prove('ux-critique');
+  assertRefused(met, approve(met, code), /changed since this request.*ux-critique/s);
+});
+
+test('a waiver or an exception of verified is bound to the component files at the request', (t) => {
+  const feature = setup(t);
+  const { code } = createRequest(feature.root, { ...waiver, checkpoint: 'verified' });
+  feature.write('src/PayForm.tsx', 'changed\n');
+  assertRefused(feature, approve(feature, code), /changed since this request/);
+
+  const emergency = setup(t, { changeType: 'emergency' });
+  const other = createRequest(emergency.root, exception).code;
+  emergency.write('src/PayForm.tsx', 'changed\n');
+  assertRefused(emergency, approve(emergency, other), /changed since this request/);
+});
+
+test('a minor finding or another feature does not matter', (t) => {
+  const feature = setup(t);
+  feature.addFeature('refunds');
+  const { code } = createRequest(feature.root, designs.approve);
+  feature.find({ severity: 'minor' });
+  feature.find({ feature: 'refunds' }, 'refunds');
+  assert.equal(approve(feature, code).ok, true);
+});
+
 // ---- Rejections
 
 test('a rejection needs a reason', (t) => {
@@ -224,6 +308,19 @@ test('a waiver of rejected content lists the rejection too', (t) => {
   reject(feature, createRequest(feature.root, structure).code, { reason: 'Too many steps' });
   approve(feature, createRequest(feature.root, waiver).code);
   assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.structure.status, 'waived');
+});
+
+test('a rejection counts as overridden by the same rule as in the status', (t) => {
+  // Only the screen was rejected, and the component it uses belongs to a later checkpoint.
+  const feature = setup(t);
+  feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa', 'CMP-new-aaaa'] });
+  feature.addNodes('design.json', [makeNode('CMP-new-aaaa')]);
+  const { 'SCR-pay-aaaa': screen } = coversFor(feature.root, 'checkout', 'structure');
+  feature.decide('checkout', 'structure', { decision: 'reject', reason: 'Too long', covers: { 'SCR-pay-aaaa': screen } });
+  feature.editNode('design.json', 'CMP-new-aaaa', { title: 'Newer' });
+  assert.equal(deriveFeature(feature.root, 'checkout').nodes['SCR-pay-aaaa'], 'rejected');
+  approve(feature, createRequest(feature.root, structure).code);
+  assert.notEqual(deriveFeature(feature.root, 'checkout').nodes['SCR-pay-aaaa'], 'rejected');
 });
 
 test('a rejection of older content is not overridden', (t) => {
@@ -396,9 +493,35 @@ test('requests that make no sense are refused with the reason', (t) => {
 
 test('a checkpoint with nothing in it can be waived but not approved', (t) => {
   const feature = setup(t);
+  feature.passUpTo('structure');
   feature.edit('design.json', (data) => { data.nodes = []; });
-  assert.throws(() => createRequest(feature.root, { ...structure, checkpoint: 'design' }), /nothing to approve/);
-  assert.equal(approve(feature, createRequest(feature.root, { ...waiver, checkpoint: 'design' }).code).ok, true);
+  assert.throws(() => createRequest(feature.root, designs.approve), /nothing to approve/);
+  assert.equal(approve(feature, createRequest(feature.root, designs.waive).code).ok, true);
+});
+
+test('a waiver of an empty checkpoint counts until something is added', (t) => {
+  const feature = setup(t);
+  feature.passUpTo('structure');
+  feature.edit('design.json', (data) => { data.nodes = []; });
+  approve(feature, createRequest(feature.root, designs.waive).code);
+  assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.design.status, 'waived');
+  feature.addNodes('design.json', [makeNode('CMP-new-aaaa')]);
+  assert.notEqual(deriveFeature(feature.root, 'checkout').checkpoints.design.status, 'waived');
+});
+
+test('verified cannot be waived when there is nothing that the waiver could be bound to', (t) => {
+  const feature = setup(t, { changeType: 'bugfix' });
+  feature.edit('handoff.json', (data) => { data.nodes = []; });
+  const ask = () => createRequest(feature.root, { ...waiver, checkpoint: 'verified' });
+  assert.throws(ask, /evidence checkout.*emergency/s);
+  feature.edit('feature.json', (data) => { data.changeType = 'emergency'; });
+  assert.throws(ask, /exception checkout/);
+  assert.equal(approve(feature, createRequest(feature.root, exception).code).ok, true);
+});
+
+test('only the exact name of a feature is accepted', (t) => {
+  const { root } = setup(t);
+  assert.throws(() => createRequest(root, { ...structure, feature: 'Checkout' }), /"Checkout".*exact name: checkout/s);
 });
 
 test('pending requests are those that a person can still confirm', (t) => {
@@ -448,16 +571,36 @@ test('an event is one line that starts and ends with a newline', (t) => {
   assert.equal(feature.read('.ux-superpowers/.gitignore').trim(), '*');
 });
 
-test('a node belongs to whoever first wrote its current content', (t) => {
+test('a node belongs to everyone who changed it, not to whoever changed another node of its file', (t) => {
   const feature = setup(t);
   logArtifact(feature, 'screens.json', 'writer');
   feature.editNode('screens.json', 'FLOW-pay-aaaa', { title: 'New' });
   logArtifact(feature, 'screens.json', 'editor');
   assert.deepEqual(authorsOf(feature.root, { 'SCR-pay-aaaa': ownOf(feature, 'SCR-pay-aaaa') }), ['writer']);
-  assert.deepEqual(authorsOf(feature.root, { 'FLOW-pay-aaaa': ownOf(feature, 'FLOW-pay-aaaa') }), ['editor']);
+  assert.deepEqual(authorsOf(feature.root, { 'FLOW-pay-aaaa': ownOf(feature, 'FLOW-pay-aaaa') }), ['editor', 'writer']);
   // The form that decisions use.
   const { 'SCR-pay-aaaa': covered } = coversFor(feature.root, 'checkout', 'structure');
   assert.deepEqual(authorsOf(feature.root, { 'SCR-pay-aaaa': covered }), ['writer']);
+});
+
+test('putting an earlier version back makes someone an author too', (t) => {
+  const feature = setup(t);
+  for (const [title, id] of [['One', 'a-1'], ['Two', 'b-2'], ['One', 'c-3']]) {
+    feature.editNode('screens.json', 'SCR-pay-aaaa', { title });
+    logArtifact(feature, 'screens.json', id);
+  }
+  assert.deepEqual(authorsOf(feature.root, { 'SCR-pay-aaaa': ownOf(feature, 'SCR-pay-aaaa') }), ['a-1', 'b-2', 'c-3']);
+});
+
+test('an event without an actor ID is an unknown author, and one agent counts once', (t) => {
+  const feature = setup(t);
+  const covers = { 'file:src/PayForm.tsx': shaOf(feature, 'src/PayForm.tsx') };
+  for (const id of ['a1B2', 'agent:a1b2', ' A1B2 ']) logFile(feature, 'src/PayForm.tsx', id);
+  assert.deepEqual(authorsOf(feature.root, covers), ['a1B2']);
+  for (const id of ['', ' ', undefined]) {
+    logFile(feature, 'src/PayForm.tsx', id);
+    assert.equal(authorsOf(feature.root, covers), null);
+  }
 });
 
 test('authors are unknown after an edit that was not logged', (t) => {
@@ -484,12 +627,12 @@ test('the authors of prototype and component files count', (t) => {
     assert.equal(authorsOf(feature.root, covers), null);
     logFile(feature, file, 'builder');
     assert.deepEqual(authorsOf(feature.root, covers), ['builder', 'planner']);
-    assert.deepEqual(authorship(feature.root, covers), { authors: ['builder', 'planner'], complete: true });
   }
   feature.write('src/PayForm.tsx', 'changed\n');
   const covers = { 'PCMP-payform-aaaa': ownOf(feature, 'PCMP-payform-aaaa') };
   assert.equal(authorsOf(feature.root, covers), null);
-  assert.deepEqual(authorship(feature.root, covers), { authors: ['planner'], complete: false });
+  const { authors, complete } = authorship(feature.root, covers);
+  assert.deepEqual({ authors, complete }, { authors: ['builder', 'planner'], complete: false });
 });
 
 test('a document and a covered file belong to whoever wrote the file', (t) => {

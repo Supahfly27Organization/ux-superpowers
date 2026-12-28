@@ -3,10 +3,10 @@
 const { loadFeature } = require('../lib/artifacts.cjs');
 const { openCriticalFindings } = require('../lib/gates.cjs');
 const { uxCommand } = require('../lib/paths.cjs');
-const { readRecords } = require('../lib/records.cjs');
 const {
-  assertOneOf, misuse, newId, now, readFeature, recordDir, refusal, requireOptions, saveRecord,
+  assertOneOf, misuse, newId, now, readFeature, readFolder, refusal, requireOptions, saveRecord,
 } = require('../lib/support.cjs');
+const { cleanText } = require('../lib/text.cjs');
 const findingSchema = require('../../schemas/finding.schema.json');
 
 function addFinding(root, slug, taken, { severity, nodes: ids = [], evidence, recommendation }) {
@@ -47,12 +47,12 @@ function recordFinding({ root, args: [slug], options }) {
     throw misuse(`--${wrong} ${isChange ? 'cannot be changed: record a new finding' : 'needs --id: a new finding is open'}`);
   }
 
-  const findings = readRecords(recordDir(root, slug, 'findings'), findingSchema).records.map(({ data }) => data);
+  const findings = readFolder(root, slug, 'findings').map(({ data }) => data);
   const finding = isChange
     ? changeFinding(slug, findings, options)
     : addFinding(root, slug, new Set(findings.map(({ id }) => id)), options);
   const file = saveRecord(root, slug, 'findings', { ...finding, schema: 'ux/finding@1', feature: slug, at: now() });
-  return [`Recorded ${finding.id} for ${slug}: ${finding.severity}, ${finding.status}`, `Record: ${file}`];
+  return [`Recorded ${cleanText(finding.id)} for ${slug}: ${finding.severity}, ${finding.status}`, `Record: ${file}`];
 }
 
 module.exports = { recordFinding };

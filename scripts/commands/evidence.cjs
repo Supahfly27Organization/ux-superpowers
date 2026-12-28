@@ -3,10 +3,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
-const { authorship } = require('../lib/events.cjs');
+const { agentKey, authorship } = require('../lib/events.cjs');
 const { EVIDENCE_COVERS, nodesForCheck } = require('../lib/gates.cjs');
 const { matchGlob, toRel, uxCommand } = require('../lib/paths.cjs');
 const { assertOneOf, isBlank, misuse, now, readFeature, refusal, saveRecord } = require('../lib/support.cjs');
+const { cleanText } = require('../lib/text.cjs');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
 
 /** The checks about code. Their evidence always includes the files of the feature's components. */
@@ -72,22 +73,28 @@ function collectSources(root, check, nodes, globs) {
   }));
 }
 
-/** Whether the reviewer is someone other than the authors. Throws when the reviewer is one of them. */
+/**
+ * Whether the reviewer is someone other than the authors. Throws when the reviewer is one of them.
+ * An ID that the log does not know may be a mistyped or invented one, so it proves nothing.
+ */
 function checkIndependence(root, id, covers, sources) {
-  const { authors, complete } = authorship(root, covers, Object.keys(sources));
-  if (id && authors.includes(id)) {
+  const { authors, complete, agents } = authorship(root, covers, Object.keys(sources));
+  const key = agentKey(id);
+  if (key && authors.some((author) => agentKey(author) === key)) {
     throw refusal(`No evidence was recorded: ${id} wrote part of what this review covers. Let another agent review it, `
       + 'and pass the ID of that agent: --by <role>:<agent-id>');
   }
-  if (id && complete) return { independence: 'verified' };
-  const why = id ? 'some of the content was edited without a logged author' : '--by has no agent ID';
-  return { independence: 'unverified', why };
+  let reason;
+  if (!key) reason = '--by has no agent ID';
+  else if (!agents.has(key)) reason = `the event log has no agent ${cleanText(id)}`;
+  else if (!complete) reason = 'some of the content was edited without a logged author';
+  return reason ? { independence: 'unverified', reason } : { independence: 'verified' };
 }
 
 function recordEvidence({ root, args: [slug, check], options: { verdict, source = [], report, by } }) {
   assertOneOf('The check', check, Object.keys(EVIDENCE_COVERS));
   assertOneOf('--verdict', verdict, evidenceSchema.properties.verdict.enum);
-  const [, role, id = ''] = /^([^:]*)(?::(.*))?$/s.exec(by.trim());
+  const [role, id = ''] = by.trim().split(/:(.*)/s).map((part) => part.trim());
   if (isBlank(role)) throw misuse('--by has no role. Use --by <role>:<agent-id>');
   readFeature(root, slug);
   const loaded = loadFeature(root, slug);
@@ -114,11 +121,11 @@ function recordEvidence({ root, args: [slug, check], options: { verdict, source 
   }
   const lines = [`Recorded ${check} for ${slug}: ${verdict}`];
   if (check !== SELF_CHECK) {
-    const { independence, why } = checkIndependence(root, id, covers, sources);
-    record.details = { independence };
-    lines.push(`Independence of the reviewer: ${independence}${why ? `, because ${why}` : ''}`);
+    record.details = checkIndependence(root, id, covers, sources);
+    const { independence, reason } = record.details;
+    lines.push(`Independence of the reviewer: ${independence}${reason ? `, because ${reason}` : ''}`);
   }
-  lines.push(`Covers: ${[...Object.keys(covers), ...Object.keys(sources)].join(', ')}`);
+  lines.push(`Covers: ${cleanText([...Object.keys(covers), ...Object.keys(sources)].join(', '), 2000)}`);
   return [...lines, `Record: ${saveRecord(root, slug, 'evidence', record)}`, `Next: ${uxCommand(`status ${slug}`)}`];
 }
 

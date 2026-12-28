@@ -76,7 +76,8 @@ function isImpossibleDate(value) {
   return !Number.isNaN(day.getTime()) && !day.toISOString().startsWith(date);
 }
 
-function check(schema, data) {
+/** What is wrong with the content of a record, the conditions that its schema cannot express included. */
+function checkRecord(schema, data) {
   const errors = validate(schema, data);
   if (data?.schema === 'ux/decision@1') {
     for (const field of NEEDED_BY_DECISION.get(data.decision) ?? []) {
@@ -103,7 +104,7 @@ function readRecord(dir, file, schema) {
     return { errors: [`cannot be read: ${error.message.replace(/\s+/g, ' ')}`] };
   }
   if (!file.endsWith(`-${hash}.json`)) return { errors: ['content does not match its name'] };
-  return { data, errors: check(schema, data) };
+  return { data, errors: checkRecord(schema, data) };
 }
 
 /** Every valid record in the folder, ordered by file name. Whatever is left out is named in problems. */
@@ -126,4 +127,4 @@ function readRecords(dir, schema) {
   return { records, problems };
 }
 
-module.exports = { writeRecord, readRecords };
+module.exports = { checkRecord, pause, writeRecord, readRecords };
