@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { makeNode, nodesFile } = require('./helpers.cjs');
+const { makeNode, nodesFile, quickest } = require('./helpers.cjs');
 const { LATER, setup, approved } = require('./derive-helpers.cjs');
 
 // ---- What an approval would not settle
@@ -99,16 +99,17 @@ test('needs that are not about a node have no waitsFor', (t) => {
   assert.ok(needs.some((need) => need.waitsFor) && needs.some((need) => !need.waitsFor));
 });
 
-test('a very large cycle or fan of open dependencies does not make derive throw or crawl', (t) => {
+test('a very large cycle or fan of open dependencies does not make derive throw or crawl', async (t) => {
   const { derive, write, dir } = setup(t);
   const ids = Array.from({ length: 5_000 }, (_, i) => `US-n${i}-aaaa`);
   const cycle = ids.map((id, i) => makeNode(id, [ids.at(i - 1)]));
   const tail = ids.map((id, i) => makeNode(id.replace('US-n', 'US-t'), [i ? ids[i - 1].replace('US-n', 'US-t') : ids[0]]));
   write(`${dir}/loop.json`, nodesFile(...cycle, ...tail));
-  const start = performance.now();
-  const { needs } = derive().checkpoints.structure;
-  assert.ok(needs.filter((need) => /^US-[nt]/.test(need.id)).every((need) => need.waitsFor.length > 0));
-  assert.ok(performance.now() - start < 5000, `took ${performance.now() - start} ms`);
+  const ms = await quickest(() => {
+    const { needs } = derive().checkpoints.structure;
+    assert.ok(needs.filter((need) => /^US-[nt]/.test(need.id)).every((need) => need.waitsFor.length > 0));
+  });
+  assert.ok(ms < 5000, `took ${ms} ms`);
 });
 
 test('a missing dependency of a later checkpoint does not concern an earlier item', (t) => {

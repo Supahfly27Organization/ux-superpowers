@@ -95,9 +95,8 @@ function findUnreadable(events, id, isInFileNow) {
 
 /**
  * Everyone who wrote any version of the covered content and of the given files, as far as the log
- * knows. `complete` is false when the current version has no event, or an event has no actor, and
- * `unknown` names the files and nodes for which that is so. A version that differs from the last logged
- * one only in its form counts as logged.
+ * knows. `unknown` names the files and nodes whose current version has no event, or with an event that
+ * has no actor. A version that differs from the last logged one only in its form counts as logged.
  * `agents` holds the keys of all agents in the log. `covers` maps node IDs, or `file:<path>`, to a
  * hash or to {own}.
  */
@@ -154,19 +153,12 @@ function authorship(root, covers, files = []) {
   const unknown = [...new Set(found.filter(isUnknown).map(({ name }) => name))];
   return {
     authors: [...authors.values()].sort(),
-    complete: !unknown.length,
     unknown,
     agents: new Set(events.filter(({ actor }) => actor?.type === 'agent').map(({ actor }) => agentKey(actor.id)).filter(Boolean)),
   };
 }
 
-/** Everyone who wrote any version of the covered content, or null when that is not known for all of it. */
-function authorsOf(root, covers) {
-  const { authors, complete } = authorship(root, covers);
-  return complete ? authors : null;
-}
-
 module.exports = {
-  FILE_PREFIX, agentKey, allNodes, appendEvent, authorship, authorsOf, ensureLocal, featureNames: featureSlugs,
+  FILE_PREFIX, agentKey, allNodes, appendEvent, authorship, ensureLocal, featureNames: featureSlugs,
   readEvents,
 };

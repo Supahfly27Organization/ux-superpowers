@@ -3,14 +3,13 @@
 const path = require('node:path');
 const { hashProjectFile } = require('./artifacts.cjs');
 const { handover, isHeldWithout, judges, speakers } = require('./check-claims.cjs');
-const { SETTLED, statusCommand } = require('./check-repairs.cjs');
-const { CHECKPOINTS, DESIGNED, REPAIRS } = require('./gates.cjs');
-const { isUiFile, openIssues } = require('./mapping.cjs');
+const { statusCommand } = require('./check-repairs.cjs');
+const { DESIGNED, REPAIRS, VERIFIED_CHECKS, isSettled } = require('./gates.cjs');
+const { isUiFile, openIssues, unknownLevel } = require('./mapping.cjs');
 const { docsFolder } = require('./merge-base.cjs');
 const { pathKey, uxCommand } = require('./paths.cjs');
 const { readFolder } = require('./support.cjs');
 
-const VERIFIED_CHECKS = CHECKPOINTS.verified.needs.map((need) => need.name).filter(Boolean);
 const INCLUDE_IT = 'Add it to ui.include in config.json, or take it out of ui.exclude';
 
 const once = (load) => {
@@ -44,9 +43,9 @@ function uncheckedWarnings(root, { changed, renamed }, head, { ui }) {
 function featureIssue(root, slug, head) {
   const [before] = openIssues(root, { kind: 'feature', features: [slug], components: [] }, head.cache);
   if (before) return before;
-  const { status, missing } = head.status(slug).checkpoints.verified;
-  if (SETTLED.includes(status)) return null;
-  const message = `The feature ${slug} is not verified: its verified checkpoint is ${status}. ${missing[0]}`;
+  const { verified } = head.status(slug).checkpoints;
+  if (isSettled(verified)) return null;
+  const message = `The feature ${slug} is not verified: its verified checkpoint is ${verified.status}. ${verified.missing[0]}`;
   return { message, next: statusCommand(slug), isVerification: true };
 }
 
@@ -146,8 +145,6 @@ function checkUi(root, ui, change, head, config, report) {
   const namedBy = once((slug) => verifiedFiles(root, slug, head));
   const touched = new Set([...head.features.keys()].filter((slug) =>
     change.changed.some(({ path: file }) => file.startsWith(`${docsFolder(slug)}/`))));
-  // ui.unknown never goes beyond enforcement, as in the hooks.
-  const unknownLevel = config.ui.unknown === 'block' ? config.enforcement : config.ui.unknown;
 
   for (const item of ui) {
     const { file, status, components } = item;
@@ -159,7 +156,7 @@ function checkUi(root, ui, change, head, config, report) {
     }
     if (!components.length && !speaking.length) {
       // Deleting a file that nothing claims leaves no unknown UI behind.
-      if (status !== 'D' && !lost.length) report(unknownLevel, unknownMessage(file));
+      if (status !== 'D' && !lost.length) report(unknownLevel(config), unknownMessage(file));
       continue;
     }
     const issues = judges(item, head, touched).map(issueOf).filter(Boolean);

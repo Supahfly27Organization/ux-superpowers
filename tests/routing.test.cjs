@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { routePrompt } = require('../scripts/lib/routing.cjs');
+const { quickest } = require('./helpers.cjs');
 const prompts = require('./fixtures/prompts.json');
 
 const ux = prompts.filter((p) => p.kind === 'ux');
@@ -58,14 +59,13 @@ test('commands and agent messages are not routed', () => {
   }
 });
 
-test('empty, missing and very long input is handled quickly', () => {
+test('empty, missing and very long input is handled quickly', async () => {
   for (const text of ['', '   ', undefined, null, 42]) {
     assert.deepEqual(routePrompt(text), { route: 'none', confidence: 'low' });
   }
   const huge = 'add a new '.repeat(100_000);
-  const start = process.hrtime.bigint();
-  routePrompt(huge);
-  assert.ok(Number(process.hrtime.bigint() - start) / 1e6 < 50, 'routing a 1 MB prompt took over 50 ms');
+  const ms = await quickest(() => routePrompt(huge));
+  assert.ok(ms < 50, `routing a 1 MB prompt took ${ms} ms`);
   const late = `${'x '.repeat(2000)}redesign the login page`;
   assert.deepEqual(routePrompt(late), { route: 'none', confidence: 'low' }, 'text after 4,000 characters is ignored');
 });

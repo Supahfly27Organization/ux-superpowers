@@ -5,6 +5,13 @@ const { pathKey } = require('./paths.cjs');
 
 const DESIGNED = ['greenfield', 'feature', 'redesign'];
 const REPAIRS = ['bugfix', 'refactor'];
+const SETTLED = ['passed', 'waived', 'not-applicable'];
+
+/** True when a checkpoint keeps nothing from going on. */
+const isSettled = ({ status }) => SETTLED.includes(status);
+
+/** An audit reviews and changes nothing, so it does not speak for the files that it names. */
+const isAudit = (changeType) => changeType === 'audit';
 
 /**
  * The checkpoints in order, with the internal gates (G0 to G6, F0 to F6) that each part decides.
@@ -84,26 +91,23 @@ const EVIDENCE_COVERS = {
 };
 
 /** Checks of the built interface. Their evidence must name the files of the components it covers. */
-const NEEDS_FILES = new Set(['engineering-tests', 'frontend-review', 'ux-verification']);
+const VERIFIED_CHECKS = CHECKPOINTS.verified.needs.flatMap(({ name }) => name ?? []);
 
 /**
  * What can keep a checkpoint from passing. A need is {kind, id?, message}; `id` is the node, check,
  * finding, file or checkpoint it is about. A need about a covered node also has `waitsFor`: the IDs
- * that an approval of this checkpoint does not settle.
+ * that an approval of this checkpoint does not settle. The kinds:
+ * - blocked: an earlier checkpoint has to pass first
+ * - invalid: a file cannot be read
+ * - duplicate: an ID is defined more than once
+ * - check: evidence is missing, failed, out of date or incomplete
+ * - finding: a critical finding is open
+ * - requirement: any other rule of the table above
+ * - removed: a node that a decision covered is gone
+ * - signature: a node without a decision that an approval of this checkpoint settles
+ * - draft: a node without a decision that also waits for something an approval does not settle
+ * - changed, suspect, held, rejected: a node with that status
  */
-const NEED_KINDS = [
-  'blocked', // An earlier checkpoint has to pass first.
-  'invalid', // A file cannot be read.
-  'duplicate', // An ID is defined more than once.
-  'check', // Evidence is missing, failed, out of date or incomplete.
-  'finding', // A critical finding is open.
-  'requirement', // Any other rule of the table above.
-  'removed', // A node that a decision covered is gone.
-  'signature', // A node without a decision that an approval of this checkpoint settles.
-  'draft', // A node without a decision that also waits for something an approval does not settle.
-  'changed', 'suspect', 'held', 'rejected', // Nodes with that status.
-];
-
 const createNeed = (kind, id, message) => (id === undefined ? { kind, message } : { kind, id, message });
 
 const typeOf = (node) => (node.kind === 'DOC' ? node.data.kind : node.kind);
@@ -149,7 +153,7 @@ const namesNothing = (record) => !Object.keys(record.covers).length && !Object.k
 /** What evidence of this check must name for a designed feature and the record leaves out. */
 function gapsIn(record, check, required) {
   const nodes = required.filter((node) => !Object.hasOwn(record.covers, node.id)).map((node) => node.id);
-  if (!NEEDS_FILES.has(check)) return nodes;
+  if (!VERIFIED_CHECKS.includes(check)) return nodes;
   const sources = new Set(Object.keys(record.sources).map(pathKey));
   const files = required.filter((node) => node.kind === 'PCMP').flatMap((node) => node.data.files ?? []);
   // Without a component there is no file to ask for by name, but some link to the code there must be.
@@ -284,6 +288,6 @@ function rulesOf(checkpoint, { changeType, modules, touchesComponent }) {
 const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
 
 module.exports = {
-  CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, NEED_KINDS, REPAIRS,
-  checkRule, checkpointOf, createNeed, isOpenCritical, neverWaivedBy, nodesForCheck, openCriticalFindings, rulesOf, typeOf,
+  CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
+  checkRule, checkpointOf, createNeed, isAudit, isOpenCritical, isSettled, neverWaivedBy, nodesForCheck, openCriticalFindings, rulesOf, typeOf,
 };

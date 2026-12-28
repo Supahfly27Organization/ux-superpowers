@@ -22,6 +22,20 @@ function makeProject(files = {}) {
   return { root, write, read, cleanup };
 }
 
+/**
+ * The time of the fastest of three runs, in milliseconds. A busy computer slows single runs down, while
+ * a slow algorithm slows all of them.
+ */
+async function quickest(run) {
+  const times = [];
+  for (let i = 0; i < 3; i += 1) {
+    const start = performance.now();
+    await run();
+    times.push(performance.now() - start);
+  }
+  return Math.round(Math.min(...times));
+}
+
 const BASE = 'docs/ux-superpowers';
 const HUMAN = { type: 'human', id: 'sam', assurance: 'local-prompt' };
 const AGENT = { type: 'agent', id: 'agent:lead', assurance: 'none' };
@@ -188,6 +202,12 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
   };
 }
 
+/** Everyone who wrote any version of the covered content, or null when that is not known for all of it. */
+function authorsOf(root, covers) {
+  const { authors, unknown } = require('../scripts/lib/events.cjs').authorship(root, covers);
+  return unknown.length ? null : authors;
+}
+
 /** A feature whose four checkpoints are all passed. */
 function makeApprovedFeature(options) {
   const feature = makeFeature(options);
@@ -195,4 +215,4 @@ function makeApprovedFeature(options) {
   return feature;
 }
 
-module.exports = { makeProject, makeFeature, makeApprovedFeature, makeNode, nodesFile, HUMAN, AGENT };
+module.exports = { makeProject, quickest, authorsOf, makeFeature, makeApprovedFeature, makeNode, nodesFile, HUMAN, AGENT };

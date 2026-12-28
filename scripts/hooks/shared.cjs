@@ -3,13 +3,12 @@
 const path = require('node:path');
 const { PROJECT, featureSlugs, loadFeature } = require('../lib/artifacts.cjs');
 const { deriveFeature } = require('../lib/derive.cjs');
-const { typeOf } = require('../lib/gates.cjs');
+const { isSettled, typeOf } = require('../lib/gates.cjs');
 const { fileMatcher, layout, samePath, uxCommand } = require('../lib/paths.cjs');
 const { cleanText } = require('../lib/text.cjs');
 const featureSchema = require('../../schemas/feature.schema.json');
 
-const SETTLED = ['passed', 'waived', 'not-applicable'];
-const isOpen = ({ status }) => !SETTLED.includes(status);
+const isOpen = (checkpoint) => !isSettled(checkpoint);
 
 // ---- Text for Claude. What comes from the project is quoted, so that it cannot speak for the plugin.
 

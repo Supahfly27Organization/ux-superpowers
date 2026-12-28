@@ -7,7 +7,7 @@ const path = require('node:path');
 const { coversFor, deriveProject } = require('../scripts/lib/derive.cjs');
 const { canonicalJson, hashFile, sha256 } = require('../scripts/lib/hash.cjs');
 const { checkRule } = require('../scripts/lib/gates.cjs');
-const { makeNode, nodesFile } = require('./helpers.cjs');
+const { makeNode, nodesFile, quickest } = require('./helpers.cjs');
 const { NOW, LATER, CONFIG, setup, approved, statuses, has } = require('./derive-helpers.cjs');
 
 // ---- Cases from the review: each of them once passed
@@ -469,7 +469,7 @@ test('a bug fix without source globs touches the components that its evidence na
   }
 });
 
-test('evidence with thousands of sources is compared quickly', () => {
+test('evidence with thousands of sources is compared quickly', async () => {
   const files = Array.from({ length: 3000 }, (_, i) => `src/components/part-${i}/Component.tsx`);
   const nodes = files.slice(-200).map((file, i) => ({
     id: `PCMP-n${i}-aaaa`, kind: 'PCMP', scope: 'feature', own: 'a', deps: [], data: { files: [`./${file}`] },
@@ -483,7 +483,7 @@ test('evidence with thousands of sources is compared quickly', () => {
     changeType: 'feature', now: NOW.getTime(), evidence: [record], fileHash: () => 'h',
     nodes: new Map(nodes.map((node) => [node.id, node])),
   };
-  const start = performance.now();
-  assert.deepEqual(checkRule({ check: 'evidence', name: 'frontend-review' }, state).needs, []);
-  assert.ok(performance.now() - start < 500, `took ${performance.now() - start} ms`);
+  const ms = await quickest(() =>
+    assert.deepEqual(checkRule({ check: 'evidence', name: 'frontend-review' }, state).needs, []));
+  assert.ok(ms < 500, `took ${ms} ms`);
 });

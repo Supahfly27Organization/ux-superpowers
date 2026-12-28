@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { DESIGNED, REPAIRS } = require('./gates.cjs');
+const { DESIGNED, REPAIRS, isAudit } = require('./gates.cjs');
 const { isUiFile } = require('./mapping.cjs');
 const { matchGlob, pathKey } = require('./paths.cjs');
 
@@ -31,8 +31,8 @@ function uiChanges(root, changed, head, { ui }) {
   });
 }
 
-/** An audit changes nothing, so it does not speak for a file. */
-const speakers = ({ claims }, head) => claims.filter((slug) => typeOf(slug, head) !== 'audit');
+/** The claiming features that speak for the file. */
+const speakers = ({ claims }, head) => claims.filter((slug) => !isAudit(typeOf(slug, head)));
 
 /** The claiming features to ask. A finished repair is not asked again about a file that designed work claims. */
 function judges({ claims }, head, touched) {

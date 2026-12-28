@@ -1,11 +1,9 @@
 'use strict';
 
 const { PROJECT } = require('./artifacts.cjs');
-const { DESIGNED, REPAIRS } = require('./gates.cjs');
+const { DESIGNED, REPAIRS, isSettled } = require('./gates.cjs');
 const { docsFolder } = require('./merge-base.cjs');
 const { uxCommand } = require('./paths.cjs');
-
-const SETTLED = ['passed', 'waived', 'not-applicable'];
 
 const statusCommand = (owner) => uxCommand(owner ? `status ${owner}` : 'status');
 
@@ -25,7 +23,7 @@ function repairsOf(changed, ui, head) {
   const repairs = [...new Set([...touched, ...alone])].filter((slug) => REPAIRS.includes(typeOf(slug))).sort();
   // A repair records results for designed features, so results alone do not make their folder designed work.
   const finished = changedIn(['evidence', 'findings']).filter((slug) =>
-    isDesigned(slug) && SETTLED.includes(head.status(slug).checkpoints.handoff.status));
+    isDesigned(slug) && isSettled(head.status(slug).checkpoints.handoff));
   return { repairs, finished };
 }
 
@@ -101,4 +99,4 @@ function checkRepairs({ changed, renamed, before }, ui, head, retired) {
   return [...added, ...edited];
 }
 
-module.exports = { SETTLED, checkRepairs, statusCommand };
+module.exports = { checkRepairs, statusCommand };

@@ -4,12 +4,11 @@ const { PROJECT, loadFeature } = require('../lib/artifacts.cjs');
 const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames } = require('../lib/events.cjs');
+const { isSettled } = require('../lib/gates.cjs');
 const { uxCommand } = require('../lib/paths.cjs');
 const { NAMES, pendingRequests } = require('../lib/requests.cjs');
 const { bullets, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote, misuse } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
-
-const SETTLED = ['passed', 'waived', 'not-applicable'];
 
 // Longer than usual, because these sentences are ours and only quote text from outside.
 const cleanSentences = (texts) => texts.map((text) => cleanText(text, 600));
@@ -17,7 +16,7 @@ const cleanSentences = (texts) => texts.map((text) => cleanText(text, 600));
 /** One sentence with the next thing to do for a feature or the project. `project` is the status of the project. */
 function nextStep(root, status, project, pending) {
   const owner = status.feature;
-  const open = Object.keys(status.checkpoints).find((name) => !SETTLED.includes(status.checkpoints[name].status));
+  const open = Object.keys(status.checkpoints).find((name) => !isSettled(status.checkpoints[name]));
   const evidence = (check) => uxCommand(`evidence ${owner} ${check} --verdict <verdict> --by <role>:<agent-id>`);
   if (!open) return status.owed.length ? `run ${status.owed[0]}, then ${evidence(status.owed[0])}` : 'nothing is open';
 
@@ -33,7 +32,7 @@ function nextStep(root, status, project, pending) {
   const rest = needs.filter((need) => !isSettledByApproval(need) && !isWaiverNote(need, open));
   if (!rest.length) return isOpenToAgents(root, open) ? uxCommand(`approve ${owner} ${open} --by <role>`) : ask;
 
-  const isFoundationOpen = owner !== PROJECT && !SETTLED.includes(project.checkpoints.foundation.status);
+  const isFoundationOpen = owner !== PROJECT && !isSettled(project.checkpoints.foundation);
   const causes = rest.flatMap(({ id, waitsFor = [] }) => [id, ...waitsFor]);
   if (isFoundationOpen && causes.some((id) => Object.hasOwn(project.nodes, id ?? '') && project.nodes[id] !== 'approved')) {
     return nextStep(root, project, project, pending);

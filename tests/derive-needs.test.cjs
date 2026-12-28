@@ -3,7 +3,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { coversFor, deriveProject } = require('../scripts/lib/derive.cjs');
-const { NEED_KINDS } = require('../scripts/lib/gates.cjs');
 const { makeNode, nodesFile } = require('./helpers.cjs');
 const { NOW, LATER, exception, setup, approved } = require('./derive-helpers.cjs');
 
@@ -54,10 +53,6 @@ const NEEDS = {
   blocked: { id: 'structure', at: 'design', make: () => {} },
 };
 
-test('the exported kinds are exactly the ones tested here', () => {
-  assert.deepEqual([...NEED_KINDS].sort(), Object.keys(NEEDS).sort());
-});
-
 for (const [kind, { id, at, passed, make }] of Object.entries(NEEDS)) {
   test(`needs has the kind ${kind} with what it is about`, (t) => {
     const feature = passed ? approved(t) : setup(t);
@@ -67,7 +62,7 @@ for (const [kind, { id, at, passed, make }] of Object.entries(NEEDS)) {
     assert.equal(found.length, 1, JSON.stringify(needs, null, 1));
     assert.match(found[0].message, /\w/);
     assert.deepEqual(needs.map((need) => need.message), missing);
-    assert.ok(needs.every((need) => NEED_KINDS.includes(need.kind)));
+    assert.ok(needs.every((need) => Object.hasOwn(NEEDS, need.kind)));
   });
 }
 

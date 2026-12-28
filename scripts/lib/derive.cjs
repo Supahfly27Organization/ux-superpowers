@@ -6,7 +6,7 @@ const {
   PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashProjectFile, limitErrors, loadFeature, loadProject,
 } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
-const { CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, rulesOf, typeOf } = require('./gates.cjs');
+const { CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, isSettled, rulesOf, typeOf } = require('./gates.cjs');
 const { canonicalJson, sha256 } = require('./hash.cjs');
 const { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes } = require('./node-status.cjs');
 const { layout, matchGlob, pathKey, toRel } = require('./paths.cjs');
@@ -167,8 +167,8 @@ function judgeCheckpoint(checkpoint, state, done) {
   const gates = {};
   const mark = (names, isMet) => { for (const name of names) gates[name] = (gates[name] ?? true) && isMet; };
 
-  const before = done[rule.after]?.status;
-  const isBlocked = before !== undefined && !['passed', 'waived', 'not-applicable'].includes(before);
+  const before = done[rule.after];
+  const isBlocked = before !== undefined && !isSettled(before);
 
   // An unreadable record matters to every change, an unreadable artifact only to designed work.
   const isDesigned = type === PROJECT || DESIGNED.includes(type);

@@ -9,11 +9,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadFeature } = require('../scripts/lib/artifacts.cjs');
 const { coversFor, deriveFeature } = require('../scripts/lib/derive.cjs');
-const { appendEvent, authorship, authorsOf } = require('../scripts/lib/events.cjs');
+const { appendEvent, authorship } = require('../scripts/lib/events.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { readRecords } = require('../scripts/lib/records.cjs');
 const { createRequest, decideByHuman, pendingRequests } = require('../scripts/lib/requests.cjs');
-const { makeFeature, makeNode } = require('./helpers.cjs');
+const { authorsOf, makeFeature, makeNode } = require('./helpers.cjs');
 const decisionSchema = require('../schemas/decision.schema.json');
 
 const REQUESTS_LIB = path.join(__dirname, '..', 'scripts', 'lib', 'requests.cjs');
@@ -711,8 +711,9 @@ test('the authors of prototype and component files count', (t) => {
   feature.write('src/PayForm.tsx', 'changed\n');
   const covers = { 'PCMP-payform-aaaa': ownOf(feature, 'PCMP-payform-aaaa') };
   assert.equal(authorsOf(feature.root, covers), null);
-  const { authors, complete } = authorship(feature.root, covers);
-  assert.deepEqual({ authors, complete }, { authors: ['builder', 'planner'], complete: false });
+  const { authors, unknown } = authorship(feature.root, covers);
+  assert.deepEqual(authors, ['builder', 'planner']);
+  assert.ok(unknown.length);
 });
 
 test('a document and a covered file belong to whoever wrote the file', (t) => {

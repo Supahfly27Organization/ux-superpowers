@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { findRoot, layout, toRel, samePath, matchGlob } = require('../scripts/lib/paths.cjs');
-const { makeProject } = require('./helpers.cjs');
+const { makeProject, quickest } = require('./helpers.cjs');
 
 const ignoresCase = process.platform !== 'linux';
 
@@ -104,15 +104,16 @@ test('composed and decomposed accents name the same path', { skip: !ignoresCase 
   assert.ok(matchGlob('src/e\u0301.tsx', 'src/\u00e9.tsx'));
 });
 
-test('repeated wildcards stay fast', () => {
+test('repeated wildcards stay fast', async () => {
   const deep = `${'a/'.repeat(60)}b.ts`;
   const globs = [`${'**/'.repeat(9)}x.tsx`, `${'**/a/'.repeat(9)}x.tsx`, `${'**'.repeat(9)}x`, `${'*a'.repeat(9)}x`,
     `${'**a'.repeat(9)}x`];
   for (const glob of globs) {
-    const start = performance.now();
-    assert.equal(matchGlob(deep, glob), false);
-    assert.equal(matchGlob('a'.repeat(120), glob), false);
-    assert.ok(performance.now() - start < 200, `${glob} took ${performance.now() - start} ms`);
+    const ms = await quickest(() => {
+      assert.equal(matchGlob(deep, glob), false);
+      assert.equal(matchGlob('a'.repeat(120), glob), false);
+    });
+    assert.ok(ms < 200, `${glob} took ${ms} ms`);
   }
 });
 

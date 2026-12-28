@@ -4,8 +4,8 @@ const { describe, it, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { hashFile, hashLoosely, normalizeText, sha256 } = require('../scripts/lib/hash.cjs');
 const { hashDefinition, loadFeature } = require('../scripts/lib/artifacts.cjs');
-const { appendEvent, authorsOf } = require('../scripts/lib/events.cjs');
-const { makeNode } = require('./helpers.cjs');
+const { appendEvent } = require('../scripts/lib/events.cjs');
+const { authorsOf, makeNode } = require('./helpers.cjs');
 const { hook, at, edit, setup, review, eventsOf, assertNothingAllowed } = require('./hooks-helpers.cjs');
 
 describe('hooks', { concurrency: 8 }, () => {

@@ -5,9 +5,9 @@ const path = require('node:path');
 const { PROJECT, featureSlugs, loadFeature, loadProject } = require('../lib/artifacts.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { readEvents } = require('../lib/events.cjs');
-const { checkpointOf } = require('../lib/gates.cjs');
+const { checkpointOf, isAudit } = require('../lib/gates.cjs');
 const { canonicalJson, sha256 } = require('../lib/hash.cjs');
-const { classify, openIssues } = require('../lib/mapping.cjs');
+const { classify, openIssues, unknownLevel } = require('../lib/mapping.cjs');
 const { layout, matchGlob, samePath, toRel, uxCommand } = require('../lib/paths.cjs');
 const { takeTurn } = require('../lib/session.cjs');
 const {
@@ -125,17 +125,16 @@ function describeUnknown(root, config, rel) {
     return { mode: config.ui.unknown === 'off' ? 'off' : 'warn', text };
   }
   return {
-    // Enforcement is the upper limit: in warn mode only protected files are denied.
-    mode: config.ui.unknown === 'block' ? config.enforcement : config.ui.unknown,
+    mode: unknownLevel(config),
     text: `${quote(rel)} counts as UI, but no feature or component claims it, audits aside. Add it to "sources" in the feature.json of `
       + `the feature it belongs to, or create one.\nNext: ${uxCommand('feature <slug> --title <title> --type <type>')}`,
   };
 }
 
-/** True when only audits claim the UI file. An audit approves nothing, so it says nothing about an edit. */
+/** True when only audits claim the UI file. That says nothing about an edit. */
 function isOnlyAudited(root, { features, components }) {
-  const isAudit = (name) => loadFeature(root, name, { withProject: false }).feature?.changeType === 'audit';
-  if (!features.length || !features.every(isAudit)) return false;
+  const typeOf = (name) => loadFeature(root, name, { withProject: false }).feature?.changeType;
+  if (!features.length || !features.every((name) => isAudit(typeOf(name)))) return false;
   const { nodes } = loadProject(root);
   return !components.some((id) => nodes.has(id));
 }

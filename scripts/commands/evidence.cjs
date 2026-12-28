@@ -4,14 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
 const { agentKey, authorship } = require('../lib/events.cjs');
-const { EVIDENCE_COVERS, nodesForCheck } = require('../lib/gates.cjs');
+const { EVIDENCE_COVERS, VERIFIED_CHECKS, nodesForCheck } = require('../lib/gates.cjs');
 const { matchGlob, toRel, uxCommand } = require('../lib/paths.cjs');
 const { assertOneOf, isBlank, misuse, now, readFeature, refusal, saveRecord } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
 
-/** The checks about code. Their evidence always includes the files of the feature's components. */
-const CODE_CHECKS = ['engineering-tests', 'frontend-review', 'ux-verification'];
 /** The one check that the author of the work may run. */
 const SELF_CHECK = 'engineering-tests';
 /** Folders that a wildcard in --source does not enter. */
@@ -57,7 +55,7 @@ function collectSources(root, check, nodes, globs) {
     for (const file of matches) files.add(file);
   }
   const isComponent = ({ kind, scope }) => kind === 'PCMP' && scope === 'feature';
-  for (const { id, file: listedIn, data } of CODE_CHECKS.includes(check) ? nodes.filter(isComponent) : []) {
+  for (const { id, file: listedIn, data } of VERIFIED_CHECKS.includes(check) ? nodes.filter(isComponent) : []) {
     for (const file of data.files ?? []) {
       if (!hashProjectFile(root, file)) {
         throw refusal(`No evidence was recorded: ${id} in ${listedIn} lists ${file}, which cannot be read in this project. `

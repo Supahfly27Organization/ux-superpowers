@@ -4,7 +4,7 @@ const path = require('node:path');
 const { PROJECT, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
-const { checkpointOf, typeOf } = require('./gates.cjs');
+const { checkpointOf, isSettled, typeOf } = require('./gates.cjs');
 const { fileKeys, fileMatcher, layout, matchGlob, pathKey, samePath, toRel, uxCommand } = require('./paths.cjs');
 
 const DOCS = 'docs/ux-superpowers';
@@ -13,7 +13,6 @@ const RECORD_GLOBS = ['project', 'features/*']
   .flatMap((owner) => ['decisions', 'evidence', 'findings'].map((folder) => `${DOCS}/${owner}/${folder}/**`));
 /** What has to pass before code is written, in order. */
 const BEFORE_CODE = ['structure', 'design', 'handoff'];
-const SETTLED = ['passed', 'waived', 'not-applicable'];
 
 const classification = (kind, features = [], components = []) => ({ kind, features, components });
 
@@ -106,6 +105,9 @@ function classify(root, absPath, cache = {}) {
   return classifyUi(cache.claims ??= readClaims(root), absPath, rel);
 }
 
+/** What a UI file that nothing claims leads to. Enforcement is the upper limit, in the hooks and in `ux check`. */
+const unknownLevel = ({ enforcement, ui }) => (ui.unknown === 'block' ? enforcement : ui.unknown);
+
 /** The status of a feature or of the project. With the same `cache` it is derived once. */
 function statusOf(root, owner, cache) {
   const known = (cache.statuses ??= new Map());
@@ -119,7 +121,7 @@ function statusOf(root, owner, cache) {
  * architecture.
  */
 function waitsForFoundation(root, slug, checkpoint, project) {
-  if (SETTLED.includes(project.checkpoints.foundation.status)) return false;
+  if (isSettled(project.checkpoints.foundation)) return false;
   const { nodes } = loadFeature(root, slug);
   const reached = BEFORE_CODE.slice(0, BEFORE_CODE.indexOf(checkpoint) + 1);
   const needed = new Set([...nodes.values()].filter((node) => reached.includes(checkpointOf(node))).map((node) => node.id));
@@ -141,8 +143,8 @@ const foundationCommand = (project) => nextCommand(PROJECT, 'foundation', projec
 
 function featureIssue(root, slug, project, cache) {
   const { checkpoints } = statusOf(root, slug, cache);
-  if (SETTLED.includes(checkpoints.handoff.status)) return null;
-  const holder = BEFORE_CODE.find((name) => !SETTLED.includes(checkpoints[name].status));
+  if (isSettled(checkpoints.handoff)) return null;
+  const holder = BEFORE_CODE.find((name) => !isSettled(checkpoints[name]));
   const { status, missing } = checkpoints[holder];
   const shared = waitsForFoundation(root, slug, holder, project());
   return {
@@ -179,4 +181,4 @@ function openIssues(root, { kind, features, components }, cache = {}) {
   return issues.filter(Boolean);
 }
 
-module.exports = { classify, isUiFile, openIssues, statusOf };
+module.exports = { classify, isUiFile, openIssues, statusOf, unknownLevel };
