@@ -88,7 +88,16 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
   const { root, read, write } = project;
   let minutes = 0;
   const nextTime = () => new Date(Date.UTC(2026, 11, 1) + (minutes += 1) * 60_000).toISOString();
-  const put = (owner, folder, record) => writeRecord(path.join(root, folderOf(owner), folder), record);
+  /** Does not wait until the record is on disk, which costs the tests more than all else. records.test.cjs covers that. */
+  const put = (owner, folder, record) => {
+    const { fsyncSync } = fs;
+    fs.fsyncSync = () => {};
+    try {
+      return writeRecord(path.join(root, folderOf(owner), folder), record);
+    } finally {
+      fs.fsyncSync = fsyncSync;
+    }
+  };
 
   /** Changes a JSON file in place: edit('screens.json', (data) => { ... }). */
   const edit = (name, change, owner = slug) => {

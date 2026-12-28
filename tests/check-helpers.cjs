@@ -16,6 +16,7 @@ const UI = { include: ['**/*.tsx'] };
 const FORM = 'src/PayForm.tsx';
 const NEW_PAGE = 'src/Refund.tsx';
 const BUTTON = 'src/ui/Button.tsx';
+const OTHER = 'src/Other.tsx';
 
 // ---- repositories
 
@@ -28,15 +29,23 @@ function commit(cwd, message = 'change') {
   git(cwd, 'commit', '-qm', message, '--allow-empty');
 }
 
+// Written at once, because every call of git starts a process.
+const GIT_CONFIG = `[user]
+\tname = Test
+\temail = test@example.invalid
+[commit]
+\tgpgsign = false
+[core]
+\tautocrlf = false
+[maintenance]
+\t# Otherwise every commit starts another git process to look for work, which triples its time on Windows.
+\tauto = false
+`;
+
 /** Everything committed on main, then a branch "work" for the change. */
 function startRepository(folder) {
   git(folder, 'init', '-q', '--template=', '-b', 'main');
-  git(folder, 'config', 'user.name', 'Test');
-  git(folder, 'config', 'user.email', 'test@example.invalid');
-  git(folder, 'config', 'commit.gpgsign', 'false');
-  git(folder, 'config', 'core.autocrlf', 'false');
-  // Otherwise every commit starts another git process to look for work, which triples its time on Windows.
-  git(folder, 'config', 'maintenance.auto', 'false');
+  fs.appendFileSync(path.join(folder, '.git/config'), GIT_CONFIG);
   commit(folder, 'base');
   git(folder, 'checkout', '-qb', 'work');
 }
@@ -146,7 +155,31 @@ function reverify(project, slug = 'checkout') {
   for (const name of ['engineering-tests', 'frontend-review', 'ux-verification']) project.prove(name, {}, slug);
 }
 
+// ---- claims that move
+
+const rewrite = (project) => editForm(project, '<form>new</form>');
+const rewriteButton = (project) => project.write(BUTTON, 'export const Button = () => <button />;\n');
+const claimBySources = (project, sources, slug) => project.edit('feature.json', (data) => { data.sources = sources; }, slug);
+const claimByContract = (project, files, slug) => project.editNode('handoff.json', 'PCMP-payform-aaaa', { files }, slug);
+
+/**
+ * On main: checkout claims the form by its contract alone, and the verified feature refund has
+ * nothing to do with it, unless `sources` says so.
+ */
+const setupTwo = (t, sources = [NEW_PAGE]) => setup(t, {
+  prepare: (p) => {
+    p.write(OTHER, 'x\n');
+    p.write(NEW_PAGE, 'x\n');
+    claimBySources(p, []);
+    p.addFeature('refund');
+    claimBySources(p, sources, 'refund');
+    claimByContract(p, [NEW_PAGE], 'refund');
+    p.passUpTo('verified', 'refund');
+  },
+});
+
 module.exports = {
   DOCS, CONFIG, UI, FORM, NEW_PAGE, BUTTON, UX, git, commit, startRepository, extend, setup,
   check, merge, CLEAN, assertClean, assertReported, assertNotReported, recordFile, editForm, reverify,
+  OTHER, rewrite, rewriteButton, claimBySources, claimByContract, setupTwo,
 };
