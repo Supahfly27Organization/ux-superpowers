@@ -22,7 +22,7 @@
 - Existing approved tokens, components, conventions and framework versions win over anything a skill would suggest.
 - Adapted text is copied from the commit pinned in the matrix, read in full first, and listed in `THIRD_PARTY_NOTICES.md` in the same commit: repository, commit, original path, our file, changes.
 - Look and personality (D2): no placeholder text, no invented figures presented as real, no default fonts and palettes without a reason.
-- Merging into `main`, paid runs and publishing anything outside the repository need the owner's yes.
+- Merging into `main` and publishing anything outside the repository need the owner's yes. Model runs use the owner's subscription only, never an API key.
 
 ## Review Focus
 
@@ -121,7 +121,7 @@ Also, through the command line: `ux status` and `ux check` name the entry. With 
   - `greenfield`: the checkpoints are `brief, structure, design, handoff, verified`. Before the brief is signed, `structure` is `blocked`. Signing `brief` covers only the documents `brief` and `research`.
   - `feature` and `redesign`: `brief` is `not-applicable`, and signing `structure` covers the brief, as today.
   - Editing `brief.md` of a signed greenfield feature makes `brief` `stale` and `structure` `blocked`. Requirements that depend on it become `suspect`.
-  - A greenfield brief that depends on a requirement gives a need that names it, because the requirement is signed later.
+  - A greenfield brief that depends on a requirement can be signed, and a later change of the requirement does not reopen it. This is the existing rule for anything that a later checkpoint signs.
   - `ux request shop brief` on a `feature` is refused with a message that names `structure`.
 - [ ] **Step 2: Run them.** Expected: fail with "There is no checkpoint "brief"".
 - [ ] **Step 3: Implement.** The entry skill gets one table row and stays within 900 words. Nothing is migrated, because no version has been released.
@@ -534,11 +534,11 @@ test('Next.js and React Native are "other", with a sentence that no profile exis
 
 **Interfaces:** Consumes the scenarios in [note 12](../../research/12-evaluation-plan.md), section 3.3, without the .NET MAUI, WPF and Next.js ones (B03, B04, B05). The new-feature case of B04 and the right-to-left case of B05 move to the React fixture. Figma is not compared (D1).
 
-- [ ] **Step 1: Build the free part.** Fixtures, mechanical graders, and a runner that takes a cost limit and stops at it. Tests prove each grader with one good and one bad result.
+- [ ] **Step 1: Build the free part.** Fixtures, mechanical graders, and a runner that prepares each task, takes a limit on the number of runs, and continues from stored results. Tests prove each grader with one good and one bad result.
 - [ ] **Step 2: Write down hypothesis, tasks, metrics and decision rule** for C1, C5 and C8 before the first run. Nothing changes afterwards.
-- [ ] **Step 3: Ask the owner before the first paid run,** with the exact number of runs and the limit from "Evaluation budget".
-- [ ] **Step 4: Run the pilot,** report the real cost for each kind of run, and continue only within the approved limit.
-- [ ] **Step 5: Publish** passed, failed, incomplete and not run, with models, versions and date. A skill that does not beat plain Claude is shortened or cut. Without a budget, the result of this task is "not run", and no document calls a skill evaluated.
+- [ ] **Step 3: Run the pilot** on the subscription and note the tokens for each kind of run.
+- [ ] **Step 4: Tell the owner** how much of their allowance the rest would take, and ask before running it.
+- [ ] **Step 5: Publish** passed, failed, incomplete and not run, with models, versions and date. A skill that does not beat plain Claude is shortened or cut. What was not run is listed as "not run", and no document calls such a skill evaluated.
 
 ### Task 24: Release package and final review
 
@@ -554,21 +554,20 @@ test('Next.js and React Native are "other", with a sentence that no profile exis
 
 ## Evaluation budget
 
-No price is known yet, because no paid run has been made. The only comparable figure is from another project: $0.94 to $1.45 for one design review session. The limits below come from it and leave room for longer runs.
+The owner decided on 2026-12-28: everything runs on their Claude subscription. There is no other budget, so no run uses an API key or creates a separate bill.
 
-| Step | Runs | Limit |
-|---|---|---|
-| Trials while writing skills | About 35 agent runs inside the session | No separate bill. They use the owner's normal Claude allowance |
-| Pilot | One run of each kind, about 6 | $25 |
-| C1 critique, C5 design to code: with and without our skill, 8 tasks each | 32 | |
-| C8 whole plugin against plain Claude: 4 tasks, 3 times, both ways | 24 | $175 together |
-| Does Claude find the right skill: 60 requests | 60 short | |
-| **Total** | **About 122** | **$200** |
+| Step | Runs |
+|---|---|
+| Trials while writing skills | About 35 agent runs |
+| Pilot | One run of each kind, about 6 |
+| C1 critique, C5 design to code: with and without our skill, 8 tasks each | 32 |
+| C8 whole plugin against plain Claude: 4 tasks, 3 times, both ways | 24 |
+| Does Claude find the right skill: 60 requests | 60 short |
 
+- The runs are agents started inside a normal session. Nothing starts `claude -p`, because it would use the API key in the environment.
+- They use up the subscription's limits. Task 23 therefore runs in small groups, stops when a limit is near, and can go on later from the stored results.
 - These runs show large differences only. A firm claim about one skill needs 48 more runs, and would be asked for separately.
 - C2, C3, C4, C6 and C7 stay "not run".
-- The API key on the owner's computer was rejected on 2026-12-28. Paid runs need a working one.
-- Without a budget everything else in this plan can still be built and tested.
 
 ## Where the requirements land
 

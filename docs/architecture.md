@@ -326,8 +326,8 @@ tests/  evals/  examples/  docs/
   because validation does not.
 - **By hand, free:** `npm run test:live` runs the plugin in the real Claude Code with a scripted stand-in for the model. It
   needs an installed Claude Code, so it is not part of CI.
-- **Before a release, paid:** 15 merged scenarios and 4 bypass attempts, each run several times.
-- **Per skill, paid:** the seven planned skill comparisons and one of the whole plugin against plain Claude. Visual design is
+- **Before a release, with model runs:** 15 merged scenarios and 4 bypass attempts, each run several times.
+- **Per skill, with model runs:** the seven planned skill comparisons and one of the whole plugin against plain Claude. Visual design is
   judged by people who do not know which version they are looking at.
 
 **Roadmap.** Each milestone is usable by itself and gets its own implementation plan.
@@ -359,7 +359,7 @@ Orchestrators read `ux status --json` and an event log. Timeouts and escalation 
 | 6 | Rename `design-handoff` to `ux-handoff` | Yes. Product Superpowers already has a `design-handoff` |
 | 7 | Build in the milestone order above, starting with the core | Yes |
 | 8 | Open-source license for this plugin | MIT, with the Apache-2.0 parts and other notices listed separately |
-| 9 | Budget for paid evaluations | **Open.** Not needed for milestone 1. Decide before milestone 2 |
+| 9 | Budget for evaluations | Decided 2026-12-28: the owner's Claude subscription only, no API key and no separate bill |
 
 ## 14. Known risks
 

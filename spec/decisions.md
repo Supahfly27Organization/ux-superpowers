@@ -224,3 +224,4 @@ Decided by the project owner.
   has no such step. This restores what the architecture asked for.
 - **The frontend is React with TypeScript and Vite.** This profile comes first. .NET is used only for the server, so .NET MAUI
   and WPF are dropped from the roadmap. Next.js and the other frameworks wait until a project needs them.
+- **Evaluation runs use the owner's Claude subscription and nothing else.** No API key, no separate bill.
