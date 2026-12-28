@@ -21,6 +21,10 @@ function workspace(t) {
   const root = tempDir(t);
   const cwd = path.join(root, 'my project é');
   fs.mkdirSync(cwd);
+  // Claude Code looks for project skills, agents and commands up to the top of the repository. Without one it would find
+  // those in the person's home folder when the folder for temporary files is below it. This does not stop the search for
+  // CLAUDE.md files and rules: buildEnv does.
+  childProcess.execFileSync('git', ['init', '--quiet'], { cwd });
   return { root, cwd, configDir: path.join(root, 'config') };
 }
 
@@ -44,6 +48,10 @@ test('the environment points only at the mock and drops inherited credentials an
     USERPROFILE: 'real-home',
     APPDATA: 'real-appdata',
     LOCALAPPDATA: 'real-appdata',
+    Temp: 'real-temp',
+    TMP: 'real-temp',
+    TMPDIR: 'real-temp',
+    CLAUDE_CODE_TMPDIR: 'real-temp',
     HOMEDRIVE: 'Z:',
     HOMEPATH: 'real-home',
     ANTHROPIC_API_KEY: 'real-key',
@@ -84,7 +92,12 @@ test('the environment points only at the mock and drops inherited credentials an
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
     CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: '1',
     CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST: '1',
+    CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1',
     NO_PROXY: '127.0.0.1,localhost',
+    TEMP: path.join(home, 'tmp'),
+    TMP: path.join(home, 'tmp'),
+    TMPDIR: path.join(home, 'tmp'),
+    CLAUDE_CODE_TMPDIR: path.join(home, 'tmp'),
   });
 });
 
@@ -340,4 +353,40 @@ test('Claude Code and its shell see a temporary home folder', live, async (t) =>
   const line = JSON.stringify(results);
   assert.match(line, /home=[^"]*ux-mock-home-/);
   for (const part of line.split('home=')[1].split('|')) assert.match(part, /ux-mock-home-/, line);
+});
+
+test('instructions in the folders above the project do not reach the model', live, async (t) => {
+  // The folder above the project stands in for the person's home folder.
+  const { root, cwd, configDir } = workspace(t);
+  const files = { 'CLAUDE.md': 'MARKER-ONE', '.claude/CLAUDE.md': 'MARKER-TWO', '.claude/rules/own.md': 'MARKER-THREE' };
+  fs.mkdirSync(path.join(root, '.claude', 'rules'), { recursive: true });
+  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(root, name), `${text}\n`);
+
+  const run = await mock.runClaude({ cwd, configDir, prompt: 'hi', scenario: () => null });
+
+  assert.equal(run.exitCode, 0, run.stderr);
+  assert.ok(run.requests.length > 0);
+  const sent = JSON.stringify(run.requests);
+  assert.deepEqual(Object.values(files).filter((text) => sent.includes(text)), []);
+});
+
+test('a run and the version check leave nothing in the folder for temporary files', live, async (t) => {
+  const { cwd, configDir } = workspace(t);
+  // Stands in for the person's own, where other programs write at the same time.
+  const temp = tempDir(t);
+  const saved = { ...process.env };
+  t.after(() => {
+    for (const name of ['TEMP', 'TMP', 'TMPDIR']) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+  });
+  for (const name of ['TEMP', 'TMP', 'TMPDIR']) process.env[name] = temp;
+  assert.equal(fs.realpathSync(os.tmpdir()), temp);
+
+  assert.equal(mock.claudeAvailable().ok, true);
+  assert.deepEqual(fs.readdirSync(temp), []);
+  const run = await mock.runClaude({ cwd, configDir, prompt: 'go', scenario: oneToolCall, args: ['--allowedTools', 'Bash'] });
+  assert.match(JSON.stringify(run.requests.at(-1).messages), /tool_result.*mock-42/);
+  assert.deepEqual(fs.readdirSync(temp, { recursive: true }), []);
 });
