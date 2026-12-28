@@ -6,7 +6,7 @@ const {
   PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashProjectFile, limitErrors, loadFeature, loadProject,
 } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
-const { CHECKPOINTS, DESIGNED, REPAIRS, checkNeed, checkpointOf, needsOf, typeOf } = require('./gates.cjs');
+const { CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, rulesOf, typeOf } = require('./gates.cjs');
 const { canonicalJson, sha256 } = require('./hash.cjs');
 const { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes } = require('./node-status.cjs');
 const { layout, matchGlob, toRel } = require('./paths.cjs');
@@ -139,11 +139,22 @@ function explain(node, checkpoint, state) {
   return `${name} waits for ${state.holdersOf(node.id).join(', ')}: settle that first`;
 }
 
+/** The need of a covered node that is not approved. */
+function needFor(node, checkpoint, state) {
+  const { status, rank, open } = state.results.get(node.id);
+  // One approval covers the whole checkpoint, so only something outside it still stands in the way.
+  const signatureIsEnough = open >= rank && !state.looped.has(node.id) && node.deps.every((id) => state.nodes.has(id));
+  const kind = status === 'draft' && signatureIsEnough ? 'signature' : status;
+  return createNeed(kind, node.id, explain(node, checkpoint, state));
+}
+
+const NOT_APPLICABLE = { status: 'not-applicable', gates: {}, missing: [], needs: [] };
+
 /** The status of one checkpoint. `done` holds the statuses of the earlier ones. */
 function judgeCheckpoint(checkpoint, state, done) {
   const rule = CHECKPOINTS[checkpoint];
   const type = state.changeType === 'unknown' ? 'feature' : state.changeType;
-  if (!rule.appliesTo.includes(type)) return { status: 'not-applicable', gates: {}, missing: [] };
+  if (!rule.appliesTo.includes(type)) return structuredClone(NOT_APPLICABLE);
 
   const gates = {};
   const mark = (names, isMet) => { for (const name of names) gates[name] = (gates[name] ?? true) && isMet; };
@@ -154,51 +165,50 @@ function judgeCheckpoint(checkpoint, state, done) {
   // An unreadable record matters to every change, an unreadable artifact only to designed work.
   const isDesigned = type === PROJECT || DESIGNED.includes(type);
   const invalid = isDesigned ? state.invalid : state.recordProblems;
-  const needs = needsOf(checkpoint, state).map((need) => ({ need, ...checkNeed(need, state) }));
-  for (const { need, missing: list } of needs) mark(need.gates, !list.length);
+  const checked = rulesOf(checkpoint, state).map((item) => ({ gates: item.gates, ...checkRule(item, state) }));
+  for (const item of checked) mark(item.gates, !item.needs.length);
 
   const covered = [...state.nodes.values()].filter((node) => checkpointOf(node) === checkpoint);
-  const duplicates = duplicatesIn(checkpoint, state);
-  if (checkpoint === 'foundation' && !covered.length && !invalid.length) {
-    return { status: 'not-applicable', gates: {}, missing: [] };
-  }
+  if (checkpoint === 'foundation' && !covered.length && !invalid.length) return structuredClone(NOT_APPLICABLE);
   const isEmpty = !covered.length && Object.keys(rule.covers).length > 0;
   const open = covered.filter((node) => state.results.get(node.id).status !== 'approved');
   for (const node of covered) mark(rule.covers[typeOf(node)], !open.includes(node));
 
   const unmet = [
-    ...invalid.map(({ file, message }) => `Repair ${file}: ${message}`),
-    ...duplicates.map(([id, nodes]) =>
-      `${id} is defined more than once, in ${nodes.map((node) => node.file).join(' and ')}: keep one definition`),
-    ...needs.flatMap((need) => need.missing),
-    ...(isEmpty ? [`There is nothing to approve for ${checkpoint} yet`] : []),
+    ...invalid.map(({ file, message }) => createNeed('invalid', file, `Repair ${file}: ${message}`)),
+    ...duplicatesIn(checkpoint, state).map(([id, nodes]) => createNeed('duplicate', id,
+      `${id} is defined more than once, in ${nodes.map((node) => node.file).join(' and ')}: keep one definition`)),
+    ...checked.flatMap((item) => item.needs),
+    ...(isEmpty ? [createNeed('requirement', undefined, `There is nothing to approve for ${checkpoint} yet`)] : []),
   ];
   const removed = removedNodes(checkpoint, state);
-  const missing = [
-    ...(isBlocked ? [`The checkpoint ${rule.after} must pass first`] : []),
+  const needs = [
+    ...(isBlocked ? [createNeed('blocked', rule.after, `The checkpoint ${rule.after} must pass first`)] : []),
     ...unmet,
-    ...removed.map((id) =>
-      `${id} was removed after a decision for ${checkpoint}: restore it, or request approval for ${checkpoint} again`),
-    ...open.filter((node) => !state.duplicates.has(node.id)).map((node) => explain(node, checkpoint, state)),
+    ...removed.map((id) => createNeed('removed', id,
+      `${id} was removed after a decision for ${checkpoint}: restore it, or request approval for ${checkpoint} again`)),
+    ...open.filter((node) => !state.duplicates.has(node.id)).map((node) => needFor(node, checkpoint, state)),
   ];
   const { isWaived, note } = state.waivers[checkpoint];
-  if (missing.length && note) missing.push(note);
+  if (needs.length && note) needs.push(createNeed('requirement', checkpoint, note));
 
   // A gate with nothing to judge follows the checkpoint, so that a passed one has no open gate.
-  for (const name of Object.values(rule.covers).flat()) gates[name] ??= !missing.length;
+  for (const name of Object.values(rule.covers).flat()) gates[name] ??= !needs.length;
 
   const statusOf = (node) => state.results.get(node.id);
-  const lapsed = removed.length || needs.some((need) => need.lapsed)
+  const lapsed = removed.length || checked.some((item) => item.lapsed)
     || open.some((node) => statusOf(node).everApproved);
   let status = 'awaiting-approval';
   if (isBlocked) status = 'blocked';
-  else if (!missing.length) status = 'passed';
+  else if (!needs.length) status = 'passed';
   else if (isWaived) status = 'waived';
   else if (checkpoint === 'verified' && hasException(state)) status = 'waived';
   else if (open.some((node) => statusOf(node).status === 'rejected')) status = 'rejected';
   else if (lapsed) status = 'stale';
   else if (unmet.length) status = 'open';
-  return { status, gates, missing: status === 'waived' ? [] : missing };
+  // Under a waiver nothing has to be done, but `needs` still says what it lets through.
+  const missing = status === 'waived' ? [] : needs.map((need) => need.message);
+  return { status, gates, missing, needs };
 }
 
 const hasException = (state) =>
@@ -208,9 +218,7 @@ const hasException = (state) =>
 /** The checks that an emergency still has to catch up on while its exception holds. */
 function owedChecks(state, checkpoints) {
   if (checkpoints.verified?.status !== 'waived' || !hasException(state)) return [];
-  return needsOf('verified', state)
-    .filter((need) => need.check === 'evidence' && checkNeed(need, state).missing.length)
-    .map((need) => need.name);
+  return checkpoints.verified.needs.filter((need) => need.kind === 'check').map((need) => need.id);
 }
 
 // ---- Results

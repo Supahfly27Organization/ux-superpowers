@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { coversFor, deriveFeature, deriveProject } = require('../scripts/lib/derive.cjs');
 const { canonicalJson, hashFile, sha256 } = require('../scripts/lib/hash.cjs');
+const { NEED_KINDS } = require('../scripts/lib/gates.cjs');
 const { makeFeature, makeApprovedFeature, makeNode, nodesFile, AGENT } = require('./helpers.cjs');
 
 const NOW = new Date('2026-12-28T12:00:00Z');
@@ -618,7 +619,7 @@ test('a component in the bug fix itself needs no matching source glob', (t) => {
 test('an audit has every checkpoint not-applicable', (t) => {
   const { derive } = setup(t, { changeType: 'audit' });
   for (const checkpoint of Object.values(derive().checkpoints)) {
-    assert.deepEqual(checkpoint, { status: 'not-applicable', gates: {}, missing: [] });
+    assert.deepEqual(checkpoint, { status: 'not-applicable', gates: {}, missing: [], needs: [] });
   }
 });
 
@@ -747,7 +748,7 @@ test('deriveProject has only the foundation, which covers contracts too', (t) =>
   assert.equal(project().feature, 'project');
   assert.deepEqual(statuses(project()), { foundation: 'awaiting-approval' });
   decide('project', 'foundation');
-  assert.deepEqual(project().checkpoints.foundation, { status: 'passed', gates: { F0: true }, missing: [] });
+  assert.deepEqual(project().checkpoints.foundation, { status: 'passed', gates: { F0: true }, missing: [], needs: [] });
   removeNode('components.json', 'API-pay-aaaa', 'project');
   assert.equal(project().checkpoints.foundation.status, 'stale');
 });
@@ -1146,4 +1147,116 @@ test('a bug fix ignores a deleted screen in another feature that has a broken fi
   removeNode('screens.json', 'SCR-pay-aaaa');
   write(`${dir}/extra.json`, '{');
   assert.equal(verified(), 'passed');
+});
+
+// ---- Needs as data
+
+/** Each case leads to one need of the kind it is named after. */
+const NEEDS = {
+  signature: { id: 'SCR-pay-aaaa', at: 'structure', make: (f) => f.decide('project', 'foundation') },
+  // Its own approval would not be enough: the shared button is not approved either.
+  draft: { id: 'SCR-pay-aaaa', at: 'structure', make: () => {} },
+  changed: {
+    id: 'REQ-pay-aaaa', at: 'structure', passed: true,
+    make: (f) => f.editNode('requirements.json', 'REQ-pay-aaaa', { title: 'New' }),
+  },
+  suspect: {
+    id: 'US-pay-aaaa', at: 'structure', passed: true,
+    make: (f) => f.editNode('requirements.json', 'REQ-pay-aaaa', { title: 'New' }),
+  },
+  held: {
+    id: 'FLOW-pay-aaaa', at: 'structure', passed: true,
+    make: (f) => f.editNode('requirements.json', 'REQ-pay-aaaa', { title: 'New' }),
+  },
+  rejected: {
+    id: 'SCR-pay-aaaa', at: 'structure', passed: true,
+    make: (f) => f.decide(f.slug, 'structure', { decision: 'reject', reason: 'No' }),
+  },
+  removed: {
+    id: 'PROTO-pay-aaaa', at: 'design', passed: true,
+    make: (f) => f.removeNode('design.json', 'PROTO-pay-aaaa'),
+  },
+  invalid: {
+    id: 'docs/ux-superpowers/features/checkout/extra.json', at: 'structure', passed: true,
+    make: (f) => f.write(`${f.dir}/extra.json`, '{'),
+  },
+  duplicate: {
+    id: 'SCR-pay-aaaa', at: 'structure', passed: true,
+    make: (f) => f.write(`${f.dir}/zz.json`, nodesFile(makeNode('SCR-pay-aaaa'))),
+  },
+  finding: { id: 'FND-focus-aaaa', at: 'design', passed: true, make: (f) => f.find() },
+  check: {
+    id: 'engineering-tests', at: 'verified', passed: true,
+    make: (f) => f.prove('engineering-tests', { verdict: 'fail' }),
+  },
+  requirement: {
+    id: 'REQ-lost-aaaa', at: 'structure', passed: true,
+    make: (f) => f.addNodes('requirements.json', [makeNode('REQ-lost-aaaa')]),
+  },
+  blocked: { id: 'structure', at: 'design', make: () => {} },
+};
+
+test('the exported kinds are exactly the ones tested here', () => {
+  assert.deepEqual([...NEED_KINDS].sort(), Object.keys(NEEDS).sort());
+});
+
+for (const [kind, { id, at, passed, make }] of Object.entries(NEEDS)) {
+  test(`needs has the kind ${kind} with what it is about`, (t) => {
+    const feature = passed ? approved(t) : setup(t);
+    make(feature);
+    const { needs, missing } = feature.checkpoint(at);
+    const found = needs.filter((need) => need.kind === kind && need.id === id);
+    assert.equal(found.length, 1, JSON.stringify(needs, null, 1));
+    assert.match(found[0].message, /\w/);
+    assert.deepEqual(needs.map((need) => need.message), missing);
+    assert.ok(needs.every((need) => NEED_KINDS.includes(need.kind)));
+  });
+}
+
+test('a need that is about nothing in particular has no id', (t) => {
+  const { checkpoint, edit } = setup(t);
+  edit('requirements.json', (data) => { data.nodes = []; });
+  const need = checkpoint('structure').needs.find(({ message }) => /no requirement/.test(message));
+  assert.deepEqual(Object.keys(need), ['kind', 'message']);
+});
+
+test('a node with a missing dependency needs more than a signature', (t) => {
+  const { checkpoint, decide, addNodes } = setup(t);
+  decide('project', 'foundation');
+  addNodes('screens.json', [makeNode('SCR-new-aaaa', ['FLOW-none-aaaa'])]);
+  const kindOf = (id) => checkpoint('structure').needs.find((need) => need.id === id && need.kind !== 'requirement').kind;
+  assert.equal(kindOf('SCR-new-aaaa'), 'draft');
+  assert.equal(kindOf('SCR-pay-aaaa'), 'signature');
+});
+
+test('needs stays complete under a waiver, while missing is empty', (t) => {
+  const { checkpoint, addNodes, find, passUpTo, decide } = setup(t);
+  passUpTo('structure');
+  addNodes('design.json', [makeNode('CMP-new-aaaa')]);
+  find();
+  const before = checkpoint('design').needs;
+  decide('checkout', 'design', { decision: 'waive', reason: 'demo', expires: LATER });
+  const { status, missing, needs } = checkpoint('design');
+  assert.deepEqual([status, missing], ['waived', []]);
+  assert.deepEqual(needs, before);
+  assert.deepEqual(new Set(needs.map((need) => need.kind)), new Set(['check', 'finding', 'signature']));
+});
+
+test('needs lists the owed checks under an exception', (t) => {
+  const { derive, decide, prove } = setup(t, { changeType: 'emergency' });
+  decide('checkout', 'verified', exception);
+  prove('engineering-tests');
+  const { checkpoints, owed } = derive();
+  const { status, missing, needs } = checkpoints.verified;
+  assert.deepEqual([status, missing], ['waived', []]);
+  assert.deepEqual(needs.map(({ kind, id }) => [kind, id]), [['check', 'frontend-review'], ['check', 'ux-verification']]);
+  assert.deepEqual(owed, ['frontend-review', 'ux-verification']);
+});
+
+test('the foundation has needs too', (t) => {
+  const { root } = setup(t);
+  const { needs } = deriveProject(root, { now: NOW }).checkpoints.foundation;
+  assert.deepEqual(needs.map(({ kind, id }) => [kind, id]), [
+    ['signature', 'TOK-color-aaaa'], ['signature', 'CMP-button-aaaa'], ['signature', 'DOC-frontend-architecture-root'],
+  ]);
 });

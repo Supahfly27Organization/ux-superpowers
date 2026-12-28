@@ -85,6 +85,25 @@ const EVIDENCE_COVERS = {
 /** Checks of the built interface. Their evidence must name the files of the components it covers. */
 const NEEDS_FILES = new Set(['engineering-tests', 'frontend-review', 'ux-verification']);
 
+/**
+ * What can keep a checkpoint from passing. A need is {kind, id?, message}; `id` is the node, check,
+ * finding, file or checkpoint it is about.
+ */
+const NEED_KINDS = [
+  'blocked', // An earlier checkpoint has to pass first.
+  'invalid', // A file cannot be read.
+  'duplicate', // An ID is defined more than once.
+  'check', // Evidence is missing, failed, out of date or incomplete.
+  'finding', // A critical finding is open.
+  'requirement', // Any other rule of the table above.
+  'removed', // A node that a decision covered is gone.
+  'signature', // A node without a decision that an approval of this checkpoint settles.
+  'draft', // A node without a decision that also waits for something an approval does not settle.
+  'changed', 'suspect', 'held', 'rejected', // Nodes with that status.
+];
+
+const createNeed = (kind, id, message) => (id === undefined ? { kind, message } : { kind, id, message });
+
 const typeOf = (node) => (node.kind === 'DOC' ? node.data.kind : node.kind);
 
 /** The one checkpoint whose approval covers the node, or null. */
@@ -140,26 +159,28 @@ const futureNote = (record, state) =>
 
 /** A failure counts until a later pass, also when the content it was about has changed since. */
 function checkEvidence({ name }, state) {
+  const lacks = (message) => ({ needs: [createNeed('check', name, message)] });
   const records = state.evidence.filter((record) => record.check === name);
   const failures = records.filter((record) => record.verdict !== 'pass');
   const passes = records.filter((record) => record.verdict === 'pass' && !namesNothing(record) && outlasts([record], failures));
   const required = DESIGNED.includes(state.changeType) ? nodesForCheck(name, [...state.nodes.values()]) : [];
   const current = passes.filter((record) => !outdated(record, state).length);
 
-  if (current.some((record) => !gapsIn(record, name, required).length)) return { missing: [] };
+  if (current.some((record) => !gapsIn(record, name, required).length)) return { needs: [] };
   if (current.length) {
     const names = gapsIn(latest(current), name, required).join(', ');
-    return { missing: [`The ${name} evidence does not cover ${names}: run it again for everything`] };
+    return lacks(`The ${name} evidence does not cover ${names}: run it again for everything`);
   }
   if (passes.length) {
     const names = outdated(latest(passes), state).join(', ');
-    return { missing: [`The ${name} evidence is out of date, because this changed: ${names}. Run it again`], lapsed: true };
+    const old = lacks(`The ${name} evidence is out of date, because this changed: ${names}. Run it again`);
+    return { ...old, lapsed: true };
   }
   if (failures.length) {
     const last = latest(failures);
-    return { missing: [`The latest ${name} result is "${last.verdict}": solve the cause and run it again${futureNote(last, state)}`] };
+    return lacks(`The latest ${name} result is "${last.verdict}": solve the cause and run it again${futureNote(last, state)}`);
   }
-  return { missing: [`There is no ${name} evidence for the current content: run the check and record its result`] };
+  return lacks(`There is no ${name} evidence for the current content: run the check and record its result`);
 }
 
 const isOpenCritical = (finding) => finding.severity === 'critical' && finding.status !== 'fixed';
@@ -182,31 +203,32 @@ function neverWaivedBy(checkpoint, neverWaive) {
 const ofType = (state, ...types) =>
   [...state.nodes.values()].filter((node) => node.scope === 'feature' && types.includes(typeOf(node)));
 
-/** One function per `check` in the table. Each returns what is missing, as sentences for people. */
+const requirement = (message, node) => createNeed('requirement', node?.id, message);
+const requireOne = (found, message) => ({ needs: found.length ? [] : [requirement(message)] });
+
+/** One need for each node, with the sentence that explain(node) gives. */
+const requireFor = (nodes, explain) => ({ needs: nodes.map((node) => requirement(explain(node), node)) });
+
+/** One function per `check` in the table. Each returns the needs that are not met. */
 const CHECKS = {
   evidence: checkEvidence,
 
-  noCriticalFinding: (need, state) => ({
-    missing: openCriticalFindings(state.findings).map((finding) =>
+  noCriticalFinding: (rule, state) => ({
+    needs: openCriticalFindings(state.findings).map((finding) => createNeed('finding', finding.id,
       `Critical finding ${finding.id} is open for ${finding.nodes.join(', ') || 'this feature'}: `
-        + `${finding.recommendation}${futureNote(finding, state)}`),
+        + `${finding.recommendation}${futureNote(finding, state)}`)),
   }),
 
-  requirement: (need, state) => ({
-    missing: ofType(state, 'REQ').length ? [] : ['There is no requirement: add at least one REQ node'],
-  }),
+  requirement: (rule, state) =>
+    requireOne(ofType(state, 'REQ'), 'There is no requirement: add at least one REQ node'),
 
-  document: ({ kind }, state) => ({
-    missing: ofType(state, kind).length ? [] : [`There is no ${kind}: write it and list it under documents in feature.json`],
-  }),
+  document: ({ kind }, state) =>
+    requireOne(ofType(state, kind), `There is no ${kind}: write it and list it under documents in feature.json`),
 
-  prototype: (need, state) => {
+  prototype: (rule, state) => {
     const empty = ofType(state, 'PROTO').filter((node) => !node.data.files?.length);
-    if (empty.length) {
-      return { missing: empty.map((node) => `${node.id} in ${node.file} lists no files: add the prototype files`) };
-    }
-    const found = ofType(state, 'PROTO', 'prototype').length;
-    return { missing: found ? [] : ['There is no prototype: add a PROTO node with its files'] };
+    if (empty.length) return requireFor(empty, (node) => `${node.id} in ${node.file} lists no files: add the prototype files`);
+    return requireOne(ofType(state, 'PROTO', 'prototype'), 'There is no prototype: add a PROTO node with its files');
   },
 
   requirementsReached: ({ by }, state) => {
@@ -216,44 +238,44 @@ const CHECKS = {
       const reached = reach(node.id, state.dependents);
       return !later.some((id) => reached.has(id));
     });
-    const kinds = by.join(' or ');
-    return {
-      missing: lost.map((node) => `No ${kinds} depends on ${node.id}: add one, or mark the requirement "outOfScope": true`),
-    };
+    return requireFor(lost, (node) =>
+      `No ${by.join(' or ')} depends on ${node.id}: add one, or mark the requirement "outOfScope": true`);
   },
 
-  screensHaveComponents: (need, state) => {
+  screensHaveComponents: (rule, state) => {
     const isComponent = (id) => state.nodes.get(id)?.kind === 'CMP';
     const bare = ofType(state, 'SCR').filter((node) =>
       ![...reach(node.id, state.dependencies), ...reach(node.id, state.dependents)].some(isComponent));
-    return { missing: bare.map((node) => `${node.id} in ${node.file} has no component: connect a CMP node with it`) };
+    return requireFor(bare, (node) => `${node.id} in ${node.file} has no component: connect a CMP node with it`);
   },
 
-  componentsHaveFiles: (need, state) => ({
-    missing: ofType(state, 'PCMP').filter((node) => !node.data.files?.length)
-      .map((node) => `${node.id} in ${node.file} lists no files: add the source files of the component`),
-  }),
+  componentsHaveFiles: (rule, state) => {
+    const empty = ofType(state, 'PCMP').filter((node) => !node.data.files?.length);
+    return requireFor(empty, (node) => `${node.id} in ${node.file} lists no files: add the source files of the component`);
+  },
 
-  architecture: (need, state) => {
+  architecture: (rule, state) => {
     const documents = [...state.nodes.values()].filter((node) => node.scope === 'project' && typeOf(node) === 'architecture');
-    if (!documents.length) return { missing: [`There is no project/${ARCHITECTURE_FILE}: write it and have it approved`] };
+    if (!documents.length) {
+      return requireOne([], `There is no project/${ARCHITECTURE_FILE}: write it and have it approved`);
+    }
     const open = documents.filter((node) => state.results.get(node.id).status !== 'approved');
-    return { missing: open.map((node) => `${node.file} is not approved: approve the project foundation`) };
+    return requireFor(open, (node) => `${node.file} is not approved: approve the project foundation`);
   },
 };
 
-/** The needs of a checkpoint that apply to this change and this project. */
-function needsOf(checkpoint, { changeType, modules, touchesComponent }) {
-  return CHECKPOINTS[checkpoint].needs.filter((need) => {
-    if (need.module && !modules.includes(need.module)) return false;
-    if (!need.repairs || !REPAIRS.includes(changeType)) return true;
-    return need.repairs === 'component' && touchesComponent;
+/** The rules of a checkpoint that apply to this change and this project. */
+function rulesOf(checkpoint, { changeType, modules, touchesComponent }) {
+  return CHECKPOINTS[checkpoint].needs.filter((rule) => {
+    if (rule.module && !modules.includes(rule.module)) return false;
+    if (!rule.repairs || !REPAIRS.includes(changeType)) return true;
+    return rule.repairs === 'component' && touchesComponent;
   });
 }
 
-const checkNeed = (need, state) => CHECKS[need.check](need, state);
+const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
 
 module.exports = {
-  CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS,
-  checkNeed, checkpointOf, isOpenCritical, needsOf, neverWaivedBy, nodesForCheck, openCriticalFindings, typeOf,
+  CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, NEED_KINDS, REPAIRS,
+  checkRule, checkpointOf, createNeed, isOpenCritical, neverWaivedBy, nodesForCheck, openCriticalFindings, rulesOf, typeOf,
 };
