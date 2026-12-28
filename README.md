@@ -183,6 +183,7 @@ was recorded.
 - [Hooks](docs/hooks.md): what each one does, what it cannot stop, how to turn it off
 - [Configuration](docs/configuration.md): every setting
 - [CI check](docs/ci.md): setup and rules
+- [Checks in a browser](docs/browser-checks.md): verdicts computed from a Playwright report
 - [File formats](skills/orchestration/using-ux-superpowers/references/file-formats.md): how to write requirements, screens and components
 - [The example project](examples/checkout/README.md): more to try
 - [Architecture](docs/architecture.md): why it works this way

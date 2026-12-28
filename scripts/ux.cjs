@@ -23,7 +23,8 @@ const { cleanText } = require('./lib/text.cjs');
 
 /**
  * To add a command, add an entry. `args` is [fewest, most] positional arguments and `options` maps
- * names to "text", "list" (takes every following value) or "flag". `run({root, cwd, args, options})`
+ * names to "text", "list" (takes every following value) or "flag". `required` lists the options that must
+ * be there, or is a function that gets the options and returns that list. `run({root, cwd, args, options})`
  * returns lines to print, or {lines, exitCode}, or throws refusal() for exit 1 and misuse() for exit 2.
  */
 const COMMANDS = {
@@ -55,9 +56,11 @@ const COMMANDS = {
     args: [2, 2], options: { by: 'text' }, required: ['by'], run: approve,
   },
   evidence: {
-    usage: 'evidence <feature> <check> --verdict <verdict> [--source <glob>...] [--report <path>] --by <role>[:<agent-id>]',
-    about: 'Records the result of a check', args: [2, 2],
-    options: { verdict: 'text', source: 'list', report: 'text', by: 'text' }, required: ['verdict', 'by'], run: recordEvidence,
+    usage: 'evidence <feature> <check> --verdict <verdict> [--source <glob>...] [--report <path>] --by <role>[:<agent-id>]\n'
+      + '      evidence <feature> ux-verification --tool playwright --report <path> [--source <glob>...] --by <role>:<agent-id>',
+    about: 'Records the result of a check. With --tool the verdict is computed from the report', args: [2, 2],
+    options: { verdict: 'text', source: 'list', report: 'text', tool: 'text', by: 'text' },
+    required: ({ tool }) => (tool === undefined ? ['verdict', 'by'] : ['report', 'by']), run: recordEvidence,
   },
   finding: {
     usage: 'finding <feature> --severity <severity> --nodes <ids> --evidence <text> --recommendation <text>\n'
@@ -102,7 +105,7 @@ function parse({ args: [fewest, most], options: types = {}, required = [] }, arg
       : 'An argument is missing');
   }
   if (args.length > most) throw misuse(`"${cleanText(args[most])}" is one argument too many`);
-  requireOptions(values, required);
+  requireOptions(values, typeof required === 'function' ? required(values) : required);
   return { args, options: values };
 }
 
