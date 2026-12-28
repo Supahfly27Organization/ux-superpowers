@@ -4,6 +4,8 @@
 > Read both files together. Where they differ, the extension takes precedence. It raises the totals to
 > 24 skills (17 + 7), 10 agents (6 + 4) and 20 hook responsibilities (12 + 8, reusing handlers where possible),
 > and adds gates F0–F6 alongside G0–G6.
+>
+> Later decisions are in [decisions.md](decisions.md) and take precedence over both files.
 
 Act as a principal UX architect, senior product designer, AI agent architect, and Claude Code plugin engineer.
 

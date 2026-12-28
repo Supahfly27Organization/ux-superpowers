@@ -1,0 +1,146 @@
+# 13 - Live hook experiments
+
+Date 2026-12-28. Windows 11, Claude Code 2.1.358, Node 22.19.0, Git Bash. Files: `scratchpad/work-13/`.
+
+## 0. Setup and its limits (read first)
+
+- **No real model answered.** The first real run (`claude -p ... --model haiku`) stopped with `Invalid API key - Fix external API key`: the configured `ANTHROPIC_API_KEY` is rejected. Unsetting it would have switched to the claude.ai login, a different credential and bill, so that was not done. Real model runs: **1 attempted, 0 completed, $0** (budget 20).
+- **All other runs used the real 2.1.358 CLI against a scripted Messages API on 127.0.0.1** (`mock.mjs`), with a dummy key and an empty `CLAUDE_CONFIG_DIR` in work-13. 29 such runs, no cost. The model's turns (tool calls, texts, token counts) were written by me; hooks, permissions, compaction, tool execution and request assembly are the real CLI.
+- This proves what the harness does and what text reaches the model (read from the request bodies). It does **not** show whether a model obeys that text. A custom base URL can also change some behavior; one case was seen (auto mode, section 3).
+- Command shape (`mrun.sh`): `claude -p <prompt> --model haiku --max-turns N --allowedTools <narrow> --plugin-dir <probe> --setting-sources project --strict-mcp-config --output-format stream-json --verbose --include-hook-events --debug-file <f>`
+- **Limiting other plugins:** `--setting-sources project` leaves out user settings, and plugins enabled there did not load. This was seen in the real run too, with the normal config dir: the init message listed only the `--plugin-dir` plugins and `cc-plugin-*@builtin`. `--strict-mcp-config` gave `mcp: []`.
+- Probe: `plugins dir/probe plug` (spaces on purpose), one Node script on 16 events, exec form:
+  `{"type":"command","command":"node","args":["${CLAUDE_PLUGIN_ROOT}/scripts/hook.mjs","all"],"timeout":20}`
+
+Confidence: "high" = seen directly in CLI output, hook input or request body.
+
+## 1. Exec form and latency
+
+- `node` + `${CLAUDE_PLUGIN_ROOT}` works with spaces in the path. `argv[1]` arrived whole, with backslashes. Seen in the real run and all mock runs. Agrees with docs. High.
+- `CLAUDE_PROJECT_DIR` is set in the hook environment. High.
+
+| Measure | n | median | p90 | max |
+|-|-|-|-|-|
+| direct spawn, `node -e 0` | 30 | 39 ms | 43 | 45 |
+| direct spawn, script reading stdin JSON | 30 | 50 ms | 51 | 52 |
+| same through `bash.exe -c` | 30 | 85 ms | 89 | 97 |
+| in Claude Code, `hook_started` to `hook_response` (probe also reads a behavior file and a log) | 271 | 82 ms | 106 | 386 (SessionStart) |
+
+One machine, warm cache; up to six sessions ran at once during the in-CLI samples, so those are somewhat inflated.
+
+## 2. PreToolUse
+
+Runs m1, m2, f1, c3.
+
+- **JSON deny works.** File not created; the tool result is an error whose text is exactly `permissionDecisionReason`, no prefix. High.
+- **A Bash redirect reaches the Bash matcher, not Write.** Input: `{"command":"echo viabash > blocked.txt","description":"redirect"}`. No file path field; the target is only in the command text.
+  - `default` mode: refused by the permission system even with `--allowedTools "Bash(echo *)"`: `Output redirection to '...' needs approval`.
+  - `acceptEdits` mode: **it ran and wrote the same file the Write deny had protected.** `bashEditDiff` was absent from `tool_response` in this one sample.
+- **Failures** (exact text):
+
+| Hook | onFailure | Result |
+|-|-|-|
+| script throws (exit 1) | block | blocked: `PreToolUse:Write hook error: [node ${CLAUDE_PLUGIN_ROOT}/scripts/crash.mjs]: failed; blocking because onFailure is "block"` + newline + full Node stack |
+| script file missing | block | blocked, same prefix, then `Cannot find module '...'` |
+| executable missing | block | blocked: `PreToolUse:Read hook error: [no-such-exe-xyz a]: failed; blocking because onFailure is "block"` + newline + `Error occurred while executing hook command: Executable not found in $PATH: "no-such-exe-xyz"` |
+| timeout (2 s) | block | blocked: `PreToolUse:Edit hook error: [node -e ...]: timed out; blocking because onFailure is "block"` |
+| executable missing | unset | **tool ran**; stream has a warning `A hook of the "failprobe" plugin gave no usable answer, so it didn't check this action.` (tag `hook_no_verdict`) |
+| script throws | unset | **tool ran**; no such warning in the stream, only the hook_response with exit 1 |
+| missing script on `Stop` | block | no effect, turn ended |
+
+All agree with hooks.md:1024-1103. The message exposes our stack trace to the model, so catch errors inside the script and return a clean deny. High.
+
+- **Path shape:** the scripted call used forward slashes. PreToolUse and PostToolUse `tool_input.file_path` arrived normalized with backslashes; **PostToolBatch `tool_input.file_path` kept the raw forward slashes**, as did `tool_response.filePath`. Normalize before comparing across events. High.
+
+## 3. Subagents
+
+Runs m5 (foreground), m8 (background), c2 (cap), m6/m7 (auto mode).
+
+- SubagentStart `additionalContext` arrives in the subagent's **first** request, as a system-role message `SubagentStart hook additional context: ...`. High.
+- PreToolUse, PostToolUse and PostToolBatch inside the agent carry `agent_id` and `agent_type: "probe:worker"`. Main-thread events have neither. High.
+- SubagentStop `decision:"block"` works, foreground and background: the subagent gets the reason and continues; next event has `stop_hook_active: true`. `last_assistant_message` was the final text of each attempt (`REPORT-1 plain text`, then `REPORT-2 with VERDICT`); the parent received only the last. High.
+- Cap: always-block gave 9 SubagentStop events (8 continuations), then the 9th report went to the parent **as a normal completed result**, with no sign that it had failed the gate. The hook must record the failure itself. High.
+- Background agents: SubagentStop's `background_tasks` lists **the stopping agent itself** as running. Do not use "background_tasks is non-empty" to skip that gate. The main `Stop` fires while the agent runs, with it in `background_tasks`; its later report enters as a `UserPromptSubmit` whose prompt starts `<task-notification>`. High.
+- **Compaction fires SubagentStop too**, with `agent_type: ""`. The `^probe:` matcher did not run for it. If a tool call is attempted during compaction, PreToolUse has an `agent_id` and no `agent_type`. So `agent_id` alone does not mean "one of our agents". High.
+- **SubagentHandback: not observed.** It was absent from subagent tools in `default` mode. In `auto` mode the Agent call was refused before a subagent started: `Auto mode is unavailable: its safety check does not run for this session` (the check is server-side and the localhost URL cannot supply it). I did not try to get around that check. The conflict between hooks.md:2981 and changelog 2.1.353 **stays open**.
+
+## 4. Stop
+
+Runs m1, m3, m4.
+
+- Block once: first event `stop_hook_active:false`, reason delivered to the model, next event `true`, turn ends. High.
+- Always block, no tool calls: 9 Stop events = 8 continuations, then `A hook blocked the turn from ending 9 consecutive times-overriding and ending turn`. Exit 0, but **the final `result` was an empty string**. High.
+- Always block, with a tool call between stops: 15 Stop events and no override; only `--max-turns 30` ended it. Confirms that the cap resets on tool use. Keep our own persisted counter. High.
+
+## 5. SessionStart and compaction
+
+Runs m1, s1, s2, s6, s7, a1-a3, h1-h13.
+
+- Headless `source` values seen: `startup`, `resume` (`--resume`), `fork` (`--resume --fork-session`), `compact` (manual and auto). `clear` not tried.
+- Context arrives in the first request as a system-role message (user-role text for haiku-4-5). After compaction it follows the summary. High.
+- **Undocumented: repeated text is not re-added on resume.** One session: start with text A, resume with B, resume with A, resume with A. The hook ran and returned A, but the requests held only `A, B`, so **the stale B was the last state the model saw**. PostToolBatch context with identical text was added each time, so this is not general. Put something unique (timestamp or revision number) in the restore text. High for the observation; the unique-text remedy is inferred from changed text being added.
+- PreCompact runs headlessly: manual with `claude -p "/compact focus on gates" --resume <id>` (`custom_instructions:"focus on gates"`), auto with `--autocompact 100000` and a scripted usage of 150,000 tokens (`custom_instructions:null`).
+  - Plain stdout is included in the compaction request. **JSON with `hookSpecificOutput.additionalContext` is dropped.** Use plain text.
+  - Observed order: PreCompact, SubagentStop (`agent_type:""`), SessionStart `compact`, PostCompact. SessionStart runs **before** PostCompact.
+- Git Bash turns the argument `/compact` into `D:/Git/compact`. Set `MSYS_NO_PATHCONV=1` in test scripts.
+
+## 6. PostToolBatch
+
+Runs m1, m2. Fires once per batch, also when the only call was refused. For a batch of four (ok, hook-denied, ok, failed) all four entries are present, in call order. Keys are only `tool_name, tool_input, tool_use_id, tool_response`: **no status or error flag**. A denied call looks like a success whose `tool_response` is the denial text. Neither PostToolUse nor PostToolUseFailure fires for a hook-denied call. So a tracker on PostToolBatch alone must check the disk, or join on `tool_use_id` with PostToolUse. High.
+
+## 7. Skill discovery
+
+| Layout | validate | Loaded skills |
+|-|-|-|
+| `skills/<module>/<name>/SKILL.md`, no key | exit 0, **no warning**, no skills listed | **none** (debug: `Loaded 0 skills`) |
+| `"skills": ["./modules/ux/skills/", "./modules/frontend/skills/", "./modules/core/skills/"]` | lists all three | `array3:ux-one`, `array3:frontend-one`, `array3:core-one` |
+| nested, with `"skills": ["./skills/ux/","./skills/frontend/","./skills/core/"]` | lists all three | `nested-keyed:ux-one`, `:frontend-one`, `:core-one` (run c3) |
+| key naming a missing directory | error, exit 1 | - |
+
+First two confirmed in the refused real run's init message. High. CI should compare the `provides.skills` list from `validate --json` with the expected count, because an empty result passes.
+
+## 8. TaskCompleted
+
+| Setup | Task tools | Result |
+|-|-|-|
+| no `--model` (resolved to claude-opus-5-6 here) | no | `No such tool available: TaskCreate. TaskCreate is disabled for this session` |
+| same + `--allowedTools TaskCreate TaskUpdate` | yes | TaskCreated and TaskCompleted fire |
+| `--model claude-haiku-4-5` | yes | both fire |
+
+A block works: the tool result is `TaskCompleted hook feedback:\nPROBE_TASKBLOCK review missing`, and a second TaskUpdate succeeds. So it can be triggered on the default model only by opting in. Agrees with tools-reference.md. Whether a model would use the tools unprompted is not tested. High.
+
+## 9. Manifest keys
+
+| Manifest | validate | At load (`--plugin-dir`) |
+|-|-|-|
+| `engines {"claude-code": ">=2.1.334"}` | ok, also `--strict` | - |
+| `>=9.0.0` | ok, silent | **loads anyway**: `engine-range-exempt ... read from a local folder` |
+| `"banana"` | error, exit 1 | loads, `engine-range-invalid` warning |
+| `engines` as a string | warning, exit 0 | - |
+| extra key `engines.node` | silent | - |
+| `optionalDependencies: ["superpowers"]`, `["superpowers@claude-plugins-official"]`, `[{name, marketplace, version}]` | ok, also `--strict` for the object form | first and third loaded with the target absent, **no message** |
+| as an object map | warning `must be a list of plugin names` | loads |
+| entry is a number | warning `Must be "name", "name@marketplace", or an object with a name` | - |
+| unknown sub-key, or `version: "banana"` | **silent** (same for `dependencies`) | bad version loads silently |
+| same name in both lists | warning: `it is required. List it once.` | - |
+| `dependencies` with the target absent | ok | **plugin not loaded**, `dependency-unsatisfied` in `plugin_errors` |
+
+High for the messages. Not tested: that `optionalDependencies` installs anything, and `engines` enforcement for a marketplace install; both need a real install, which was out of bounds.
+Also: unknown hook event = warning, exit 0. Invalid `onFailure` = error, exit 1.
+
+## 10. Effect on 05-platform.md
+
+- Confirmed: exec form, onFailure table, Stop cap and reset, SubagentStart, Task tools, `skills` array.
+- Answered: experiments 2, 5, 6, 7, the validate part of 1.
+- Correct or add: PostToolBatch cannot replace PostToolUse for tracking without a disk check; restore text must be unique per resume; `agent_id` alone does not identify our agents; SubagentStop `background_tasks` includes itself; the cap releases a failed report silently.
+- 05 says to skip the Stop gate on background tasks. That works on `Stop`, and must not be copied to `SubagentStop`.
+
+## 11. Still unknown
+
+1. SubagentHandback: all of it (needs real auto mode).
+2. Whether real models follow deny reasons, stop reasons and injected context.
+3. `optionalDependencies` install and cross-marketplace behavior; `engines` on installed plugins.
+4. `source: clear`; ids for forks, teammates and resumed agents; compaction inside a subagent.
+5. `bashEditDiff` beyond one sample.
+
+Leftover outside work-13: the one real run left its normal session transcript under `~/.claude/projects/` (folder name ending `work-13-p1`). Not removed.
