@@ -7,7 +7,7 @@ const { FORM, setup, check, assertReported, assertNotReported } = require('./che
 
 // ---- approved nodes and the files of the merge base
 
-const editScreen = (project) => project.editNode('screens.json', 'SCR-pay-aaaa', { states: ['empty'] });
+const editScreen = (project) => project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'another' });
 
 function setupRepair(t, options) {
   const project = setup(t, options);

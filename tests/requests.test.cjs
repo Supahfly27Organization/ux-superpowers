@@ -753,10 +753,13 @@ test('authors are unknown after an edit that was not logged', (t) => {
   assert.equal(authorsOf(feature.root, covers), null);
 });
 
-test('the authors of prototype and component files count', (t) => {
+test('the authors of wireframe, prototype and component files count', (t) => {
   const feature = setup(t);
+  feature.write('wireframes/pay.html', '<p>Pay</p>\n');
+  feature.addNodes('screens.json', [makeNode('WIRE-pay-aaaa', ['SCR-pay-aaaa'], { files: ['wireframes/pay.html'] })]);
   for (const [name, id, file] of [
-    ['design.json', 'PROTO-pay-aaaa', 'prototype/pay.html'], ['handoff.json', 'PCMP-payform-aaaa', 'src/PayForm.tsx'],
+    ['screens.json', 'WIRE-pay-aaaa', 'wireframes/pay.html'], ['design.json', 'PROTO-pay-aaaa', 'prototype/pay.html'],
+    ['handoff.json', 'PCMP-payform-aaaa', 'src/PayForm.tsx'],
   ]) {
     logArtifact(feature, name, 'planner');
     const covers = { [id]: ownOf(feature, id) };

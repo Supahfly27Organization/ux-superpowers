@@ -16,6 +16,7 @@ const { approve, createFeature, init, printId } = require('./commands/basics.cjs
 const { checkCommand } = require('./commands/check.cjs');
 const { recordEvidence } = require('./commands/evidence.cjs');
 const { recordFinding } = require('./commands/finding.cjs');
+const { lintCommand } = require('./commands/lint.cjs');
 const { showStatus } = require('./commands/status.cjs');
 const { findRoot, uxCommand } = require('./lib/paths.cjs');
 const { misuse, requireOptions } = require('./lib/support.cjs');
@@ -37,6 +38,10 @@ const COMMANDS = {
   status: {
     usage: 'status [feature] [--json]', about: 'Shows the checkpoints, what is missing and the next command', args: [0, 1],
     options: { json: 'flag' }, run: showStatus,
+  },
+  lint: {
+    usage: 'lint <feature|project> [--json]', about: 'Checks what the files say, such as the states of every screen', args: [1, 1],
+    options: { json: 'flag' }, run: lintCommand,
   },
   request: {
     usage: 'request <feature> <checkpoint>', about: 'Asks a person to approve. For shared files: request project foundation',

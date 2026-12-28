@@ -35,7 +35,7 @@ test('a repair is not blamed for an old claim, nor for approved designed work in
 
   const project = setupRepair(t);
   project.write(NEW_PAGE, 'x\n');
-  project.editNode('screens.json', 'SCR-pay-aaaa', { states: ['empty'] });
+  project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'another' });
   assertReported(check(project), 'errors', 'SCR-pay-aaaa', 'changeType');
   reverifyAll(project);
   assertNotReported(check(project), 'changeType');
@@ -49,9 +49,9 @@ function reverifyAll(project) {
 test('a repair that changes, moves away or removes an approved node is blamed, wherever the node lives', (t) => {
   const screens = 'screens.json';
   const variants = [
-    (p) => p.editNode(screens, 'SCR-pay-aaaa', { states: ['empty'] }),
+    (p) => p.editNode(screens, 'SCR-pay-aaaa', { title: 'another' }),
     (p) => p.removeNode(screens, 'SCR-pay-aaaa'),
-    (p) => { p.editNode(screens, 'SCR-pay-aaaa', { states: ['empty'] }); p.move(`${p.dir}/${screens}`, `${p.dir}/pages.json`); },
+    (p) => { p.editNode(screens, 'SCR-pay-aaaa', { title: 'another' }); p.move(`${p.dir}/${screens}`, `${p.dir}/pages.json`); },
     (p) => p.write('prototype/pay.html', '<form>Now</form>\n'),
     (p) => p.editNode('tokens.json', 'TOK-color-aaaa', { value: 'red' }, 'project'),
     (p) => {

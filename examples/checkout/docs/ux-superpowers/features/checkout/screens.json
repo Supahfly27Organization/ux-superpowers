@@ -8,7 +8,29 @@
       "deps": [
         "US-pay-n2fo",
         "CMP-button-h3nd"
-      ]
+      ],
+      "states": {
+        "default": "The amount, the card number and the button \"Pay 24.00 EUR\"",
+        "loading": "The button says \"Paying\" and cannot be pressed twice",
+        "empty": {
+          "notApplicable": "A buyer gets here only with tickets, so there is always an amount"
+        },
+        "error": "Says that nothing was charged and why, and keeps the card number",
+        "success": "Goes on to the receipt",
+        "disabled": {
+          "notApplicable": "The button always works. A missing card number is named after pressing it"
+        },
+        "permission-denied": {
+          "notApplicable": "Anyone can buy a ticket without an account"
+        },
+        "offline": "Says that there is no connection and that nothing was charged",
+        "partial-data": {
+          "notApplicable": "The screen shows only the amount, which is there or not"
+        },
+        "destructive-action": {
+          "notApplicable": "Nothing is deleted here"
+        }
+      }
     },
     {
       "id": "SCR-receipt-w3pi",
@@ -16,7 +38,27 @@
       "title": "Receipt screen",
       "deps": [
         "US-receipt-d7lu"
-      ]
+      ],
+      "states": {
+        "default": "The word \"Paid\", the amount and the number of tickets",
+        "loading": "Says that the receipt is on its way",
+        "empty": {
+          "notApplicable": "There is no receipt without a payment"
+        },
+        "error": "Says that the payment went through and only the receipt cannot be shown",
+        "success": "The same as default",
+        "disabled": {
+          "notApplicable": "There is nothing to press"
+        },
+        "permission-denied": "Says that the receipt belongs to another buyer",
+        "offline": "A receipt that is open stays. Otherwise the same as error",
+        "partial-data": {
+          "notApplicable": "The amount and the tickets come together"
+        },
+        "destructive-action": {
+          "notApplicable": "Nothing is deleted here"
+        }
+      }
     }
   ]
 }

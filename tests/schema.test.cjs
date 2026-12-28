@@ -72,6 +72,44 @@ test('the editorial node fields are marked in the nodes schema', () => {
   assert.deepEqual(editorial.sort(), ['comment', 'notes', 'rationale']);
 });
 
+test('if and then check only the values that the condition describes', () => {
+  const isA = { properties: { kind: { const: 'A' } }, required: ['kind'] };
+  const schema = { allOf: [{ if: isA, then: { required: ['size'] } }, { required: ['kind'] }] };
+  assert.deepEqual(validate(schema, { kind: 'A' }), ['/size: is required']);
+  assert.deepEqual(validate(schema, { kind: 'A', size: 1 }), []);
+  assert.deepEqual(validate(schema, { kind: 'B' }), []);
+  assert.deepEqual(validate(schema, {}), ['/kind: is required']);
+  // An unsupported keyword is found in every branch.
+  for (const bad of [{ if: { not: {} } }, { then: { not: {} } }]) {
+    assert.throws(() => validate({ allOf: [bad] }, {}), /not/);
+  }
+});
+
+test('navigation, wireframes and texts have fields of their own', () => {
+  const errorsFor = (kind, fields) => validate(load('nodes'),
+    { schema: 'ux/nodes@1', nodes: [{ id: `${kind}-pay-aaaa`, kind, title: 'x', deps: [], ...fields }] })
+    .map((error) => error.replace('/nodes/0', ''));
+  const item = { label: 'Orders', target: 'SCR-orders-aaaa', roles: ['buyer'] };
+  assert.deepEqual(errorsFor('NAV', { items: [item] }), []);
+  assert.deepEqual(errorsFor('NAV', {}), ['/items: is required']);
+  assert.deepEqual(errorsFor('NAV', { items: [{ ...item, label: '', roles: 'buyer' }, { label: 'Help' }] }), [
+    '/items/0/label: must have a length of at least 1', '/items/0/roles: must be of type array',
+    '/items/1/target: is required', '/items/1/roles: is required',
+  ]);
+  assert.deepEqual(errorsFor('WIRE', { files: ['wireframes/pay.html'] }), []);
+  assert.deepEqual(errorsFor('WIRE', {}), ['/files: is required']);
+  assert.deepEqual(errorsFor('WIRE', { files: [] }), ['/files: must have at least 1 items']);
+  assert.deepEqual(errorsFor('COPY', { strings: { pay: { text: 'Pay', note: 'The button', max: 12 }, title: { text: 'Pay' } } }), []);
+  // An empty text is for lint to find. Here it would make the whole file unusable.
+  assert.deepEqual(errorsFor('COPY', { strings: { pay: { text: '' } } }), []);
+  assert.deepEqual(errorsFor('COPY', {}), ['/strings: is required']);
+  assert.deepEqual(errorsFor('COPY', { strings: { pay: 'Pay', title: { max: '12' } } }), [
+    '/strings/pay: must be of type object', '/strings/title/text: is required', '/strings/title/max: must be of type integer',
+  ]);
+  // Other kinds may use these names as they like.
+  assert.deepEqual(errorsFor('CMP', { items: 3, strings: 'x' }), []);
+});
+
 test('a feature file lists its sources and documents', () => {
   const feature = {
     schema: 'ux/feature@1',

@@ -5,6 +5,7 @@ const { canonicalJson } = require('./hash.cjs');
 // The part of JSON Schema that our schemas use. Anything else would be silently unchecked, so it throws.
 const CHECKS = new Set([
   'type', 'required', 'properties', 'additionalProperties', 'items', 'enum', 'const', 'pattern', 'minLength', 'minItems',
+  'allOf', 'if', 'then',
 ]);
 const ANNOTATIONS = new Set(['$schema', '$id', 'title', 'description', 'x-ux-editorial']);
 
@@ -30,7 +31,15 @@ function assertSupported(schema) {
   }
   for (const child of Object.values(schema.properties ?? {})) assertSupported(child);
   assertSupported(schema.items);
-  assertSupported(schema.additionalProperties);
+  for (const child of schema.allOf ?? []) assertSupported(child);
+  for (const name of ['additionalProperties', 'if', 'then']) assertSupported(schema[name]);
+}
+
+/** True when the value meets the schema. */
+function meets(schema, value) {
+  const errors = [];
+  check(schema, value, '', errors);
+  return !errors.length;
 }
 
 function check(schema, value, at, errors) {
@@ -64,6 +73,8 @@ function check(schema, value, at, errors) {
       else if (isObject(child)) check(child, item, `${at}/${name}`, errors);
     }
   }
+  for (const part of schema.allOf ?? []) check(part, value, at, errors);
+  if (schema.if && schema.then && meets(schema.if, value)) check(schema.then, value, at, errors);
 }
 
 /** Messages such as "/nodes/0/id: must match ^[A-Z]+-". An empty list means the value is valid. */

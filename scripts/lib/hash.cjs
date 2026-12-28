@@ -31,9 +31,12 @@ function sha256(input) {
   return createHash('sha256').update(input).digest('hex');
 }
 
+/** True for a file with a NUL byte near its start. */
+const isBinary = (buf) => buf.subarray(0, BINARY_SNIFF_BYTES).includes(0);
+
 /** Text is normalized before hashing; a file with a NUL byte near its start is hashed raw. */
 function hashBuffer(buf) {
-  if (buf.subarray(0, BINARY_SNIFF_BYTES).includes(0)) return sha256(buf);
+  if (isBinary(buf)) return sha256(buf);
   if (isUtf8(buf)) return sha256(normalizeText(buf.toString('utf8')));
   // latin1 maps each byte to one character, so different bytes stay different.
   // Only ASCII whitespace is trimmed: higher bytes may belong to a character.
@@ -54,4 +57,4 @@ function hashLoosely(buf) {
   return sha256(buf.toString('utf8').normalize('NFC').replace(/[\s'"`,;()]+/g, ''));
 }
 
-module.exports = { normalizeText, canonicalJson, sha256, hashBuffer, hashFile, hashLoosely };
+module.exports = { BINARY_SNIFF_BYTES, normalizeText, canonicalJson, sha256, hashBuffer, hashFile, hashLoosely, isBinary };

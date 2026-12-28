@@ -3,12 +3,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  PROJECT, ARCHITECTURE_FILE, featureDir, featureSlugs, hashProjectFile, limitErrors, loadFeature, loadProject,
+  PROJECT, featureDir, featureSlugs, hashProjectFile, limitErrors, loadFeature, loadProject,
 } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const {
-  CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, isExceptionInForce, isSettled, judgedType, rulesOf,
-  signersOf, typeOf,
+  CHECKPOINTS, DESIGNED, REPAIRS, checkRule, checkpointOf, createNeed, explainUncovered, isExceptionInForce, isSettled,
+  judgedType, rulesOf, signersOf, typeOf,
 } = require('./gates.cjs');
 const { canonicalJson, sha256 } = require('./hash.cjs');
 const { coversOf, duplicatesIn, findCycles, isSigned, judgeNodes } = require('./node-status.cjs');
@@ -268,9 +268,9 @@ function describeProblems(state, checkpoints) {
   const { nodes, duplicates, looped, dependencies } = state;
   const missingDeps = [...nodes.values()].flatMap((node) =>
     [...new Set(node.deps)].filter((id) => !nodes.has(id)).map((id) => `${node.id} in ${node.file}: missing dependency ${id}`));
-  const uncovered = [...nodes.values()].filter((node) => !checkpointOf(node, state.changeType)).map((node) => {
-    const hint = typeOf(node) === 'architecture' ? `: the architecture belongs in project/${ARCHITECTURE_FILE}` : '';
-    return `${node.id} in ${node.file} has the kind ${typeOf(node)}, which cannot be approved at this level${hint}`;
+  const uncovered = [...nodes.values()].flatMap((node) => {
+    const reason = explainUncovered(node, state.changeType);
+    return reason ? [`${node.id} in ${node.file} ${reason}`] : [];
   });
   return [
     ...state.configErrors,

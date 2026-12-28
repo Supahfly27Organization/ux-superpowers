@@ -85,6 +85,6 @@ test('with enforcement off only record problems and warnings about the rules are
   const project = setupRepair(t, 'bugfix', { config });
   editForm(project);
   project.write('pages/About.tsx', 'x\n');
-  project.editNode('screens.json', 'SCR-pay-aaaa', { states: ['empty'] });
+  project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'another' });
   assertClean(check(project));
 });

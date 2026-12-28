@@ -2,12 +2,14 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { featureSlugs, hashDefinition, hashProjectFile, loadFeature, loadProject } = require('./artifacts.cjs');
+const {
+  KINDS_WITH_CONTENT, featureSlugs, hashDefinition, hashProjectFile, loadFeature, loadProject,
+} = require('./artifacts.cjs');
 const { hashLoosely } = require('./hash.cjs');
 const { fileKeys, layout, pathKey } = require('./paths.cjs');
 
 // The files that these nodes list are part of what a reviewer judges.
-const LISTS_FILES = ['PROTO', 'PCMP'];
+const LISTS_FILES = [...KINDS_WITH_CONTENT, 'PCMP'];
 // What coversFor puts before the path of a file that it covers besides nodes.
 const FILE_PREFIX = 'file:';
 
@@ -110,7 +112,7 @@ function authorship(root, covers, files = []) {
   const editsOfNode = (id, own, matching) => {
     const named = events.filter(({ data }) => typeof data?.nodes?.[id] === 'string');
     const edits = named.filter((event, i) => event.data.nodes[id] !== named[i - 1]?.data.nodes[id]);
-    // The files of a prototype are looked at one by one, so here only its definition has to be known.
+    // The files of a prototype or wireframe are looked at one by one, so here only its definition has to be known.
     const current = matching.filter((node) => node.own === own).map((node) => hashDefinition(node.data));
     const isLogged = edits.some(({ data }) => data.nodes[id] === own || current.includes(data.definitions?.[id]));
     const isInFile = ({ subject }) => matching.some(({ file }) => fileKeys(root, file).includes(keyOf.get(subject)));

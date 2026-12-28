@@ -95,7 +95,7 @@ test('a project lives under block: feature, backend, bug fix, refactor, revert, 
     project.decide('checkout', 'handoff');
     reverify(project);
     for (const name of ['engineering-tests', 'ux-verification']) project.cover('tidy', [moved], name);
-  }, () => project.editNode('screens.json', 'SCR-pay-aaaa', { states: ['empty'] }));
+  }, () => project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'another' }));
 
   step('a revert of the refactor', () => {
     revertKeepingRecords(project);

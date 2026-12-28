@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { PROJECT, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
+const { PROJECT, contentFiles, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
 const { checkpointOf, isAudit, isSettled, typeOf } = require('./gates.cjs');
@@ -34,7 +34,7 @@ function isApproved(root, owner, absPath) {
   const isProject = owner === PROJECT;
   const { nodes } = isProject ? loadProject(root) : loadFeature(root, owner);
   const isFile = fileMatcher(root, absPath);
-  const holds = (node) => [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])].some(isFile);
+  const holds = (node) => [node.file, ...contentFiles(node)].some(isFile);
   const held = [...nodes.values()].filter(holds);
   if (!held.length) return false;
   const status = isProject ? deriveProject(root) : deriveFeature(root, owner);

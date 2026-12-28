@@ -164,6 +164,15 @@ test('an approved prototype kept with the artifacts is approved-artifact', (t) =
   assert.deepEqual(look(feature, prototype), result('approved-artifact', ['checkout']));
 });
 
+test('an approved wireframe kept with the artifacts is approved-artifact', (t) => {
+  const feature = setup(t);
+  const wireframe = `${feature.dir}/wireframes/pay.html`;
+  feature.write(wireframe, '<p>Pay</p>\n');
+  feature.addNodes('screens.json', [makeNode('WIRE-pay-aaaa', ['SCR-pay-aaaa'], { files: [wireframe] })]);
+  feature.passUpTo('structure');
+  assert.deepEqual(look(feature, wireframe), result('approved-artifact', ['checkout']));
+});
+
 test('a feature folder written in another letter case is still approved-artifact', { skip: !IGNORES_CASE }, (t) => {
   const feature = setup(t, { make: makeApprovedFeature });
   const rel = 'docs/ux-superpowers/features/CheckOut/screens.json';

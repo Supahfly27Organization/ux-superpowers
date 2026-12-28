@@ -12,6 +12,9 @@ approved anything, and no test or review was run. `example-person`, `example-lea
 The sample approvals of a person say `"assurance": "local-prompt"`, as real ones do, although nobody typed anything.
 A real local approval is a record of what happened in a session, not proof of who did it.
 
+The prototypes and the code are kept short: they show each screen only in its default state, although `screens.json` says
+what it shows in all of them. A real review would report that.
+
 ## Try it
 
 You need Node 22 or later, and git for the last step. Copy this folder somewhere else, so that your changes do not touch the original, and open a
@@ -83,6 +86,7 @@ All paths below `docs/ux-superpowers/`:
 | `project/` | What features share: the architecture, a colour, a button |
 | `features/checkout/feature.json` | The type of change, the code it covers, its documents |
 | `features/checkout/*.json` | The items and what each depends on (`deps`) |
+| `features/checkout/screens.json` | The two screens. `states` says what each shows while loading, without a connection and so on |
 | `features/checkout/decisions/` | The approvals. `covers` holds a hash of each approved item |
 | `features/checkout/evidence/` | The check results, with hashes of what was checked |
 
