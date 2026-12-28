@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+
+# Build and package output
+dist/
+build/
+*.tgz
+
+# Test and evaluation output
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+evals/results/tmp/
+
+# Logs and temporary files
+*.log
+*.tmp
+tmp/
+.cache/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
+.claude/worktrees/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Editors and operating systems
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
