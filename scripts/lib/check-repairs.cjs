@@ -30,13 +30,22 @@ function repairsOf(changed, ui, head) {
 }
 
 /** True when the change of an approved node belongs to designed work that this change also approves. */
-function isDesignWork({ owner, id }, head, finished) {
+function isDesignWork({ owner, id }, head, finished, changed) {
   if (owner !== PROJECT) {
     return finished.includes(owner) && (head.status(owner).nodes[id] ?? 'approved') === 'approved';
   }
   const { nodes, checkpoints } = head.projectStatus();
-  // A node that is gone has no status of its own, so the foundation answers for it.
-  return finished.length > 0 && ['approved', ...SETTLED].includes(nodes[id] ?? checkpoints.foundation.status);
+  if (Object.hasOwn(nodes, id)) return nodes[id] === 'approved';
+  // A node that is gone has no status of its own: the foundation has to be decided again.
+  return checkpoints.foundation.status === 'passed'
+    && changed.some(({ path: file }) => file.startsWith(`${docsFolder(PROJECT)}/decisions/`));
+}
+
+/** An approved node is unchanged while its own level still has it as it was, or has moved it away whole. */
+function isUnchanged({ owner, id, own, moved }, head) {
+  const here = head.definitions.get(owner)?.get(id);
+  if (here) return here.every((found) => found === own || found === moved);
+  return head.anywhere.has(`${id} ${own}`) || head.anywhere.has(`${id} ${moved}`);
 }
 
 /** A bug fix or refactor adds no UI and leaves every approved node as it was. */
@@ -54,8 +63,7 @@ function checkRepairs({ changed, renamed, before }, ui, head, retired) {
     .map(({ file }) => message(file, 'adds a UI file'));
   const edited = before.approved
     .filter((node) => !retired.includes(node.owner))
-    .filter(({ id, own, moved }) => !head.nodes.has(`${id} ${own}`) && !head.nodes.has(`${id} ${moved}`))
-    .filter((node) => !isDesignWork(node, head, finished))
+    .filter((node) => !isUnchanged(node, head) && !isDesignWork(node, head, finished, changed))
     .map((node) => message(node.file, `changes or removes the approved ${node.id}`));
   return [...added, ...edited];
 }

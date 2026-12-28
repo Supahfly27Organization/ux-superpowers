@@ -2,21 +2,16 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { PROJECT, featureDir, featureSlugs, hashProjectFile, loadFeature, loadProject } = require('./artifacts.cjs');
+const { PROJECT, featureDir, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
 const { SETTLED, checkRepairs, statusCommand } = require('./check-repairs.cjs');
-const { CHECKPOINTS } = require('./gates.cjs');
-const { isUiFile, openIssues } = require('./mapping.cjs');
+const { checkUi, uiChanges, uncheckedWarnings } = require('./check-ui.cjs');
 const { compareWithBase, docsFolder } = require('./merge-base.cjs');
-const { matchGlob, pathKey, uxCommand } = require('./paths.cjs');
-const { readRecords } = require('./records.cjs');
-const evidenceSchema = require('../../schemas/evidence.schema.json');
+const { pathKey, uxCommand } = require('./paths.cjs');
 
-const DOCS = 'docs/ux-superpowers';
-const CONFIG_FILE = `${DOCS}/config.json`;
+const CONFIG_FILE = 'docs/ux-superpowers/config.json';
 const RULES_NOTE = 'so this change alters the rules it is judged by. Have it reviewed';
-const VERIFIED_CHECKS = CHECKPOINTS.verified.needs.map((need) => need.name).filter(Boolean);
 
 const once = (load) => {
   const known = new Map();
@@ -46,6 +41,15 @@ function componentFiles(root, nodes, scope) {
   return files;
 }
 
+/** The hashes of every definition of each ID that belongs to the level itself. */
+function definitionsIn({ nodes, duplicates }, scope) {
+  const byId = new Map();
+  for (const node of [...nodes.values(), ...[...duplicates.values()].flat()]) {
+    if (node.scope === scope) byId.set(node.id, [...(byId.get(node.id) ?? []), node.own]);
+  }
+  return byId;
+}
+
 /** The features and the project, each read and derived once. */
 function readHead(root) {
   const slugs = featureSlugs(root).filter((slug) => hasFiles(featureDir(root, slug)));
@@ -57,11 +61,13 @@ function readHead(root) {
     nodes,
   }]));
   const project = loadProject(root);
-  const hashes = [project, ...loaded.values()].flatMap(({ nodes }) => [...nodes.values()]);
+  const levels = [[PROJECT, definitionsIn(project, 'project')],
+    ...[...loaded].map(([slug, level]) => [slug, definitionsIn(level, 'feature')])];
   return {
     features,
     shared: componentFiles(root, project.nodes, 'project'),
-    nodes: new Set(hashes.map(({ id, own }) => `${id} ${own}`)),
+    definitions: new Map(levels),
+    anywhere: new Set(levels.flatMap(([, byId]) => [...byId].flatMap(([id, owns]) => owns.map((own) => `${id} ${own}`)))),
     status: once((slug) => deriveFeature(root, slug)),
     projectStatus: once(() => deriveProject(root)),
   };
@@ -96,7 +102,7 @@ function ruleWarnings(changed, before, head, config, retired) {
   }
   for (const [slug, old] of before.features) {
     const now = head.features.get(slug);
-    if (!old || !now) continue;
+    if (!old.changeType || !now) continue;
     const names = ['changeType', 'sources'].filter((name) => JSON.stringify(old[name]) !== JSON.stringify(now[name]));
     if (names.length) warnings.push(`${docsFolder(slug)}/feature.json: ${names.join(' and ')} changed, ${RULES_NOTE}`);
   }
@@ -108,94 +114,6 @@ function ruleWarnings(changed, before, head, config, retired) {
       + 'those in the sources of features included. List the UI files under ui.include');
   }
   return warnings;
-}
-
-// ---- UI files
-
-/** Every changed UI file with the features that claim it, by their sources or by a component. */
-function uiChanges(root, changed, head, { ui }) {
-  return changed.filter(({ path: file }) => isUiFile(file, ui)).map(({ path: file, status }) => {
-    const key = pathKey(path.join(root, file));
-    const claims = [...head.features]
-      .filter(([, { sources, files }]) => files.has(key) || sources.some((glob) => matchGlob(file, glob)))
-      .map(([slug]) => slug);
-    return { file, status, key, claims, components: head.shared.get(key) ?? [] };
-  });
-}
-
-/** An audit changes nothing, so it does not speak for a file. */
-const speakers = ({ claims }, head) => claims.filter((slug) => head.features.get(slug).changeType !== 'audit');
-
-/** What keeps a feature from releasing its code: the code gate, or else the verification. */
-function featureIssue(root, slug, head) {
-  const derived = { featureStatus: head.status, projectStatus: head.projectStatus };
-  const [before] = openIssues(root, { kind: 'feature', features: [slug], components: [] }, derived);
-  if (before) return before;
-  const { status, missing } = head.status(slug).checkpoints.verified;
-  if (SETTLED.includes(status)) return null;
-  const message = `The feature ${slug} is not verified: its verified checkpoint is ${status}. ${missing[0]}`;
-  return { message, next: statusCommand(slug) };
-}
-
-/** The files that current, passing evidence of the verification names. */
-function verifiedFiles(root, slug, head) {
-  const { records } = readRecords(path.join(featureDir(root, slug), 'evidence'), evidenceSchema);
-  const evidence = records.map(({ data }) => data).filter((data) => VERIFIED_CHECKS.includes(data.check));
-  const { nodes } = head.features.get(slug);
-  const hashOf = once((file) => hashProjectFile(root, file));
-  const isCurrent = (record) => Object.entries(record.covers).every(([id, own]) => nodes.get(id)?.own === own)
-    && Object.entries(record.sources).every(([file, hash]) => hashOf(file) === hash);
-  const isFailedSince = (record) => evidence.some((other) => other.check === record.check && other.verdict !== 'pass'
-    && !(Date.parse(other.at) < Date.parse(record.at)));
-  return new Set(evidence
-    .filter((record) => record.verdict === 'pass' && !isFailedSince(record) && isCurrent(record))
-    .flatMap((record) => Object.keys(record.sources))
-    .map((file) => pathKey(path.join(root, file))));
-}
-
-/** True when the content of the file has been checked, or a person has let the verification pass. */
-function isCovered(item, head, filesOf) {
-  const claims = speakers(item, head);
-  if (claims.some((slug) => head.status(slug).checkpoints.verified.status === 'waived')) return true;
-  // A shared component belongs to no feature, so the evidence of any of them counts.
-  const witnesses = item.components.length ? [...head.features.keys()] : claims;
-  return witnesses.some((slug) => filesOf(slug).has(item.key));
-}
-
-function uncoveredMessage({ file }, slug) {
-  const command = `evidence ${slug ?? '<feature>'} engineering-tests --verdict <verdict> --source "${file}" --by <role>:<agent-id>`;
-  return `${file}: changed but not covered by the verification: no current, passing evidence names it. `
-    + `Next: ${uxCommand(command)}`;
-}
-
-function unknownMessage(file) {
-  return `${file}: this UI file belongs to no feature. Add it to the sources in a feature.json, or create the feature. `
-    + `Next: ${uxCommand('feature <slug> --title <title> --type <type>')}`;
-}
-
-/** Judges each changed UI file. `report(level, message)` files the finding as an error or a warning. */
-function checkUi(root, ui, head, config, report) {
-  const issueOf = once((slug) => featureIssue(root, slug, head));
-  const filesOf = once((slug) => verifiedFiles(root, slug, head));
-  // ui.unknown never goes beyond enforcement, as in the hooks.
-  const unknownLevel = config.ui.unknown === 'block' ? config.enforcement : config.ui.unknown;
-  for (const item of ui) {
-    const { file, status, claims, components } = item;
-    if (!components.length && !speakers(item, head).length) {
-      // Deleting a file that nothing claims leaves no unknown UI behind.
-      if (status !== 'D') report(unknownLevel, unknownMessage(file));
-      continue;
-    }
-    const issues = claims.map(issueOf).filter(Boolean);
-    if (components.length) {
-      const derived = { projectStatus: head.projectStatus };
-      issues.push(...openIssues(root, { kind: 'component', features: [], components }, derived));
-    }
-    for (const { message, next } of issues) report(config.enforcement, `${file}: ${message}. Next: ${next}`);
-    if (!issues.length && status !== 'D' && !isCovered(item, head, filesOf)) {
-      report(config.enforcement, uncoveredMessage(item, speakers(item, head)[0]));
-    }
-  }
 }
 
 // ---- The check
@@ -226,7 +144,8 @@ function runCheck(root, { base, approvers }) {
         + `Get the change approved, then run: ${uxCommand('check --base <ref> --approvers <names>')}`);
     }
     const ui = uiChanges(root, changed, head, config);
-    checkUi(root, ui, head, config, report);
+    checkUi(root, ui, change, head, config, report);
+    warnings.push(...uncheckedWarnings(root, change, head, config));
     errors.push(...checkRepairs(change, ui, head, retired));
   }
   return {

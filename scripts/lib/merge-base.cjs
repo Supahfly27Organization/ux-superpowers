@@ -73,9 +73,12 @@ function diff(root, commit, ...options) {
 /** The changed paths, without rename detection, and the old and new path of every renamed file. */
 function readChanges(root, commit) {
   const plain = diff(root, commit, '--no-renames');
-  const moved = diff(root, commit, '--find-renames', '--diff-filter=R');
+  const changed = Array.from({ length: plain.length / 2 }, (_, i) => ({ status: plain[2 * i], path: plain[2 * i + 1] }));
+  // Without both a path that went and one that came, nothing can have been renamed.
+  const has = (status) => changed.some((item) => item.status === status);
+  const moved = has('A') && has('D') ? diff(root, commit, '--find-renames', '--diff-filter=R') : [];
   return {
-    changed: Array.from({ length: plain.length / 2 }, (_, i) => ({ status: plain[2 * i], path: plain[2 * i + 1] })),
+    changed,
     renamed: new Map(Array.from({ length: moved.length / 3 }, (_, i) => [moved[3 * i + 1], moved[3 * i + 2]])),
   };
 }
@@ -125,6 +128,10 @@ function nodesOf(folder, owner) {
   return { feature, own };
 }
 
+/** The objects of a list in a file that may hold anything. */
+const objectsIn = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : []);
+const filesOf = (node) => (Array.isArray(node.files) ? node.files : []);
+
 /** The files that nodes are hashed from: documents and prototype files, wherever they are. */
 function referencedFiles(folder) {
   const lists = owners(folder).flatMap((owner) => {
@@ -138,7 +145,7 @@ function referencedFiles(folder) {
     return names.map((name) => {
       try {
         const data = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8').replace(/^\uFEFF/, ''));
-        return [...(data.documents ?? []).map((item) => item.path), ...(data.nodes ?? []).flatMap((item) => item.files ?? [])];
+        return [...objectsIn(data?.documents).map((item) => item.path), ...objectsIn(data?.nodes).flatMap(filesOf)];
       } catch {
         return []; // It is not a valid artifact, so it holds no node.
       }
@@ -161,8 +168,8 @@ function applyRenames(folder, renamed) {
     } catch {
       continue;
     }
-    for (const document of data?.documents ?? []) document.path = rename(document.path);
-    for (const node of data?.nodes ?? []) if (Array.isArray(node.files)) node.files = node.files.map(rename);
+    for (const document of objectsIn(data?.documents)) document.path = rename(document.path);
+    for (const node of objectsIn(data?.nodes)) if (filesOf(node).length) node.files = node.files.map(rename);
     fs.writeFileSync(file, JSON.stringify(data));
   }
 }
@@ -190,9 +197,18 @@ function validRecords(folder) {
   })));
 }
 
+/** What a feature claimed: its sources and the files of its components. changeType is null if unreadable. */
+function claimsOf(folder, slug) {
+  const { feature, nodes } = loadFeature(folder, slug);
+  const files = [...nodes.values()]
+    .filter((node) => node.kind === 'PCMP' && node.scope === 'feature')
+    .flatMap((node) => node.data.files ?? []);
+  return { changeType: feature?.changeType ?? null, sources: feature?.sources ?? [], files };
+}
+
 /**
- * What the project held at the merge base: its valid records, its approved nodes and the changeType
- * and sources of its features. The files are written to a temporary folder and read like any project.
+ * What the project held at the merge base: its valid records, its approved nodes and what each of
+ * its features claimed. The files are written to a temporary folder and read like any project.
  */
 function readBase(root, commit, renamed) {
   const tree = listTree(root, commit);
@@ -203,7 +219,7 @@ function readBase(root, commit, renamed) {
     const referenced = [...new Set(referencedFiles(folder))].filter((file) => tree.has(file));
     extract(root, folder, referenced.map((file) => [file, tree.get(file)]));
 
-    const features = new Map(featureSlugs(folder).map((slug) => [slug, loadFeature(folder, slug).feature]));
+    const features = new Map(featureSlugs(folder).map((slug) => [slug, claimsOf(folder, slug)]));
     const records = validRecords(folder);
     const approved = approvedNodes(folder);
     if (renamed.size) {

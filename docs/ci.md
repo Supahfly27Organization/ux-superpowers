@@ -26,15 +26,18 @@ one run in each.
 | A record, an artifact or `config.json` is invalid | Error |
 | A changed UI file is claimed by a feature whose handoff or verified checkpoint is open | Error in `block`, warning in `warn` |
 | A changed UI file is not covered by the verification | Error in `block`, warning in `warn` |
+| A changed UI file still exists, and a designed feature that claimed it no longer does | Error in `block`, warning in `warn` |
 | A changed UI file belongs to no feature, or only to audits | Follows `ui.unknown`, never beyond `enforcement`: `block` only warns in `warn` |
 | `releaseAssurance` is `external-verified` and `--approvers` is empty | Error |
 | A bug fix or refactor adds a UI file, or changes or removes an approved item | Error: correct `changeType` |
 | `config.json`, or the `changeType` or `sources` of an existing feature, changed | Warning |
 | A whole feature folder was removed | Warning: the feature is retired |
 | `ui.include` is empty | Warning: no UI file is checked |
+| A UI file was renamed to a name that `ui.include` does not match | Warning: it is not checked |
+| A changed file that a component contract lists is not matched by `ui.include` | Warning: it is not checked |
 
-With `"enforcement": "off"` only the two record and file errors and the first two warnings above, with the retirement, are
-reported.
+With `"enforcement": "off"` only the two record and file errors and the warnings about changed rules, retired features and
+an empty `ui.include` are reported.
 
 The default is `warn`, so **a new project's check never fails on an open checkpoint**. Set `"enforcement": "block"` in
 `config.json` when it should.
@@ -48,14 +51,20 @@ submodule are not checked**: the diff shows the submodule as one entry. Run the 
 A feature claims a file through its `sources` or through a component contract (PCMP) that lists it. A component contract of
 the project claims it for everyone.
 
+Claims count both as they are and as they were at the merge base. A change cannot drop a greenfield, feature or redesign
+claim and rewrite the file in the same step, whether by removing the feature, narrowing its `sources`, shortening a contract
+or turning it into an audit. Deleting the code together with the feature is fine, and so is moving a file into a component
+contract of the project.
+
 ### Covered by the verification
 
 A UI file that changed and still exists needs one of these:
 
 - evidence with the verdict `pass` for `engineering-tests`, `frontend-review` or `ux-verification` that names the file in its
   sources and is current: nothing it names has changed since, and the same check has not failed since. It must belong to a
-  feature that claims the file; for a shared component any feature will do;
-- a waiver or exception of `verified`, in force, for a feature that claims the file.
+  feature that claims the file; for a shared component any feature will do. Evidence of an audit never counts;
+- a waiver of `verified`, in force, whose record names the file. It releases those files and no others;
+- an exception of `verified`, in force, when no other feature claims the file.
 
 A checkpoint that says `passed` is not enough on its own. Older evidence can keep it passed while the only record that names
 a changed file is out of date. Record the checks after the last change:
@@ -72,7 +81,11 @@ claims changes. Give a feature the narrowest `sources` that are true, and retire
 A change counts as one when it touches the folder of such a feature, or when one of its UI files is claimed by such a feature
 and by no greenfield, feature or redesign one. It may move files: a renamed file is not a new one, also where a contract
 lists it. It is not blamed for design work in the same diff: a designed feature whose artifacts or decisions changed and
-whose handoff is passed.
+whose handoff is passed, or a project document that is approved again.
+
+A repair whose folder is not in the diff is finished business: it is not asked again about a file that a designed feature
+claims, although its evidence can still cover that file. Retire a finished repair by removing its folder, and it is not asked
+about its other files either.
 
 ## Undoing a change
 
@@ -151,7 +164,10 @@ jobs:
           approvers=
           while read -r user; do
             [ -n "$user" ] || continue
-            permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$user/permission" --jq .permission)
+            if ! permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$user/permission" --jq .permission); then
+              echo "Could not read the permission of $user, so this approval is not counted"
+              continue
+            fi
             case $permission in
               admin | write) approvers="$approvers$user," ;;
             esac
@@ -172,8 +188,9 @@ jobs:
 ### Approving reviewers
 
 A review counts when it approves the current head commit and its author has `admin` or `write` permission on the repository
-(GitHub reports `maintain` as `write` and `triage` as `read`). Each lookup that fails fails the step. The list matters only
-when `releaseAssurance` is `external-verified`:
+(GitHub reports `maintain` as `write` and `triage` as `read`). When a permission cannot be read, the step says so and does
+not count that reviewer. The list matters only when `releaseAssurance` is `external-verified`, where the check then fails for
+lack of approvers:
 
 ```json
 { "approvals": { "releaseAssurance": "external-verified" } }

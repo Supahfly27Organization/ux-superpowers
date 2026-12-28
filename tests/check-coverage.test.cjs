@@ -85,5 +85,7 @@ test('failed or outdated evidence does not cover a file, a waiver or exception o
   signed.decide('checkout', 'verified', {
     decision: 'waive', reason: 'later', expires: '2099-01-01T00:00:00Z', covers: coversFor(signed.root, 'checkout', 'verified'),
   });
-  assertClean(check(signed));
+  const result = check(signed);
+  assertNotReported(result, FORM);
+  assertReported(result, 'errors', 'src/Header.tsx', 'not covered');
 });

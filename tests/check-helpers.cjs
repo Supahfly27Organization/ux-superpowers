@@ -94,6 +94,10 @@ function copyOf(template, options) {
   return project;
 }
 
+/** Puts main on the commit of "work" without starting git, which the tests do often enough. */
+const moveMain = (folder) =>
+  fs.copyFileSync(path.join(folder, '.git/refs/heads/work'), path.join(folder, '.git/refs/heads/main'));
+
 /** A project whose state on main is what `prepare` leaves, then the branch "work". */
 function setup(t, { make = makeApprovedFeature, config = BLOCK, prepare, ...options } = {}) {
   const project = copyOf(templateOf(make, options), options);
@@ -102,7 +106,7 @@ function setup(t, { make = makeApprovedFeature, config = BLOCK, prepare, ...opti
     project.configure(config);
     prepare?.(project);
     commit(project.root, 'base');
-    git(project.root, 'branch', '-qf', 'main', 'HEAD');
+    moveMain(project.root);
   }
   return project;
 }
@@ -116,7 +120,7 @@ function check(project, approvers = []) {
 /** Makes the branch the new main, as merging it would. */
 function merge(project) {
   commit(project.root);
-  git(project.root, 'branch', '-qf', 'main', 'HEAD');
+  moveMain(project.root);
 }
 
 const CLEAN = { ok: true, errors: [], warnings: [] };

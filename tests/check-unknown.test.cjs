@@ -27,11 +27,18 @@ test('an unknown UI file follows ui.unknown, which never goes beyond enforcement
 });
 
 test('an audit does not speak for a file, also not through a component it lists', (t) => {
-  const project = setup(t, { config: { enforcement: 'block', ui: { unknown: 'block' } } });
-  project.edit('feature.json', (data) => { data.changeType = 'audit'; });
-  editForm(project);
-  const result = check(project);
-  assertReported(result, 'errors', FORM, 'no feature');
+  const config = { enforcement: 'block', ui: { unknown: 'block' } };
+  const audit = (p) => p.edit('feature.json', (data) => { data.changeType = 'audit'; });
+  const before = setup(t, { config, prepare: audit });
+  editForm(before);
+  assertReported(check(before), 'errors', FORM, 'no feature');
+
+  // Turning the designed feature into an audit takes its claim away.
+  const switched = setup(t, { config });
+  audit(switched);
+  editForm(switched);
+  const result = check(switched);
+  assertReported(result, 'errors', FORM, 'was part of the feature checkout');
   assertReported(result, 'warnings', 'changeType', 'rules it is judged by');
 });
 
