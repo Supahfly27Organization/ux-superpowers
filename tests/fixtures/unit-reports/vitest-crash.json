@@ -1,0 +1,53 @@
+{
+ "numTotalTestSuites": 1,
+ "numPassedTestSuites": 0,
+ "numFailedTestSuites": 1,
+ "numPendingTestSuites": 0,
+ "numTotalTests": 1,
+ "numPassedTests": 0,
+ "numFailedTests": 1,
+ "numPendingTests": 0,
+ "numTodoTests": 0,
+ "snapshot": {
+  "added": 0,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 0,
+  "matched": 0,
+  "total": 0,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 0,
+  "didUpdate": false
+ },
+ "startTime": 1798526974604,
+ "success": false,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [],
+     "fullName": "adds the prices @AC-order-aaaa",
+     "status": "failed",
+     "title": "adds the prices @AC-order-aaaa",
+     "duration": 3.9560000000000173,
+     "failureMessages": [
+      "Error: process.exit unexpectedly called with \"3\" (test file: C:/project/tests/crash.test.js)\n    at process.exit (file:///C:/project/node_modules/vitest/dist/chunks/base.DCg6Jh4N.js:123:9)\n    at C:/project/tests/crash.test.js:2:62\n    at file:///C:/project/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:1695:35\n    at file:///C:/project/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:2864:26\n    at file:///C:/project/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3402:20\n    at new Promise (<anonymous>)\n    at runWithCancel (file:///C:/project/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3397:10)\n    at file:///C:/project/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3381:20\n    at new Promise (<anonymous>)\n    at runWithTimeout (file:///C:/project/node_modules/vitest/dist/chunks/run.zBhXlcZQ.js:3339:10)"
+     ],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    }
+   ],
+   "startTime": 1798526974854,
+   "endTime": 1798526974857.956,
+   "status": "failed",
+   "message": "",
+   "name": "C:/project/tests/crash.test.js"
+  }
+ ]
+}

@@ -1,10 +1,12 @@
 'use strict';
 
 const path = require('node:path');
+const { findColors, functionsAround } = require('../color.cjs');
 const { DESIGNED } = require('../gates.cjs');
 const { matchGlob } = require('../paths.cjs');
-const { colorsIn, sameSpelling } = require('../raw-colors.cjs');
 const { findStyles, isTokenFile } = require('../style-source.cjs');
+const { lineFinder } = require('../text.cjs');
+const { colorKey, isObject, knownColors } = require('../token-values.cjs');
 
 /** The types of work in which something can be missing. "unknown" is a feature.json that cannot be used. */
 const COMPLETE = [...DESIGNED, 'unknown', 'project'];
@@ -17,7 +19,6 @@ const SPACING = /^(?:margin|padding|gap|row-gap|column-gap|grid-gap|(?:margin|pa
 const SPACING_NAME = /spac|gap|gutter|margin|padding|inset/i;
 const LENGTH = /(?<![\w.#$-])-?(\d+(?:\.\d*)?|\.\d+)(px|rem)(?![\w%])/g;
 
-const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const textsOf = (value) => (Array.isArray(value) ? value.filter((one) => typeof one === 'string' && one.trim()) : []);
 const isTexts = (value) => Array.isArray(value) && value.every((one) => typeof one === 'string');
 /** True for a field of a contract in its form: a list of texts, and for "props" an object with a text for each. */
@@ -75,16 +76,6 @@ function valuesOf({ data }) {
   return flat(rest).filter((value) => ['string', 'number'].includes(typeof value));
 }
 
-/** How a message names the tokens by their color, as a Map from color to name. */
-function colorNames(tokens) {
-  return new Map(tokens.flatMap((node) => valuesOf(node).filter((value) => typeof value === 'string').flatMap((value) => {
-    const color = value.trim();
-    const [found] = colorsIn(color, { names: true });
-    const { name } = node.data;
-    return found?.text === color ? [[sameSpelling(color), typeof name === 'string' ? `${node.id} (${name})` : node.id]] : [];
-  })));
-}
-
 /** The distances in pixels that the project has a name for. Empty when nobody said what the spacing is. */
 function spacingValues(tokens, files) {
   const nodes = tokens.filter(({ id, data }) => SPACING_NAME.test(`${id} ${data.title} ${JSON.stringify(data.name ?? '')}`))
@@ -97,16 +88,6 @@ function spacingValues(tokens, files) {
 
 // ---- The code
 
-/** The names of the functions around a place in a value. */
-function functionsAround(value, index) {
-  const open = [];
-  for (const { 0: text, 1: name } of value.slice(0, index).matchAll(/(?<![\w-])([\w-]*)\(|\)/g)) {
-    if (text === ')') open.pop();
-    else open.push(name.toLowerCase());
-  }
-  return open;
-}
-
 /** A second value for a token that is missing, or a shade of a token. */
 const isDerived = (value, index) => functionsAround(value, index).some((name) => ['var', 'color-mix'].includes(name));
 
@@ -115,19 +96,20 @@ function colorProblems({ id, file, styles, lineOf }, { isStrict, known }) {
   if (styles.every(({ place }) => ['definition', 'variable'].includes(place))) return []; // It holds only tokens.
   const found = new Map();
   for (const { at, value, place, names } of styles.filter((style) => style.place !== 'definition')) {
-    for (const { index, text } of colorsIn(value, { names })) {
+    for (const { index, text } of findColors(value, { names })) {
       const isName = names === 'unsure' && /^\w+$/.test(text);
       const isSure = isStrict && place === 'style' && !isName && !isDerived(value, index);
       const severity = isSure ? 'error' : 'note';
-      const key = `${severity} ${sameSpelling(text)}`;
+      const key = `${severity} ${colorKey(text)}`;
       if (!found.has(key)) found.set(key, { severity, text, lines: new Set() });
       found.get(key).lines.add(lineOf(at + index));
     }
   }
   return [...found.values()].map(({ severity, text, lines: [line, ...others] }) => {
-    const token = known.get(sameSpelling(text));
+    const token = known.get(colorKey(text));
+    const { name } = token?.data ?? {};
     const also = others.length ? `, also in ${others.length === 1 ? 'line' : 'lines'} ${quoteList(others)}` : '';
-    const advice = token ? `it is the value of ${token}. Use the name`
+    const advice = token ? `it is the value of ${token.id}${typeof name === 'string' ? ` (${name})` : ''}. Use the name`
       : 'use the name of a token. If none fits, a person decides on a new one';
     const when = severity === 'note' ? 'if people see it, ' : '';
     return { id, file, line, severity, message: `has the raw color ${text}${also}: ${when}${advice}` };
@@ -148,20 +130,6 @@ function spacingProblem({ id, file, styles, lineOf }, allowed) {
   const texts = [...new Set(others.map(({ text }) => text))];
   const message = `has spacing that no token has: ${quoteList(texts)}. Use a token where one fits`;
   return [{ id, file, line: lineOf(others[0].at), message, severity: 'note' }];
-}
-
-/** A function that gives the number of the line of a place in the text. */
-function lineFinder(text) {
-  const starts = [0, ...[...text.matchAll(/\n/g)].map(({ index }) => index + 1)];
-  return (at) => {
-    let [low, high] = [0, starts.length];
-    while (high - low > 1) {
-      const middle = (low + high) >> 1;
-      if (starts[middle] <= at) low = middle;
-      else high = middle;
-    }
-    return low + 1;
-  };
 }
 
 /** The files that these components list, each once, with the styles in it. A file that does not exist yet is left out. */
@@ -194,7 +162,7 @@ function check(context) {
   const isStrict = COMPLETE.includes(changeType);
 
   const files = readFiles(components, context, tokenFiles);
-  const known = colorNames(tokens);
+  const known = knownColors(nodes);
   const allowed = spacingValues(tokens, files);
   const inCode = files.filter(({ holdsTokens }) => !holdsTokens).flatMap((file) => [
     ...colorProblems(file, { isStrict, known }),

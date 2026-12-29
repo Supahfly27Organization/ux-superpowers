@@ -129,22 +129,29 @@ function removedNodes(checkpoint, state) {
     if (state.duplicates.has(id)) return false; // Reported as a duplicate.
     if (!node) return true;
     // A record may also name a node that this checkpoint never covers. That means nothing while it is unchanged.
-    return !isHere(node) && (node.own !== own || signersOf(node).includes(checkpoint));
+    // The kind of a document is not in its hash, so there a record of this checkpoint always means that it left.
+    return !isHere(node) && (node.own !== own || node.kind === 'DOC' || signersOf(node).includes(checkpoint));
   };
   const gone = new Set(signed.flatMap(({ data }) => Object.entries(data.covers).filter(isGone).map(([id]) => id)));
   return [...gone].filter((id) => complete.every(({ data }) => Object.hasOwn(data.covers, id))).sort();
 }
 
-/** The checkpoint that signs a node which left another one, or null when the node is gone. */
-function newSigner(id, { nodes, changeType }) {
-  return nodes.has(id) ? checkpointOf(nodes.get(id), changeType) : null;
+/** What became of a node that left a checkpoint: `node` when it still exists, and the checkpoint that signs it now, if any. */
+function newPlace(id, { nodes, changeType }) {
+  const node = nodes.get(id);
+  return { node, signer: node ? checkpointOf(node, changeType) : null };
 }
 
 /** What a person must do about a node that the checkpoint does not cover any more. */
 function explainRemoval(id, checkpoint, state) {
-  const signer = newSigner(id, state);
+  const { node, signer } = newPlace(id, state);
   const again = `request approval for ${checkpoint} again`;
-  if (!signer) return `${id} was removed after a decision for ${checkpoint}: restore it, or ${again}`;
+  if (!node) return `${id} was removed after a decision for ${checkpoint}: restore it, or ${again}`;
+  if (!signer) {
+    const file = node.kind === 'DOC' ? 'feature.json' : node.file;
+    return `${id} was part of ${checkpoint} and has the kind ${typeOf(node)} now, which nothing can approve at this level: `
+      + `correct its kind in ${file}, or ${again}`;
+  }
   return `${id} was part of ${checkpoint} and is signed at ${signer} now: ${again}`;
 }
 
@@ -279,8 +286,9 @@ function describeProblems(state, checkpoints) {
     ...findCycles(looped, dependencies).map((cycle) => `dependency cycle: ${cycle.join(' -> ')}`),
     ...uncovered,
     ...checkpoints.flatMap((name) => removedNodes(name, state).map((id) => {
-      const signer = newSigner(id, state);
-      return `${id} was covered by a decision for ${name} and ${signer ? `is signed at ${signer} now` : 'no longer exists'}`;
+      const { node, signer } = newPlace(id, state);
+      const unsigned = node ? 'has a kind now that no checkpoint here signs' : 'no longer exists';
+      return `${id} was covered by a decision for ${name} and ${signer ? `is signed at ${signer} now` : unsigned}`;
     })),
   ];
 }

@@ -38,7 +38,7 @@
 Part 1  Core preparation   1 | 2 → 3 | 4
 Part 2  First screen       5 → 6 → 7 → STOP: the owner reviews
 Part 3  Side by side       25 | UX track 8-14 | Frontend track 15-20 | Core track 21
-        Then               26
+        Then               27 | 28 (28 after 13, 14 and 19), then 26
 Part 4  Together           22 → 23 → 24 → the owner decides about the merge
 ```
 
@@ -55,6 +55,10 @@ The owner saw the first screen on 2026-12-29, agreed to Part 3 and to three addi
 - **A. Proper layouts for wide windows.** The example is correct at 768 and 1440 pixels, but empty: a phone screen that was spread out. Eight design reviews did not mention it. Now the structure says what a wide window does (Task 10), each direction shows one (Task 12), the prototype has one that was designed (Task 13), the critic looks for it (Task 25), and the example gets one (Task 26).
 - **B. A rule for when to stop reviewing.** The first screen took five rounds of design reviews and six of code reviews. Each new reviewer found something small from a new side. (Task 25)
 - **C. Early trials of the corrected checks.** The texts were corrected during Task 7 and hardly tried since. They are tried before other skills copy them. (Task 25)
+
+During Part 3 the owner asked how a site that takes a month of work keeps one look, and agreed on 2026-12-29 to a fourth addition:
+
+- **D. One look over many weeks.** Tokens and a list of components existed, but nothing found a wrong font size in the code, a second component with the same job, or a new screen that differs from the earlier ones. Now lint finds the first two (Task 27). All shared parts stand on one page that a person signs, and the critic sees the earlier screens beside the new one (Task 28).
 
 Words used below: a **narrow** window is 360 to 390 pixels wide, a **medium** one 768, a **wide** one 1280 or more.
 
@@ -561,9 +565,42 @@ test('Next.js and React Native are "other", with a sentence that no profile exis
 - [ ] **Step 4: Find out why test folders stay behind in the temporary folder,** and correct `makeProject`. Existing folders are not deleted.
 - [ ] **Step 5: Commit** each point on its own.
 
+### Task 27: Checks for one look in the code (Frontend track)
+
+Starts when Tasks 12 and 16 are merged and have one finder of raw colors.
+
+**Files:** Modify `scripts/lib/lint/components.cjs`, `scripts/lib/style-source.cjs`, `skills/frontend/component-development/`, `skills/ux/design-system/`, `file-formats.md`. Create `scripts/lib/lint/same-job.cjs`. Test `tests/lint-components.test.cjs`, `tests/lint-same-job.test.cjs`.
+
+**Interfaces:** Consumes `TOK` nodes, `readExistingTokens`, `findStyles`, `PCMP.contract`. Produces lint problems for font family, font size, font weight, line height and corner radius outside the tokens, in the files of a `PCMP`, and a note for two components that seem to do the same job.
+
+- [ ] **Step 1: Write the failing tests.** A font family or a text size that no token has, written directly in a shown style, is an error, but only if the project has tokens of that kind. Without such tokens it is one note for the whole project. Weight, line height and corners are notes. `inherit`, `1em`, `100%`, `50%` for a circle, `0` and values inside a token definition are nothing. Tailwind names such as `text-sm` are fine if the theme has them, and `text-[13px]` is not.
+- [ ] **Step 2: Write the failing tests for the same job.** Two `CMP` or `PCMP` nodes, or a new file beside an existing component, are a note if the names say the same (`DataTable`, `OrdersTable` and `TableView` around a `<table>`) and neither lists the other in `reuses`. A wrapper that uses the first one is no duplicate. The note names both files and asks which one stays. It is never an error, because lint cannot know the job.
+- [ ] **Step 3: Implement,** and run it over real projects as in Task 16. Read the errors: none may be wrong in ordinary code.
+- [ ] **Step 4: Trial.** An app with a table, tokens and a task "show the invoices in a table that can be sorted", with and without the skill. Passes when the first table is extended, no size or corner is new, and lint is quiet.
+- [ ] **Step 5: Commit** `feat: ux lint finds foreign type, corners and a second component for the same job`
+
+### Task 28: One page with the whole system, and the look of earlier screens (UX track)
+
+Starts when Tasks 12, 13, 14 and 19 are merged.
+
+**Files:** Modify `skills/ux/design-system/`, `skills/ux/prototype-design/`, `skills/ux/ux-critique/`, `skills/ux/ux-verification/`, `agents/{ui-designer,ux-reviewer,ux-qa}.md`, `file-formats.md`, `scripts/commands/request.cjs`. Create `scripts/lib/lint/system-page.cjs`. Test `tests/lint-system-page.test.cjs`.
+
+**Interfaces:**
+- Produces: `docs/ux-superpowers/project/system.html`, one page without a server and without a package: every token by its name, and every `CMP` in each variant and state, narrow and wide where they differ. Its styles use the tokens, so that it cannot show a value that is not in the list. Each entry has the ID of its `CMP`.
+- The hash of the page is part of what `foundation` signs. The request for that signature names the page to open. A project whose foundation was signed without a page stays signed.
+- Once a component exists in code, the page says so and names its file. Where the project shows its components itself, such as with Storybook, the page links there and does not copy.
+- `ux lint project`: a `CMP`, a variant or a state that the page does not show is an error for a new product, and a note where the system was collected from existing code.
+- The critic and `ux-qa` get the page and pictures of up to three approved screens with the same kind of content. They answer one more question: do the same things look and behave the same, and if not, is there a reason? A difference without a reason is `major` if it changes how something is used, otherwise `minor`.
+
+- [ ] **Step 1: Write the failing tests** for the lint rule, the request and the hash.
+- [ ] **Step 2: Implement and write the texts.** The page comes right after the look is chosen, before the first screens are designed in full. A later feature adds to it only what is missing, and says why an existing part does not do.
+- [ ] **Step 3: Trial, one site in three sessions.** A small shop: orders, then customers, then returns. Each part is made by a fresh agent that knows only the project folder. Passes when the three tables have the same type, distances, corners, header, empty state and way of sorting, no second table component exists, and the page shows everything that is used.
+- [ ] **Step 4: Trial of the critic.** A fourth screen with a table that differs in three small ways. Passes when at least two are found and nothing is invented on the three good ones.
+- [ ] **Step 5: Commit** `feat: one page shows the whole system, and reviews compare with earlier screens`, and send the owner the page and pictures of the three tables.
+
 ### Task 26: The example with a wide layout (last in Part 3)
 
-Starts when Tasks 8 to 20 and 25 are merged. It is also the first walk with all skills.
+Starts when Tasks 8 to 20, 25, 27 and 28 are merged. It is also the first walk with all skills.
 
 **Files:** Modify `examples/room-booking/`, `tests/example.test.cjs`.
 
@@ -619,6 +656,7 @@ The owner decided on 2026-12-28: everything runs on their Claude subscription. T
 |---|---|
 | Trials while writing skills | About 35 agent runs, and 6 to 8 more for Task 25 |
 | Task 26, the example with a wide layout | About 12 |
+| Tasks 27 and 28, one look over many weeks | About 8 |
 | Pilot | One run of each kind, about 6 |
 | C1 critique, C5 design to code: with and without our skill, 8 tasks each | 32 |
 | C8 whole plugin against plain Claude: 4 tasks, 3 times, both ways | 24 |
@@ -644,4 +682,4 @@ The owner decided on 2026-12-28: everything runs on their Claude subscription. T
 | Hooks and gates, extension 6 and 7 | 2, 3, 5, 20. Gates F0 to F6 exist |
 | Definition of Done, extension 9 | 4, 14, 16-20 |
 | Look and personality (D2) | 12, 14, 24 |
-| Additions of 2026-12-29: wide windows; stop rule; early trials | 10, 12, 13, 25, 26; 25; 25 |
+| Additions of 2026-12-29: wide windows; stop rule; early trials; one look over many weeks | 10, 12, 13, 25, 26; 25; 25; 27, 28 |

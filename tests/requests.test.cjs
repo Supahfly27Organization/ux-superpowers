@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadFeature } = require('../scripts/lib/artifacts.cjs');
 const { coversFor, deriveFeature } = require('../scripts/lib/derive.cjs');
-const { appendEvent, authorship } = require('../scripts/lib/events.cjs');
+const { appendEvent, authorship, editLog } = require('../scripts/lib/events.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { readRecords } = require('../scripts/lib/records.cjs');
 const { createRequest, decideByHuman, openRequest, pendingRequests } = require('../scripts/lib/requests.cjs');
@@ -81,12 +81,28 @@ test('a used code stays used when its request file could not be deleted', (t) =>
   assert.match(approve(feature, code).message, /already used or unknown/);
 });
 
+test('a record that another session writes slowly is waited for', (t) => {
+  const feature = setup(t);
+  const { code } = createRequest(feature.root, structure);
+  const request = `.ux-superpowers/requests/${code}.json`;
+  const text = feature.read(request);
+  approve(feature, code);
+  feature.write(request, text);
+  const folder = path.join(feature.root, 'docs/ux-superpowers/features/checkout/decisions');
+  const [record] = fs.readdirSync(folder);
+  const [there, away] = [path.join(folder, record), path.join(feature.root, 'record')];
+  fs.renameSync(there, away);
+  spawn(process.execPath, ['-e', 'setTimeout(() => fs.renameSync(...process.argv.slice(1)), 1500)', away, there], { stdio: 'ignore' });
+  assert.match(approve(feature, code).message, /already used or unknown/);
+  assert.equal(decisions(feature).length, 1);
+});
+
 test('a code that was used without a record says that nothing was recorded', (t) => {
   const feature = setup(t);
   const { code } = createRequest(feature.root, structure);
   // What a crash between the claim and the record leaves behind.
   feature.write(`.ux-superpowers/requests/${code}.used`, '');
-  assertRefused(feature, approve(feature, code), /stopped before.*ux\.cjs" request checkout structure/s);
+  assertRefused(feature, approve(feature, code), /no decision .* found.*ux\.cjs" status checkout before you ask again.*ux\.cjs" request checkout structure/s);
   assert.deepEqual(pendingRequests(feature.root), []);
 });
 
@@ -686,7 +702,9 @@ test('pending requests are those that a person can still confirm', (t) => {
 
 const wrote = (subject, id, data) =>
   ({ type: 'artifact.revised', feature: 'checkout', subject, actor: { type: 'agent', id }, data });
-const eventFiles = ({ root }) => fs.readdirSync(path.join(root, '.ux-superpowers/events'));
+/** What is in the log that holds the edits of the file, or all other events when there is no file. */
+const logOf = ({ root }, rel) =>
+  fs.readFileSync(rel ? editLog(root, rel) : path.join(root, '.ux-superpowers/events/other.jsonl'), 'utf8');
 const ownOf = ({ root }, id) => loadFeature(root, 'checkout').nodes.get(id).own;
 const shaOf = ({ root }, rel) => hashFile(path.join(root, rel));
 
@@ -703,11 +721,8 @@ const logFile = (feature, rel, id) => appendEvent(feature.root, wrote(rel, id, {
 test('an event is one line that starts and ends with a newline', (t) => {
   const feature = setup(t);
   appendEvent(feature.root, wrote('a.json', 'a-1', { sha256: 'x' }));
-  appendEvent(feature.root, wrote('b.json', 'a-1', { sha256: 'y' }));
-  const [file, ...others] = eventFiles(feature);
-  assert.deepEqual(others, []);
-  assert.match(file, /^events-\d{8}\.jsonl$/);
-  const text = feature.read(`.ux-superpowers/events/${file}`);
+  appendEvent(feature.root, wrote('a.json', 'a-1', { sha256: 'y' }));
+  const text = logOf(feature, 'a.json');
   assert.match(text, /^\n\{.*\}\n\n\{.*\}\n$/);
   const event = JSON.parse(text.split('\n')[1]);
   assert.ok(Date.parse(event.at));
@@ -797,8 +812,8 @@ test('a document and a covered file belong to whoever wrote the file', (t) => {
 
 test('damaged lines in the event log are skipped', (t) => {
   const feature = setup(t);
-  logArtifact(feature, 'screens.json', 'writer');
-  const file = path.join(feature.root, '.ux-superpowers/events', eventFiles(feature)[0]);
+  logArtifact(feature, 'design.json', 'writer');
+  const file = editLog(feature.root, `${feature.dir}/design.json`);
   fs.appendFileSync(file, '{"type":"artifact.rev');
   fs.appendFileSync(file, '\nnull\n{}\n');
   feature.addNodes('design.json', [makeNode('CMP-new-aaaa')]);
@@ -810,7 +825,7 @@ test('a typed decision is logged with its session', (t) => {
   const feature = setup(t);
   const { code } = createRequest(feature.root, structure);
   const { file } = approve(feature, code, { sessionId: 's-1' });
-  const event = JSON.parse(feature.read(`.ux-superpowers/events/${eventFiles(feature)[0]}`));
+  const event = JSON.parse(logOf(feature));
   assert.equal(event.type, 'approval.recorded');
   assert.equal(event.subject, file);
   assert.equal(event.actor.type, 'human');

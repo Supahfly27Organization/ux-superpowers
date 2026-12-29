@@ -321,7 +321,8 @@ follows no link out of the project and starts nothing. It keeps the range in `pa
 - **Web:** the project's own Playwright and axe-core. We never install them. If they are missing, the result is "not run,
   blocked", with a command for a person to approve.
 - **Native:** separate adapters. A platform that cannot be tested on the current machine is "not verified", never "passed".
-- **Results come from tool reports,** not from exit codes or an agent's statement.
+- **Results come from tool reports,** not from an agent's statement. For Vitest and Jest the exit code counts too: their reports hide
+  some errors.
 - **Versions and security** are checked against live advisories when the user allows network access, with the date shown.
 
 ## 12. Repository, testing and roadmap

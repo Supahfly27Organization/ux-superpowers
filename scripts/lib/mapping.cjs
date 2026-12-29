@@ -139,6 +139,7 @@ function nextCommand(owner, checkpoint, status) {
   return uxCommand(owner === PROJECT ? 'status' : `status ${owner}`);
 }
 
+const FOUNDATION = { feature: PROJECT, checkpoint: 'foundation' };
 const foundationCommand = (project) => nextCommand(PROJECT, 'foundation', project.checkpoints.foundation.status);
 
 function featureIssue(root, slug, project, cache) {
@@ -153,6 +154,7 @@ function featureIssue(root, slug, project, cache) {
     checkpoint: 'handoff',
     message: `The feature ${slug} is not ready for code: its ${holder} checkpoint is ${status}. ${missing[0]}`,
     next: shared ? foundationCommand(project()) : nextCommand(slug, holder, status),
+    waitsAt: shared ? FOUNDATION : { feature: slug, checkpoint: holder },
   };
 }
 
@@ -167,11 +169,13 @@ function projectIssue(components, project) {
     checkpoint: 'foundation',
     message: `Not approved in the project foundation: ${open.join(', ')}`,
     next: foundationCommand(project()),
+    waitsAt: FOUNDATION,
   };
 }
 
 /**
  * What stands in the way of editing a UI file. Anything else has no open issues and costs nothing.
+ * `waitsAt` names the checkpoint that has to be settled first, which `next` is about.
  * A caller that asks about many files passes one object as `cache`, as for classify.
  */
 function openIssues(root, { kind, features, components }, cache = {}) {

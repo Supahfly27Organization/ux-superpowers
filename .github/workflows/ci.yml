@@ -1,8 +1,12 @@
 name: CI
 
+# Nine jobs. Branches and pull requests that only try out a workflow (trial/...) do not need them.
 on:
   push:
+    branches-ignore: ['trial/**']
+    tags: ['**'] # Without this line, tags would not start it any more.
   pull_request:
+    branches-ignore: ['trial/**']
 
 jobs:
   test:

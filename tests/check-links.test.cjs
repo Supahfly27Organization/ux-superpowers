@@ -69,6 +69,25 @@ test('settings and sources that name a linked folder reach the files behind it',
   assertNotReported(result, 'Made.tsx');
 });
 
+test('an entry of ui.exclude that goes through a link does not exclude the real folder', async (t) => {
+  const project = setup(t, {
+    config: { enforcement: 'block', ui: { include: ['src/**/*.tsx'], exclude: ['app/**'], unknown: 'block' } },
+    prepare: prepareLinked((p) => claimBySources(p, ['src/pay/**'])),
+  });
+  project.write('src/Other.tsx', 'x\n');
+  assert.match(denialOf(await beforeEdit(project, 'src/Other.tsx')), /no feature or component claims it/);
+  assertReported(check(project), 'errors', 'src/Other.tsx', 'belongs to no feature');
+
+  // Also when the UI is included through another link, and not when the real name is excluded.
+  fs.symlinkSync(path.join(project.root, 'src'), path.join(project.root, 'web'), 'junction');
+  fs.appendFileSync(path.join(project.root, '.git/info/exclude'), 'web\n');
+  project.configure({ enforcement: 'block', ui: { include: ['web/**/*.tsx'], exclude: ['app/**', 'src/gen/**'], unknown: 'block' } });
+  project.write('src/gen/Made.tsx', 'x\n');
+  const result = check(project);
+  assertReported(result, 'errors', 'src/Other.tsx', 'belongs to no feature');
+  assertNotReported(result, 'Made.tsx');
+});
+
 test('a feature that claims a file by its sources comes before an audit that lists it', async (t) => {
   const project = setup(t, {
     config: CONFIG,

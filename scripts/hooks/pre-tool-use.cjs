@@ -2,17 +2,18 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { PROJECT, featureSlugs, loadFeature, loadProject } = require('../lib/artifacts.cjs');
+const { PROJECT, featureSlugs, isLocked, loadFeature, loadProject } = require('../lib/artifacts.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
-const { readEvents } = require('../lib/events.cjs');
+const { EDITS, LOST, inspectLog } = require('../lib/events.cjs');
 const { checkpointOf, isAudit } = require('../lib/gates.cjs');
 const { canonicalJson, sha256 } = require('../lib/hash.cjs');
 const { classify, openIssues, unknownLevel } = require('../lib/mapping.cjs');
 const { layout, matchGlob, samePath, toRel, uxCommand } = require('../lib/paths.cjs');
-const { takeTurn } = require('../lib/session.cjs');
+const { readPending } = require('../lib/requests.cjs');
+const { isFirst } = require('../lib/session.cjs');
 const {
-  ASK_TO_REMOVE, addContext, describeUnverified, listOf, nameOf, nodesOfFile, ownersOf, placeOf, quote, recordFolder, safeOwner,
-  unverified,
+  ASK_TO_REMOVE, addContext, describeUnverified, listOf, nameOf, nodesOfFile, ownersOf, placeOf, quote, readableSlugs, recordFolder,
+  safeOwner, unverified,
 } = require('./shared.cjs');
 const { findRelease, runsApprovalHook, startsApproval } = require('./shell.cjs');
 
@@ -22,6 +23,7 @@ const MAX_ISSUES = 3;
 const GUARDING = ['enforcement', 'ui', 'approvals'];
 /** When looking through the log and when the whole release check stops, well before the time limit of the hook. */
 const LIMITS = { log: 4000, all: 7000 };
+const OUT_OF_TIME = 'The check ran out of time before it knew';
 
 const note = (text) => addContext('PreToolUse', text);
 const deny = (permissionDecisionReason) => ({
@@ -87,7 +89,7 @@ function describeConfigEdit(file, input) {
 /** What a change of an approved file reopens: its own approved nodes, and the approved ones that use them. */
 function describeReopening(root, owner, file, rel) {
   // Shared nodes are used in every feature.
-  const owners = owner === PROJECT ? [PROJECT, ...featureSlugs(root)] : [owner];
+  const owners = owner === PROJECT ? [PROJECT, ...readableSlugs(root)] : [owner];
   const approved = owners.flatMap((name) => {
     const isProject = name === PROJECT;
     const { nodes } = isProject ? loadProject(root) : loadFeature(root, name);
@@ -108,22 +110,30 @@ function describeReopening(root, owner, file, rel) {
     + `which reopens ${listOf(checkpoints)} and what comes after it.${direct}`;
 }
 
-/** Artifact files that cannot be read, so that nobody knows which UI files they claim. */
-function unreadableArtifacts(root) {
-  const loaded = [loadProject(root), ...featureSlugs(root).map((name) => loadFeature(root, name, { withProject: false }))];
-  return [...new Set(loaded.flatMap(({ feature, nodes, invalid }) => {
-    const read = new Set([...nodes.values()].map((node) => node.file));
-    return invalid.map(({ file }) => file)
-      .filter((file) => file.endsWith('.json') && !read.has(file) && !(feature && file.endsWith('/feature.json')));
-  }))];
+/** The entries of `invalid` about files and folders that cannot be used, so that nobody knows which UI files they claim. */
+function findUnusable({ feature, nodes, invalid }) {
+  const read = new Set([...nodes.values()].map((node) => node.file));
+  const isUnused = ({ file }) => file.endsWith('.json') && !read.has(file) && !(feature && file.endsWith('/feature.json'));
+  const unusable = invalid.filter((problem) => isLocked(problem) || isUnused(problem));
+  // Nobody can repair a file in a folder that keeps everybody out, so then only the folder is named.
+  return unusable.filter(({ file }) => !unusable.some((other) => isLocked(other) && file.startsWith(`${other.file}/`)));
 }
+
+const unreadableArtifacts = (root) =>
+  [loadProject(root), ...featureSlugs(root).map((name) => loadFeature(root, name, { withProject: false }))].flatMap(findUnusable);
 
 function describeUnknown(root, config, rel) {
   const damaged = unreadableArtifacts(root);
   if (damaged.length) {
     const text = `${quote(rel)} counts as UI. Which feature claims it is not known, because these files cannot be read: `
-      + `${listOf(damaged.map((file) => quote(file)))}. Repair them first.\nNext: ${uxCommand('status')}`;
-    return { mode: config.ui.unknown === 'off' ? 'off' : 'warn', text };
+      + `${listOf([...new Set(damaged.map(({ file }) => quote(file)))])}. Repair them first.`;
+    // Claude can repair what is in a file, and has to be able to go on. Only a person can give access to it.
+    const isForPerson = damaged.some(isLocked);
+    const mode = config.ui.unknown === 'off' ? 'off' : 'warn';
+    return {
+      mode: isForPerson ? config.enforcement : mode,
+      text: `${text}${isForPerson ? ' Tell the user, who has to give access to them.' : ''}\nNext: ${uxCommand('status')}`,
+    };
   }
   return {
     mode: unknownLevel(config),
@@ -140,14 +150,25 @@ function isOnlyAudited(root, { features, components }) {
   return !components.some((id) => nodes.has(id));
 }
 
+/** The next command for an issue. A person who has a request already should not get another one. */
+function describeNext({ feature, next, waitsAt }, pending) {
+  const open = pending.find((request) => request.feature === waitsAt.feature && request.checkpoint === waitsAt.checkpoint);
+  if (open) return ` A request for this waits for a person. Print it again and show it.\nNext: ${uxCommand(`show ${open.code}`)}`;
+  return `\nNext: ${safeOwner(feature) ? next : uxCommand('status')}`;
+}
+
 /** Why a UI file should not be edited yet, as {mode, text}, or null. */
 function findProblem(root, config, found, rel) {
+  if (found.kind === 'unreadable') {
+    return { mode: config.enforcement, text: `${quote(rel)} cannot be checked: ${found.why}. Tell the user.\nNext: ${uxCommand('status')}` };
+  }
   if (!['unknown-ui', 'component', 'feature'].includes(found.kind)) return null;
   if (found.kind === 'unknown-ui' || isOnlyAudited(root, found)) return { ...describeUnknown(root, config, rel), isUnknown: true };
   const issues = openIssues(root, found);
   if (!issues.length) return null;
-  const texts = issues.slice(0, MAX_ISSUES).map(({ feature, message, next }) =>
-    `${quote(message, 400)}\nNext: ${safeOwner(feature) ? next : uxCommand('status')}`);
+  // They only add to a refusal, so it does not wait for a folder that cannot be read.
+  const { pending } = readPending(root);
+  const texts = issues.slice(0, MAX_ISSUES).map((issue) => `${quote(issue.message, 400)}${describeNext(issue, pending)}`);
   if (issues.length > MAX_ISSUES) texts.push(`And ${issues.length - MAX_ISSUES} more.`);
   // The denial would ask for a repair that the rule for records denies.
   const isStray = ({ file }) => recordFolder(root, file);
@@ -163,16 +184,16 @@ function collectNotes({ session_id: session, tool_input: input }, { root, config
   const settings = paths.find(({ file }) => samePath(file, layout(root).config));
   if (settings) notes.push(describeConfigEdit(settings.file, input));
   if (config.enforcement === 'off') return notes;
-  if (configErrors.length && takeTurn(root, session, 'invalid config')) {
+  if (configErrors.length && isFirst(root, session, 'invalid config')) {
     notes.push('The UX Superpowers config is invalid, so the defaults apply, no file counts as UI and no edit is checked. '
       + `To repair: ${quote(configErrors.join('; '))}`);
   }
   for (const { file, rel, found } of paths) {
     if (found.kind !== 'approved-artifact') continue;
     const text = describeReopening(root, found.features[0], file, rel);
-    if (takeTurn(root, session, `reopen ${sha256(text)}`)) notes.push(text);
+    if (isFirst(root, session, `reopen ${sha256(text)}`)) notes.push(text);
   }
-  if (problem?.mode === 'warn' && takeTurn(root, session, `edit ${problem.rel}`)) notes.push(problem.text);
+  if (problem?.mode === 'warn' && isFirst(root, session, `edit ${problem.rel}`)) notes.push(problem.text);
   return notes;
 }
 
@@ -180,11 +201,21 @@ function collectNotes({ session_id: session, tool_input: input }, { root, config
 const findStrictest = (problems) =>
   problems.find(({ mode }) => mode === 'block') ?? problems.find(({ mode }) => mode === 'warn') ?? null;
 
+/** What the file is to the workflow, with a kind of its own when the features cannot be read. */
+function look(root, file, cache) {
+  try {
+    return classify(root, file, cache);
+  } catch (error) {
+    if (!error.isUnreadable) throw error;
+    return { kind: 'unreadable', features: [], components: [], why: error.message };
+  }
+}
+
 function checkFile(input, touched) {
   const places = touched.map((place) => {
     const cache = {};
-    const look = (file) => ({ file, rel: toRel(place.root, file), found: classify(place.root, file, cache) });
-    return { ...place, paths: place.files.map(look) };
+    const paths = place.files.map((file) => ({ file, rel: toRel(place.root, file), found: look(place.root, file, cache) }));
+    return { ...place, paths };
   });
   const [protection] = places.flatMap(({ root, paths }) => paths.map((item) => findProtection(root, item))).filter(Boolean);
   if (protection) return deny(protection);
@@ -203,12 +234,14 @@ function checkFile(input, touched) {
 // ---- Shell
 
 /**
- * The features for which the event log has an edit of a UI file, as {built, isComplete}. The search ends
- * at `end`, and then it is not complete.
+ * The features for which the event log has an edit of a UI file, as {built, gap}. `gap` says why the search is
+ * not complete, or is null: it ends at `end`, and a log that cannot be used says nothing about any feature.
  */
 function findBuilt(root, names, end) {
-  const paths = readEvents(root)
-    .filter(({ type, subject }) => ['artifact.created', 'artifact.revised'].includes(type) && typeof subject === 'string')
+  const { events, problem } = inspectLog(root);
+  const gap = problem && `${problem.message}. Until then nobody knows`;
+  const paths = events
+    .filter(({ type, subject }) => [...EDITS, LOST].includes(type) && typeof subject === 'string')
     .flatMap(({ subject, data }) => (typeof data?.typed === 'string' ? [subject, data.typed] : [subject]));
   const nodes = new Map();
   const nodesOf = (name) => {
@@ -219,34 +252,53 @@ function findBuilt(root, names, end) {
   const built = new Set();
   for (const rel of new Set(paths.reverse())) {
     if (names.every((name) => built.has(name))) break;
-    if (Date.now() >= end) return { built, isComplete: false };
+    if (Date.now() >= end) return { built, gap: gap ?? OUT_OF_TIME };
     // Not the feature in the event: a file can belong to several, and to others than on that day.
     for (const name of ownersOf(root, classify(root, path.resolve(root, rel), cache), nodesOf)) built.add(name);
   }
-  return { built, isComplete: true };
+  return { built, gap };
 }
 
-/** The features with code that lack verified, as `held`, and those for which there was no time, as `unknown`. */
+/** The files of a feature that keep us from knowing which UI files it claims. Code of shared components is not its own. */
+const damageOf = (root, name) => findUnusable(loadFeature(root, name, { withProject: false }))
+  // A folder without a feature.json is what a removed feature leaves behind.
+  .filter(({ file, message }) => !(file.endsWith('/feature.json') && message === 'does not exist'))
+  .map(({ file }) => file);
+
+/** The features with code that lack verified, as `held`, and as `gaps` a sentence about each reason why others could not be checked. */
 function findUnreleasable(root, limits) {
   const start = Date.now();
-  const names = featureSlugs(root);
-  const { built, isComplete } = findBuilt(root, names, start + limits.log);
+  let names;
+  try {
+    names = featureSlugs(root);
+  } catch (error) {
+    if (!error.isUnreadable) throw error;
+    return { held: [], gaps: [`${error.message}. Until then nobody knows whether they have code that is not verified.`] };
+  }
+  const { built, gap } = findBuilt(root, names, start + limits.log);
   const held = [];
   const unknown = [];
+  const damaged = [];
   for (const name of [...names].sort((a, b) => built.has(b) - built.has(a))) {
-    if (!built.has(name) && isComplete) continue;
+    const damage = built.has(name) || gap ? [] : damageOf(root, name);
+    if (!built.has(name) && !gap && !damage.length) continue;
     const isLate = Date.now() >= start + limits.all;
     const [status] = isLate ? [] : unverified(root, [name]);
     if (status && built.has(name)) held.push(status);
+    else if (damage.length) damaged.push(...damage);
     else if (status || isLate) unknown.push(name);
   }
-  return { held, unknown };
+  const what = 'have code that is not verified';
+  return { held, gaps: [
+    ...(unknown.length ? [`${gap ?? OUT_OF_TIME} whether these features ${what}: ${listOf(unknown.map(nameOf))}.`] : []),
+    ...(damaged.length ? [`Nobody knows whether some features ${what}, because these cannot be read: ${listOf(damaged.map((file) => quote(file)))}. `
+      + 'Repair them first.'] : []),
+  ] };
 }
 
-const describeUnchecked = (names, isBlocking) =>
-  `The check ran out of time before it knew whether these features have code that is not verified: ${listOf(names.map(nameOf))}.\n`
-  + (isBlocking ? 'Tell the user, who can run this command themselves when none of them does.\n' : '')
-  + `Next: ${uxCommand('status')}`;
+const describeGaps = (gaps, isBlocking) => [
+  ...gaps, ...(isBlocking ? ['Tell the user, who can run this command themselves when no such code is left.'] : []), `Next: ${uxCommand('status')}`,
+].join('\n');
 
 function checkShell({ tool_input: input }, { root, config, limits = LIMITS }) {
   if (startsApproval(input?.command)) {
@@ -260,10 +312,10 @@ function checkShell({ tool_input: input }, { root, config, limits = LIMITS }) {
   if (config.enforcement === 'off') return null;
   const release = findRelease(input?.command);
   if (!release) return null;
-  const { held, unknown } = findUnreleasable(root, limits);
+  const { held, gaps } = findUnreleasable(root, limits);
   const isBlocking = config.enforcement === 'block';
   const texts = [
-    ...(held.length ? [describeUnverified(held)] : []), ...(unknown.length ? [describeUnchecked(unknown, isBlocking)] : []),
+    ...(held.length ? [describeUnverified(held)] : []), ...(gaps.length ? [describeGaps(gaps, isBlocking)] : []),
   ];
   if (!texts.length) return null;
   const text = `${release}: ${texts.join('\n')}`;

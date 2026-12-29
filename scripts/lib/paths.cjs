@@ -38,6 +38,42 @@ function findRoot(startPath) {
   }
 }
 
+/**
+ * True for the error about a path that does not exist. A file in the place of one of its folders is ENOENT on
+ * Windows and ENOTDIR elsewhere, and on every system when that folder itself is listed.
+ */
+const isMissing = (error) => ['ENOENT', 'ENOTDIR'].includes(error.code);
+
+/** True when something has this name, also a link that leads nowhere. */
+function isThere(absPath) {
+  try {
+    return Boolean(fs.lstatSync(absPath));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What stands in the way at the first of these folders that is not one or cannot be opened, as {path, why}. Null
+ * when all of them can be used, and when one does not exist: then nothing is at the ones below it either. `folders` go from the
+ * outside in. This tells a folder that somebody deleted from a file or a dead link in its place.
+ */
+function findObstacle(folders) {
+  for (const folder of folders) {
+    try {
+      if (!fs.statSync(folder).isDirectory()) return { path: folder, why: 'is not a folder' };
+      fs.accessSync(folder, fs.constants.R_OK | fs.constants.X_OK); // stat only needs the folder around it.
+    } catch (error) {
+      if (!isMissing(error)) return { path: folder, why: cannotRead(error) };
+      return isThere(folder) ? { path: folder, why: 'is a link that leads nowhere' } : null;
+    }
+  }
+  return null;
+}
+
+/** What to say about a file or folder that exists, to follow its name. */
+const cannotRead = (error) => `cannot be read (${error.code ?? error.message})`;
+
 function segments(absPath) {
   return path.resolve(absPath).split(path.sep).filter(Boolean);
 }
@@ -85,17 +121,39 @@ function fileKeys(root, rel) {
 }
 
 /**
+ * The folders that a glob starts with, when they lead through a link: `typed` as the glob names them,
+ * `real` for the place behind the link and `rest` for the rest of the glob. Null when there is no link.
+ */
+function linkIn(root, glob) {
+  const text = glob.replace(/^\.\//, '');
+  const [fixed] = text.split(/[*?]/, 1);
+  const end = fixed === text && !text.endsWith('/') ? text.length : fixed.lastIndexOf('/');
+  if (end <= 0) return null;
+  const typed = text.slice(0, end);
+  const real = toRel(realPath(path.resolve(root)), realPath(path.resolve(root, typed)));
+  return fold(real) === fold(typed) ? null : { typed, real, rest: text.slice(end) };
+}
+
+/**
  * The glob and, when the folders that it starts with lead through a link, the glob for the place behind
  * it. Git knows a file only by that place.
  */
 function globsBehind(root, glob) {
-  const text = glob.replace(/^\.\//, '');
-  const [fixed] = text.split(/[*?]/, 1);
-  const end = fixed === text && !text.endsWith('/') ? text.length : fixed.lastIndexOf('/');
-  if (end <= 0) return [glob];
-  const start = text.slice(0, end);
-  const real = toRel(realPath(path.resolve(root)), realPath(path.resolve(root, start)));
-  return fold(real) === fold(start) ? [glob] : [glob, (real + text.slice(end)).replace(/^\//, '')];
+  const link = linkIn(root, glob);
+  return link ? [glob, (link.real + link.rest).replace(/^\//, '')] : [glob];
+}
+
+/**
+ * A function that gives all names of a project-relative path behind links: the path itself, and the names
+ * that it has when it is reached through the links that these globs start with.
+ */
+function namesThrough(root, globs) {
+  const links = globs.flatMap((glob) => linkIn(root, glob) ?? []);
+  return (rel) => [rel, ...links.flatMap(({ typed, real }) => {
+    if (fold(rel) !== fold(real) && real && !fold(rel).startsWith(`${fold(real)}/`)) return [];
+    const below = rel.split('/').slice(real ? real.split('/').length : 0);
+    return [[typed, ...below].join('/')];
+  })];
 }
 
 /**
@@ -274,6 +332,7 @@ const CI_GUIDE = inPlugin('docs/ci.md');
 const REVIEW_ROUNDS = inPlugin('skills/orchestration/using-ux-superpowers/references/review-rounds.md');
 
 module.exports = {
+  cannotRead, findObstacle,
   CI_GUIDE, REVIEW_ROUNDS, describeUnmatched, explainPattern, fileKeys, fileMatcher, findFiles, findRoot, globsBehind, layout, matchGlob,
-  pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
+  isMissing, namesThrough, pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
 };

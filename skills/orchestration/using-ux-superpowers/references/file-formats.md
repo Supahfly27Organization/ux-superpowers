@@ -126,10 +126,29 @@ use, not the whole library. Get the IDs with `ux id TOK action` and `ux id CMP b
 {
   "schema": "ux/nodes@1",
   "nodes": [
-    { "id": "TOK-action-aaaa", "kind": "TOK", "title": "Action color", "deps": [], "value": "#0b5fff" }
+    {
+      "id": "TOK-paper-aaaa", "kind": "TOK", "title": "Ground of every page", "deps": [],
+      "name": "--color-paper", "$type": "color", "$value": "#ffffff"
+    },
+    {
+      "id": "TOK-action-aaaa", "kind": "TOK", "title": "Action color: main buttons and links", "deps": [],
+      "name": "--color-action", "$type": "color", "$value": "#0b5fff", "pairs": [{ "on": "TOK-paper-aaaa", "use": "text" }]
+    }
   ]
 }
 ```
+
+- `name`: the variable in the CSS, or the path in a token file. A value that the code has keeps its name.
+- `$type` and `$value` go together. The types: `color`, `dimension`, `fontFamily`, `fontWeight`, `duration`, `cubicBezier`, `number`,
+  `strokeStyle`, `border`, `transition`, `shadow`, `gradient`, `typography`. Write the value as in CSS, or as `{<ID>}` to take that of
+  another token, which then stands in `deps`. A dark theme has nodes of its own, with the same `name`.
+- `pairs`: what a color stands on, with its `use`. `text` needs a contrast of 4.5, `large-text` (from 24 pixels, or bold from 18.66) and
+  `ui` (icons, edges of fields, focus) need 3. `ux lint` calculates it, and a pair below is an error. It calculates with hex, `rgb()`,
+  `hsl()` and `oklch()`. All else, such as `color-mix()`, a gradient or a transparent ground, is a note: check it in a picture.
+- Older tokens have only `value`. They stay valid, and without `pairs` nobody checks their contrast.
+
+A `CMP` that exists in the code names its file in `exists`. `ux tokens` lists the variables and token files that the code has,
+and what it left out.
 
 `docs/ux-superpowers/project/components.json`:
 
@@ -380,6 +399,9 @@ ux request reorder structure
 
 Needed: an approved structure, a prototype, two passed reviews and no open critical finding.
 
+A new product, or a redesign that may look different, first needs a chosen look: `visual-design`, then `design-system`. The pages that
+the person chooses from are in `directions/` of the feature. They are sketches: no node lists them.
+
 Write the prototype first, for example `docs/ux-superpowers/features/reorder/prototype/order.html`, with real content and every
 state. While a file that a `PROTO` node lists does not exist, no checkpoint of the feature passes.
 
@@ -415,6 +437,12 @@ without an approved design as soon as `ui.include` matches it.
 
 A feature component depends on every screen it appears on. `files` must list every file of the prototype, styles and images
 included: only listed files are part of the approval.
+
+In the CSS of a prototype, colors come from the tokens: `var(--color-action)`. As soon as the feature or the project has a color as a
+`TOK` node, a color that a rule, a class such as `bg-[#f00]` or a script writes itself is an error in `ux lint`. It is only a note where
+it can be right: in an `<svg>`, for print, in `@property` and as the fallback of a variable. The bar that switches the states has the class `tool`, and its colors, typeface
+and sizes do not count. More than six text sizes, or a default typeface or color without a reason in
+`personality.md` or `direction`, is a note.
 
 A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
 In `strings`, each text has a key of your choice, the `text` itself and, if you like, a `note` for translators and `max`, the most
@@ -517,7 +545,8 @@ Every `PCMP` node lists its files.
     },
     {
       "id": "API-reorder-aaaa", "kind": "API", "title": "Add a past order to the cart", "deps": ["REQ-reorder-aaaa"],
-      "request": "POST /cart/from-order/{orderId}", "response": "The cart, and the items that were not available"
+      "request": "POST /cart/from-order/{orderId}", "response": "The cart, and the items that were not available",
+      "contract": { "file": "server/openapi.json", "operation": "POST /cart/from-order/{orderId}" }
     },
     {
       "id": "PCMP-reorder-aaaa", "kind": "PCMP", "title": "ReorderButton", "deps": ["CMP-reorder-aaaa", "API-reorder-aaaa"],
@@ -563,6 +592,25 @@ A contract is optional. `ux lint` names the components without one in a single n
 contracts. That is no fault: leave finished work as it is, because a new contract is a change of the node and reopens `handoff`. In a bug
 fix, a refactor, an emergency and an audit, nobody asks for it.
 
+**`contract` of an `API` node** says where the server describes this request. It is optional:
+
+- `file` is an OpenAPI file, 3.0 or 3.1, as JSON. The path starts in the project folder, also when the client is in a folder of its own.
+  The file may lie outside the client, but not outside the project, also not behind a link.
+- `operation` is the method and the path as the file writes it under `paths`, with the names in braces: `GET /orders/{id}`. Nothing of
+  `servers` is part of it. Never write an `operationId`: not every server gives one.
+- `ux lint` reports an operation that the file does not have. YAML it cannot read, so there it gives only a note.
+- As long as nobody has confirmed a request, the node also has `"assumed": true`, with a `contract` or without.
+  If only a time is assumed, such as a time limit, it goes into `handoff-notes.md`, without `assumed`.
+
+Adding or changing a `contract` reopens the handoff. A new version of the file does not, so run `ux lint` after each one.
+
+`ux lint` also searches the files of the `PCMP` nodes for secrets. A private key, a known sort of token or a password in an address is an
+error. A text that only looks like one is a note. So is a password in an address if it is for `localhost` or does not look generated.
+Everybody can read what the browser gets, so a secret belongs on the server.
+
+Not searched: names such as `Pay.test.tsx` or `Pay.stories.tsx`, and every file below a folder `test`, `tests`, `e2e`, `mock`, `mocks`,
+`fixture`, `fixtures`, `__tests__`, `__mocks__` or `__fixtures__`. Keep no code of the app there.
+
 By default an agent signs the handoff. Compare it with the approved design first:
 
 ```bash
@@ -586,6 +634,9 @@ ux evidence reorder engineering-tests --verdict pass --by developer
 ux evidence reorder frontend-review --verdict pass --by frontend-reviewer:<agent-id>
 ux evidence reorder ux-verification --tool playwright --report playwright-report.json --verdict pass --by ux-qa:<agent-id>
 ```
+
+With Vitest or Jest, `--tool vitest --report <path> --exit-code=<n>` in place of the verdict of `engineering-tests` computes it from the
+[JSON report](../../../../docs/unit-test-reports.md) and the exit code of the run.
 
 For `ux-verification`, give the Playwright report whose path `ux-qa` returns and, with `--verdict`, always the verdict of `ux-qa`: it
 also sees what no test covers, and the worse of both counts. The report needs a passed test with the tag `@<AC ID>` for each

@@ -2,8 +2,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { hashDefinition, hashNode, hashProjectFile } = require('../lib/artifacts.cjs');
-const { allNodes, readEvents } = require('../lib/events.cjs');
+const { hashDefinition, hashNode, hashProjectFile, loadProject } = require('../lib/artifacts.cjs');
+const { allNodes, readEvents, readLatestEdits } = require('../lib/events.cjs');
 const { hashFile, hashLoosely, normalizeText, sha256 } = require('../lib/hash.cjs');
 const { samePath } = require('../lib/paths.cjs');
 const { validate } = require('../lib/schema.cjs');
@@ -63,14 +63,16 @@ function describeVersion({ nodes, definitions, isUnreadable, ...hashes }) {
  * after a formatter, or when nothing can be told.
  */
 function findUnseen(root, file, { text, isExact }, old, isArtifact) {
-  const events = readEvents(root).reverse();
-  const isOfFile = ({ subject }) => typeof subject === 'string' && samePath(path.resolve(root, subject), file);
-  const last = events.find((event) => isOfFile(event) && typeof event.data?.sha256 === 'string');
+  const edits = readLatestEdits(root, file).reverse();
+  const last = edits.find(({ data }) => typeof data?.sha256 === 'string');
   const hash = sha256(normalizeText(text));
   const loose = hashLoosely(Buffer.from(text, 'utf8'));
   // Without a loose hash, text that is not exact can differ from what was logged for no reason.
   if (!last || last.data.sha256 === hash || (!isExact && !last.data.loose)) return null;
 
+  // Only for a file that could not be used when it was last logged, or whose nodes come from another one.
+  const events = old?.length && !edits.some(({ data }) => data?.definitions) ? readEvents(root).reverse() : edits;
+  const isOfFile = ({ subject }) => typeof subject === 'string' && samePath(path.resolve(root, subject), file);
   const known = events.find((event) => isOfFile(event) && event.data?.definitions)?.data.definitions;
   const ownOf = (item) => hashNode(item, (rel) => hashProjectFile(root, rel));
   const isDifferent = (item) => {
@@ -87,6 +89,16 @@ function findUnseen(root, file, { text, isExact }, old, isArtifact) {
     definitions: Object.fromEntries((old ?? []).map((item) => [item.id, hashDefinition(item)])),
     isUnreadable,
   });
+}
+
+/** All nodes, or only those of the project when the features cannot be read: the edit still has to be logged. */
+function knownNodes(root) {
+  try {
+    return allNodes(root);
+  } catch (error) {
+    if (!error.isUnreadable) throw error;
+    return [...loadProject(root).nodes.values()];
+  }
 }
 
 /**
@@ -106,7 +118,8 @@ function readEdit(root, file, { response, isArtifact }) {
   const unseen = before && isText ? findUnseen(root, file, before, old, isArtifact) : null;
   if (before && normalizeText(before.text) === normalizeText(content)) return { edit: null, unseen };
 
-  const all = allNodes(root);
+  const parsed = isArtifact ? parseNodes(content) : [];
+  const all = knownNodes(root);
   const held = nodesOfFile(root, all, file);
   const isChanged = ({ id, data }) => {
     const item = old?.find((other) => other.id === id);
@@ -117,7 +130,8 @@ function readEdit(root, file, { response, isArtifact }) {
     loose: hashLoosely(bytes) ?? undefined,
     nodes: Object.fromEntries(held.filter(isChanged).map(({ id, own }) => [id, own])),
     definitions: Object.fromEntries(held.filter(({ kind }) => kind !== 'DOC').map(({ id, data }) => [id, hashDefinition(data)])),
-    isUnreadable: isArtifact && !parseNodes(content),
+    // Also when its nodes are not known, because the folder around it cannot be listed.
+    isUnreadable: !parsed || parsed.some(({ id }) => !held.some((node) => node.id === id)),
   });
   return { edit, unseen, nodes: all };
 }

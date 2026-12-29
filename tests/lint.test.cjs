@@ -295,6 +295,44 @@ test('a listed file that is too large for the rules is an error, unless it is bi
   assert.deepEqual(lint(f.root, 'project', { folder }), []);
 });
 
+test('a listed file in UTF-16 or behind a link out of the project is an error, because no rule sees its text', (t) => {
+  const f = setup(t);
+  const folder = noRules(t);
+  const elsewhere = tempFolder(t);
+  fs.writeFileSync(path.join(elsewhere, 'pay.html'), '<form>Pay</form>\n');
+  fs.symlinkSync(elsewhere, path.join(f.root, 'linked'), 'junction');
+  fs.symlinkSync(path.join(f.root, 'prototype'), path.join(f.root, 'inside'), 'junction');
+  const utf16 = Buffer.from('<form>Pay</form>\n', 'utf16le');
+  const files = {
+    'prototype/bom.html': Buffer.concat([Buffer.from([0xff, 0xfe]), utf16]),
+    'prototype/big-endian.html': Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(utf16).swap16()]),
+    'prototype/no-bom.html': utf16,
+    // Without a zero byte this would be read as other text.
+    'prototype/chinese.html': Buffer.from('\uFEFF\u4ed8\u6b3e', 'utf16le'),
+    'prototype/large.html': Buffer.from('x'.repeat(MAX_TEXT_BYTES), 'utf16le'),
+  };
+  for (const [file, content] of Object.entries(files)) f.write(file, content);
+  // Pictures are no text, and a link that stays in the project hides nothing.
+  f.write('prototype/pay.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1]));
+  f.write('prototype/empty.html', '');
+  f.editNode('design.json', 'PROTO-pay-aaaa', {
+    files: ['prototype/pay.png', 'prototype/empty.html', 'inside/pay.html', 'linked/pay.html', ...Object.keys(files)],
+  });
+
+  const problems = lint(f.root, 'checkout', { folder });
+  assert.deepEqual(problems.map(({ rule, id, file, severity }) => [rule, id, file, severity]),
+    ['linked/pay.html', ...Object.keys(files)].map((file) => ['files', 'PROTO-pay-aaaa', file, 'error']));
+  assert.match(problems[0].message, /link out of the project.*no rule has checked it/);
+  assert.ok(!problems[0].message.includes(elsewhere));
+  for (const { message } of problems.slice(1)) assert.match(message, /UTF-16.*no rule has checked it: save it as UTF-8/);
+  // The rules get the text of the others only.
+  const readable = ruleFolder(t, { 'read.cjs': `module.exports = { rule: 'read', check: ({ nodes, readText }) =>
+    nodes.get('PROTO-pay-aaaa').data.files.filter((file) => readText(file) !== null)
+      .map((file) => ({ id: null, file, message: 'has text', severity: 'note' })) };` });
+  const read = lint(f.root, 'checkout', { folder: readable }).filter(({ rule }) => rule === 'read');
+  assert.deepEqual(read.map(({ file }) => file), ['prototype/empty.html', 'inside/pay.html']);
+});
+
 test('a line is printed after its file', () => {
   const problem = { rule: 'colors', id: 'PCMP-pay-aaaa', file: 'src/Pay.tsx', line: 12, message: 'x', severity: 'error' };
   assert.equal(describeProblem(problem), 'colors: PCMP-pay-aaaa in src/Pay.tsx:12: x');

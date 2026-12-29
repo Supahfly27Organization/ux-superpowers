@@ -47,9 +47,21 @@ function takeTurn(root, sessionId, note, limit = 1) {
   return place >= 0 && place < limit;
 }
 
+/**
+ * True when this note was not given in this session yet, and also when that cannot be told: a note that
+ * comes twice is better than one that never comes. Not for something that has to end, such as a refusal to stop.
+ */
+function isFirst(root, sessionId, note) {
+  try {
+    return takeTurn(root, sessionId, note);
+  } catch {
+    return true;
+  }
+}
+
 /** The same for a note about one file, in all sessions of the project together. Each file has its own few notes. */
-const takeFileTurn = (root, file, note) => takeTurn(root, `file-${sha256(pathKey(file)).slice(0, 32)}`, note);
+const isFirstForFile = (root, file, note) => isFirst(root, `file-${sha256(pathKey(file)).slice(0, 32)}`, note);
 
 const hasNote = (root, sessionId, note) => readNotes(root, sessionId).some((entry) => entry.note === note);
 
-module.exports = { hasNote, takeFileTurn, takeTurn };
+module.exports = { hasNote, isFirst, isFirstForFile, takeTurn };

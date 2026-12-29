@@ -3,7 +3,7 @@
 const { PROJECT } = require('../lib/artifacts.cjs');
 const { isError, lint } = require('../lib/lint.cjs');
 const { fileMatcher, uxCommand } = require('../lib/paths.cjs');
-const { takeFileTurn } = require('../lib/session.cjs');
+const { isFirstForFile } = require('../lib/session.cjs');
 const { listOf, nameOf, placeOf, quote, safeOwner } = require('./shared.cjs');
 
 /** How many errors the note shows. The command shows the rest. */
@@ -42,7 +42,7 @@ function describeErrors(root, file, { rel, sha256, nodes }) {
   const owners = listingOwners(root, nodes, isFile);
   if (!owners.length) return null;
   const { errors, having } = findErrors(root, owners, isFile);
-  if (!errors.length || !takeFileTurn(root, file, `lint ${sha256}`)) return null;
+  if (!errors.length || !isFirstForFile(root, file, `lint ${sha256}`)) return null;
   const more = errors.length - MAX_SHOWN;
   return [
     `${quote(rel)} has ${errors.length} error${errors.length > 1 ? 's' : ''} in ux lint, as part of ${listOf(having.map(nameOf), MAX_SHOWN)}:`,
