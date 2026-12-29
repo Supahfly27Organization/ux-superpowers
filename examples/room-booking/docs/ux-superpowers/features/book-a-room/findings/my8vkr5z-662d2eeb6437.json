@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-h6cv",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "PCMP-sign-nruv"
+  ],
+  "evidence": "ux-qa, round 1: success-no-end at 768 px with the text spacing of WCAG 1.4.12: the page scrolls 35 px sideways. Nothing is lost",
+  "recommendation": "Let the words break",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:42:55.367Z"
+}

@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { at, button, comeBack, expect, haveBirch, json, never, noConnection, outlast, result, rooms, status, waitInVain, type Server } from './support.ts';
+import { at, button, comeBack, expect, haveBirch, json, more, names, never, noConnection, outlast, result, rooms, status, waitInVain, type Server } from './support.ts';
 
 type Reach = (page: Page, server: Server, context: BrowserContext) => Promise<void>;
 const open = async (page: Page) => {
@@ -11,6 +11,26 @@ const book = async (page: Page, name = 'Birch') => button(page, `Book ${name}`).
 /** How to get the app into each state of the prototype. The names are the addresses of the prototype. */
 export const states: Record<string, Reach> = {
   default: open,
+  'default-twelve': async (page, server) => {
+    server.free[30] = [...server.free[30], ...more];
+    await open(page);
+    await expect(names(page)).toHaveCount(12);
+  },
+  // The person has left the question about Birch, and the booking would still run.
+  'default-maybe': async (page, server, context) => {
+    await states['error-maybe-yours']!(page, server, context);
+    await button(page, 'Back to the free rooms').click();
+    await expect(button(page, 'Book Alder')).toBeVisible();
+  },
+  'default-long-names': async (page, server) => {
+    const named = (room: typeof rooms.birch, name: string) => ({ ...room, name });
+    server.free[30] = [
+      rooms.alder, named({ ...rooms.chestnut, seats: 24 }, 'Rhododendron and Wisteria Conference Room'),
+      named(rooms.birch, 'Llanfairpwllgwyngyllgogerychwyrndrobwll'), named(rooms.willow, 'The Old Library on the Garden Side, Second Door on the Left'),
+    ];
+    await page.goto('/');
+    await expect(names(page)).toHaveCount(4);
+  },
   'default-60': async (page) => {
     await open(page);
     await page.getByText('60 minutes').click();
@@ -81,7 +101,7 @@ export const states: Record<string, Reach> = {
     };
     await open(page);
     await book(page);
-    await expect(result(page, 'Birch was just taken')).toBeVisible();
+    await expect(result(page, 'Birch was already taken')).toBeVisible();
   },
   'error-none-left': async (page, server) => {
     server.onBooking = async (route) => {
@@ -91,7 +111,7 @@ export const states: Record<string, Reach> = {
     await open(page);
     await page.getByText('60 minutes').click();
     await book(page, 'Maple');
-    await expect(result(page, 'Maple was just taken')).toBeVisible();
+    await expect(result(page, 'Maple was already taken')).toBeVisible();
   },
   'error-checking': async (page, server) => {
     server.onBooking = never;
@@ -132,7 +152,7 @@ export const states: Record<string, Reach> = {
     await outlast(page, button(page, 'Try Birch again'));
     server.onBooking = status(409);
     await button(page, 'Try Birch again').click();
-    await expect(result(page, 'Birch is taken, perhaps by you')).toBeVisible();
+    await expect(result(page, 'Birch was already taken, perhaps by you')).toBeVisible();
   },
   'error-unknown': async (page, server) => {
     server.onBooking = noConnection;
@@ -174,7 +194,13 @@ export const states: Record<string, Reach> = {
   'permission-denied': async (page, server) => {
     server.onRooms = () => status(401);
     await page.goto('/');
-    await expect(result(page, 'The server does not know this device')).toBeVisible();
+    await expect(result(page, 'The server does not let you in')).toBeVisible();
+  },
+  'permission-denied-maybe': async (page, server, context) => {
+    await states['default-maybe']!(page, server, context);
+    server.onRooms = () => status(401);
+    await button(page, 'Check again').click();
+    await expect(result(page, 'Birch may be yours')).toBeVisible();
   },
   offline: async (page, _server, context) => {
     await open(page);
@@ -218,7 +244,7 @@ export const states: Record<string, Reach> = {
       await status(409)(route);
     };
     await book(page, 'Maple');
-    await expect(result(page, 'Maple was just taken')).toBeVisible();
+    await expect(result(page, 'Maple was already taken')).toBeVisible();
     await expect(button(page, 'Book Birch')).toBeVisible();
   },
   'after-offline': async (page, _server, context) => {

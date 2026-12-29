@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-o4v4",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PROTO-book-lbh2",
+    "SCR-book-mqvr"
+  ],
+  "evidence": "Both reviewers, round 2: in the prototype, from default-maybe or error-maybe-yours, then 60 and 30 minutes: Birch is in the list with Book while \"Birch may be yours\" still stands above it, also after Birch is booked. SCR-book says the line goes then",
+  "recommendation": "The app drops the line as SCR-book says. In the prototype, drop it too with the next change of the design",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:13:18.884Z"
+}

@@ -211,7 +211,7 @@ which is local and can go at any time, and the CI workflow if you added one. Wit
 - [Configuration](docs/configuration.md): every setting
 - [CI check](docs/ci.md): setup and rules
 - [File formats](skills/orchestration/using-ux-superpowers/references/file-formats.md): how to write requirements, screens and components
-- [The example app](examples/room-booking/README.md): one screen from the brief to checked React code. Agents did the work and the reviews; the approvals are samples
+- [The example app](examples/room-booking/README.md): a redesign from an old screen to checked React code. Agents did the work and the reviews; the approvals are samples
 - [Architecture](docs/architecture.md): why it works this way
 - [Evaluation](evals/README.md): how it is measured what the plugin changes, and [what came out so far](evals/results/README.md)
 

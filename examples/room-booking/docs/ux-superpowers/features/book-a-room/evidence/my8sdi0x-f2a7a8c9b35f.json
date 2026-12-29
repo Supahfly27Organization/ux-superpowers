@@ -1,0 +1,37 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "accessibility-design",
+  "feature": "book-a-room",
+  "verdict": "pass",
+  "covers": {
+    "COPY-book-ql2i": "23674c397d23a5904ec3003bc4b2af46386c004e0b813323b0a8348e357725f4",
+    "TOK-sign-size-jhze": "4521f4bcbe6bde7cc4589fb7188314d1d84964b99b82e251645f04aa52b52607",
+    "TOK-door-size-j2ab": "86a3640cd0c05f3344147077165e2e0cf8cb4907037dc7678a37eb49dd04abc9",
+    "TOK-row-cazq": "44d02db6480c409d370c46789dab36155e67766537bbaf4de8c3752c907aca7c",
+    "TOK-panel-bmeg": "c05532305da79522b403bf9f636a5f799a6e25894b243c6bf8ee37bf13b76822",
+    "CMP-frame-6twu": "e768b23f9b648ae6f423c3c032a4c009795e428b6c92a85d69663c1664b43ffd",
+    "CMP-slide-vowz": "b547a0488d4d9e8aadf3bd837398f521e32aca225b787c4767bd3670af18d237",
+    "CMP-board-z427": "dda1c1d4be90b4938b5d4fa61f42986bf69384346f932ddc5038f987d2c51b64",
+    "CMP-notice-5l6a": "dbd7a0c34bdbcc9958cbdb928e73eeda15e4617ce39d71a415b809cd1d77b239",
+    "CMP-sign-i2gx": "29fea3b937d7520e41d48fa28700495968cd2c565b7ead6a3ba0f714b67ff9a6",
+    "CMP-yours-qbnr": "e2f4ec876743fc36fbd1756c08a52bd80b95d81e96637ed7d05efeac868a3d25",
+    "CMP-none-jfig": "38245a25a6e7e607162c942dd166a757edd87e6261121081096367df4023ed9a",
+    "PROTO-book-lbh2": "f8da596ce38325e0cdcc8d1e044af3a9e1512fab3c6b8c77716a0fc84ed31ff2",
+    "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+  },
+  "sources": {},
+  "producer": {
+    "type": "agent",
+    "id": "a1c990bbcb6585917",
+    "role": "ux-qa"
+  },
+  "at": "2026-12-29T14:13:18.035Z",
+  "report": {
+    "path": "docs/ux-superpowers/features/book-a-room/accessibility/2.json",
+    "sha256": "667b3e0c5824c6eaf85ab25d28da51604137b5ef7fe732611b662a51d000a97e"
+  },
+  "details": {
+    "independence": "unverified",
+    "reason": "the event log has no agent a1c990bbcb6585917"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "FND-book-a-room-mgyk",
+  "severity": "critical",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-mqvr",
+    "API-rooms-elwl",
+    "PCMP-screen-p3u6"
+  ],
+  "evidence": "ux-qa and frontend-reviewer, round 1: useBookNow.ts lookUp. A booking has no certain answer, and the room has less free time left than the chosen minutes (Hazel until 14:45, press at 14:20 on the list of 14:10, answer 503). The look-up answers 200 without Hazel. The app says 'We could not look up if Hazel is still free, and keep trying', which is false. 'Check again' and a reload lead to the same plate until the booking would have ended (30 or 60 minutes), and no room can be seen or booked in this tab",
+  "recommendation": "Treat a list without the room as an answer: a plate that is true in this case, names Outlook and leads back to the free rooms. Add a test",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:42:54.882Z"
+}

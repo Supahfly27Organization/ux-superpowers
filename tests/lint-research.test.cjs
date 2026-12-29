@@ -214,7 +214,7 @@ test('a run for the shared files says nothing about a feature, and the examples 
   const f = listed(t);
   f.write(f.file, '- Members are annoyed\n');
   assert.deepEqual(ofRule(lint(f.root, 'project')), []);
-  for (const [folder, slug] of [['checkout', 'checkout'], ['room-booking', 'book-now']]) {
+  for (const [folder, slug] of [['checkout', 'checkout'], ['room-booking', 'book-a-room']]) {
     const errors = ofRule(lint(path.join(REPO, 'examples', folder), slug)).filter(({ severity }) => severity === 'error');
     assert.deepEqual(errors, [], folder);
   }

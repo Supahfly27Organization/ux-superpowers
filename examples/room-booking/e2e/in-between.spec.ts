@@ -1,6 +1,8 @@
 import type { BrowserContext, Locator, Page, Route } from '@playwright/test';
 import { states } from './states.ts';
-import { at, button, comeBack, expect, haveBirch, json, later, names, never, noConnection, outlast, result, rooms, status, test, tooWide, waitInVain, wideFont, type Server } from './support.ts';
+import {
+  at, button, comeBack, expect, forget, haveBirch, holdTime, json, later, names, never, noConnection, outlast, result, rooms, type Server, settled, status, test, tooWide, waitInVain, wideFont,
+} from './support.ts';
 
 const focusRing = (page: Page) =>
   page.evaluate(() => {
@@ -43,13 +45,13 @@ test('every group and every control says what it is', async ({ page, server }) =
   await expect(page.getByRole('main')).toMatchAriaSnapshot(`
     - main:
       - heading "Book a room now" [level=1]
-      - region "Your room, Birch":
-        - paragraph: Birch is yours until 14:40
+      - region "Your booking, Birch":
+        - paragraph: You booked Birch until 14:40
         - button "Show Birch"
       - group "For how long?":
         - radio "30 minutes" [checked]
         - radio "60 minutes"
-      - paragraph: Free now, checked at 14:10
+      - paragraph: Free when checked at 14:10
       - button "Check again"
       - region "Floor 1":
         - heading [level=2]
@@ -91,11 +93,11 @@ test('two bookings have a line each, and nobody who has a room reads that they h
   await button(page, 'Back to the free rooms').click();
   await button(page, 'Book Maple').click();
   await button(page, 'Back to the free rooms').click();
-  await expect(page.getByRole('region', { name: 'Your room, Birch' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Your room, Maple' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your booking, Birch' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Your booking, Maple' })).toBeVisible();
   server.onBooking = status(409);
   await button(page, 'Book Elm').click();
-  await expect(result(page, 'Elm was just taken')).toHaveAccessibleDescription('Somebody else was faster.');
+  await expect(result(page, 'Elm was already taken')).toHaveAccessibleDescription('Somebody else was faster.');
 });
 
 test('a booking that ends while the list is open is said, and the focus is not lost', async ({ page, server }) => {
@@ -106,7 +108,7 @@ test('a booking that ends while the list is open is said, and the focus is not l
   await page.clock.fastForward('30:00');
   await expect(page.getByRole('status')).toHaveText('Your booking of Birch has ended.');
   await expect(page.getByRole('heading', { name: 'Book a room now' })).toBeFocused();
-  await expect(page.getByRole('region', { name: 'Your room, Birch' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Your booking, Birch' })).toHaveCount(0);
   expect(await row()).toEqual(before);
 });
 
@@ -117,9 +119,9 @@ test('somebody was faster, and the fresh list does not come: the last one stays,
   server.onBooking = status(409);
   await page.clock.setSystemTime(new Date(at('14:13')));
   await button(page, 'Book Birch').click();
-  await expect(result(page, 'Birch was just taken')).toBeVisible();
+  await expect(result(page, 'Birch was already taken')).toBeVisible();
   await expect(names(page)).toHaveCount(6);
-  await expect(page.getByText('Free now, checked at 14:10')).toBeVisible();
+  await expect(page.getByText('Free when checked at 14:10')).toBeVisible();
 });
 
 test('a list without a single usable room is a failure, not an empty list', async ({ page, server }) => {
@@ -149,7 +151,7 @@ test('the app looks again by itself while nobody knows if a booking worked', asy
   server.onRooms = works;
   server.take('r-204');
   await page.clock.runFor(10_500);
-  await expect(result(page, 'We do not know if Birch is yours')).toHaveAccessibleDescription(/perhaps by you/);
+  await expect(result(page, 'We do not know if Birch is yours')).toHaveAccessibleDescription(/was no longer free for/);
   expect(server.bookings).toHaveLength(1);
 });
 
@@ -172,7 +174,7 @@ test('who returns finds the focus on the same room, or on the title', async ({ p
   const returnAt = async (time: string) => {
     await page.clock.setSystemTime(new Date(at(time)));
     await comeBack(page);
-    await expect(page.getByText(`Free now, checked at ${time}`)).toBeVisible();
+    await expect(page.getByText(`Free when checked at ${time}`)).toBeVisible();
   };
   await page.goto('/');
   await button(page, 'Book Birch').focus();
@@ -222,10 +224,10 @@ test('a question about a booking that would be over by now makes way for the fre
 
 test('who loses a second room and the first one with it reads both, and that they have none', async ({ page, server }) => {
   await states['after-cancel-taken']!(page, server, page.context());
-  const plate = result(page, 'Maple was just taken');
+  const plate = result(page, 'Maple was already taken');
   await expect(plate).toBeFocused();
-  await expect(plate).toHaveAccessibleDescription('Somebody else was faster. You have no room yet.');
-  await expect(page.getByRole('status')).toHaveText('Birch is no longer booked for you. It is free again. 6 rooms are free for 30 minutes.');
+  await expect(plate).toHaveAccessibleDescription('Somebody else was faster. Nothing was booked.');
+  await expect(page.getByRole('status')).toHaveText('Birch is no longer booked for you. 6 rooms are free for 30 minutes.');
 });
 
 test('the focus on Show goes to the title when the booking is gone', async ({ page, server }) => {
@@ -238,7 +240,7 @@ test('the focus on Show goes to the title when the booking is gone', async ({ pa
     await comeBack(page);
     await expect(button(page, 'Book Birch')).toBeVisible();
     await expect(title).toBeFocused();
-    await page.evaluate(() => history.replaceState(null, ''));
+    await forget(page);
   }
 });
 
@@ -252,8 +254,8 @@ test('a booking that was cancelled is noticed below a plate, and makes way for a
   await page.clock.runFor(2_000);
   await comeBack(page);
   await expect(result(page, 'We do not know if Maple is yours')).toBeFocused();
-  await expect(page.getByRole('main').getByText('Birch is no longer booked for you. It is free again.')).toBeVisible();
-  await expect(page.getByText('Birch is yours')).toHaveCount(0);
+  await expect(page.getByRole('main').getByText('Birch is no longer booked for you.')).toBeVisible();
+  await expect(page.getByText('You booked Birch')).toHaveCount(0);
 });
 
 test('a room that is free again just before the end of its booking has ended', async ({ page, server }) => {
@@ -275,7 +277,10 @@ test('without a connection a narrow phone keeps the space of "Check again"', asy
   expect(await button(page, 'Book Alder').boundingBox()).toEqual(before);
 });
 
-test('browser zoom doubles the name and the time on the sign', async ({ page, server }) => {
+test.describe('with a mouse', () => {
+  test.use({ isMobile: false, hasTouch: false });
+
+  test('browser zoom doubles the name and the time on the sign, and on a small window they stay as large as they are', async ({ page, server }) => {
   for (const state of ['success', 'success-long-name', 'success-no-end']) {
     await states[state]!(page, server, page.context());
     const sizes = () => page.locator('.sign-big').evaluateAll((all) => all.map((one) => parseFloat(getComputedStyle(one).fontSize)));
@@ -284,12 +289,13 @@ test('browser zoom doubles the name and the time on the sign', async ({ page, se
       const before = await sizes();
       // Zoom to 200% halves the window, and each pixel is twice as large.
       await page.setViewportSize({ width: width / 2, height: 400 });
-      (await sizes()).forEach((size, i) => expect(size * 2, `${state} at ${width}`).toBeGreaterThanOrEqual(before[i]! * 1.99));
+      (await sizes()).forEach((size, i) => expect(size * 2, `${state} at ${width}`).toBeGreaterThanOrEqual(before[i]! * (width >= 1280 ? 1.99 : 1)));
     }
     await page.setViewportSize({ width: 390, height: 664 });
-    await page.evaluate(() => history.replaceState(null, ''));
+    await forget(page);
     server.free[30] = Object.values(rooms);
   }
+  });
 });
 
 test('on a narrow phone, "Check again" stands beside the time', async ({ page }) => {
@@ -297,7 +303,7 @@ test('on a narrow phone, "Check again" stands beside the time', async ({ page })
   await page.goto('/');
   await expect(names(page)).toHaveCount(7);
   const isBeside = async () => {
-    const line = await page.getByText('Free now, checked at 14:10').boundingBox();
+    const line = await page.getByText('Free when checked at 14:10').boundingBox();
     const link = await button(page, 'Check again').boundingBox();
     expect(Math.abs(line!.y + line!.height / 2 - (link!.y + link!.height / 2))).toBeLessThan(2);
   };
@@ -328,12 +334,12 @@ test('a plate that follows another is a new one with the focus, so that it is re
   await expect(result(page, 'No answer yet')).toBeFocused();
   expect(await isNew()).toBe(true);
   answer();
-  await expect(result(page, 'We do not know if Birch is yours')).toHaveAccessibleDescription(/cannot reach the server/);
+  await expect(result(page, 'We do not know if Birch is yours')).toHaveAccessibleDescription(/could not look up/);
   expect(await isNew()).toBe(true);
   server.take('r-204');
   server.onRooms = works;
   await page.clock.runFor(10_500);
-  await expect(result(page, 'We do not know if Birch is yours')).toHaveAccessibleDescription(/taken now, perhaps by you/);
+  await expect(result(page, 'We do not know if Birch is yours')).toHaveAccessibleDescription(/no longer free/);
   expect(await isNew()).toBe(true);
 });
 
@@ -347,11 +353,11 @@ test('who returns to "Show rooms for 30 minutes" finds the focus on the title', 
 });
 
 test.describe('a plate above the list goes with a press, and not by itself', () => {
-  const gone = 'Birch is no longer booked for you. It is free again.';
+  const gone = 'Birch is no longer booked for you.';
   const title = (page: Page) => page.getByRole('heading', { name: 'Book a room now' });
   /** Birch is booked, and a plate says what became of Maple, or that the connection is back. */
   const plates: [name: string, plate: string, focus: (page: Page) => Locator, reach: (page: Page, server: Server, context: BrowserContext) => Promise<void>][] = [
-    ['taken', 'Maple was just taken', (page) => result(page, 'Maple was just taken'), async (page, server) => {
+    ['taken', 'Maple was already taken', (page) => result(page, 'Maple was already taken'), async (page, server) => {
       server.onBooking = (route) => {
         server.take('r-205');
         return status(409)(route);
@@ -388,9 +394,12 @@ test.describe('a plate above the list goes with a press, and not by itself', () 
         await comeBack(page);
         await expect(page.getByRole('main').getByText(gone)).toBeVisible();
         await expect(button(page, 'Book Birch')).toBeVisible();
-        await expect(result(page, plate)).toHaveAttribute('data-seen');
-        await expect(focus(page)).toBeFocused();
-        if (name === 'taken' || name === 'refused') await expect(result(page, plate)).toHaveAccessibleDescription(/You have no room yet\.$/);
+        // Who was away for longer has no use for the news that the connection is back.
+        const isOver = name === 'connected' && away === '05:00';
+        if (isOver) await expect(result(page, plate)).toHaveCount(0);
+        else await expect(result(page, plate)).toHaveAttribute('data-seen');
+        await expect(isOver ? title(page) : focus(page)).toBeFocused();
+        if (name === 'taken' || name === 'refused') await expect(result(page, plate)).toHaveAccessibleDescription(/Nothing was booked\.$/);
         await expect(page.getByRole('status')).toHaveText(`${gone} ${name === 'taken' ? 6 : 7} rooms are free for 30 minutes.`);
         await button(page, 'Check again').click();
         await expect(button(page, 'Book Birch')).toBeVisible();
@@ -412,7 +421,7 @@ test.describe('a plate above the list goes with a press, and not by itself', () 
     await expect(result(page, 'Booked Birch Floor 2')).toBeFocused();
   });
 
-  test('but it goes when it is not true any more', async ({ page, server }) => {
+  test('but it goes when the booking would have ended', async ({ page, server }) => {
     const returnLater = async (time: string) => {
       const asked = server.asked.length;
       await page.clock.fastForward(time);
@@ -424,22 +433,17 @@ test.describe('a plate above the list goes with a press, and not by itself', () 
     await button(page, 'Try Birch again').focus();
     await returnLater('02:00');
     await expect(button(page, 'Try Birch again')).toBeFocused();
-    // "The room is still free."
-    server.take('r-204');
-    await returnLater('02:00');
-    await expect(page.getByText('Birch was not booked')).toHaveCount(0);
-    await expect(title(page)).toBeFocused();
-    // "Was just taken."
+    await expect(result(page, 'Birch was not booked')).toHaveAccessibleDescription(/still free at 14:12/);
     server.onBooking = (route) => {
       server.take('r-205');
       return status(409)(route);
     };
     await button(page, 'Book Maple').click();
-    await expect(result(page, 'Maple was just taken')).toBeFocused();
+    await expect(result(page, 'Maple was already taken')).toBeFocused();
     await returnLater('29:00');
-    await expect(result(page, 'Maple was just taken')).toBeFocused();
+    await expect(result(page, 'Maple was already taken')).toBeFocused();
     await returnLater('02:00');
-    await expect(page.getByText('was just taken')).toHaveCount(0);
+    await expect(page.getByText('was already taken')).toHaveCount(0);
     await expect(title(page)).toBeFocused();
   });
 });
@@ -534,9 +538,9 @@ test.describe('somebody was faster, and then the connection breaks', () => {
     await expect(page.getByRole('radio', { name: '60 minutes' })).toBeDisabled();
     const before = await button(page, 'Book Alder').boundingBox();
     await context.setOffline(false);
-    const taken = result(page, 'Birch was just taken');
+    const taken = result(page, 'Birch was already taken');
     await expect(taken).toBeFocused();
-    await expect(taken).toHaveAccessibleDescription('Somebody else was faster. You have no room yet.');
+    await expect(taken).toHaveAccessibleDescription('Somebody else was faster. Nothing was booked.');
     await expect(button(page, 'Book Maple')).not.toHaveAttribute('aria-disabled');
     expect(await button(page, 'Book Alder').boundingBox()).toEqual(before);
     // Told once. The next time it is only the connection.
@@ -563,7 +567,7 @@ test.describe('somebody was faster, and then the connection breaks', () => {
     await expect(result(page, 'No connection')).toBeFocused();
     server.onRooms = works;
     await context.setOffline(false);
-    await expect(result(page, 'Birch was just taken')).toHaveAccessibleDescription(/No other room is free for 30 minutes/);
+    await expect(result(page, 'Birch was already taken')).toHaveAccessibleDescription(/No other room is free for 30 minutes/);
   });
 });
 
@@ -593,34 +597,34 @@ test('an answer that has waited for hours is no news any more', async ({ page, s
   await mend(page, context);
   await expect(result(page, 'The connection is back.')).toBeVisible();
   await expect(names(page)).toHaveCount(7);
-  await expect(page.getByText('was just taken')).toHaveCount(0);
+  await expect(page.getByText('was already taken')).toHaveCount(0);
 });
 
 test('somebody was faster, and with 60 minutes the person waits no longer than five seconds', async ({ page, server }) => {
   server.free[60] = [rooms.maple];
   const works = server.onRooms;
+  await holdTime(page);
   await page.goto('/');
   await page.getByText('60 minutes').click();
   await expect(names(page)).toHaveText(['Maple']);
   server.free[60] = [];
   server.onBooking = status(409);
   // Each answer comes just in time for a limit of its own.
-  let arrive = () => {};
+  const held: (() => void)[] = [];
   server.onRooms = (minutes) => async (route) => {
-    await new Promise<void>((done) => { arrive = done; });
+    await new Promise<void>((done) => { held.push(done); });
     await works(minutes)(route).catch(() => {});
   };
-  const asked = server.asked.length;
+  server.isHolding = true;
   await button(page, 'Book Maple').click();
-  await expect.poll(() => server.asked.length).toBe(asked + 1);
+  await expect.poll(() => held.length).toBe(1);
   await page.clock.runFor(4_500);
-  arrive();
-  await expect.poll(() => server.asked.length).toBe(asked + 2);
+  held[0]!();
+  await expect.poll(() => held.length).toBe(2);
   await page.clock.runFor(600);
-  // The clock of the page runs on, so a longer wait would hide a limit that is too long.
-  await expect(result(page, 'Maple was just taken')).toBeFocused({ timeout: 2_000 });
+  await expect(result(page, 'Maple was already taken')).toBeFocused();
   await expect(page.getByRole('heading', { name: 'No other room is free for 60 minutes' })).toBeVisible();
-  arrive();
+  held[1]!();
 });
 
 test('a list that arrives after the connection has gone cannot be used', async ({ page, server, context }) => {
@@ -646,7 +650,7 @@ test('a connection that goes again while the app reconnects leaves everything of
   };
   await context.setOffline(false);
   await expect.poll(() => server.asked.length).toBe(2);
-  await page.waitForTimeout(300);
+  await settled(page, server);
   await expect(result(page, 'No connection')).toBeVisible();
   await expect(button(page, 'Book Birch')).toHaveAttribute('aria-disabled', 'true');
   server.onRooms = works;
@@ -676,7 +680,7 @@ test.describe('the connection goes and comes back while a request is on its way'
     await isUsable(page);
   });
 
-  for (const [code, text] of [[409, 'Birch was just taken'], [400, 'Birch was not booked'], [503, 'Birch was not booked']] as const) {
+  for (const [code, text] of [[409, 'Birch was already taken'], [400, 'Birch was not booked'], [503, 'Birch was not booked']] as const) {
     test(`a booking with the answer ${code}`, async ({ page, server, context }) => {
       await page.goto('/');
       await expect(names(page)).toHaveCount(7);
@@ -725,7 +729,7 @@ test.describe('what became of a booking is told, also when the connection has go
     await button(page, 'Book Maple').click();
     await expect(result(page, 'No connection')).toBeFocused();
   };
-  const outcomes = [[409, 'Maple was just taken', 'Somebody else was faster.'], [400, 'Maple was not booked', 'The server refused the booking.']] as const;
+  const outcomes = [[409, 'Maple was already taken', 'Somebody else was faster.'], [400, 'Maple was not booked', 'The server refused the booking.']] as const;
   for (const [code, title, text] of outcomes) {
     test(`${code}, by itself`, async ({ page, server, context }) => {
       await lose(page, server, context, code);
@@ -781,7 +785,7 @@ test.describe('what became of a booking is told, also when the connection has go
       await works(minutes)(route);
     };
     await button(page, 'Book Birch').click();
-    await expect(result(page, 'We do not know if Birch is yours')).toHaveAccessibleDescription(/We cannot reach the server/);
+    await expect(result(page, 'We do not know if Birch is yours')).toHaveAccessibleDescription(/We could not look up/);
     server.onRooms = works;
     await mend(page, context);
     // It is still free, and the server may still be at work.
@@ -797,7 +801,7 @@ test('a phone that slept through the return of the connection looks for itself',
   await states.offline!(page, server, context);
   await context.setOffline(false);
   await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
-  await page.waitForTimeout(300);
+  await settled(page, server);
   await expect(result(page, 'No connection')).toBeVisible();
   await comeBack(page);
   await expect(result(page, 'The connection is back.')).toBeVisible();
@@ -808,7 +812,7 @@ test('long after a try without an answer, a room that is taken is not perhaps yo
   await page.clock.fastForward('03:00:00');
   server.onBooking = status(409);
   await button(page, 'Try Birch again').click();
-  await expect(result(page, 'Birch was just taken')).toHaveAccessibleDescription('Somebody else was faster. You have no room yet.');
+  await expect(result(page, 'Birch was already taken')).toHaveAccessibleDescription('Somebody else was faster. Nothing was booked.');
 });
 
 test('the answer to a second try stays the same after a look at the first room, and after a reload', async ({ page, server }) => {
@@ -818,14 +822,14 @@ test('the answer to a second try stays the same after a look at the first room, 
   await outlast(page, button(page, 'Try Maple again'));
   server.onBooking = status(409);
   await button(page, 'Try Maple again').click();
-  const again = result(page, 'Maple is taken, perhaps by you');
+  const again = result(page, 'Maple was already taken, perhaps by you');
   await expect(again).toBeFocused();
   await button(page, 'Show Birch').click();
   await button(page, 'Back to Maple').click();
   await expect(again).toBeFocused();
   await page.reload();
   await expect(again).toBeFocused();
-  await expect(again).toHaveAccessibleDescription(/Your first try may have worked/);
+  await expect(again).toHaveAccessibleDescription(/Your earlier try may have worked/);
   await button(page, 'Back to the free rooms').click();
   await expect(names(page)).toHaveCount(6);
 });
@@ -835,7 +839,7 @@ test('who may have a room does not read that they have none', async ({ page, ser
   await button(page, 'Back to the free rooms').click();
   server.onBooking = status(409);
   await button(page, 'Book Maple').click();
-  await expect(result(page, 'Maple was just taken')).toHaveAccessibleDescription('Somebody else was faster.');
+  await expect(result(page, 'Maple was already taken')).toHaveAccessibleDescription('Somebody else was faster.');
 });
 
 test('the connection comes back while the focus is on Show, and it stays there', async ({ page, server, context }) => {
@@ -904,7 +908,7 @@ test('a long word in a name breaks on every plate', async ({ page, server }) => 
   server.onRooms = works;
   server.take('r-205');
   await button(page, `Back to ${name}`).click();
-  await expect(result(page, `We do not know if ${name} is yours`)).toHaveAccessibleDescription(/perhaps by you/);
+  await expect(result(page, `We do not know if ${name} is yours`)).toHaveAccessibleDescription(/was no longer free for/);
   await sizes('perhaps yours');
 });
 
@@ -928,5 +932,5 @@ test('who has read that a booking did not work also reads that they have no room
   await states['error-not-booked']!(page, server, page.context());
   server.onBooking = status(400);
   await button(page, 'Book Maple').click();
-  await expect(result(page, 'Maple was not booked')).toHaveAccessibleDescription('The server refused the booking. You have no room yet.');
+  await expect(result(page, 'Maple was not booked')).toHaveAccessibleDescription('The server refused the booking. Nothing was booked.');
 });

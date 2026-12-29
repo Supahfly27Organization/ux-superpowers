@@ -14,7 +14,8 @@ export interface Room {
 
 export type RoomsAnswer =
   | { is: 'rooms'; rooms: Room[] }
-  | { is: 'unknown-device' }
+  /** The sign-in has expired, or the device is not in the network of the company. */
+  | { is: 'not-let-in' }
   | { is: 'no-answer' }
   | { is: 'offline' };
 
@@ -23,8 +24,7 @@ export type BookingAnswer =
   | { is: 'booked'; start?: number; end?: number; ahead?: number }
   | { is: 'taken' }
   | { is: 'refused' }
-  | { is: 'unknown-device' }
-  /** The booking may have arrived. Nobody knows. */
+  /** The booking may have arrived. Nobody knows. So it is also after 401 and 403: a sign-in in between can swallow the answer. */
   | { is: 'uncertain' };
 
 /** How long the app waits for an answer. */
@@ -35,7 +35,7 @@ const NOTICEABLE = 30_000;
 export async function readFreeRooms(minutes: Minutes, patience = PATIENCE): Promise<RoomsAnswer> {
   const answer = await ask(`/rooms/free?minutes=${minutes}`, {}, patience);
   if (!answer) return { is: navigator.onLine ? 'no-answer' : 'offline' };
-  if (isUnknownDevice(answer.status)) return { is: 'unknown-device' };
+  if (isNotLetIn(answer.status)) return { is: 'not-let-in' };
   if (answer.status !== 200 || !Array.isArray(answer.body)) return { is: 'no-answer' };
   const rooms = answer.body.map(toRoom).filter((room) => room !== undefined);
   // A list in which no room can be used is no list. It would look as if nothing were free.
@@ -52,12 +52,11 @@ export async function bookRoom(roomId: string, minutes: Minutes): Promise<Bookin
   const { status, body, ahead } = answer;
   if (status === 201) return { is: 'booked', ...toTimes(body), ...(Math.abs(ahead) >= NOTICEABLE && { ahead }) };
   if (status === 409) return { is: 'taken' };
-  if (isUnknownDevice(status)) return { is: 'unknown-device' };
   // 408 says that the server stopped waiting, not what it did.
-  return { is: status >= 400 && status < 500 && status !== 408 ? 'refused' : 'uncertain' };
+  return { is: status >= 400 && status < 500 && status !== 408 && !isNotLetIn(status) ? 'refused' : 'uncertain' };
 }
 
-const isUnknownDevice = (status: number) => status === 401 || status === 403;
+const isNotLetIn = (status: number) => status === 401 || status === 403;
 
 /** Status and body of the answer, or nothing if none came in time. A body that is no JSON is undefined. */
 async function ask(path: string, init: RequestInit, patience: number): Promise<{ status: number; body: unknown; ahead: number } | undefined> {

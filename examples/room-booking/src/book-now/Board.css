@@ -98,3 +98,118 @@
     display: inline;
   }
 }
+
+/* What only a wide window shows */
+.board-empty {
+  display: none;
+}
+
+/* From 44rem the longest end time, the seats and a strip fit on one line with the name. Also on a phone on its side: there the floors would
+   stand beside and below each other otherwise. */
+@container page (min-width: 44rem) {
+  /* One room on each line, and the same fact of all rooms below each other */
+  .board-floors {
+    display: block;
+    padding-bottom: var(--space);
+  }
+
+  .board-floor {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
+  /* "floor not known" stands in the place of the number. */
+  .board-number .visually-hidden {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .board-comma,
+  .board-no-floor {
+    display: none;
+  }
+
+  .board-room {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9.5rem 5rem minmax(0, 1.1fr);
+    gap: 0 var(--space);
+    min-height: clamp(var(--row), calc((100svh - 13rem) / var(--rooms)), 6rem);
+    padding: 0.125rem 0;
+  }
+
+  .board-text,
+  .board-facts {
+    display: contents;
+  }
+
+  .board-until {
+    grid-column: 2;
+    color: var(--color-ink-soft);
+  }
+
+  .board-until b {
+    font-size: var(--size-label);
+  }
+
+  .board-seats {
+    grid-column: 3;
+    color: var(--color-ink-soft);
+  }
+}
+
+@media (min-height: 30rem) {
+  @container page (min-width: 44rem) {
+    /* While the list loads, and when no room is free: the lines stay. */
+    .board-empty {
+      display: block;
+      height: calc(5 * 6rem);
+      border-top: 3px solid var(--color-ink);
+      background: repeating-linear-gradient(transparent 0 calc(6rem - 1px), var(--color-line) calc(6rem - 1px) 6rem);
+    }
+
+    .no-room + .board-empty {
+      height: calc(4 * 6rem);
+      border-top: 1px solid var(--color-line);
+    }
+  }
+
+  @container page (min-width: 64rem) {
+    .board-floors {
+      padding-bottom: 0;
+    }
+
+    .frame-door .board-floor:first-child,
+    .board-empty:first-child {
+      border-top: 0;
+    }
+
+    .board-room {
+      min-height: clamp(var(--row), calc((100svh - 2.25rem) / var(--rooms)), 8rem);
+    }
+
+    .board-empty,
+    .no-room + .board-empty {
+      flex: 1;
+      height: auto;
+      min-height: 12rem;
+    }
+  }
+
+  /* From 75rem the names fit on one line in a larger size, and the strips get the rest. */
+  @container page (min-width: 75rem) {
+    .board-floor {
+      grid-template-columns: 5.5rem minmax(0, 1fr);
+    }
+
+    .board-room {
+      grid-template-columns: minmax(0, 1fr) 9.5rem 5rem minmax(0, 1.4fr);
+    }
+
+    .board-name {
+      font-size: var(--size-title);
+    }
+  }
+}

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The system: tokens and components</title>
+<body>
+<!-- ux:tokens d43af2ed3f44 75a99b379e62 Up to the end mark, ux render project writes this from tokens.json. Do not edit it here. -->
+<style>
+:root {
+--color-wall: #dbe3e1;
+--color-ink: #14201d;
+--color-ink-soft: #43514d;
+--color-line: #9fb0ab;
+--color-yours: #00744a;
+--color-on-dark: #ffffff;
+--type-sign: "DIN Alternate", Bahnschrift, Roboto, "Helvetica Neue", Arial, sans-serif;
+--type-text: system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+--size-title: 1.5rem;
+--size-room: 1.375rem;
+--size-floor: 3.25rem;
+--size-where: 2rem;
+--size-notice: 1.75rem;
+--size-notice-alone: 2.25rem;
+--size-label: 1.125rem;
+--size-message: 1.0625rem;
+--size-small: 0.9375rem;
+--space: 1rem;
+--target: 3rem;
+--slide-time: 250ms;
+--grip: repeating-linear-gradient(90deg, #ffffff 0 1px, transparent 1px 4px);
+--focus: #14201d;
+--TOK-space-half-fs5k: 0.5rem;
+--TOK-space-inner-lbct: 0.75rem;
+}
+.ux-tokens { background: #fff; color: #222; font: 14px/1.4 system-ui, sans-serif; padding: 16px; }
+.ux-tokens .ux-group { font: 600 16px/1.4 system-ui, sans-serif; margin: 24px 0 8px; }
+.ux-token { align-items: center; border-top: 1px solid #ddd; display: grid; gap: 4px 16px; grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); padding: 6px 0; }
+.ux-token > * { overflow-wrap: anywhere; }
+.ux-sample { min-height: 20px; }
+.ux-color { background: var(--ux); border: 1px solid #888; height: 32px; }
+.ux-family { font-family: var(--ux); font-size: 20px; }
+.ux-size { font-size: var(--ux); line-height: 1.1; }
+.ux-weight { font-size: 20px; font-weight: var(--ux); }
+.ux-distance { background: #888; height: 12px; min-height: 0; width: var(--ux); }
+.ux-corner { border: 1px solid #888; border-radius: var(--ux); height: 40px; }
+.ux-shadow { background: #fff; box-shadow: var(--ux); height: 32px; }
+section[id^="CMP-"] { overflow-x: auto; padding: 24px 16px; }
+section[id^="CMP-"]::before { content: attr(id); }
+[data-show-variant], [data-show-state], [data-show-width] { contain: layout; margin: 0 0 24px; }
+[data-show-variant]::before, [data-show-state]::before, [data-show-width]::before { content: attr(data-show-variant) " " attr(data-show-state) " " attr(data-show-width); }
+section[id^="CMP-"]::before, [data-show-variant]::before, [data-show-state]::before, [data-show-width]::before { background: #fff; color: #555; display: block; font: 12px/1.6 system-ui, sans-serif; margin: 0 0 8px; padding: 0 6px; width: fit-content; }
+[data-show-width] { container-type: inline-size; }
+[data-show-width="narrow"] { width: 360px; }
+[data-show-width="wide"] { width: 1200px; }
+@media (max-width: 600px) { .ux-token { grid-template-columns: 72px minmax(0, 1fr); } }
+</style>
+<div class="ux-tokens">
+<p class="ux-group">Colors</p>
+<div class="ux-token" id="TOK-wall-wnaq"><span class="ux-sample ux-color" style="--ux: #dbe3e1"></span><code>--color-wall</code><code>#dbe3e1</code><span>Corridor wall: the ground of everything</span></div>
+<div class="ux-token" id="TOK-ink-yydc"><span class="ux-sample ux-color" style="--ux: #14201d"></span><code>--color-ink</code><code>#14201d</code><span>Near-black: text, edges, focus on the wall, and the plate that slides</span></div>
+<div class="ux-token" id="TOK-soft-o6mt"><span class="ux-sample ux-color" style="--ux: #43514d"></span><code>--color-ink-soft</code><code>#43514d</code><span>Softer ink: seats, quiet lines, and what is off</span></div>
+<div class="ux-token" id="TOK-line-zb2h"><span class="ux-sample ux-color" style="--ux: #9fb0ab"></span><code>--color-line</code><code>#9fb0ab</code><span>Rules between rooms. Decoration only, carries no meaning</span></div>
+<div class="ux-token" id="TOK-yours-os2b"><span class="ux-sample ux-color" style="--ux: #00744a"></span><code>--color-yours</code><code>#00744a</code><span>Green: what the plate uncovers. Only for &#34;this room can be yours&#34; and &#34;it is yours&#34;</span></div>
+<div class="ux-token" id="TOK-light-c6cr"><span class="ux-sample ux-color" style="--ux: #ffffff"></span><code>--color-on-dark</code><code>#ffffff</code><span>Text and focus on the plate and on the green</span></div>
+<div class="ux-token" id="TOK-focus-lxqx"><span class="ux-sample ux-color" style="--ux: #14201d"></span><code>--focus</code><code>#14201d, as {TOK-ink-yydc}</code><span>Ring around what has the focus. Parts with a dark ground set it to --color-on-dark</span></div>
+<p class="ux-group">Typefaces</p>
+<div class="ux-token" id="TOK-sign-i4d5"><span class="ux-sample ux-family" style="--ux: &#34;DIN Alternate&#34;, Bahnschrift, Roboto, &#34;Helvetica Neue&#34;, Arial, sans-serif">Aa Gg 123</span><code>--type-sign</code><code>&#34;DIN Alternate&#34;, Bahnschrift, Roboto, &#34;Helvetica Neue&#34;, Arial, sans-serif</code><span>Typeface of signs: names, times, buttons</span></div>
+<div class="ux-token" id="TOK-text-jgsp"><span class="ux-sample ux-family" style="--ux: system-ui, -apple-system, Roboto, &#34;Segoe UI&#34;, sans-serif">Aa Gg 123</span><code>--type-text</code><code>system-ui, -apple-system, Roboto, &#34;Segoe UI&#34;, sans-serif</code><span>Typeface for sentences: the one of the device</span></div>
+<p class="ux-group">Text sizes</p>
+<div class="ux-token" id="TOK-title-gccq"><span class="ux-sample ux-size" style="--ux: 1.5rem">Aa</span><code>--size-title</code><code>1.5rem</code><span>Text size of the title, of &#34;Booked&#34; and &#34;Yours until&#34;, and of &#34;No room is free&#34;</span></div>
+<div class="ux-token" id="TOK-room-kxox"><span class="ux-sample ux-size" style="--ux: 1.375rem">Aa</span><code>--size-room</code><code>1.375rem</code><span>Text size of a room name in the list</span></div>
+<div class="ux-token" id="TOK-floor-4z5c"><span class="ux-sample ux-size" style="--ux: 3.25rem">Aa</span><code>--size-floor</code><code>3.25rem</code><span>Text size of a floor number</span></div>
+<div class="ux-token" id="TOK-where-rjig"><span class="ux-sample ux-size" style="--ux: 2rem">Aa</span><code>--size-where</code><code>2rem</code><span>Text size of the floor on the sign, and the smallest size of a name there</span></div>
+<div class="ux-token" id="TOK-notice-3kic"><span class="ux-sample ux-size" style="--ux: 1.75rem">Aa</span><code>--size-notice</code><code>1.75rem</code><span>Text size of the title of a closed plate</span></div>
+<div class="ux-token" id="TOK-alone-iepz"><span class="ux-sample ux-size" style="--ux: 2.25rem">Aa</span><code>--size-notice-alone</code><code>2.25rem</code><span>Text size of that title when the plate stands alone</span></div>
+<div class="ux-token" id="TOK-label-j3cy"><span class="ux-sample ux-size" style="--ux: 1.125rem">Aa</span><code>--size-label</code><code>1.125rem</code><span>Text size of buttons and of the line of a booking</span></div>
+<div class="ux-token" id="TOK-message-shrp"><span class="ux-sample ux-size" style="--ux: 1.0625rem">Aa</span><code>--size-message</code><code>1.0625rem</code><span>Text size of the sentence on a plate</span></div>
+<div class="ux-token" id="TOK-small-eky5"><span class="ux-sample ux-size" style="--ux: 0.9375rem">Aa</span><code>--size-small</code><code>0.9375rem</code><span>Text size of the word &#34;Floor&#34;, and of quiet text on a very narrow phone</span></div>
+<p class="ux-group">Distances</p>
+<div class="ux-token" id="TOK-space-xgb2"><span class="ux-sample ux-distance" style="--ux: 1rem"></span><code>--space</code><code>1rem</code><span>Distance to the edge and between parts</span></div>
+<div class="ux-token" id="TOK-target-zee7"><span class="ux-sample ux-distance" style="--ux: 3rem"></span><code>--target</code><code>3rem</code><span>Smallest height of everything that can be pressed</span></div>
+<div class="ux-token" id="TOK-space-half-fs5k"><span class="ux-sample ux-distance" style="--ux: 0.5rem"></span><code>--TOK-space-half-fs5k</code><code>0.5rem</code><span>Distance within a part, such as above and below the label of a button</span></div>
+<div class="ux-token" id="TOK-space-inner-lbct"><span class="ux-sample ux-distance" style="--ux: 0.75rem"></span><code>--TOK-space-inner-lbct</code><code>0.75rem</code><span>Distance beside the label of a plate, and below the title of the screen</span></div>
+<p class="ux-group">Other values</p>
+<div class="ux-token" id="TOK-slide-v3sa"><span class="ux-sample ux-other" style="--ux: 250ms"></span><code>--slide-time</code><code>250ms</code><span>Time in which the plate slides. None for people who ask for less motion</span></div>
+<div class="ux-token" id="TOK-grip-r2pn"><span class="ux-sample ux-other" style="--ux: repeating-linear-gradient(90deg, #ffffff 0 1px, transparent 1px 4px)"></span><code>--grip</code><code>repeating-linear-gradient(90deg, var(--color-on-dark) 0 1px, transparent 1px 4px)</code><span>Ridges by which a thumb pushes a plate</span></div>
+</div>
+<!-- /ux:tokens -->
+<style>
+body { background: var(--color-wall); color: var(--color-ink); font-family: var(--type-text); line-height: 1.4; }
+.plate-ground { background: var(--color-ink); color: var(--color-on-dark); padding: var(--space); }
+</style>
+
+<!-- The components, in the order in which they were made. A new one goes to the end of the page. -->
+<section id="CMP-button-ien6">
+<h2>Button and link for everything but booking</h2>
+<p>Everything that can be pressed, except the slide that books a room. In the code: src/book-now/Button.tsx.</p>
+<style>
+.button { min-height: var(--target); padding: 0.5rem var(--space); border: 2px solid currentColor; background: none; color: inherit; font: 700 var(--size-label)/1.1 var(--type-sign); overflow-wrap: anywhere; cursor: pointer; }
+.button-main { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-on-dark); }
+.button-on-plate { border-color: var(--color-on-dark); background: var(--color-on-dark); color: var(--color-ink); }
+.button-link { min-width: var(--target); padding: 0; border: 0; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+.button-link[aria-disabled] { color: var(--color-ink-soft); text-decoration: none; cursor: default; }
+.button:focus-visible, .button.is-focus { outline: 3px solid var(--focus); outline-offset: 3px; }
+.plate-ground .button:focus-visible, .plate-ground .button.is-focus { outline-color: var(--color-on-dark); }
+</style>
+<div data-show-variant="quiet" data-show-state="ready"><button type="button" class="button">Back to the free rooms</button></div>
+<div data-show-variant="main" data-show-state="ready"><button type="button" class="button button-main">Show rooms for 30 minutes</button></div>
+<div data-show-variant="on a plate" data-show-state="ready"><div class="plate-ground"><button type="button" class="button button-on-plate">Try Horse Chestnut again</button></div></div>
+<div data-show-variant="link" data-show-state="ready"><button type="button" class="button button-link">Check again</button></div>
+<div data-show-variant="quiet" data-show-state="focus"><button type="button" class="button is-focus">Back to the free rooms</button></div>
+<div data-show-variant="on a plate" data-show-state="focus"><div class="plate-ground"><button type="button" class="button button-on-plate is-focus">Try Horse Chestnut again</button></div></div>
+<div data-show-variant="link" data-show-state="off"><button type="button" class="button button-link" aria-disabled="true">Check again</button></div>
+</section>
+<section id="CMP-minutes-bw4l">
+<h2>Choice between plates</h2>
+<p>Two radio buttons that look like plates on one rail. In the code: src/book-now/MinutesChoice.tsx.</p>
+<style>
+.minutes { display: flex; flex-wrap: wrap; max-width: 26rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.minutes-choice { position: relative; flex: 1 1 0; min-width: fit-content; cursor: pointer; }
+.minutes-input { position: absolute; opacity: 0; }
+.minutes-plate { display: grid; place-items: center; min-height: var(--target); padding: 0 0.75rem; border: 2px solid var(--color-ink); font: 700 var(--size-label)/1.1 var(--type-sign); text-align: center; }
+.minutes-input:checked + .minutes-plate { background: var(--color-ink); color: var(--color-on-dark); }
+.minutes-input:focus-visible + .minutes-plate, .minutes-plate.is-focus { position: relative; outline: 3px solid var(--focus); outline-offset: 3px; }
+.minutes-input:disabled + .minutes-plate { border-style: dashed; cursor: default; }
+.minutes-input:disabled:not(:checked) + .minutes-plate { color: var(--color-ink-soft); }
+</style>
+<div data-show-state="chosen"><fieldset class="minutes" aria-label="For how long? (chosen)">
+<label class="minutes-choice"><input class="minutes-input" type="radio" name="ma" checked><span class="minutes-plate">30 minutes</span></label>
+<label class="minutes-choice"><input class="minutes-input" type="radio" name="ma"><span class="minutes-plate">60 minutes</span></label>
+</fieldset></div>
+<div data-show-state="not chosen"><fieldset class="minutes" aria-label="For how long? (not chosen)">
+<label class="minutes-choice"><input class="minutes-input" type="radio" name="mb"><span class="minutes-plate">30 minutes</span></label>
+<label class="minutes-choice"><input class="minutes-input" type="radio" name="mb" checked><span class="minutes-plate">60 minutes</span></label>
+</fieldset></div>
+<div data-show-state="focus"><fieldset class="minutes" aria-label="For how long? (focus)">
+<label class="minutes-choice"><input class="minutes-input" type="radio" name="mc" checked><span class="minutes-plate is-focus">30 minutes</span></label>
+<label class="minutes-choice"><input class="minutes-input" type="radio" name="mc"><span class="minutes-plate">60 minutes</span></label>
+</fieldset></div>
+<div data-show-state="off"><fieldset class="minutes" disabled aria-label="For how long? (off)">
+<label class="minutes-choice"><input class="minutes-input" type="radio" name="md" checked><span class="minutes-plate">30 minutes</span></label>
+<label class="minutes-choice"><input class="minutes-input" type="radio" name="md"><span class="minutes-plate">60 minutes</span></label>
+</fieldset></div>
+</section>

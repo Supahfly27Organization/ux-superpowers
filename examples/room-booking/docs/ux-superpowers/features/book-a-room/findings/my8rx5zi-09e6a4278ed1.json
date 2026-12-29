@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-pycn",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-book-mqvr"
+  ],
+  "evidence": "success-long-name at 1280x800 with extra text spacing: the sign breaks the room name inside a word ('Horse / Chestnu / t'), so a sign held up at a door reads badly",
+  "recommendation": "Let the large name shrink, or give its column more width, before it breaks inside a short word",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:00:35.982Z"
+}

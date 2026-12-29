@@ -1,3 +1,4 @@
+import type { Room } from '../api/server.ts';
 import { Button } from './Button.tsx';
 import { endedText, type Booking, type Ended } from './state.ts';
 import { texts } from './texts.ts';
@@ -16,13 +17,24 @@ export function YoursLine({ booking, isOff, onShow }: Props) {
   return (
     <section className="yours" aria-label={texts.yourRoom(room.name)}>
       <div className="wrap yours-inside">
-        <p className="yours-text">{end === undefined ? texts.isYoursFor(room.name, minutes, start) : texts.isYoursUntil(room.name, end)}</p>
+        <p className="yours-text">{end === undefined ? texts.youBookedFor(room.name, minutes, start) : texts.youBookedUntil(room.name, end)}</p>
+        {/* Only where there is room. Elsewhere it is on the sign. */}
+        {room.floor !== undefined && <p className="yours-floor">{texts.floor} {room.floor}</p>}
         <Button look="link" isOff={isOff} focusName={`show-${room.id}`} onPress={() => onShow(booking)}>
           {texts.show}
           <span className="visually-hidden"> {room.name}</span>
         </Button>
       </div>
     </section>
+  );
+}
+
+/** A booking without a certain answer, after the person has gone on. */
+export function MaybeLine({ room }: { room: Room }) {
+  return (
+    <div className="maybe">
+      <p className="wrap maybe-text">{texts.maybeLine(room.name)}</p>
+    </div>
   );
 }
 

@@ -1,0 +1,270 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "COPY-book-ql2i",
+      "kind": "COPY",
+      "title": "Texts of the screen",
+      "deps": [
+        "SCR-book-mqvr"
+      ],
+      "voice": {
+        "from": "The part Character of brief.md, and the approved texts of book-now. There is no personality.md",
+        "rules": [
+          "Room and time first",
+          "Certain when it is certain, plain about it when it is not",
+          "What can become untrue while it stands there gets its time, or is said as something that was so",
+          "What happened, what holds now, what to do now, in this order",
+          "The app is \"we\", the person is \"you\""
+        ],
+        "volume": "Loud once, on the sign. All else is plain. No jokes and no apology",
+        "words": {
+          "was already taken": "The server said no, because the room is booked. Not \"just\": the sentence can stand there for half an hour",
+          "was not booked": "Only after a no of the server, or when the room was still free 10 seconds after the press",
+          "may be yours": "A booking without a certain answer",
+          "Outlook": "Where bookings are seen and cancelled"
+        }
+      },
+      "strings": {
+        "title": {
+          "text": "Book a room now"
+        },
+        "minutesQuestion": {
+          "text": "For how long?",
+          "note": "Above the choice of minutes on a tablet and a laptop. On a phone only read out"
+        },
+        "minutes": {
+          "text": "{minutes} minutes",
+          "note": "{minutes}: 30 or 60"
+        },
+        "checkedFree": {
+          "text": "Free when checked at {time}",
+          "note": "Above the rooms. The time at which the answer of the server came. The list can stand there for hours, so it does not say \"now\". {time}: 24 hours, 14:10"
+        },
+        "checked": {
+          "text": "Checked at {time}",
+          "note": "The same when no room is free, or without a connection. {time}: 24 hours, 14:10"
+        },
+        "looking": {
+          "text": "Looking for free rooms"
+        },
+        "again": {
+          "text": "Check again"
+        },
+        "floor": {
+          "text": "Floor {floor}",
+          "note": "{floor}: a number, 2. In the list the number stands below the word, very large"
+        },
+        "floorUnknown": {
+          "text": "floor not known",
+          "note": "The server gave no floor"
+        },
+        "until": {
+          "text": "free until {time}",
+          "note": "The start of the next booking, as the server gave it. {time}: 24 hours, 14:10"
+        },
+        "forMinutes": {
+          "text": "free for {minutes} minutes",
+          "note": "The server gave no end. It listed the room for these minutes, so that much is certain. {minutes}: 30 or 60"
+        },
+        "seats": {
+          "text": "{seats} seats",
+          "note": "{seats}: 6. At most 3 digits"
+        },
+        "book": {
+          "text": "Book",
+          "note": "Read out with the name of the room: Book Birch",
+          "max": 8
+        },
+        "booking": {
+          "text": "Booking",
+          "note": "On its way: Booking Birch",
+          "max": 8
+        },
+        "count": {
+          "text": "{count, plural, one {# room is free for {minutes} minutes} other {# rooms are free for {minutes} minutes}}",
+          "note": "Read out only, in the moment in which the list comes. {count}: 7. {minutes}: 30 or 60"
+        },
+        "booked": {
+          "text": "Booked",
+          "note": "The server has confirmed it"
+        },
+        "yoursUntil": {
+          "text": "Yours until {time}",
+          "note": "Appears right after the server has said yes. Cannot be true any more only if the booking was cancelled and somebody else has the room at once. The person kept it on 2026-12-29. The time stands below the words, very large. From the answer of the server. {time}: 24 hours, 14:10"
+        },
+        "yoursFor": {
+          "text": "Yours for {minutes} min from {time}",
+          "note": "The server confirmed, but gave no end. {minutes}: 30 or 60. {time}: 24 hours, 14:10"
+        },
+        "wrongRoom": {
+          "text": "Wrong room? Cancel it in Outlook."
+        },
+        "back": {
+          "text": "Back to the free rooms"
+        },
+        "backTo": {
+          "text": "Back to {room}",
+          "note": "On the sign, while it is not clear if another room is theirs. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "yourRoom": {
+          "text": "Your booking, {room}",
+          "note": "Read out only. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "yoursLine": {
+          "text": "You booked {room} until {time}",
+          "note": "Says what the person did, so it stays true when the booking was cancelled and somebody else has the room, which the app cannot notice. The person decided it on 2026-12-29. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room. {time}: 24 hours, 14:10"
+        },
+        "yoursLineFor": {
+          "text": "You booked {room} for {minutes} minutes from {time}",
+          "note": "{room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room. {minutes}: 30 or 60. {time}: 24 hours, 14:10"
+        },
+        "show": {
+          "text": "Show",
+          "note": "Opens the sign. Read out with the name of the room"
+        },
+        "ended": {
+          "text": "Your booking of {room} has ended.",
+          "note": "The clock has passed the end. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "gone": {
+          "text": "{room} is no longer booked for you.",
+          "note": "The server listed the room of a running booking as free. That is all the app knows: not who cancelled it, and not if it is still free by the time somebody reads this. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "none": {
+          "text": "No room is free for {minutes} minutes",
+          "note": "Beside the time of the list. {minutes}: 30 or 60"
+        },
+        "noneOther": {
+          "text": "No other room is free for {minutes} minutes",
+          "note": "After somebody else was faster. {minutes}: 30 or 60"
+        },
+        "noneHint": {
+          "text": "Check again in a few minutes."
+        },
+        "shorter": {
+          "text": "{count, plural, one {# room is free for 30.} other {# rooms are free for 30.}}",
+          "note": "60 minutes are chosen. A tablet and a laptop name these rooms below. {count}: 2"
+        },
+        "noShorter": {
+          "text": "None is free for 30 either."
+        },
+        "showShorter": {
+          "text": "Show rooms for 30 minutes"
+        },
+        "taken": {
+          "text": "{room} was already taken",
+          "note": "The server said so when the person pressed. Stays true however long it stands there. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "takenText": {
+          "text": "Somebody else was faster."
+        },
+        "nothingBooked": {
+          "text": "Nothing was booked.",
+          "note": "About this one press. Follows takenText and refusedText, because there the server has said no. Never after 401 or 403, never while another booking of the person runs or may run"
+        },
+        "notBooked": {
+          "text": "{room} was not booked",
+          "note": "Two cases: the server refused, or the room was still free at least 10 seconds after the press. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "notBookedText": {
+          "text": "The server did not confirm the booking, and the room was still free at {time}.",
+          "note": "It may have answered with an error, so this does not say \"no answer\". {time}: 24 hours, 14:10, the time of the last list that had the room. It stays when a later list does not have it any more"
+        },
+        "refusedText": {
+          "text": "The server refused the booking."
+        },
+        "tryRoom": {
+          "text": "Try {room} again",
+          "note": "Only if the room is in the list. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "checking": {
+          "text": "No answer yet"
+        },
+        "checkingText": {
+          "text": "The server did not confirm the booking. We are looking up if {room} is still free.",
+          "note": "{room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "checkingReloadText": {
+          "text": "The page was loaded again before it was clear if {room} is yours. We are looking up if it is still free.",
+          "note": "{room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "unsure": {
+          "text": "We do not know if {room} is yours",
+          "note": "{room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "unsureTakenText": {
+          "text": "The server did not confirm the booking, and at {time} {room} was no longer free for {minutes} minutes. Look in Outlook before you go in or book another room.",
+          "note": "The server has answered, and the room is not in its list. Either somebody has it, perhaps this person, or its next meeting is nearer than {minutes} minutes. The app cannot tell which, and the sentence is true in both cases. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room. {minutes}: 30 or 60. {time}: 24 hours, 14:10, the time of the list"
+        },
+        "unsureText": {
+          "text": "We could not look up if {room} is still free, and keep trying. Look in Outlook before you go in or book another room.",
+          "note": "Only as long as the server has sent no list. The app asks every 10 seconds as long as the plate stands there. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "unsureDeniedText": {
+          "text": "The server does not let you in, so we could not look it up. Look in Outlook before you go in or book another room. Your sign-in may have expired. Load the page again and sign in. On a phone, check too that you are on the company Wi-Fi.",
+          "note": "The server answered 401 or 403, to the booking or to the look-up. It may have booked before"
+        },
+        "takenAgain": {
+          "text": "{room} was already taken, perhaps by you",
+          "note": "An earlier try had no certain answer. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "takenAgainText": {
+          "text": "Your earlier try may have worked. Look in Outlook before you go in or book another room."
+        },
+        "notLoaded": {
+          "text": "The free rooms could not be loaded"
+        },
+        "notLoadedText": {
+          "text": "The server sent no list.",
+          "note": "No answer in 10 seconds, an error, or an answer that cannot be used"
+        },
+        "denied": {
+          "text": "The server does not let you in",
+          "note": "401 or 403"
+        },
+        "deniedMaybe": {
+          "text": "{rooms} may be yours",
+          "note": "Title instead of denied, if a booking had no certain answer and would still run. Below it stands deniedMaybeText. {rooms}: Birch, or Birch and Maple, joined by the library for lists"
+        },
+        "deniedMaybeText": {
+          "text": "The server does not let you in. Look in Outlook before you go in or book another room. Your sign-in may have expired. Load the page again and sign in. On a phone, check too that you are on the company Wi-Fi.",
+          "note": "Below deniedMaybe. Nothing was being looked up here, so it does not say so. 401 or 403"
+        },
+        "maybeLine": {
+          "text": "{room} may be yours. Look in Outlook.",
+          "note": "Above the rooms, after the person has left the open question, until the booking would be over or a list shows the room as free. {room}: the name of a room, Birch. At most about 40 characters: Rhododendron and Wisteria Conference Room"
+        },
+        "deniedText": {
+          "text": "Your sign-in may have expired. Load the page again and sign in. On a phone, check too that you are on the company Wi-Fi.",
+          "note": "As the person said on 2026-12-29. The app cannot tell the two reasons apart"
+        },
+        "loadPage": {
+          "text": "Load the page again",
+          "note": "Button. Loads the page, which leads to the sign-in"
+        },
+        "offline": {
+          "text": "No connection"
+        },
+        "offlineListText": {
+          "text": "You cannot book right now. These rooms were free at {time}. The list loads again when the connection is back.",
+          "note": "{time}: 24 hours, 14:10"
+        },
+        "offlineText": {
+          "text": "The free rooms load when the connection is back."
+        },
+        "connected": {
+          "text": "The connection is back.",
+          "note": "On the plate that said No connection, and read out"
+        },
+        "tryAgain": {
+          "text": "Try again"
+        }
+      },
+      "assumptions": [
+        "English only. Times are written by the app with 24 hours, lists of rooms by the library of the browser",
+        "The app has no translation library. The plural forms stand in the code. A developer can confirm it"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-k5uz",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-mqvr",
+    "PCMP-screen-p3u6"
+  ],
+  "evidence": "frontend-reviewer, round 1: without a connection, 'Show Birch' and then 'Back to the free rooms' loses the list that was there",
+  "recommendation": "Keep the last list while the sign is open",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:42:56.350Z"
+}

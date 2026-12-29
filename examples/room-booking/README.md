@@ -1,38 +1,36 @@
-# Example: one screen from a brief to checked code
+# Example: a redesign, from what was wrong to checked code
 
-"Book a room now" is a small app for an office. People stand in front of the meeting rooms, see which ones are free, choose 30 or 60
-minutes and book one with a press. This folder holds the whole way: the brief, the design with its prototype, the handoff, the React
-code and the results of the checks. The feature is `book-now`, and it has passed every checkpoint.
+"Book a room now" is a small app for an office. People see which meeting rooms are free, choose 30 or 60 minutes and book one with a press: in the
+corridor with a phone, or at a desk with a laptop. This folder holds a whole redesign: the brief, wireframes, the design with its prototype, the
+handoff, the React code and the results of the checks. The feature is `book-a-room`, and it has passed every checkpoint.
 
-An agent (model Opus 5.6) did the work with the skills of this plugin. It got a request of a few sentences and answers to its questions.
+The first version of the app had been made with the skills of this plugin too, as the feature `book-now`. On the phone it was good. On a wide window
+it was a phone screen that somebody had pulled wide, and some of its sentences could be false. An agent (model Opus 5.6) got a request of a few
+sentences about that, and answers to its questions. The old feature is gone from this folder, because the new one replaces its only screen. Git keeps
+it, with its brief for a new product: `git log --diff-filter=D -- examples/room-booking/docs/ux-superpowers/features/book-now` finds the commit.
 
 **The approvals are samples.** No person approved anything. A script recorded them with the plugin's own code in the name of
 `example-person`, who does not exist. They say `"assurance": "local-prompt"`, as real ones do, although nobody typed a command.
 The answers of "the person" in the files came from the agent that led this trial.
 
 **The reviews really took place.** Other agents (model Sonnet 5.6) made them, none of which wrote any of the design or the code. Each saw
-only the files and what the plugin says a reviewer gets. Four of them looked again after corrections. The IDs in `evidence/` are theirs.
-The results that said `fail` are still there, with what was changed because of them in `findings/`. The tests of the code were recorded
-by its author, as the role says. The author also approved the three handoffs, as `agent:ux-lead`. By default an agent
-signs a handoff. Nineteen small findings are still open, and `ux status` lists them. No person and no screen reader took part, and
-the tests ran in Chromium only. Nothing here says that the app conforms to WCAG.
+only the files and what the plugin says a reviewer gets. The IDs in `evidence/` are theirs. The results that said `fail` are still there, with
+what was changed because of them in `findings/`. The walk-through in `usability/` is simulated: no real person tried the app. The tests of the code were
+recorded by its author, as the role says, and the author approved the handoff, as `agent:ux-lead`: by default an agent signs it.
+Eleven small findings are still open, and `ux status` lists them. One larger one was left as it is on purpose (`FND-book-a-room-psuh`): nobody who
+needs a room for longer than 60 minutes learns how to keep it. No screen reader took part, and the tests ran in Chromium only. Nothing here
+says that the app conforms to WCAG.
 
-**`verified` was wrong once.** After the chain had passed the app for the first time, a separate review found two sentences in it that
-could be false: "was not booked" came too early, and "is yours" stayed after the booking was cancelled in Outlook. Both were taken
-through the design, the code and new reviews. The records show both rounds.
+**What the app can still get wrong.** Tests cannot remove these, because the server or the room calendar would have to say more:
 
-**The example is older than some rules that ship with it,** because they came out of making it. The records were not rewritten, so it
-differs from them here:
+- "Yours until 14:40" on the open sign, when the booking was cancelled in Outlook meanwhile. The app looks again when somebody comes back to the
+  window. If somebody else has taken the room at once, it notices nothing.
+- "Somebody else was faster", when it was the same person in another tab, on another device or in Outlook.
+- "Birch was not booked", when the server still finishes a booking more than 10 seconds after the press.
+- "Birch is no longer booked for you", when the server lists the room as free although it is still booked.
+- "The connection is back", when the network is there and nothing gets through it.
 
-- Early findings on the design are marked `fixed` when only the app had solved them. Today they stay open until the design shows the
-  answer. Most of those answers were brought into the prototype later.
-- Reasons say "the person" where a name should stand.
-- 22 texts with a placeholder such as `{room}` have no note that explains it, so `ux lint book-now` reports them as errors.
-- The technical setup names the browsers of the people, but not the one that the tests run in.
-- The test that names every group and control for screen readers came last. Until then no test noticed when the name of the minutes was gone.
-
-Two things were left out of this folder: the Playwright report, which holds paths of the computer it ran on, and the pictures that
-the reviewers of the design got. The prototype shows the same states.
+The pictures that the reviewers of the design got are left out of this folder. The prototype shows the same states.
 
 ## Try the app
 
@@ -45,7 +43,7 @@ npm run dev
 
 There is no server behind it. A **stand-in** (`dev/stand-in-server.ts`) answers the two requests with made-up rooms. It is not part of the
 build, and a test makes sure of that. The address chooses the case. These are the most
-useful ones; `npm run dev` prints all 22:
+useful ones; `npm run dev` prints all 23:
 
 | Address | What it shows |
 |---|---|
@@ -79,22 +77,27 @@ npx playwright test
 Below, `ux` stands for `node "<plugin folder>/scripts/ux.cjs"`, run in the copy. `<plugin folder>` holds `scripts/`.
 
 ```text
-ux status book-now
+ux status book-a-room
 ```
 
-All five checkpoints say `passed`. Then change something, for example a text in `src/book-now/texts.ts`: `verified` is `stale`, because its
-checks no longer cover the code. Change a requirement, and everything that rests on it opens again.
+The four checkpoints of a redesign say `passed`. Then change something, for example a text in `src/book-now/texts.ts`: `verified` is `stale`,
+because its checks no longer cover the code. Change a requirement, and everything that rests on it opens again.
 
 ## What to look at
 
 | File | What it is |
 |---|---|
-| `docs/ux-superpowers/features/book-now/brief.md` | Goal, people, measures, character, assumptions |
-| `docs/ux-superpowers/features/book-now/blueprint.md` | The screen as text, and what can go wrong |
-| `docs/ux-superpowers/features/book-now/prototype/book.html` | The design. Opens without a server; the bar below shows every state. Where `handoff.md` says something else under "Decided", that counts |
-| `docs/ux-superpowers/features/book-now/handoff.md` | What is decided, what is open, and the test data |
-| `docs/ux-superpowers/project/frontend-architecture.md` | The technical setup that was agreed before the code |
+| `docs/ux-superpowers/features/book-a-room/brief.md` | What was wrong, what has to be better, what stays |
+| `docs/ux-superpowers/features/book-a-room/blueprint.md` | The screen as text, and what can go wrong |
+| `docs/ux-superpowers/features/book-a-room/wireframes/book.html` | The arrangement in each window, before any color |
+| `docs/ux-superpowers/features/book-a-room/prototype/book.html` | The design. Opens without a server; the bar below shows every state |
+| `docs/ux-superpowers/features/book-a-room/usability/simulated-1.json` | What a simulated walk-through found before the design was signed |
+| `docs/ux-superpowers/features/book-a-room/handoff.md` | The criteria, the components, what the server answers, what is decided and what is open |
+| `docs/ux-superpowers/features/app-check/` | The check of the old app: its findings, and which of them the redesign solved |
+| `docs/ux-superpowers/project/system.html` | All colors, sizes and components on one page, taken from the code that was there |
+| `docs/ux-superpowers/project/frontend-architecture.md` | The technical setup |
 | `src/`, `e2e/` | The app and its browser tests. Each criterion has a test with its ID as a tag |
 
-Do not copy `src/book-now/useBookNow.ts` and `useConnection.ts` as a pattern for loading data. They are long because this app must never
-say something false about a booking, also when an answer is lost. Most screens need much less.
+`src/book-now/` kept its name, because the redesign changed the code and did not start again. Do not copy `useBookNow.ts` and `useConnection.ts` in
+it as a pattern for loading data. They are long because this app must never say something false about a booking, also when an answer is lost.
+Most screens need much less.

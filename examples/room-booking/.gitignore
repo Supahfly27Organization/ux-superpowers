@@ -4,3 +4,4 @@ test-results/
 playwright-report/
 playwright-report.json
 *.tsbuildinfo
+unit-report-*

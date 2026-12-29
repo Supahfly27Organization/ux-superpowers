@@ -1,24 +1,21 @@
 import { useEffect } from 'react';
-import { Board } from './Board.tsx';
+import { Board, EmptyBoard } from './Board.tsx';
 import { Button } from './Button.tsx';
+import { Frame } from './Frame.tsx';
 import { MinutesChoice } from './MinutesChoice.tsx';
-import { NoRoom, noRoomTexts } from './NoRoom.tsx';
-import { Notice } from './Notice.tsx';
+import { NoRoom } from './NoRoom.tsx';
+import { PlateAlone, PlateWithList } from './Plates.tsx';
 import { Sign } from './Sign.tsx';
-import type { AloneNotice, FocusTarget, FreeRooms, ListNotice } from './state.ts';
+import { maybeMine, type FocusTarget, type FreeRooms, type State } from './state.ts';
 import { texts } from './texts.ts';
-import { useBookNow } from './useBookNow.ts';
-import { EndedLine, YoursLine } from './YoursLine.tsx';
+import { useBookNow, type Actions } from './useBookNow.ts';
+import { EndedLine, MaybeLine, YoursLine } from './YoursLine.tsx';
 import './BookNow.css';
-
-type Actions = ReturnType<typeof useBookNow>;
 
 /** The screen "Book a room now". */
 export function BookNow() {
   const actions = useBookNow();
-  const { state } = actions;
-  const { phase, mine, open, ended, said, focus } = state;
-  const isWaiting = phase.name === 'booking' || (phase.name === 'alone' && phase.notice.is === 'checking');
+  const { phase, open, said, focus } = actions.state;
   useEffect(() => {
     if (focus) moveFocus(focus.on);
   }, [focus]);
@@ -28,34 +25,48 @@ export function BookNow() {
       <p className="visually-hidden" role="status">{said}</p>
       <main>
         {phase.name === 'booked' ? <Sign booking={phase.booking} question={open} onBack={actions.closeSign} /> : (
-          <>
-            <div className="wrap">
-              <h1 className="title" tabIndex={-1} data-focus="title">{texts.title}</h1>
-            </div>
-            {mine.map((booking) => <YoursLine key={`${booking.room.id} ${booking.start}`} booking={booking} isOff={isWaiting} onShow={actions.show} />)}
-            {ended.map((booking) => <EndedLine key={`${booking.room.id} ${booking.start}`} booking={booking} />)}
-            {phase.name === 'alone' ? <Alone key={phase.notice.is} notice={phase.notice} actions={actions} /> : <List actions={actions} />}
-          </>
+          <Frame
+            isAlone={phase.name === 'alone'}
+            panel={<Panel actions={actions} />}
+            door={phase.name === 'alone' ? <PlateAlone key={phase.notice.is} notice={phase.notice} actions={actions} /> : <Rooms actions={actions} />}
+          />
         )}
       </main>
     </>
   );
 }
 
-function List({ actions }: { actions: Actions }) {
-  const { phase, minutes, mine, ended } = actions.state;
-  const list = 'list' in phase ? phase.list : undefined;
-  // While nobody has pressed, the plate stays above the list that is loaded again.
-  const above = phase.name === 'list' && phase.notice ? { list: phase.list, notice: phase.notice } : phase.name === 'loading' ? phase.kept : undefined;
-  const notice = above?.notice;
-  const isOffline = notice?.is === 'offline';
-  const isBooking = phase.name === 'booking';
-  const isBelowLine = !notice && mine.length + ended.length > 0;
+/** The title, what the person has, what happened, and what they choose. */
+function Panel({ actions }: { actions: Actions }) {
+  const { state } = actions;
+  const { phase, mine, ended } = state;
+  const isWaiting = phase.name === 'booking' || (phase.name === 'alone' && phase.notice.is === 'checking');
+  // The plate that names these rooms itself takes the place of their lines.
+  const maybe = phase.name === 'alone' && phase.notice.is === 'not-let-in' ? [] : maybeMine(state);
+  const above = plateWithList(state);
   return (
     <>
+      <div className="wrap">
+        <h1 className="title" tabIndex={-1} data-focus="title">{texts.title}</h1>
+      </div>
+      {mine.map((booking) => <YoursLine key={`${booking.room.id} ${booking.start}`} booking={booking} isOff={isWaiting} onShow={actions.show} />)}
+      {maybe.map(({ room }) => <MaybeLine key={room.id} room={room} />)}
+      {ended.map((booking) => <EndedLine key={`${booking.room.id} ${booking.start}`} booking={booking} />)}
       {/* A new plate for each case: only what appears can get the focus and is read out. The one for the connection stays in place. */}
-      {above && notice && <AboveList key={`${notice.is === 'connected' ? 'offline' : notice.is} ${actions.state.outages}`} notice={notice} list={above.list} actions={actions} />}
-      <div className={`wrap ${isBelowLine ? 'below-line' : ''}`}>
+      {above && <PlateWithList key={`${above.notice.is === 'connected' ? 'offline' : above.notice.is} ${state.outages}`} {...above} actions={actions} />}
+      {phase.name !== 'alone' && <Controls actions={actions} isBelowLine={!above && mine.length + maybe.length + ended.length > 0} />}
+    </>
+  );
+}
+
+function Controls({ actions, isBelowLine }: { actions: Actions; isBelowLine: boolean }) {
+  const { phase, minutes } = actions.state;
+  const list = 'list' in phase ? phase.list : undefined;
+  const isOffline = 'notice' in phase && phase.notice?.is === 'offline';
+  const isBooking = phase.name === 'booking';
+  return (
+    <div className={`wrap ${isBelowLine ? 'below-line' : ''}`}>
+      <div className="controls">
         <MinutesChoice chosen={minutes} isOff={isBooking || isOffline} onChoose={actions.choose} />
         <div className="checked">
           <p>{checkedText(list, isOffline)}</p>
@@ -64,69 +75,39 @@ function List({ actions }: { actions: Actions }) {
             <Button look="link" isOff={!list || isBooking} onPress={actions.checkAgain}>{texts.again}</Button>
           </span>
         </div>
-        {list && (list.rooms.length > 0
-          ? <Board rooms={list.rooms} minutes={minutes} busy={isBooking ? phase.room.id : undefined} isOff={isOffline} onBook={actions.book} />
-          : <NoRoom minutes={minutes} shorter={list.shorter} isOther={notice?.is === 'taken'} onShowShorter={actions.showShorter} />)}
       </div>
-    </>
+    </div>
   );
+}
+
+function Rooms({ actions }: { actions: Actions }) {
+  const { phase, minutes } = actions.state;
+  if (!('list' in phase)) return <div className="wrap"><EmptyBoard /></div>;
+  const { list } = phase;
+  const notice = phase.name === 'list' ? phase.notice : undefined;
+  return (
+    <div className="wrap">
+      {list.rooms.length > 0
+        ? <Board {...list} minutes={minutes} busy={phase.name === 'booking' ? phase.room.id : undefined} isOff={notice?.is === 'offline'} onBook={actions.book} />
+        : (
+          <>
+            <NoRoom list={list} minutes={minutes} isOther={notice?.is === 'taken'} onShowShorter={actions.showShorter} />
+            <EmptyBoard />
+          </>
+        )}
+    </div>
+  );
+}
+
+/** While nobody has pressed, the plate stays above the list that is loaded again. */
+function plateWithList({ phase }: State) {
+  const { list, notice } = phase.name === 'list' ? phase : (phase.name === 'loading' && phase.kept) || {};
+  return list && notice && { list, notice };
 }
 
 function checkedText(list: FreeRooms | undefined, isOffline: boolean) {
   if (!list) return texts.looking;
   return list.rooms.length > 0 && !isOffline ? texts.checkedFree(list.checkedAt) : texts.checked(list.checkedAt);
-}
-
-function AboveList({ notice, list, actions }: { notice: ListNotice; list: FreeRooms; actions: Actions }) {
-  const alsoRead = list.rooms.length === 0 ? noRoomTexts : undefined;
-  // Who has another room, or may have one, is not told that they have none.
-  const { mine, unanswered } = actions.state;
-  const without = (text: string) => (mine.length > 0 || unanswered.some(({ isDenied }) => !isDenied) ? text : `${text} ${texts.noRoomYet}`);
-  const offline = { title: texts.offline, text: texts.offlineListText(list.checkedAt) };
-  const space = 'keepsSpace' in notice && notice.keepsSpace ? { keepsSpaceOf: offline } : {};
-  switch (notice.is) {
-    case 'taken':
-      return (
-        <Notice title={texts.taken(notice.room.name)} text={without(texts.takenText)} alsoRead={alsoRead} {...space} />
-      );
-    case 'offline':
-      return <Notice {...offline} />;
-    case 'connected':
-      return <Notice title={texts.connected} keepsSpaceOf={offline} />;
-    case 'not-booked':
-    case 'refused':
-      return (
-        <Notice title={texts.notBooked(notice.room.name)} text={notice.is === 'refused' ? without(texts.refusedText) : texts.notBookedText} {...space}>
-          <Button look="on-plate" onPress={() => actions.book(notice.room)}>{texts.tryRoom(notice.room.name)}</Button>
-        </Notice>
-      );
-  }
-}
-
-function Alone({ notice, actions }: { notice: AloneNotice; actions: Actions }) {
-  const back = <Button look="on-plate" onPress={actions.backToList}>{texts.back}</Button>;
-  const tryAgain = <Button look="on-plate" onPress={actions.backToList}>{texts.tryAgain}</Button>;
-  switch (notice.is) {
-    case 'checking':
-      return <Notice isAlone title={texts.checking} text={(notice.isReloaded ? texts.checkingReloadText : texts.checkingText)(notice.room.name)} />;
-    case 'maybe-yours':
-      return <Notice isAlone title={texts.unsure(notice.room.name)} text={texts.unsureTakenText(notice.room.name)}>{back}</Notice>;
-    case 'taken-again':
-      return <Notice isAlone title={texts.takenAgain(notice.room.name)} text={texts.takenAgainText}>{back}</Notice>;
-    case 'unknown':
-    case 'unknown-refused':
-      return (
-        <Notice isAlone title={texts.unsure(notice.room.name)} text={notice.is === 'unknown' ? texts.unsureText : texts.unsureDeviceText}>
-          <Button look="on-plate" onPress={actions.lookUp}>{texts.again}</Button>
-        </Notice>
-      );
-    case 'not-loaded':
-      return <Notice isAlone title={texts.notLoaded} text={texts.notLoadedText}>{tryAgain}</Notice>;
-    case 'unknown-device':
-      return <Notice isAlone title={texts.unknownDevice} text={texts.unknownDeviceText}>{tryAgain}</Notice>;
-    case 'offline':
-      return <Notice isAlone title={texts.offline} text={texts.offlineText}>{tryAgain}</Notice>;
-  }
 }
 
 function moveFocus(on: FocusTarget) {

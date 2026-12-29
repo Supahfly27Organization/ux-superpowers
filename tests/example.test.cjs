@@ -11,7 +11,10 @@ const { describeProblem, isError, lint } = require('../scripts/lib/lint.cjs');
 
 const EXAMPLES = path.join(__dirname, '..', 'examples');
 const EXAMPLE = path.join(EXAMPLES, 'checkout');
-/** One screen from the brief to checked React code. Its own tests need packages, so they run only in .github/workflows/web.yml. */
+/**
+ * A redesign from the old screen to checked React code, and the audit that found what was wrong. Its own tests need packages, so
+ * they run only in .github/workflows/web.yml.
+ */
 const BOOKING = path.join(EXAMPLES, 'room-booking');
 const FEATURE = 'docs/ux-superpowers/features/checkout';
 const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
@@ -41,10 +44,10 @@ const status = (root, feature) => spawnSync(process.execPath, [UX, 'status', fea
 
 test('the examples are what their READMEs say: everything passed', () => {
   const all = [
-    [EXAMPLE, 'checkout', PASSED, /Next: nothing is open/, 0],
-    [BOOKING, 'book-now', { ...PASSED, brief: 'passed' }, /Next: settle the open findings above/, 19],
+    [EXAMPLE, 'checkout', PASSED, /Next: nothing is open/, 0, []],
+    [BOOKING, 'book-a-room', PASSED, /Next: settle the open findings above/, 11, ['FND-book-a-room-psuh']],
   ];
-  for (const [root, feature, expected, next, open] of all) {
+  for (const [root, feature, expected, next, open, left] of all) {
     const result = deriveFeature(root, feature);
     assert.deepEqual(states(result), expected, feature);
     assert.deepEqual(result.problems, [], feature);
@@ -54,34 +57,25 @@ test('the examples are what their READMEs say: everything passed', () => {
     assert.equal(shown.status, 0, shown.stderr);
     assert.match(shown.stdout, next);
     assert.equal(shown.stdout.match(/^  - FND-\S+, minor /gm)?.length ?? 0, open, feature);
-    assert.doesNotMatch(shown.stdout, /^  - FND-\S+, (major|critical) /m, feature);
+    // Only what a person decided to leave may be serious, and the README of the example names it.
+    const serious = [...shown.stdout.matchAll(/^  - (FND-\S+), (?:major|critical) /gm)].map(([, id]) => id);
+    assert.deepEqual(serious, left, feature);
+    for (const id of left) {
+      assert.ok(shown.stdout.indexOf(id) > shown.stdout.indexOf('left as they are (wont-fix)'), id);
+      assert.ok(read(path.join(root, 'README.md')).includes(id), id);
+    }
   }
 });
 
-/**
- * The errors of rules that are younger than the signed booking example, as [rule, message, how many]. A correction would reopen
- * its signatures, so the next redesign of the example makes it and empties this list.
- */
-const EXPECTED = [
-  ['copy', /has \{.* and no note/, 22],
-  ['wireframes', /has no wireframe/, 1],
-];
-
 // Whoever adds a rule that the example breaks extends the example.
-test('no rule of ux lint finds an error in the examples, apart from those that wait for a redesign', () => {
-  for (const [root, owner] of [[EXAMPLE, 'checkout'], [EXAMPLE, 'project'], [BOOKING, 'book-now'], [BOOKING, 'project']]) {
-    let errors = lint(root, owner).filter(isError);
-    for (const [rule, message, count] of owner === 'book-now' ? EXPECTED : []) {
-      const isExpected = (one) => one.rule === rule && message.test(one.message);
-      assert.equal(errors.filter(isExpected).length, count, `${rule}: ${message}`);
-      errors = errors.filter((one) => !isExpected(one));
-    }
-    assert.deepEqual(errors.map(describeProblem), [], owner);
+test('no rule of ux lint finds an error in the examples', () => {
+  for (const [root, owner] of [[EXAMPLE, 'checkout'], [EXAMPLE, 'project'], [BOOKING, 'book-a-room'], [BOOKING, 'app-check'], [BOOKING, 'project']]) {
+    assert.deepEqual(lint(root, owner).filter(isError).map(describeProblem), [], owner);
   }
 });
 
 test('in the booking example, each acceptance criterion has a browser test with its tag', () => {
-  const { nodes } = JSON.parse(read(path.join(BOOKING, 'docs/ux-superpowers/features/book-now/handoff.json')));
+  const { nodes } = JSON.parse(read(path.join(BOOKING, 'docs/ux-superpowers/features/book-a-room/handoff.json')));
   const criteria = nodes.filter(({ kind }) => kind === 'AC').map(({ id }) => id);
   const tests = filesBelow(path.join(BOOKING, 'e2e')).filter((file) => file.endsWith('.spec.ts')).map(read).join('\n');
   const tags = [...tests.matchAll(/tag: '@(AC-[a-z0-9-]+)'/g)].map(([, id]) => id);
@@ -112,7 +106,7 @@ test('the config and the README are what the tests and the reader rely on', () =
     'Only `verified` changes, to `stale`',
   ]) assert.ok(readme.includes(sentence), `README.md does not say: ${sentence}`);
   const booking = read(path.join(BOOKING, 'README.md')).replace(/\s+/g, ' ');
-  for (const sentence of ['**The approvals are samples.** No person approved anything.', '**The reviews really took place.**', 'Nineteen small findings are still open']) {
+  for (const sentence of ['**The approvals are samples.** No person approved anything.', '**The reviews really took place.**', 'Eleven small findings are still open']) {
     assert.ok(booking.includes(sentence), `README.md of the booking example does not say: ${sentence}`);
   }
 });

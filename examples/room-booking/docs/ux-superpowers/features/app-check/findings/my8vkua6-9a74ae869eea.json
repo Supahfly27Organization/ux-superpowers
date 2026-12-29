@@ -1,0 +1,13 @@
+{
+  "id": "FND-app-check-vxht",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-dtlc"
+  ],
+  "evidence": "FND-book-now-supa: ux-qa, app round 6: states after-cancel, after-cancel-taken and after-end: at 390 pixels with text at 200%, 'Birch is no longer booked for you. It is free again.' nearly touches the rule above and the plate below. The prototype leaves clear space. Nothing is cut off",
+  "recommendation": "Give the line some vertical padding",
+  "schema": "ux/finding@1",
+  "feature": "app-check",
+  "at": "2026-12-29T15:42:59.406Z"
+}

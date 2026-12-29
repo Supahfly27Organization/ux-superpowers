@@ -1,0 +1,8 @@
+{
+  "schema": "ux/feature@1",
+  "slug": "app-check",
+  "title": "What is still wrong in the booking app",
+  "changeType": "audit",
+  "sources": [],
+  "documents": []
+}

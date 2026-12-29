@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-mz2s",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "AC-early-f5gv"
+  ],
+  "evidence": "frontend-reviewer, code review round 3, only the tests: runFor in e2e/support.ts:130-133 waits before each step but not after the last one, fastForward (135-138) the same. A check right after it can see a page whose answer is still on its way. At book-now.spec.ts:401-402 and 504-505 an app that says 'not booked' after 8 s instead of 10 could pass. Read in the code, not tried",
+  "recommendation": "Add 'await settled(page, server)' after the loop and after fastForward",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T18:21:39.868Z"
+}

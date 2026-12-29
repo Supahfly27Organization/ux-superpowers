@@ -45,7 +45,7 @@ Whether work with the plugin is better than without is not measured yet. This an
 
 **Example**
 
-- [A small app](../examples/room-booking/README.md), from the brief to checked React code.
+- [A small app](../examples/room-booking/README.md): a redesign from an old screen to checked React code.
 
 ### When you update from 0.1.0
 

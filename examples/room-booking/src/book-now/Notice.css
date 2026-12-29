@@ -74,3 +74,53 @@
 .notice-alone::after {
   background-size: 100% 4rem;
 }
+
+@media (min-height: 30rem) {
+  /* As large as the door */
+  @container page (min-width: 44rem) {
+    .notice-alone {
+      display: grid;
+      align-items: center;
+      padding: 2rem 0;
+    }
+
+    .notice-alone .notice-inside {
+      width: 100%;
+    }
+
+    .notice-alone .notice-title {
+      max-width: 15em;
+      font-size: var(--size-door);
+    }
+
+    .notice-alone .notice-text {
+      margin-top: 1rem;
+      font-size: var(--size-room);
+      line-height: 1.35;
+    }
+
+    .notice-alone .notice-action {
+      margin-top: 1.5rem;
+    }
+  }
+
+  @container page (min-width: 64rem) {
+    .notice-inside {
+      padding: 0 40px 0 1.5rem;
+    }
+
+    /* Beside the rooms, nothing has to keep its place for them. */
+    .notice-space {
+      display: none;
+    }
+
+    .notice-alone .notice-inside {
+      margin: 0;
+      padding: 0 64px 0 48px;
+    }
+
+    .notice-alone .notice-text {
+      max-width: 40rem;
+    }
+  }
+}

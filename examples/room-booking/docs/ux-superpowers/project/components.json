@@ -1,0 +1,54 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "CMP-button-ien6",
+      "kind": "CMP",
+      "title": "Button and link for everything but booking",
+      "deps": [
+        "TOK-ink-yydc",
+        "TOK-light-c6cr",
+        "TOK-soft-o6mt",
+        "TOK-sign-i4d5",
+        "TOK-target-zee7",
+        "TOK-label-j3cy",
+        "TOK-focus-lxqx"
+      ],
+      "exists": "src/book-now/Button.tsx",
+      "variants": [
+        "main",
+        "quiet",
+        "on a plate",
+        "link"
+      ],
+      "states": [
+        "ready",
+        "focus",
+        "off"
+      ],
+      "rules": "Off is still reachable with the keyboard, so that the focus does not get lost while a request is on its way. On a plate the ring of the focus is white"
+    },
+    {
+      "id": "CMP-minutes-bw4l",
+      "kind": "CMP",
+      "title": "Choice between plates",
+      "deps": [
+        "TOK-ink-yydc",
+        "TOK-light-c6cr",
+        "TOK-soft-o6mt",
+        "TOK-sign-i4d5",
+        "TOK-target-zee7",
+        "TOK-label-j3cy",
+        "TOK-focus-lxqx"
+      ],
+      "exists": "src/book-now/MinutesChoice.tsx",
+      "states": [
+        "chosen",
+        "not chosen",
+        "focus",
+        "off"
+      ],
+      "rules": "Radio buttons that look like plates on one rail. A change counts at once, and the last one wins. With large text they stand below each other, and a label breaks before it runs out of its field"
+    }
+  ]
+}

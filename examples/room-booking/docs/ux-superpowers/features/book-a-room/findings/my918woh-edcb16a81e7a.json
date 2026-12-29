@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-zu4c",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-screen-p3u6"
+  ],
+  "evidence": "frontend-reviewer, code review round 3, only the tests: settled in e2e/support.ts:111-114 returns after 5 s without a word, so a slow machine gets the old unreliable behavior and nothing says why. A test that holds an answer without isHolding (in-between.spec.ts:326-341) stalls there for 5 real seconds. The review named no node",
+  "recommendation": "Throw at the deadline, and set isHolding in the tests that hold answers on purpose",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T18:21:40.337Z"
+}

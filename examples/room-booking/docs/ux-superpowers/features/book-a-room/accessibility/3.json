@@ -1,0 +1,492 @@
+{
+ "schema": "ux/accessibility-report@1",
+ "feature": "book-a-room",
+ "at": "2026-12-29T15:55:10Z",
+ "target": "design",
+ "tool": {
+  "name": "axe-core",
+  "version": "4.14.1"
+ },
+ "looked": [
+  {
+   "state": "default",
+   "as": "html"
+  },
+  {
+   "state": "default-twelve",
+   "as": "html"
+  },
+  {
+   "state": "default-yours",
+   "as": "html"
+  },
+  {
+   "state": "default-maybe",
+   "as": "html"
+  },
+  {
+   "state": "default-60",
+   "as": "html"
+  },
+  {
+   "state": "default-long-names",
+   "as": "html"
+  },
+  {
+   "state": "loading",
+   "as": "html"
+  },
+  {
+   "state": "disabled",
+   "as": "html"
+  },
+  {
+   "state": "disabled-yours",
+   "as": "html"
+  },
+  {
+   "state": "success",
+   "as": "html"
+  },
+  {
+   "state": "success-long-name",
+   "as": "html"
+  },
+  {
+   "state": "success-no-end",
+   "as": "html"
+  },
+  {
+   "state": "empty",
+   "as": "html"
+  },
+  {
+   "state": "empty-60-and-30",
+   "as": "html"
+  },
+  {
+   "state": "empty-60",
+   "as": "html"
+  },
+  {
+   "state": "error",
+   "as": "html"
+  },
+  {
+   "state": "error-none-left",
+   "as": "html"
+  },
+  {
+   "state": "error-checking",
+   "as": "html"
+  },
+  {
+   "state": "error-checking-reload",
+   "as": "html"
+  },
+  {
+   "state": "error-not-booked",
+   "as": "html"
+  },
+  {
+   "state": "error-maybe-yours",
+   "as": "html"
+  },
+  {
+   "state": "error-taken-again",
+   "as": "html"
+  },
+  {
+   "state": "error-unknown",
+   "as": "html"
+  },
+  {
+   "state": "error-unknown-device",
+   "as": "html"
+  },
+  {
+   "state": "error-unknown-yours",
+   "as": "html"
+  },
+  {
+   "state": "success-open-question",
+   "as": "html"
+  },
+  {
+   "state": "error-refused",
+   "as": "html"
+  },
+  {
+   "state": "error-not-loaded",
+   "as": "html"
+  },
+  {
+   "state": "permission-denied",
+   "as": "html"
+  },
+  {
+   "state": "permission-denied-maybe",
+   "as": "html"
+  },
+  {
+   "state": "offline",
+   "as": "html"
+  },
+  {
+   "state": "offline-no-list",
+   "as": "html"
+  },
+  {
+   "state": "partial-data",
+   "as": "html"
+  },
+  {
+   "state": "after-end",
+   "as": "html"
+  },
+  {
+   "state": "after-offline",
+   "as": "html"
+  },
+  {
+   "state": "after-cancel",
+   "as": "html"
+  },
+  {
+   "state": "after-cancel-taken",
+   "as": "html"
+  }
+ ],
+ "criteria": [
+  {
+   "id": "1.1.1",
+   "status": "pass",
+   "method": "manual",
+   "note": "No images. The waiting board is aria-hidden; the strips repeat \"free until\", which is text; plate grips are CSS decoration."
+  },
+  {
+   "id": "1.2.1",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No audio or video."
+  },
+  {
+   "id": "1.2.2",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No audio or video."
+  },
+  {
+   "id": "1.2.3",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No video."
+  },
+  {
+   "id": "1.2.4",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No live media."
+  },
+  {
+   "id": "1.2.5",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No video."
+  },
+  {
+   "id": "1.3.1",
+   "status": "pass",
+   "method": "manual",
+   "note": "Accessibility tree of all states at 390 and 1280: h1, floor regions with h2 and lists, h3 rooms, radio group \"For how long?\", named regions for plates, sign and booked rooms, maybe line as a paragraph."
+  },
+  {
+   "id": "1.3.2",
+   "status": "pass",
+   "method": "manual",
+   "note": "Code order equals reading order in one and two columns: booked rooms, maybe line, plate, minutes, time, rooms by floor."
+  },
+  {
+   "id": "1.3.3",
+   "status": "pass",
+   "method": "manual",
+   "note": "No instruction relies on shape, place, size or sound."
+  },
+  {
+   "id": "1.3.4",
+   "status": "pass",
+   "method": "manual",
+   "note": "390x844, 844x390, 768x1024, 1280x800: all content, no orientation lock."
+  },
+  {
+   "id": "1.3.5",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No fields about the person."
+  },
+  {
+   "id": "1.4.1",
+   "status": "pass",
+   "method": "manual",
+   "note": "Chosen minutes are filled, off buttons dashed, busy says \"Booking\", links underlined; also looked at with forced colors."
+  },
+  {
+   "id": "1.4.2",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No sound."
+  },
+  {
+   "id": "1.4.3",
+   "status": "pass",
+   "method": "manual",
+   "note": "axe: no violation in 37 states at 390, 768, 1280, 844x390, 320 and 640x400. Its \"incomplete\" results (grip pseudo element on sign and plates) looked at: white text lies on solid ink or green, the grip is in the reserved edge. Ink-soft on wall is above 4.5:1. Dimmed \"Show\", minutes and Book are disabled controls."
+  },
+  {
+   "id": "1.4.4",
+   "status": "pass",
+   "method": "manual",
+   "note": "Root font 200% at 320, 390, 768, 1280, 844x390: no sideways scrolling, overlap or cut text. Browser zoom emulated on the sign: at 768 the 208 px name does not grow (known, FND minor open); it already fills the window and nothing is lost."
+  },
+  {
+   "id": "1.4.5",
+   "status": "pass",
+   "method": "manual",
+   "note": "No pictures of text."
+  },
+  {
+   "id": "1.4.10",
+   "status": "pass",
+   "method": "manual",
+   "note": "All 37 states at 320x568, 640x400 and 422x195: no sideways scrolling."
+  },
+  {
+   "id": "1.4.11",
+   "status": "pass",
+   "method": "manual",
+   "note": "Button and minutes edges in ink, green strips on wall, focus ring ink or white on its ground; forced colors at 844x390 and 1280x800."
+  },
+  {
+   "id": "1.4.12",
+   "status": "pass",
+   "method": "manual",
+   "note": "Spacing injected at 320, 390, 768, 844x390, 1280, and with 200% at 320: nothing clipped, overlapping or scrolling sideways (success-no-end at 768 no longer does). \"30 min\" may break between its words; \"Chestnut\" breaks inside the word on the sign (known, open minor), all letters stay."
+  },
+  {
+   "id": "1.4.13",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "Hover only moves the plate of a button; no content appears."
+  },
+  {
+   "id": "2.1.1",
+   "status": "pass",
+   "method": "manual",
+   "note": "With keys at 390, 768, 1280, 844x390: book, lost room, check again, minutes with arrow keys, show a sign and back, load the page again, try again, show rooms for 30."
+  },
+  {
+   "id": "2.1.2",
+   "status": "pass",
+   "method": "manual",
+   "note": "No dialog or embedded part; Tab leaves the last control."
+  },
+  {
+   "id": "2.1.4",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No single-key shortcuts."
+  },
+  {
+   "id": "2.2.1",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No time limit on the person."
+  },
+  {
+   "id": "2.2.2",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "Nothing moves or updates by itself for long; the slide takes 250 ms."
+  },
+  {
+   "id": "2.3.1",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "Nothing flashes."
+  },
+  {
+   "id": "2.4.1",
+   "status": "pass",
+   "method": "manual",
+   "note": "One screen with main landmark and headings; nothing repeated before the content."
+  },
+  {
+   "id": "2.4.2",
+   "status": "pass",
+   "method": "manual",
+   "note": "Title \"Book a room now\" names the single page."
+  },
+  {
+   "id": "2.4.3",
+   "status": "pass",
+   "method": "manual",
+   "note": "Tab order follows reading order. Plates and sign get the focus when they appear; after \"Back\" and \"Load the page again\" the title, and the maybe line reads next."
+  },
+  {
+   "id": "2.4.4",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No links in the design (the bar of states is not part of it)."
+  },
+  {
+   "id": "2.4.5",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "One screen."
+  },
+  {
+   "id": "2.4.6",
+   "status": "pass",
+   "method": "manual",
+   "note": "Headings and labels say what follows, also \"Birch may be yours\"."
+  },
+  {
+   "id": "2.4.7",
+   "status": "pass",
+   "method": "manual",
+   "note": "3 px solid outline on every control reached by Tab in all states and sizes."
+  },
+  {
+   "id": "2.4.11",
+   "status": "pass",
+   "method": "manual",
+   "note": "Tab through all states at 390, 320, 768, 844x390, 1280, and 704x360, 1280x480, 1024x600, 422x195, 200% text: no focused control hidden."
+  },
+  {
+   "id": "2.5.1",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No gestures; the slide is booked by a press."
+  },
+  {
+   "id": "2.5.2",
+   "status": "pass",
+   "method": "manual",
+   "note": "Press on Book Birch, move away, release at four sizes: nothing booked."
+  },
+  {
+   "id": "2.5.3",
+   "status": "pass",
+   "method": "manual",
+   "note": "Names contain the visible words: \"Book Birch\", \"Show Birch\", \"30 minutes\"; group name equals the visible question."
+  },
+  {
+   "id": "2.5.4",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No motion input."
+  },
+  {
+   "id": "2.5.7",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "Nothing is dragged."
+  },
+  {
+   "id": "2.5.8",
+   "status": "pass",
+   "method": "manual",
+   "note": "No button or minutes choice below 24x24 in any state or size swept."
+  },
+  {
+   "id": "3.1.1",
+   "status": "pass",
+   "method": "manual",
+   "note": "lang=\"en\", English text."
+  },
+  {
+   "id": "3.1.2",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "Only English; room names are proper names."
+  },
+  {
+   "id": "3.2.1",
+   "status": "pass",
+   "method": "manual",
+   "note": "Focus alone changes nothing."
+  },
+  {
+   "id": "3.2.2",
+   "status": "pass",
+   "method": "manual",
+   "note": "Choosing minutes reloads the list on the same screen; focus stays on the choice."
+  },
+  {
+   "id": "3.2.3",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "One screen."
+  },
+  {
+   "id": "3.2.4",
+   "status": "pass",
+   "method": "manual",
+   "note": "Same names for the same functions."
+  },
+  {
+   "id": "3.2.6",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No help mechanism."
+  },
+  {
+   "id": "3.3.1",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No input that can be wrong; server errors are told in words."
+  },
+  {
+   "id": "3.3.2",
+   "status": "pass",
+   "method": "manual",
+   "note": "The two choices are labeled; the question is visible on tablet and laptop and is the group name everywhere."
+  },
+  {
+   "id": "3.3.3",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "No input errors."
+  },
+  {
+   "id": "3.3.4",
+   "status": "pass",
+   "method": "manual",
+   "note": "A booking can be undone in Outlook, and the sign says so."
+  },
+  {
+   "id": "3.3.7",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "Nothing is entered twice."
+  },
+  {
+   "id": "3.3.8",
+   "status": "not-applicable",
+   "method": "manual",
+   "note": "The design has no sign-in; \"Load the page again\" leads to the company page, not part of it."
+  },
+  {
+   "id": "4.1.2",
+   "status": "pass",
+   "method": "manual",
+   "note": "Accessibility tree: roles, names, checked and disabled states correct."
+  },
+  {
+   "id": "4.1.3",
+   "status": "pass",
+   "method": "manual",
+   "note": "The status region exists before its text and says counts, looking, booking and arrivals without a press; plates and sign get the focus and carry name and description. Offline states move the focus to the plate. Real screen reader not tried."
+  }
+ ]
+}

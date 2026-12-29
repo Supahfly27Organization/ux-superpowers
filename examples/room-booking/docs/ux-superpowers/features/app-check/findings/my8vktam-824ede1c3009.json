@@ -1,0 +1,13 @@
+{
+  "id": "FND-app-check-f3l3",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-dtlc"
+  ],
+  "evidence": "FND-book-now-rhwr: frontend-reviewer, app round 6: a 'refused' plate stays through a reload even if the fresh list no longer has the room, and still offers 'Try X again'. On a press the plate goes, no row shows 'Booking', and the focus falls to the body until the answer",
+  "recommendation": "When the room is not in the list, leave out the button, or move the focus to the title on that press",
+  "schema": "ux/finding@1",
+  "feature": "app-check",
+  "at": "2026-12-29T15:42:58.125Z"
+}

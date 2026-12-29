@@ -23,6 +23,14 @@ export const rooms = {
   elm: room('r-301', 'Elm', 3, 4, '14:50'),
   willow: room('r-302', 'Weeping Willow', 3, 8, '17:00'),
 };
+/** Five more, for a list that is as long as it gets. */
+export const more = [
+  room('r-104', 'Juniper', 1, 6, '17:30'),
+  room('r-206', 'Rowan', 2, 4, '14:55'),
+  room('r-207', 'Sycamore', 2, 8, '15:15'),
+  room('r-303', 'Larch', 3, 16, '19:00'),
+  room('r-304', 'Spruce', 3, 2, '16:30'),
+];
 // Not in the order of the screen, because the app has to sort them.
 const all = [rooms.willow, rooms.maple, rooms.birch, rooms.chestnut, rooms.hazel, rooms.elm, rooms.alder];
 
@@ -44,6 +52,10 @@ export class Server {
   asked: string[] = [];
   /** What was booked, in order. */
   bookings: unknown[] = [];
+  /** What became of each request, by its number: nothing comes back, or an answer is on its way. */
+  handled = new Map<string, 'silent' | 'answered'>();
+  /** The test itself keeps the answers back, and time passes all the same. */
+  isHolding = false;
   onRooms: (minutes: 30 | 60) => Answer = (minutes) => json(200, this.free[minutes]);
   onBooking: Answer = (route) => {
     const { roomId, minutes } = route.request().postDataJSON() as { roomId: string; minutes: number };
@@ -61,20 +73,113 @@ export class Server {
   }
 }
 
+/** Runs in the page before the app: it knows the requests that have no answer yet. */
+function countRequests() {
+  // New with each load of the page. The clock would not do: it can stand still.
+  const load = crypto.randomUUID();
+  const open = new Set<string>();
+  Object.assign(window, { openRequests: open });
+  const real = window.fetch;
+  // A turn of the page that does not depend on its clock, which the test holds.
+  const turn = () => new Promise<void>((done) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => done();
+    port2.postMessage(undefined);
+  });
+  let count = 0;
+  window.fetch = async (address, init) => {
+    count += 1;
+    const number = `${load} ${count}`;
+    open.add(number);
+    try {
+      const response = await real(address, { ...init, headers: { ...init?.headers, 'x-number': number } });
+      // The whole answer is here before the app reads it.
+      await response.clone().arrayBuffer().catch(() => undefined);
+      return response;
+    } finally {
+      // The app reads it, draws, and may ask again.
+      void (async () => {
+        for (let i = 0; i < 6; i += 1) await turn();
+        open.delete(number);
+      })();
+    }
+  };
+}
+
+/** Every answer that is on its way has arrived, and the app has drawn it. Requests that get no answer do not count. */
+export async function settled(page: Page, server: Server) {
+  const until = performance.now() + 5_000;
+  for (;;) {
+    const open = await page.evaluate(() => [...((window as unknown as { openRequests?: Set<string> }).openRequests ?? [])]);
+    if (server.isHolding || open.every((number) => server.handled.get(number) === 'silent') || performance.now() > until) return;
+    await new Promise((done) => setTimeout(done, 10));
+  }
+}
+
+/**
+ * The clock of the page can jump ten seconds in a moment. If an answer is on its way, the app then gives up waiting for it, and what the
+ * test sees depends on the speed of the computer. So time passes only when nothing is on its way, but for requests that get no answer.
+ */
+function waitBeforeTimePasses(page: Page, server: Server) {
+  const { clock } = page;
+  const [runFor, fastForward, pauseAt] = [clock.runFor.bind(clock), clock.fastForward.bind(clock), clock.pauseAt.bind(clock)];
+  clock.runFor = async (ticks) => {
+    let rest = typeof ticks === 'number' ? ticks : ticks.split(':').reduce((sum, part) => sum * 60 + Number(part), 0) * 1_000;
+    // The app can ask in between. No step is as long as its patience.
+    const step = rest > 60_000 ? 5_000 : 1_000;
+    for (; rest > 0; rest -= step) {
+      await settled(page, server);
+      await runFor(Math.min(rest, step));
+    }
+  };
+  clock.fastForward = async (ticks) => {
+    await settled(page, server);
+    await fastForward(ticks);
+  };
+  clock.pauseAt = async (time) => {
+    await settled(page, server);
+    await pauseAt(time);
+  };
+}
+
+/** Time passes only when the test says so. For what has to happen within some seconds, also on a slow computer. It is 14:11. */
+export const holdTime = (page: Page) => page.clock.pauseAt(new Date(at('14:11')));
+
 export const test = base.extend<{ server: Server }>({
   server: [
     async ({ page }, use) => {
       const server = new Server();
       await page.clock.install({ time: new Date(at('14:10')) });
+      await page.addInitScript(countRequests);
+      waitBeforeTimePasses(page, server);
+      /** Answers, and notes if anything comes back at all. */
+      const handle = async (route: Route, answer: Answer) => {
+        let isAnswered = false;
+        const noted = new Proxy(route, {
+          get: (target, name) => {
+            const value: unknown = Reflect.get(target, name, target);
+            if (typeof value !== 'function') return value;
+            return (...values: unknown[]) => {
+              if (name === 'fulfill' || name === 'abort') isAnswered = true;
+              return value.apply(target, values) as unknown;
+            };
+          },
+        });
+        try {
+          await answer(noted);
+        } finally {
+          server.handled.set(route.request().headers()['x-number'] ?? '', isAnswered ? 'answered' : 'silent');
+        }
+      };
       await page.route('**/rooms/free?*', async (route) => {
         const minutes = new URL(route.request().url()).searchParams.get('minutes') ?? '';
         server.asked.push(minutes);
-        await server.onRooms(minutes === '60' ? 60 : 30)(route);
+        await handle(route, server.onRooms(minutes === '60' ? 60 : 30));
       });
       await page.route('**/bookings', async (route) => {
         expect(route.request().method()).toBe('POST');
         server.bookings.push(route.request().postDataJSON());
-        await server.onBooking(route);
+        await handle(route, (one) => server.onBooking(one));
       });
       await use(server);
     },
@@ -116,6 +221,9 @@ export const tooWide = async (page: Page) => (await page.evaluate(() => document
 
 /** The person has been in another app. */
 export const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+/** The browser tab forgets what the app has kept. */
+export const forget = (page: Page) => page.evaluate(() => sessionStorage.clear());
 
 /** One room is booked, and the person is back at the list. */
 export async function haveBirch(page: Page, other = 'Maple') {

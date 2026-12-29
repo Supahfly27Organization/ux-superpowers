@@ -77,6 +77,30 @@
   }
 }
 
+/* Beside other rooms: the green is as long as the room is free, --share of four hours. Also on a phone on its side. */
+@container page (min-width: 44rem) {
+  .book-button {
+    --plate: 6rem;
+    grid-column: 4;
+    justify-self: start;
+    min-width: 0;
+    width: calc(var(--plate) + max(0.5rem, var(--share) * (100% - var(--plate))));
+  }
+
+  .book-button-plate {
+    left: 0;
+    width: calc(var(--plate) - 4px);
+    margin-right: 0;
+    transition: transform var(--slide-time) ease-out, left var(--slide-time) ease-out;
+  }
+
+  /* Pushed along the strip, by its own width at most, so that the word stays where the press was. */
+  .book-button-busy .book-button-plate {
+    left: min(100% - var(--plate) + 4px, var(--plate));
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .book-button-plate {
     transition: none;

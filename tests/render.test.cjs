@@ -352,7 +352,7 @@ test('ux status does not name a page that ux render would refuse to write', (t) 
 });
 
 test('the pages of the examples are up to date', () => {
-  for (const [folder, slug] of [['checkout', 'checkout'], ['room-booking', 'book-now']]) {
+  for (const [folder, slug] of [['checkout', 'checkout'], ['room-booking', 'book-a-room']]) {
     const cwd = path.join(__dirname, '..', 'examples', folder);
     const { stdout } = spawnSync(process.execPath, [UX, 'status', slug], { cwd, encoding: 'utf8' });
     assert.match(stdout, /^Next: /m);

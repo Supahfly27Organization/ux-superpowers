@@ -7,9 +7,11 @@ const maple: Booking = { room: { id: 'r-205', name: 'Maple' }, minutes: 60, star
 const elm: Attempt = { room: { id: 'r-301', name: 'Elm' }, minutes: 30, since: 0 };
 const none = { bookings: [], unanswered: [] };
 
+const KEY = 'room-booking';
+let storage: Map<string, string>;
 beforeEach(() => {
-  const history = { state: null as unknown, replaceState: (state: unknown) => { history.state = structuredClone(state); } };
-  vi.stubGlobal('history', history);
+  storage = new Map();
+  vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => void storage.set(key, value) });
 });
 
 test('keeps the bookings, the open sign and what has no answer', () => {
@@ -28,12 +30,17 @@ test('forgets what has ended, or would have', () => {
   expect(kept(3_600_000)).toEqual(none);
 });
 
-test('leaves the rest of the history entry alone, and ignores what it does not know', () => {
-  history.replaceState({ other: 1 }, '');
-  keep({ ...none, bookings: [birch] });
-  expect(history.state).toMatchObject({ other: 1 });
-  for (const state of [null, { bookings: 5 }, { bookings: { bookings: [{ room: 'Birch' }], place: 0, open: { room: 'Elm' }, unanswered: 'Elm' } }]) {
-    history.replaceState(state, '');
-    expect(kept(1)).toEqual(none);
+test('ignores what it does not know', () => {
+  const others = ['', '{', 'null', '5', '{"bookings":5}', JSON.stringify({ bookings: [{ room: 'Birch' }], place: 0, open: { room: 'Elm' }, unanswered: 'Elm' })];
+  for (const other of others) {
+    storage.set(KEY, other);
+    expect(kept(1), other).toEqual(none);
   }
+});
+
+test('a browser that keeps nothing does not stop the app', () => {
+  const refuse = () => { throw new DOMException('Not allowed', 'SecurityError'); };
+  vi.stubGlobal('sessionStorage', { getItem: refuse, setItem: refuse });
+  expect(() => keep({ ...none, bookings: [birch] })).not.toThrow();
+  expect(kept(1)).toEqual(none);
 });

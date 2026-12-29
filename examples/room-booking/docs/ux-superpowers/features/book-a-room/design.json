@@ -1,0 +1,271 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "TOK-sign-size-jhze",
+      "kind": "TOK",
+      "title": "Size of the name on the open sign, shared by the letters of its longest word. A tablet, a laptop and a zoomed laptop take three times as much",
+      "deps": [],
+      "name": "--size-sign",
+      "$type": "dimension",
+      "$value": "32.5rem",
+      "places": [
+        "src/styles/tokens.css"
+      ]
+    },
+    {
+      "id": "TOK-door-size-j2ab",
+      "kind": "TOK",
+      "title": "New. Title of a closed plate that fills the door, on a tablet and a laptop",
+      "deps": [],
+      "name": "--size-door",
+      "$type": "dimension",
+      "$value": "3.25rem"
+    },
+    {
+      "id": "TOK-row-cazq",
+      "kind": "TOK",
+      "title": "New. Lowest line of a room on a tablet and a laptop. Twelve fit on 1280 x 800",
+      "deps": [],
+      "name": "--row",
+      "$type": "dimension",
+      "$value": "3.5rem"
+    },
+    {
+      "id": "TOK-panel-bmeg",
+      "kind": "TOK",
+      "title": "New. Width of the left part on a laptop",
+      "deps": [],
+      "name": "--panel",
+      "$type": "dimension",
+      "$value": "clamp(18rem, 26cqi, 26rem)"
+    },
+    {
+      "id": "CMP-frame-6twu",
+      "kind": "CMP",
+      "title": "Frame: the part to decide and the door",
+      "deps": [
+        "SCR-book-mqvr",
+        "TOK-wall-wnaq",
+        "TOK-ink-yydc",
+        "TOK-panel-bmeg",
+        "TOK-title-gccq",
+        "TOK-notice-3kic",
+        "TOK-space-xgb2",
+        "CMP-minutes-bw4l",
+        "CMP-button-ien6"
+      ],
+      "variants": [
+        "phone",
+        "tablet",
+        "laptop"
+      ],
+      "rules": "The panel holds title, lines of booked rooms and of rooms that may be theirs, what happened, the question For how long? with the minutes, and time of the list. On a phone the question is only read out. The door holds the rooms, the closed plate, or nothing yet. Phone, and every window lower than 30rem: one below the other, as signed. Tablet from 44rem: the same order, minutes and time on one line. Laptop from 64rem: panel left, door right, a line of ink between them, and the panel stays in sight while the rooms scroll. The two never change places, so no message moves a room. The widths are measured in rem on the page: text twice as large gets the arrangement of a phone"
+    },
+    {
+      "id": "CMP-slide-vowz",
+      "kind": "CMP",
+      "title": "Book button: the slide of a door sign",
+      "deps": [
+        "SCR-book-mqvr",
+        "TOK-ink-yydc",
+        "TOK-yours-os2b",
+        "TOK-light-c6cr",
+        "TOK-sign-i4d5",
+        "TOK-target-zee7",
+        "TOK-slide-v3sa",
+        "TOK-grip-r2pn",
+        "TOK-soft-o6mt",
+        "TOK-label-j3cy",
+        "TOK-focus-lxqx"
+      ],
+      "variants": [
+        "phone",
+        "strip from 44rem"
+      ],
+      "states": [
+        "ready",
+        "focus",
+        "busy",
+        "off"
+      ],
+      "rules": "Pressed, not dragged. Ready: the plate says Book and leaves an edge of green. New on a tablet and a laptop: the green is as long as the room is free, counted from the time of the list, with the same scale for all rooms. Four hours fill the field, longer is not drawn longer. A phone on its side has the strips too. Without an end it is as long as the chosen minutes. The whole strip can be pressed. It only repeats what \"free until\" says, so it is not read out. Busy: the plate has slid aside, by its own width at most, and says Booking. Off: dashed, no plate, no green, same length. Its name for a screen reader holds the room: Book Birch. While one is busy, all others are off, and the focus stays on it"
+    },
+    {
+      "id": "CMP-board-z427",
+      "kind": "CMP",
+      "title": "Board of the free rooms, by floor",
+      "deps": [
+        "SCR-book-mqvr",
+        "CMP-slide-vowz",
+        "TOK-wall-wnaq",
+        "TOK-ink-yydc",
+        "TOK-soft-o6mt",
+        "TOK-line-zb2h",
+        "TOK-sign-i4d5",
+        "TOK-text-jgsp",
+        "TOK-title-gccq",
+        "TOK-room-kxox",
+        "TOK-floor-4z5c",
+        "TOK-row-cazq",
+        "TOK-space-xgb2",
+        "TOK-small-eky5",
+        "TOK-label-j3cy"
+      ],
+      "variants": [
+        "phone",
+        "one line for each room, from 44rem",
+        "only named, without a button",
+        "without rooms: its lines stay"
+      ],
+      "rules": "Floors from low to high, rooms by name. A room without a floor comes last, and \"floor not known\" stands in the place of the number. Phone as signed. From 44rem, so on a tablet, a laptop and a phone on its side: all floors in one column and one room on each line, with name, end, seats and slide each in a column of its own. The lines share the height of the window, between 3.5rem and 6rem on a tablet or 8rem on a laptop. On a phone on its side they are 3.5rem high. A long name breaks inside its column. While the first list loads and when no room is free, the lines stay without rooms, as decoration. Rooms never move while somebody looks at them, except when a list is loaded",
+      "withoutPress": {
+        "The person comes back to the app after more than a minute, or the connection is back": "The list is loaded again. The focus stays on the same control if it is still there, and otherwise goes to the title. How many rooms are free is said. If the list cannot be loaded, the old one stays with its time, and so does the plate above it",
+        "The booking ends while the sign is open": "The free rooms take its place, with the focus on the title. Your booking of Birch has ended stands above the list until the next press",
+        "The booking ends while the list is open": "Its line changes to: Your booking of Birch has ended. The focus stays, or goes to the title if it was on Show",
+        "The server lists a room of a running booking as free": "Its line changes to: Birch is no longer booked for you. If the room is free, the list shows it. In the last minute of a booking the sentence is Your booking of Birch has ended, because the clocks may differ. The app finds it out from each list that it asked for after the booking was confirmed"
+      }
+    },
+    {
+      "id": "CMP-notice-5l6a",
+      "kind": "CMP",
+      "title": "Closed plate: what happened",
+      "deps": [
+        "SCR-book-mqvr",
+        "CMP-button-ien6",
+        "TOK-ink-yydc",
+        "TOK-light-c6cr",
+        "TOK-sign-i4d5",
+        "TOK-text-jgsp",
+        "TOK-grip-r2pn",
+        "TOK-notice-3kic",
+        "TOK-alone-iepz",
+        "TOK-message-shrp",
+        "TOK-door-size-j2ab",
+        "TOK-room-kxox",
+        "TOK-focus-lxqx",
+        "TOK-space-xgb2"
+      ],
+      "variants": [
+        "above a list",
+        "in the panel of a laptop",
+        "alone",
+        "alone, as large as the door"
+      ],
+      "rules": "Gets the focus when it appears, so that it is read out, also when it comes without a press, such as No connection. At most one at a time. Above a list on a phone and a tablet, in the panel on a laptop. Alone it stands where the rooms were and reaches to the foot of the window on a tablet and a laptop. If a try for a room had no certain answer, and the room is taken later, it says \"was already taken, perhaps by you\", never \"Somebody else was faster\", also when the app has said \"was not booked\" before. \"Was not booked\" without a no of the server is said 10 seconds after the press at the earliest. An answer 401 or 403 is no no. A booking without a certain answer stays an open question until the app knows more, the person leaves the plate or books again, or the booking would be over. Try Birch again stands there only if Birch is in the list",
+      "withoutPress": {
+        "The page is loaded again while a booking is on its way or the question is open, also over a sign-in page": "No answer yet, with the text for a reload, and the focus. Nothing is sent again. The app looks up the free rooms",
+        "The connection is back, with a list": "The plate changes to The connection is back. On a phone and a tablet it keeps its height, so that no row moves. It goes with the next press, or when the person returns after more than a minute",
+        "The list that the app loads by itself does not have the room that was not booked": "The plate changes to Birch was already taken, perhaps by you, with the focus",
+        "The app loads a list by itself, and that fails": "Plate, list and time stay as they are"
+      }
+    },
+    {
+      "id": "CMP-sign-i2gx",
+      "kind": "CMP",
+      "title": "Open sign: the room that is yours, and until when",
+      "deps": [
+        "SCR-book-mqvr",
+        "CMP-button-ien6",
+        "TOK-yours-os2b",
+        "TOK-light-c6cr",
+        "TOK-ink-yydc",
+        "TOK-sign-i4d5",
+        "TOK-grip-r2pn",
+        "TOK-where-rjig",
+        "TOK-sign-size-jhze",
+        "TOK-alone-iepz",
+        "TOK-door-size-j2ab",
+        "TOK-title-gccq",
+        "TOK-focus-lxqx",
+        "TOK-message-shrp"
+      ],
+      "variants": [
+        "until a time",
+        "for 30 or 60 minutes, when the server gave no end",
+        "phone",
+        "tablet: fills the window, name above time",
+        "laptop: fills the window, name beside time"
+      ],
+      "rules": "Gets the focus when it appears. Its name for a screen reader is Booked, room and floor, its description the line with the end time. The name is as large as its longest word allows, but never smaller than the floor below it: a longer word breaks. A larger text setting never makes it smaller. Stays after a reload and after a sign-in in the same tab. On a tablet and a laptop, the line below has how to cancel and the way back on one line. If the result of another booking is open, the button says Back to Maple"
+    },
+    {
+      "id": "CMP-yours-qbnr",
+      "kind": "CMP",
+      "title": "Line of a booked room: until when, and a way back to its sign",
+      "deps": [
+        "SCR-book-mqvr",
+        "CMP-button-ien6",
+        "TOK-yours-os2b",
+        "TOK-light-c6cr",
+        "TOK-line-zb2h",
+        "TOK-sign-i4d5",
+        "TOK-target-zee7",
+        "TOK-label-j3cy",
+        "TOK-room-kxox",
+        "TOK-space-xgb2",
+        "TOK-focus-lxqx"
+      ],
+      "variants": [
+        "until a time",
+        "for 30 or 60 minutes, when the server gave no end",
+        "with its floor, on a laptop",
+        "has ended, without green",
+        "no longer booked, without green",
+        "may be yours, without green"
+      ],
+      "rules": "Stands below the title, one for each booking, until it ends or until the server lists the room as free. Show opens the sign again. Show is off, and paler, while a booking is on its way and while \"No answer yet\" stands there. A room that is yours is not in the list. New on every window: Birch may be yours, for a booking without a certain answer that the person has left. It stays through every press, until the booking would be over, the person books this room, or a list shows it as free"
+    },
+    {
+      "id": "CMP-none-jfig",
+      "kind": "CMP",
+      "title": "No room is free, and what else is possible",
+      "deps": [
+        "SCR-book-mqvr",
+        "CMP-button-ien6",
+        "CMP-board-z427",
+        "TOK-ink-yydc",
+        "TOK-sign-i4d5",
+        "TOK-text-jgsp",
+        "TOK-space-xgb2",
+        "TOK-message-shrp",
+        "TOK-title-gccq",
+        "TOK-alone-iepz"
+      ],
+      "variants": [
+        "nothing at all",
+        "free for 30 minutes instead",
+        "the same with the names of these rooms, on a tablet and a laptop"
+      ],
+      "rules": "New on a tablet and a laptop: the rooms that are free for 30 minutes stand below the button, with floor, end and seats. They have no strip and no button, because 60 minutes are still chosen. A phone says how many, as before"
+    },
+    {
+      "id": "PROTO-book-lbh2",
+      "kind": "PROTO",
+      "title": "Prototype of Book a room now, on every window",
+      "deps": [
+        "SCR-book-mqvr",
+        "COPY-book-ql2i",
+        "CMP-frame-6twu",
+        "CMP-slide-vowz",
+        "CMP-board-z427",
+        "CMP-notice-5l6a",
+        "CMP-sign-i2gx",
+        "CMP-yours-qbnr",
+        "CMP-none-jfig",
+        "CMP-button-ien6",
+        "CMP-minutes-bw4l"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/book-a-room/prototype/book.html"
+      ],
+      "direction": {
+        "inherits": "Everything that a phone shows upright: the first part of the CSS is the CSS of the app, file by file. Colors, both typefaces and all sizes from src/styles/tokens.css. The door sign: the plate that slides and uncovers green, the closed dark plate, the open green sign, the large floor numbers of src/book-now/Board.css. Buttons and the choice of minutes as on project/system.html",
+        "new": "Three things, all made of what is there. 1. The frame with two parts, and a line of ink between them. 2. The green edge of the slide grows into a strip as long as the room is free: the plate has always uncovered what can be yours, now one sees how much. 3. Plate and sign become as large as a door: the closed one fills the place of the rooms, the open one the whole window. No new color and no new typeface, one new size of text",
+        "wide": "At a desk people compare: who needs eight seats and an open end sees all rooms below each other, ends and seats in columns, and the longest strip at a glance. Nothing has to be pressed for it. What they decide and have stands left, in the order of the phone, so nothing that happens there moves a room. The lines share the height of the window, so few rooms do not stand in its upper half only. From 64rem, where a strip that can be compared still fits beside the left part. A tablet has the columns and strips, but one part above the other, from 44rem, where the longest end, the seats and a strip fit on one line with the name. So has a phone on its side: the person asked for floors in order there, and one column with the button at the far edge would have left its middle empty. After a booking there is one answer and nothing to compare. The sign fills the window, because it is held up at a door",
+        "why": "One room on each line, because rooms in three columns, as before, cannot be compared. No hours above the strips and no grid: that would be a calendar, and people would look for a way to book for later. The strip belongs to the button, because length and Book are one decision. No second color for short or long: green means that it can be yours, and nothing else",
+        "volume": "Loud once, on the open sign. The strips are the only strong color of the list. A closed plate is dark and large, but its sentence stays plain"
+      }
+    }
+  ]
+}

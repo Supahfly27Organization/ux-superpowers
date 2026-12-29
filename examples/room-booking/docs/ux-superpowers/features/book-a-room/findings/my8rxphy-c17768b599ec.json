@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-ny7w",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-book-mqvr"
+  ],
+  "evidence": "Simulated: task 6, default at 1280. The time of the list is small and on the left, and old strips look current when the person comes back",
+  "recommendation": "Make the age of the list more visible when the person comes back",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:01:01.270Z"
+}

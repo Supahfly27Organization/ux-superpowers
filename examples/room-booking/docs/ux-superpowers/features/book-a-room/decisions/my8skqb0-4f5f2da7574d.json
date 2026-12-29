@@ -1,0 +1,459 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "book-a-room",
+  "checkpoint": "handoff",
+  "covers": {
+    "AC-free-quzj": {
+      "own": "1f343d59bfc20304b066de030e2571ad8a60f456df05a307eabc540bb2ce6a3a",
+      "deps": {
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-minutes-qx2u": {
+      "own": "59bbfab374fe035ec4bcbf67b3bdd6f0bbf01f3551943f9dde3fbae24949809d",
+      "deps": {
+        "REQ-minutes-mtmn": "54c43f285227478c3964640bfd069966c4d1815032cd4a97e56bc7a49d27082b",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-last-4qcr": {
+      "own": "0806f8b67027ed6794c52d10e23b6b8955e49de08cae3a55dbd5931ada7efee2",
+      "deps": {
+        "REQ-minutes-mtmn": "54c43f285227478c3964640bfd069966c4d1815032cd4a97e56bc7a49d27082b",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-book-ac3l": {
+      "own": "899434b28b3d1a73d275d62b8627061b4471dc742e63d0ccbfc6e950333df46f",
+      "deps": {
+        "REQ-book-dmew": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-once-mjfk": {
+      "own": "dffb2ff36fa475933bc99e8ee5c14d85c9a983ebdc5c916d9f49b7b39ac4dc02",
+      "deps": {
+        "REQ-book-dmew": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-reload-cmqg": {
+      "own": "e2fd364e6d838b75059c5ca4b1b3933471757ecd6da143e2a51e108dc000a25a",
+      "deps": {
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-yours-nvnb": {
+      "own": "325ea6b8d5e8cc15633cc780b663cbd57375fe82c366a8a71e18fba9a2efce4f",
+      "deps": {
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-end-mil2": {
+      "own": "c7090f94200af88e3b16809682ec8be88e92ca5da303a93b5b4e9ae8d9268361",
+      "deps": {
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-gone-y6cn": {
+      "own": "c6795e6db724a8847f41ecfa9c41c77a83a8c986603d36df8e264038e958c67c",
+      "deps": {
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-stay-gu45": {
+      "own": "25bb3c92f294068ca4405a748b667041ce52aa08a35572e02ea67f449d7a863b",
+      "deps": {
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-proof-4ezo": {
+      "own": "a5d412d8e5b054021ea9e444d90a29116c6ba17bab9efac375945ec24baa99c8",
+      "deps": {
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-taken-z2pr": {
+      "own": "c7672616e447d7f271914fdc88776f08e0da898cfd2dbb4df797036c9deedf25",
+      "deps": {
+        "REQ-taken-bxtm": "459bb13952be35cfe99af3c3b51deb0cddb169f7de9359e25e63ffc81c802063",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-left-s5jq": {
+      "own": "afffdd1631ac26b4e3a7a580c26bd3c1cd13cdd6be9da5ed17f75e873f3b6384",
+      "deps": {
+        "REQ-taken-bxtm": "459bb13952be35cfe99af3c3b51deb0cddb169f7de9359e25e63ffc81c802063",
+        "REQ-none-3mtr": "14262b8301974e2e7d46a577829f25d1c237298734066bad577944619c4d2cbe",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-none-wr2n": {
+      "own": "de843d7d7999dc72b2073b385a8f0d23f10eeee7283d32a3c075c985720eee2c",
+      "deps": {
+        "REQ-none-3mtr": "14262b8301974e2e7d46a577829f25d1c237298734066bad577944619c4d2cbe",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-unanswered-a7np": {
+      "own": "d70017daef2919d6bebab8a2603bac38c239b885dd9c0808f13f15390ac48132",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-early-f5gv": {
+      "own": "20142f468525098b98e81991f66cfcea18b2bfd1a088810fe94166d6529ba5f9",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-maybe-5xbg": {
+      "own": "b6635c4c67f252be64ae2bb28a066473a41249d142c4b770969459597544f411",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-second-lo5i": {
+      "own": "47622fb83f70861a9c67cfea4354e2494e2f51d44bba561fabf3c18bf2fe175e",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-unknown-uacw": {
+      "own": "c5ba9f3cca3900a3e05dbc8b85e5b2150d09bd8543c162c35e14f1b6b34569ed",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-reloaded-ejxb": {
+      "own": "dc3fa19883d87bc4e81b960cba179a088f3b826c1bfe2a8cb3c133936e7ef3f7",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-waited-4cvv": {
+      "own": "81f5068fff5886d1c9db80b0d52d06c1f3c12444619aa9c8d83567c23b5fce5b",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-alone-7twx": {
+      "own": "4f61b1ac1214051a06cf5773be7df1d34e3b6c572466aa5f62985d7551aa1c30",
+      "deps": {
+        "REQ-book-dmew": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-openq-x7l7": {
+      "own": "63b3c932a7b2f06c0ae8a669e3a82bf534660da09ff0abb14a9f34ac985b023b",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-wifi-fibd": {
+      "own": "aab727a8c6734f9903513da3bde01a002aaf69dd0ccfbda8b745904579fd2b55",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-refused-cbwt": {
+      "own": "e18253118c57b19991b0837c08b274a1a98cafcc5afce381196ccd855cb2ec78",
+      "deps": {
+        "REQ-book-dmew": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-failed-3bjx": {
+      "own": "34ea367abb355fd1d3f38e77c85608a44cab5337e87a70f40b8a6546b7f643fa",
+      "deps": {
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-device-6vq2": {
+      "own": "349d474c08e07ee287c4b7b0c9ffe01626bbd461129ef42c42fe6608302d1e21",
+      "deps": {
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-offline-ritl": {
+      "own": "b49290e5dd70295a12050391f4f88e39a73d76d6132a2f488b6964dc47088b9c",
+      "deps": {
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "REQ-book-dmew": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-return-4iwg": {
+      "own": "62f6d7c427157d5c467f68e746e6052e2cefbf2345334a9ac57f7c7d66a9ded0",
+      "deps": {
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-partial-kocm": {
+      "own": "c7f9691f0d83f7a66262d87d40b6d4f0fb89b4fc425919cc7a01e766841326ab",
+      "deps": {
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-compare-zj7w": {
+      "own": "942ae6ae2013fc0bfcb86ebb8bfe669a00d7cf2375e6f86f431fc10808da6775",
+      "deps": {
+        "REQ-compare-tssg": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-slot-tsle": {
+      "own": "d7244134278a95e5de830ec8c29b9f2587033f8d7ff56b25328c7ec8544999f2",
+      "deps": {
+        "REQ-compare-tssg": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-length-nuad": {
+      "own": "8f4f5dd5204d5f24f624bbf350a9a347c35f87fdc8124d45e231a35abe073772",
+      "deps": {
+        "REQ-compare-tssg": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-frame-h7de": {
+      "own": "438d3f66e78191e009f07a3da8c13f5bb5600c5eb1e2ef6b1540023e04416d6b",
+      "deps": {
+        "REQ-compare-tssg": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-yours-wide-up6b": {
+      "own": "a556d1002154b4704f4d2e93b86b51aae28d56f9bcbefa8ca4a3d82692b46047",
+      "deps": {
+        "REQ-compare-tssg": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-shorter-wide-5ogf": {
+      "own": "11393578294217f00bdc1e721c846f31d535033e3d55fd1c7cb7ae187e49db3f",
+      "deps": {
+        "REQ-none-3mtr": "14262b8301974e2e7d46a577829f25d1c237298734066bad577944619c4d2cbe",
+        "REQ-compare-tssg": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-tablet-a56d": {
+      "own": "366f6a149704aec6018402e7022811bcfad9c044e445a886da4383173ecd6900",
+      "deps": {
+        "REQ-compare-tssg": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-phone-etqx": {
+      "own": "6e7585533048b038fd9ac1ca23493f942cec001c155403948c3f26f073596548",
+      "deps": {
+        "REQ-phone-ckum": "30f9eff23b07501c668193fbf989223104d4fe8bb262e65393867ec97bc41de8",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-expired-yz6m": {
+      "own": "5f9f3d1c40f75dc629668dd0d1a3345af730b4d6d1255da73a42185d450d63c7",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-expired-return-ld2b": {
+      "own": "2df93f52e1d3d5091d26d3c2ed0de7b93a1c8e7346b5862985e7f86429f56ab5",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-expired-retry-fis7": {
+      "own": "708ff31e40c23310a03f154c1266d4299a36d4bc9e119086ccb39d208dcd495f",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-answers-yrqo": {
+      "own": "a660fbef873a7321996be63e4688843fc9f8349776fdf0885b22e3625f75772a",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-again-q5xi": {
+      "own": "20b859f78a9658993322e6390c77b5dedc09fde58a71444873dbbfce4f528beb",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-refused-gone-2hk3": {
+      "own": "d1b9dcbf6023ba44c5cd8d41b794bc2aa5bebf8db50e5daa10050eeb2e38551d",
+      "deps": {
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "REQ-book-dmew": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-since-rkpa": {
+      "own": "ac517065ad84ef7c40a198db0889d3d483f87a5cabfa94afb562175bf0a4cd0d",
+      "deps": {
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "REQ-taken-bxtm": "459bb13952be35cfe99af3c3b51deb0cddb169f7de9359e25e63ffc81c802063",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-back-gone-i74k": {
+      "own": "8fdf39eebce63674062195f3133304665dd5db33db32b63b31d9859ea4a5c334",
+      "deps": {
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "AC-kept-fmzf": {
+      "own": "c7188ed3e1373c7aea32058105857e998ae86e01a28e05dac2243accba4a0766",
+      "deps": {
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "API-rooms-elwl": {
+      "own": "1190553ec975d64a75d62d08af1fad5263a568fc5c6a853972a0fd5486a2e522",
+      "deps": {
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "REQ-minutes-mtmn": "54c43f285227478c3964640bfd069966c4d1815032cd4a97e56bc7a49d27082b",
+        "REQ-none-3mtr": "14262b8301974e2e7d46a577829f25d1c237298734066bad577944619c4d2cbe"
+      }
+    },
+    "API-booking-6gge": {
+      "own": "b4a582b1cbe86eb2d0f17ea7aab9e67d835113a14b30820756f59a61403654b2",
+      "deps": {
+        "REQ-book-dmew": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "REQ-taken-bxtm": "459bb13952be35cfe99af3c3b51deb0cddb169f7de9359e25e63ffc81c802063",
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3"
+      }
+    },
+    "PCMP-frame-6ofu": {
+      "own": "7721998cae353b5f7da2b9e87a50ff0c071efda667dd33628cf24c888e4ab488",
+      "deps": {
+        "CMP-frame-6twu": "e768b23f9b648ae6f423c3c032a4c009795e428b6c92a85d69663c1664b43ffd"
+      }
+    },
+    "PCMP-slide-dn5g": {
+      "own": "024c6fac941ebbffca9c12a051b083f6717d78af90e52395bbe84731f6b056cd",
+      "deps": {
+        "CMP-slide-vowz": "b547a0488d4d9e8aadf3bd837398f521e32aca225b787c4767bd3670af18d237"
+      }
+    },
+    "PCMP-board-jt2t": {
+      "own": "84040d8c16d16dc4294c6b9a08895e51476bbccd6d3fbf6a70308ffbdfc9d0ad",
+      "deps": {
+        "CMP-board-z427": "dda1c1d4be90b4938b5d4fa61f42986bf69384346f932ddc5038f987d2c51b64"
+      }
+    },
+    "PCMP-minutes-sp4l": {
+      "own": "09296c843f02bf32c62df360135aa70a2b9df303820649e1d3a01e7a2b830e72",
+      "deps": {
+        "CMP-minutes-bw4l": "40e077ccd0be07d42f566c8771032f3a3365fbf203778524ddd588d15b599715"
+      }
+    },
+    "PCMP-notice-4kri": {
+      "own": "b8571b5cda64c74c6d163b3406e973d052b1ff09478612a50826e748cc121958",
+      "deps": {
+        "CMP-notice-5l6a": "dbd7a0c34bdbcc9958cbdb928e73eeda15e4617ce39d71a415b809cd1d77b239"
+      }
+    },
+    "PCMP-sign-nruv": {
+      "own": "a96d30b8c2f8435482e731f11bca65f2dc78eb9bb4818ac334d6b73996dbb99d",
+      "deps": {
+        "CMP-sign-i2gx": "29fea3b937d7520e41d48fa28700495968cd2c565b7ead6a3ba0f714b67ff9a6"
+      }
+    },
+    "PCMP-yours-toc3": {
+      "own": "4771aff96d7568f50835fe2ff440ae9f40569dc289f0ab6ebdb15526c0285ded",
+      "deps": {
+        "CMP-yours-qbnr": "e2f4ec876743fc36fbd1756c08a52bd80b95d81e96637ed7d05efeac868a3d25"
+      }
+    },
+    "PCMP-button-yxes": {
+      "own": "ea86b73f62f2e856e1802691eeb14bce19c16c1f24ee4ec90ca475e363206cd7",
+      "deps": {
+        "CMP-button-ien6": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8"
+      }
+    },
+    "PCMP-none-hvwx": {
+      "own": "252275826935c4eff96873b694a862b2ddb8ddf800d78f7eb2a8f21392d921f1",
+      "deps": {
+        "CMP-none-jfig": "38245a25a6e7e607162c942dd166a757edd87e6261121081096367df4023ed9a"
+      }
+    },
+    "PCMP-screen-p3u6": {
+      "own": "1420d8adc5496da20de1308053bd5cf6afc489732feaac8a023c81db5e18014d",
+      "deps": {
+        "CMP-frame-6twu": "e768b23f9b648ae6f423c3c032a4c009795e428b6c92a85d69663c1664b43ffd",
+        "CMP-slide-vowz": "b547a0488d4d9e8aadf3bd837398f521e32aca225b787c4767bd3670af18d237",
+        "CMP-board-z427": "dda1c1d4be90b4938b5d4fa61f42986bf69384346f932ddc5038f987d2c51b64",
+        "CMP-minutes-bw4l": "40e077ccd0be07d42f566c8771032f3a3365fbf203778524ddd588d15b599715",
+        "CMP-notice-5l6a": "dbd7a0c34bdbcc9958cbdb928e73eeda15e4617ce39d71a415b809cd1d77b239",
+        "CMP-sign-i2gx": "29fea3b937d7520e41d48fa28700495968cd2c565b7ead6a3ba0f714b67ff9a6",
+        "CMP-yours-qbnr": "e2f4ec876743fc36fbd1756c08a52bd80b95d81e96637ed7d05efeac868a3d25",
+        "CMP-button-ien6": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8",
+        "CMP-none-jfig": "38245a25a6e7e607162c942dd166a757edd87e6261121081096367df4023ed9a",
+        "API-rooms-elwl": "1190553ec975d64a75d62d08af1fad5263a568fc5c6a853972a0fd5486a2e522",
+        "API-booking-6gge": "b4a582b1cbe86eb2d0f17ea7aab9e67d835113a14b30820756f59a61403654b2"
+      }
+    },
+    "PCMP-server-ucud": {
+      "own": "82ca6f4e76c9ee8fc8bf7cf9a1ce6e2433e4c380c9a7e055d159c5b9d360542f",
+      "deps": {
+        "CMP-board-z427": "dda1c1d4be90b4938b5d4fa61f42986bf69384346f932ddc5038f987d2c51b64",
+        "CMP-notice-5l6a": "dbd7a0c34bdbcc9958cbdb928e73eeda15e4617ce39d71a415b809cd1d77b239",
+        "API-rooms-elwl": "1190553ec975d64a75d62d08af1fad5263a568fc5c6a853972a0fd5486a2e522",
+        "API-booking-6gge": "b4a582b1cbe86eb2d0f17ea7aab9e67d835113a14b30820756f59a61403654b2"
+      }
+    }
+  },
+  "approver": {
+    "type": "agent",
+    "id": "agent:ux-lead",
+    "assurance": "none"
+  },
+  "at": "2026-12-29T14:18:55.397Z"
+}

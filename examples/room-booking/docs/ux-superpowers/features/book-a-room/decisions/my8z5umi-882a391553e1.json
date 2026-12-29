@@ -1,0 +1,172 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "book-a-room",
+  "checkpoint": "design",
+  "covers": {
+    "COPY-book-ql2i": {
+      "own": "dd09bed32e84ead5190acc33c26b2a260dc9884a302f2cf7a8c66af73d6ceaf7",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    },
+    "TOK-sign-size-jhze": {
+      "own": "4521f4bcbe6bde7cc4589fb7188314d1d84964b99b82e251645f04aa52b52607",
+      "deps": {}
+    },
+    "TOK-door-size-j2ab": {
+      "own": "86a3640cd0c05f3344147077165e2e0cf8cb4907037dc7678a37eb49dd04abc9",
+      "deps": {}
+    },
+    "TOK-row-cazq": {
+      "own": "44d02db6480c409d370c46789dab36155e67766537bbaf4de8c3752c907aca7c",
+      "deps": {}
+    },
+    "TOK-panel-bmeg": {
+      "own": "c05532305da79522b403bf9f636a5f799a6e25894b243c6bf8ee37bf13b76822",
+      "deps": {}
+    },
+    "CMP-frame-6twu": {
+      "own": "e768b23f9b648ae6f423c3c032a4c009795e428b6c92a85d69663c1664b43ffd",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071",
+        "TOK-wall-wnaq": "ec97406d7c1bd8957131f310269cf0b22607a38e1360d328982965e4bd980b49",
+        "TOK-ink-yydc": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6",
+        "TOK-panel-bmeg": "c05532305da79522b403bf9f636a5f799a6e25894b243c6bf8ee37bf13b76822",
+        "TOK-title-gccq": "52c4af283d8c939bff0865a9fb1618ab566ff8c7fd4d3caae047f65d723ed612",
+        "TOK-notice-3kic": "db7e69773f4a9202e5a8f65d5478c6e9abbbf993d0ae187782b5eb836a5fe9e0",
+        "TOK-space-xgb2": "8816b2660c99347954dcaf124e07c2f27ccc08384fd418c67b8afbb076defc17",
+        "CMP-minutes-bw4l": "40e077ccd0be07d42f566c8771032f3a3365fbf203778524ddd588d15b599715",
+        "CMP-button-ien6": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8"
+      }
+    },
+    "CMP-slide-vowz": {
+      "own": "b547a0488d4d9e8aadf3bd837398f521e32aca225b787c4767bd3670af18d237",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071",
+        "TOK-ink-yydc": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6",
+        "TOK-yours-os2b": "e2767b9269c9feab54cf6237640e268df85fd0c3462f99073f27665ac77437aa",
+        "TOK-light-c6cr": "460199ca6309cef5bb65f0f26d531154cf604916cefe3a97f7961e5237c3f937",
+        "TOK-sign-i4d5": "4c917bf4aab73d0dd03a3db92e9ebbfe566d3a7856d641ec54b7a7df04a5a7f9",
+        "TOK-target-zee7": "e028f658779c3f58bd4e3e19fa96154da72e3a97b7cb2713019911f5a1759e21",
+        "TOK-slide-v3sa": "996402d42f3a2ff2c80756dfe625e6b3b0d5fae3c6a866254b29238a780c51cc",
+        "TOK-grip-r2pn": "e581d74387f48f6dbef8c8ed08af2d65141dd47d7352c50935e2ed459e75e0e7",
+        "TOK-soft-o6mt": "7805ea156124fdb7dd0341df8fd9056290fb0b781e7d9d29f9513e8fa1c625d9",
+        "TOK-label-j3cy": "8c2d8381e2d2c2e29b2f3461d71911b7ad8ba3c337484552aaf1dd07ddb85389",
+        "TOK-focus-lxqx": "65c1061c91784692697eea5423ba8d348cc5fff6b6c14b5924f1cc505fda38b2"
+      }
+    },
+    "CMP-board-z427": {
+      "own": "dda1c1d4be90b4938b5d4fa61f42986bf69384346f932ddc5038f987d2c51b64",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071",
+        "CMP-slide-vowz": "b547a0488d4d9e8aadf3bd837398f521e32aca225b787c4767bd3670af18d237",
+        "TOK-wall-wnaq": "ec97406d7c1bd8957131f310269cf0b22607a38e1360d328982965e4bd980b49",
+        "TOK-ink-yydc": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6",
+        "TOK-soft-o6mt": "7805ea156124fdb7dd0341df8fd9056290fb0b781e7d9d29f9513e8fa1c625d9",
+        "TOK-line-zb2h": "d6ce95858d83d4368b408c408e725682d10e138300d014ae8b2502b1056996c3",
+        "TOK-sign-i4d5": "4c917bf4aab73d0dd03a3db92e9ebbfe566d3a7856d641ec54b7a7df04a5a7f9",
+        "TOK-text-jgsp": "6696c1caa5dd0766af4fee5b7f0a43bcbc0efadddf2e72b55c04bef5c22ea201",
+        "TOK-title-gccq": "52c4af283d8c939bff0865a9fb1618ab566ff8c7fd4d3caae047f65d723ed612",
+        "TOK-room-kxox": "f0494b6fbc101d2ae6112bd67ca974d942554adbff2bd137fb999eb4e2905107",
+        "TOK-floor-4z5c": "c642ff98ef6a0e9f7b3b8710284e7f538f548e7cb1bc86f66ef98eac59c15339",
+        "TOK-row-cazq": "44d02db6480c409d370c46789dab36155e67766537bbaf4de8c3752c907aca7c",
+        "TOK-space-xgb2": "8816b2660c99347954dcaf124e07c2f27ccc08384fd418c67b8afbb076defc17",
+        "TOK-small-eky5": "ce063a0934ccdcd765ef589673caa8b3613bc40004e077119cae5f1b4da8e9e8",
+        "TOK-label-j3cy": "8c2d8381e2d2c2e29b2f3461d71911b7ad8ba3c337484552aaf1dd07ddb85389"
+      }
+    },
+    "CMP-notice-5l6a": {
+      "own": "dbd7a0c34bdbcc9958cbdb928e73eeda15e4617ce39d71a415b809cd1d77b239",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071",
+        "CMP-button-ien6": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8",
+        "TOK-ink-yydc": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6",
+        "TOK-light-c6cr": "460199ca6309cef5bb65f0f26d531154cf604916cefe3a97f7961e5237c3f937",
+        "TOK-sign-i4d5": "4c917bf4aab73d0dd03a3db92e9ebbfe566d3a7856d641ec54b7a7df04a5a7f9",
+        "TOK-text-jgsp": "6696c1caa5dd0766af4fee5b7f0a43bcbc0efadddf2e72b55c04bef5c22ea201",
+        "TOK-grip-r2pn": "e581d74387f48f6dbef8c8ed08af2d65141dd47d7352c50935e2ed459e75e0e7",
+        "TOK-notice-3kic": "db7e69773f4a9202e5a8f65d5478c6e9abbbf993d0ae187782b5eb836a5fe9e0",
+        "TOK-alone-iepz": "c1822645f86e2930ba1b56b9170c5420fc9ff3461ee8e2ff1cf4e36b4a6b1ddd",
+        "TOK-message-shrp": "f66374baf1622c1dc111e709eb66634501849d51c957a5c580b92102d2b14e7e",
+        "TOK-door-size-j2ab": "86a3640cd0c05f3344147077165e2e0cf8cb4907037dc7678a37eb49dd04abc9",
+        "TOK-room-kxox": "f0494b6fbc101d2ae6112bd67ca974d942554adbff2bd137fb999eb4e2905107",
+        "TOK-focus-lxqx": "65c1061c91784692697eea5423ba8d348cc5fff6b6c14b5924f1cc505fda38b2",
+        "TOK-space-xgb2": "8816b2660c99347954dcaf124e07c2f27ccc08384fd418c67b8afbb076defc17"
+      }
+    },
+    "CMP-sign-i2gx": {
+      "own": "29fea3b937d7520e41d48fa28700495968cd2c565b7ead6a3ba0f714b67ff9a6",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071",
+        "CMP-button-ien6": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8",
+        "TOK-yours-os2b": "e2767b9269c9feab54cf6237640e268df85fd0c3462f99073f27665ac77437aa",
+        "TOK-light-c6cr": "460199ca6309cef5bb65f0f26d531154cf604916cefe3a97f7961e5237c3f937",
+        "TOK-ink-yydc": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6",
+        "TOK-sign-i4d5": "4c917bf4aab73d0dd03a3db92e9ebbfe566d3a7856d641ec54b7a7df04a5a7f9",
+        "TOK-grip-r2pn": "e581d74387f48f6dbef8c8ed08af2d65141dd47d7352c50935e2ed459e75e0e7",
+        "TOK-where-rjig": "add0493d294cde2277921cfde73f222331a1b340ff8fd19ed2221b1793a61ce3",
+        "TOK-sign-size-jhze": "4521f4bcbe6bde7cc4589fb7188314d1d84964b99b82e251645f04aa52b52607",
+        "TOK-alone-iepz": "c1822645f86e2930ba1b56b9170c5420fc9ff3461ee8e2ff1cf4e36b4a6b1ddd",
+        "TOK-door-size-j2ab": "86a3640cd0c05f3344147077165e2e0cf8cb4907037dc7678a37eb49dd04abc9",
+        "TOK-title-gccq": "52c4af283d8c939bff0865a9fb1618ab566ff8c7fd4d3caae047f65d723ed612",
+        "TOK-focus-lxqx": "65c1061c91784692697eea5423ba8d348cc5fff6b6c14b5924f1cc505fda38b2",
+        "TOK-message-shrp": "f66374baf1622c1dc111e709eb66634501849d51c957a5c580b92102d2b14e7e"
+      }
+    },
+    "CMP-yours-qbnr": {
+      "own": "e2f4ec876743fc36fbd1756c08a52bd80b95d81e96637ed7d05efeac868a3d25",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071",
+        "CMP-button-ien6": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8",
+        "TOK-yours-os2b": "e2767b9269c9feab54cf6237640e268df85fd0c3462f99073f27665ac77437aa",
+        "TOK-light-c6cr": "460199ca6309cef5bb65f0f26d531154cf604916cefe3a97f7961e5237c3f937",
+        "TOK-line-zb2h": "d6ce95858d83d4368b408c408e725682d10e138300d014ae8b2502b1056996c3",
+        "TOK-sign-i4d5": "4c917bf4aab73d0dd03a3db92e9ebbfe566d3a7856d641ec54b7a7df04a5a7f9",
+        "TOK-target-zee7": "e028f658779c3f58bd4e3e19fa96154da72e3a97b7cb2713019911f5a1759e21",
+        "TOK-label-j3cy": "8c2d8381e2d2c2e29b2f3461d71911b7ad8ba3c337484552aaf1dd07ddb85389",
+        "TOK-room-kxox": "f0494b6fbc101d2ae6112bd67ca974d942554adbff2bd137fb999eb4e2905107",
+        "TOK-space-xgb2": "8816b2660c99347954dcaf124e07c2f27ccc08384fd418c67b8afbb076defc17",
+        "TOK-focus-lxqx": "65c1061c91784692697eea5423ba8d348cc5fff6b6c14b5924f1cc505fda38b2"
+      }
+    },
+    "CMP-none-jfig": {
+      "own": "38245a25a6e7e607162c942dd166a757edd87e6261121081096367df4023ed9a",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071",
+        "CMP-button-ien6": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8",
+        "CMP-board-z427": "dda1c1d4be90b4938b5d4fa61f42986bf69384346f932ddc5038f987d2c51b64",
+        "TOK-ink-yydc": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6",
+        "TOK-sign-i4d5": "4c917bf4aab73d0dd03a3db92e9ebbfe566d3a7856d641ec54b7a7df04a5a7f9",
+        "TOK-text-jgsp": "6696c1caa5dd0766af4fee5b7f0a43bcbc0efadddf2e72b55c04bef5c22ea201",
+        "TOK-space-xgb2": "8816b2660c99347954dcaf124e07c2f27ccc08384fd418c67b8afbb076defc17",
+        "TOK-message-shrp": "f66374baf1622c1dc111e709eb66634501849d51c957a5c580b92102d2b14e7e",
+        "TOK-title-gccq": "52c4af283d8c939bff0865a9fb1618ab566ff8c7fd4d3caae047f65d723ed612",
+        "TOK-alone-iepz": "c1822645f86e2930ba1b56b9170c5420fc9ff3461ee8e2ff1cf4e36b4a6b1ddd"
+      }
+    },
+    "PROTO-book-lbh2": {
+      "own": "0e043c64b21a365de4bab640a05268ddd0a7cf386fa00aa2207562bcd31633d8",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071",
+        "COPY-book-ql2i": "dd09bed32e84ead5190acc33c26b2a260dc9884a302f2cf7a8c66af73d6ceaf7",
+        "CMP-frame-6twu": "e768b23f9b648ae6f423c3c032a4c009795e428b6c92a85d69663c1664b43ffd",
+        "CMP-slide-vowz": "b547a0488d4d9e8aadf3bd837398f521e32aca225b787c4767bd3670af18d237",
+        "CMP-board-z427": "dda1c1d4be90b4938b5d4fa61f42986bf69384346f932ddc5038f987d2c51b64",
+        "CMP-notice-5l6a": "dbd7a0c34bdbcc9958cbdb928e73eeda15e4617ce39d71a415b809cd1d77b239",
+        "CMP-sign-i2gx": "29fea3b937d7520e41d48fa28700495968cd2c565b7ead6a3ba0f714b67ff9a6",
+        "CMP-yours-qbnr": "e2f4ec876743fc36fbd1756c08a52bd80b95d81e96637ed7d05efeac868a3d25",
+        "CMP-none-jfig": "38245a25a6e7e607162c942dd166a757edd87e6261121081096367df4023ed9a",
+        "CMP-button-ien6": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8",
+        "CMP-minutes-bw4l": "40e077ccd0be07d42f566c8771032f3a3365fbf203778524ddd588d15b599715"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T17:23:18.276Z",
+  "request": "vs32ey"
+}

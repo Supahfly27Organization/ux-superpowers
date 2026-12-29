@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-mqfs",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-none-jfig"
+  ],
+  "evidence": "empty-60 at 768 and 1280, and error-none-left at 768, 1024, 1280 and 1920: the green strip that cannot be pressed beside Hazel and Elm shows as a small stub, where the Book button stands on other lists, so a colleague at the desk or with the tablet cannot read it as 'how long' and may take it for a mark or a control",
+  "recommendation": "Draw it at the full length of a book strip in the dashed off shape, or leave it out, as the end time is already written",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:00:29.270Z"
+}

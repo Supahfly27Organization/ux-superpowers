@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-r2mi",
+  "severity": "major",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-mqvr",
+    "PCMP-notice-4kri"
+  ],
+  "evidence": "ux-qa, round 1: 'Hazel was not booked' at 14:10. The person returns at 14:20 and the fresh list has no Hazel, because its next meeting is near. The plate then says 'the room was still free at 14:20', above a list of 14:20 without it",
+  "recommendation": "Keep the time at which the room was really seen free",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:42:55.095Z"
+}
