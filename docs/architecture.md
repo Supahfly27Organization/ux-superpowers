@@ -178,7 +178,7 @@ The 20 hooks in the specs become one small Node program registered on nine event
 
 | Event | Covers from the specs | Behavior |
 |---|---|---|
-| SessionStart | ux-bootstrap, restoring after compaction. frontend-stack-discovery follows with the framework profiles | Adds at most 2,000 characters of current state, with one line about the clients. Silent where there is no UX project |
+| SessionStart | ux-bootstrap, restoring after compaction, frontend-stack-discovery | Adds at most 2,000 characters of current state, with one line about the clients. Silent where there is no UX project |
 | UserPromptSubmit | ux-task-router | Suggests a workflow for clearly worded requests and misses many others. Silent for backend tasks |
 | UserPromptExpansion | Human approval | Records a typed approval or rejection |
 | PreToolUse | ux-implementation-gate, design-system-protection, approved-design-contract, ux-release-gate, frontend-pr-gate | Checks UI edits, protected files, and commands that open or merge a pull request or publish a release |

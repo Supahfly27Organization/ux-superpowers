@@ -177,6 +177,14 @@ describe('hooks for frontend work', { concurrency: 8 }, () => {
     assert.doesNotMatch(text, /screens\.json/);
   });
 
+  it('a shared component keeps its errors when the features cannot be read', async (t) => {
+    const project = setup(t);
+    project.addNodes('components.json', [{ id: 'PCMP-button-aaaa', kind: 'PCMP', title: 'Button', deps: [], files: ['src/Button.tsx'] }], 'project');
+    fs.rmSync(at(project, `${DOCS}/features`), { recursive: true });
+    project.write(`${DOCS}/features`, 'no folder');
+    assert.match(contextOf(await edit(project, 'src/Button.tsx', formWith('#ff0000'))), /has 1 error in ux lint, as part of project:/);
+  });
+
   it('what the note calls an error, ux lint calls an error too', async (t) => {
     const project = setup(t);
     await edit(project, FORM, formWith('#ff0000'));
