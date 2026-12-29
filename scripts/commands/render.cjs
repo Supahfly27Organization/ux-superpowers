@@ -41,9 +41,11 @@ function adviceFor(name, hasNotes) {
   return hasNotes ? `Move what is decided or open in it into ${NOTES} and delete it. ${rest}` : `Rename it to ${NOTES}. ${rest}`;
 }
 
+const isListed = (root, documents, file) => documents.some((document) => samePath(path.join(root, document.path), file));
+
 /** Why the page must not be written, or null. */
 function explainRefusal({ root, name, file, documents, hasNotes }) {
-  if (documents.some((document) => samePath(path.join(root, document.path), file))) {
+  if (isListed(root, documents, file)) {
     return `${name} is listed in feature.json, so an approval covers it. Take it out of "documents": the JSON files are what is signed`;
   }
   const stat = fs.lstatSync(file, { throwIfNoEntry: false });
@@ -90,12 +92,16 @@ function preparePages(root, slug) {
   return { pages, hasNotes, hasParts: parts.length > 0 };
 }
 
-/** The names of the pages that ux render wrote and that no longer say what the files say. Nobody knows it when a file cannot be read. */
+/**
+ * The names of the pages that ux render wrote and that no longer say what the files say. Nobody knows it when a file cannot be read.
+ * A page that is listed as a document is left out: ux render does not write it.
+ */
 function outdatedPages(root, slug) {
   try {
+    const { documents } = readFeature(root, slug);
     return preparePages(root, slug).pages.filter(({ name, problem, write }) => {
       const file = path.join(featureDir(root, slug), name);
-      if (problem || !fs.existsSync(file)) return false;
+      if (problem || !fs.existsSync(file) || isListed(root, documents, file)) return false;
       const text = fs.readFileSync(file, 'utf8');
       return isGenerated(text) && normalizeText(text) !== normalizeText(write());
     }).map(({ name }) => name);

@@ -4,7 +4,7 @@ const { ARCHITECTURE_FILE, PROJECT, hashProjectFile, loadFeature } = require('..
 const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames, findLogProblem } = require('../lib/events.cjs');
-const { REPAIRS, isSettled, leftFindings, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
+const { REPAIRS, isAudit, isSettled, leftFindings, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
 const { availableSkillFor, usableSkill } = require('../lib/next-skill.cjs');
 const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
 const { NAMES, readPending } = require('../lib/requests.cjs');
@@ -17,6 +17,7 @@ const { findUnwritten } = require('../lib/unwritten.cjs');
 const { outdatedPages } = require('./render.cjs');
 
 const CONFIG_FILE = 'docs/ux-superpowers/config.json';
+const SYSTEM_PAGE = 'docs/ux-superpowers/project/system.html';
 
 // Longer than usual, because these sentences are ours and only quote text from outside.
 const cleanSentences = (texts) => texts.map((text) => cleanText(text, 600));
@@ -38,7 +39,12 @@ function nextWithoutCheckpoint(status, { root, isOverview }) {
       : 'nothing is open, apart from the findings that were left as they are';
   }
   if (isOverview) return `see the open findings: ${details}`;
-  return `settle the open findings above. For each one: ${uxCommand(`finding ${status.feature} --id <finding-id> --status fixed`)}`;
+  const fixed = uxCommand(`finding ${status.feature} --id <finding-id> --status fixed`);
+  if (isAudit(status.changeType)) {
+    return 'tell the person the open findings above, and propose the work that solves them. An audit corrects nothing. '
+      + `Once later work has solved one: ${fixed}`;
+  }
+  return `settle the open findings above. For each one: ${fixed}`;
 }
 
 /** The step for a check that is open. `isUnbuilt` says that files of the components do not exist yet. */
@@ -65,13 +71,16 @@ function runCheck({ root, config }, { feature, checkpoints }, need, more = '') {
 /**
  * What a new product needs before its structure is signed, as {text, skill}, or null. The look is tried on the drafted screens, and
  * `foundation` with the look, the system and the architecture is signed first, because the screens use its components.
+ * A foundation that was signed without the page of its system stays signed, so nobody is asked for the page then.
  */
-function beforeStructure({ project, config: { modules } }) {
+function beforeStructure({ root, project, config: { modules } }) {
   const has = (pattern) => Object.keys(project.nodes).some((id) => pattern.test(id));
   const hasSystem = has(/^(?:TOK|CMP)-/);
+  const hasPage = isSettled(project.checkpoints.foundation) || hashProjectFile(root, SYSTEM_PAGE) !== null;
   const steps = [
     { isMissing: !hasSystem && !has(/^DOC-personality-/), skill: 'visual-design', text: 'choose the look on the hardest of these screens' },
-    { isMissing: !hasSystem, skill: 'design-system', text: 'write down the tokens and components of the look' },
+    { isMissing: !hasSystem, skill: 'design-system', text: 'once personality.md names the choice of the person, write down the tokens and components of that look' },
+    { isMissing: !hasPage, skill: 'design-system', text: 'make project/system.html, the page that shows all tokens and components' },
     { isMissing: !has(/^DOC-frontend-architecture-/), skill: 'frontend-architecture', text: `write project/${ARCHITECTURE_FILE}` },
   ];
   const step = steps.find(({ isMissing, skill }) => isMissing && usableSkill(skill, modules));
@@ -107,18 +116,20 @@ function nextStep(status, view) {
   const ask = uxCommand(`request ${owner} ${open}`);
   if (state === 'rejected') return { text: `change what was rejected, or ask a person to override the rejection: ${ask}` };
   const rest = needs.filter((need) => !isSettledByApproval(need) && !isWaiverNote(need, open));
-  if (!rest.length && open === 'structure' && status.changeType === 'greenfield') {
+  const isFoundationOpen = owner !== PROJECT && !isSettled(project.checkpoints.foundation);
+  const isShared = (id) => Object.hasOwn(project.nodes, id ?? '') && project.nodes[id] !== 'approved';
+  // What the feature itself lacks, apart from what waits for the shared files.
+  const own = isFoundationOpen ? rest.filter(({ id, waitsFor = [] }) => ![id, ...waitsFor].some(isShared)) : rest;
+  const isNewProduct = open === 'structure' && status.changeType === 'greenfield';
+  if (isNewProduct && !own.length) {
     const step = beforeStructure(view);
     if (step) return step;
-    if (!isSettled(project.checkpoints.foundation)) return nextStep(project, view);
+    if (isFoundationOpen) return nextStep(project, view);
   }
   if (!rest.length) return { text: isOpenToAgents(root, open) ? uxCommand(`approve ${owner} ${open} --by <role>`) : ask };
 
-  const isFoundationOpen = owner !== PROJECT && !isSettled(project.checkpoints.foundation);
-  const causes = rest.flatMap(({ id, waitsFor = [] }) => [id, ...waitsFor]);
-  if (isFoundationOpen && causes.some((id) => Object.hasOwn(project.nodes, id ?? '') && project.nodes[id] !== 'approved')) {
-    return nextStep(project, view);
-  }
+  // The look of a new product is tried on its drafted screens, so there the draft is completed first.
+  if (own.length < rest.length && !isNewProduct) return nextStep(project, view);
   if (rest[0].kind === 'check') {
     const retire = state === 'stale' && REPAIRS.includes(status.changeType)
       ? `. If this fix is finished and other work claims its files, remove docs/ux-superpowers/features/${owner}/ instead: see ${CI_GUIDE}`
@@ -126,7 +137,7 @@ function nextStep(status, view) {
     return runCheck(view, status, rest[0], retire);
   }
   const details = uxCommand(`status ${owner}`);
-  return { text: isOverview ? `see what is open: ${details}` : `settle the points above, then ${details}`, need: rest[0] };
+  return { text: isOverview ? `see what is open: ${details}` : `settle the points above, then ${details}`, need: own[0] };
 }
 
 /** The next step and the skill for it, or null when no skill that can be used here settles it. */

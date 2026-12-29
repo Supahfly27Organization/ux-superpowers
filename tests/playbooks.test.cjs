@@ -18,7 +18,7 @@ const NAMES = Object.keys(PLAYBOOKS);
 /** Those that end with code. */
 const BUILDING = ['greenfield', 'new-feature', 'redesign'];
 const HEADER = ['Step', 'Skill', 'Module', 'Who', 'What comes out', 'The person'];
-const MAX_WORDS = 900;
+const MAX_WORDS = 1000;
 const MODULES = [['ux', 'frontend'], ['ux'], ['frontend']];
 
 const fileOf = (name) => `playbooks/${name}.md`;
@@ -35,9 +35,14 @@ function rowsOf(name) {
   return cells.map(([step, skill, module, who, out, person]) =>
     ({ step: Number(step), skills: spans(skill), module, who, out, person }));
 }
+/** A text without its line ends, so that a sentence is found wherever its lines break. */
+const flat = (text) => text.replace(/\s+/g, ' ');
+/** The text between two titles, as one line. */
+const partOf = (name, title) => flat(read(fileOf(name)).split(`## ${title}`)[1].split(/^## /m)[0]);
 /** The rows that are left with these modules. */
 const rowsWith = (name, modules) => rowsOf(name).filter(({ module }) => module === 'all' || modules.includes(module));
 const hasSkill = (skill) => ({ skills }) => skills.includes(skill);
+const isReviewed = ({ who }) => spans(who).includes('frontend-reviewer');
 const isSigned = (checkpoint) => ({ person }) => spans(person).includes(checkpoint);
 const signaturesIn = (row) => spans(row.person).filter((span) => Object.hasOwn(CHECKPOINTS, span));
 /** The places of these rows, which have to exist and to come in this order. */
@@ -110,6 +115,33 @@ describe('each playbook', () => {
       const headers = lines.filter((line) => line === `| ${HEADER.join(' | ')} |`).length;
       // Each table has a header and a line below it.
       assert.equal(lines.length, rows.length + 2 * headers, name);
+    }
+  });
+
+  it('means the right row wherever its text gives a number', () => {
+    // Each place with a number, in the order of the text, and what stands in these rows. A new row moves the numbers.
+    const [look, code, handoff, tests] = ['visual-design', 'design-to-code', 'ux-handoff', 'frontend-testing'].map(hasSkill);
+    const meant = {
+      greenfield: [
+        ['row 8', hasSkill('wireframe-design')], ['Rows 3 to 7', hasSkill('ux-brief'), hasSkill('interaction-design')],
+        ['Row 7', hasSkill('interaction-design')], ['row 10', look], ['Row 15', hasSkill('ux-writing')], ['row 21', code],
+      ],
+      'new-feature': [
+        ['rows 5 to 10', hasSkill('ux-brief'), isSigned('structure')], ['rows 11 and 12', hasSkill('ux-writing'), hasSkill('prototype-design')],
+        ['rows 14 and 15', hasSkill('ux-critique'), hasSkill('accessibility-review')], ['rows 16, 17 and 19', handoff, code, tests],
+        ['row 19', tests], ['rows 20 and 21', isReviewed, hasSkill('ux-verification')],
+      ],
+      redesign: [['row 25', hasSkill('ux-verification')], ['rows 11 and 12', look, hasSkill('design-system')]],
+      audit: [['Rows 3 to 5', hasSkill('ux-critique'), hasSkill('usability-testing')]],
+    };
+    for (const name of NAMES) {
+      // "Its row 1" is a row of another playbook.
+      const found = flat(read(fileOf(name))).match(/(?<!its )\brows? \d+(?:(?:, | and | to )\d+)*/gi) ?? [];
+      assert.deepEqual(found, meant[name].map(([text]) => text), name);
+      const rows = rowsOf(name);
+      for (const [text, ...checks] of meant[name]) {
+        text.match(/\d+/g).forEach((step, i) => assert.ok(checks[i](rows[step - 1]), `${name}: ${text}, ${step}`));
+      }
     }
   });
 
@@ -203,7 +235,14 @@ describe('who reviews and who signs', () => {
   it('the code comes after the handoff, then tests, review of the code and the check of the running app', () => {
     for (const name of BUILDING) {
       assertInOrder(rowsOf(name), [isSigned('design'), hasSkill('ux-handoff'), hasSkill('design-to-code'), hasSkill('frontend-performance'),
-        hasSkill('frontend-testing'), ({ who }) => spans(who).includes('frontend-reviewer'), hasSkill('ux-verification')], name);
+        hasSkill('frontend-testing'), isReviewed, hasSkill('ux-verification')], name);
+    }
+  });
+
+  // The skills end with their own review and request, because each can also be used alone.
+  it('nobody is asked twice: a skill waits for the row of its review or signature', () => {
+    for (const name of BUILDING) {
+      assert.match(partOf(name, 'When'), /A skill that ends with a review or a request that has a row of its own here waits for that row\./, name);
     }
   });
 
@@ -228,6 +267,32 @@ describe('what is special about one kind of work', () => {
     assert.ok(rows.find(hasSkill('design-system')).out.includes('system.html'));
   });
 
+  it('in a new product pictures are possible before the wireframes, and there is no code before the handoff', () => {
+    const text = read(fileOf('greenfield'));
+    const places = ['no browser tool', '| 8 | `wireframe-design`', '**The empty app is the start of row 21, not earlier.**'].map((part) => text.indexOf(part));
+    assert.ok(!places.includes(-1), String(places));
+    assert.deepEqual(places, [...places].sort((a, b) => a - b));
+    assert.doesNotMatch(text, /After row 14/);
+  });
+
+  it('the first texts of a new product are given on as drafts, because an approved text is not rewritten', () => {
+    assert.match(flat(read(fileOf('greenfield'))), /Row 15 then gives the texts the voice of `personality\.md`: say in its task that they are drafts and not approved/);
+  });
+
+  it('a later part adds to the system before its structure is signed', () => {
+    const part = partOf('new-feature', 'The structure');
+    assert.match(part, /\*\*Shared components\.\*\* Before `structure` is signed, .*`project\/system\.html`.*`design-system`.*`deps`.*signs `foundation` and `structure`, in this order/);
+    assert.match(partOf('greenfield', 'Each later part'), /"Shared components"/);
+  });
+
+  it('in a small feature the work is joined, and each review has a new agent', () => {
+    const part = partOf('new-feature', 'A small feature');
+    for (const label of ['Reviews', 'Checks']) assert.match(part, new RegExp(`\\*\\*${label}, rows [^*]*\\*\\* two new agents`));
+    assert.match(part, /people can act while a screen waits for an answer, `frontend-qa` does it/);
+    // The agent has to accept what the playbook gives it.
+    assert.match(flat(read('agents/ux-architect.md')), /Do the step or steps that the task names/);
+  });
+
   it('a feature does not choose the look again, and a redesign can', () => {
     assert.ok(!rowsOf('new-feature').some(hasSkill('visual-design')));
     assertInOrder(rowsOf('redesign'), [hasSkill('interaction-design'), hasSkill('visual-design'), isSigned('foundation'), isSigned('structure')], 'redesign');
@@ -248,5 +313,7 @@ describe('what is special about one kind of work', () => {
     }
     for (const skill of ['ux-critique', 'accessibility-review', 'usability-testing']) assert.ok(rows.some(hasSkill(skill)), skill);
     assert.match(read(fileOf('audit')), /changes nothing/);
+    // The review skills go on with corrections and another round.
+    assert.match(partOf('audit', 'The steps'), /One round\. Leave out what a review skill says about correcting and reviewing again/);
   });
 });

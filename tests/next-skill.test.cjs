@@ -338,6 +338,16 @@ describe('ux status', { concurrency: 8 }, () => {
     assert.deepEqual(unwrittenIn(await status('checkout')), []);
   });
 
+  it('in a new product, says so about the first texts too, because the look is tried on them', async (t) => {
+    const feature = setup(t, { changeType: 'greenfield' });
+    const status = install(feature, ...ALL);
+    assert.deepEqual(unwrittenIn(await status('checkout')), [], 'the brief comes first');
+    feature.decide('checkout', 'brief');
+    assert.deepEqual(unwrittenIn(await status('checkout')), ['interaction-design', 'wireframe-design', 'ux-writing']);
+    feature.addNodes('design.json', [makeNode('COPY-pay-aaaa', ['SCR-pay-aaaa'], { strings: { pay: { text: 'Pay' } } })]);
+    assert.deepEqual(unwrittenIn(await status('checkout')), ['interaction-design', 'wireframe-design']);
+  });
+
   it('says so only where a design is signed, there are screens and the module is on', async (t) => {
     const bugfix = setup(t, { changeType: 'bugfix' });
     assert.deepEqual(unwrittenIn(await install(bugfix, ...ALL)('checkout')), []);
@@ -366,13 +376,67 @@ describe('ux status', { concurrency: 8 }, () => {
     assert.match(look, /^Next: .*look.*before anybody signs the structure/);
     assert.equal(first, 'Skill: visual-design');
     feature.write(`${project}/personality.md`, '# Personality\n');
-    assert.equal((await step())[1], 'Skill: design-system');
+    const [system, second] = await step();
+    // The file is there before somebody has chosen.
+    assert.match(system, /once personality\.md names the choice of the person/);
+    assert.equal(second, 'Skill: design-system');
     feature.write(`${project}/tokens.json`, nodesFile(makeNode('TOK-color-aaaa')));
+    const [page, fromSystem] = await step();
+    assert.match(page, /^Next: .*project\/system\.html.*before anybody signs the structure/);
+    assert.equal(fromSystem, 'Skill: design-system');
+    feature.write(`${project}/system.html`, '<!doctype html>\n');
     assert.equal((await step())[1], 'Skill: frontend-architecture');
     feature.write(`${project}/frontend-architecture.md`, '# Architecture\n');
     assert.match((await step())[0], /request project foundation$/);
     feature.decide('project', 'foundation');
     assert.match((await step())[0], /request checkout structure$/);
+  });
+
+  it('a new product that was signed without the page of its system is not asked for it', async (t) => {
+    const feature = setup(t, { changeType: 'greenfield' });
+    feature.passUpTo('brief');
+    assert.match(nextIn(await install(feature, ...ALL)('checkout'))[0], /request checkout structure$/);
+  });
+
+  it('it is the same when a screen already names a shared component', async (t) => {
+    const feature = setup(t, { changeType: 'greenfield' });
+    feature.decide('checkout', 'brief');
+    const project = 'docs/ux-superpowers/project';
+    const status = install(feature, ...ALL);
+    const step = async () => nextIn(await status('checkout'));
+    // The screen of the test project depends on CMP-button, which nobody has signed.
+    fs.rmSync(path.join(feature.root, project, 'frontend-architecture.md'));
+    assert.equal((await step())[1], 'Skill: design-system');
+    feature.write(`${project}/system.html`, '<!doctype html>\n');
+    const [next, skill] = await step();
+    assert.match(next, /^Next: write project\/frontend-architecture\.md, before anybody signs the structure/);
+    assert.equal(skill, 'Skill: frontend-architecture');
+    assert.match(await status(), /\n {2}Next: write project\/frontend-architecture\.md/);
+
+    // The look is tried on the drafted screens, so what the draft lacks comes before it.
+    feature.edit('feature.json', (data) => { data.documents = data.documents.filter(({ kind }) => kind !== 'blueprint'); });
+    const [draft, blueprint] = await step();
+    assert.match(draft, /^Next: settle the points above/);
+    assert.equal(blueprint, 'Skill: ux-blueprint');
+    feature.edit('feature.json', (data) => { data.documents.push({ id: 'DOC-blueprint-aaaa', kind: 'blueprint', path: `${feature.dir}/blueprint.md`, deps: [] }); });
+
+    feature.write(`${project}/frontend-architecture.md`, '# Architecture\n');
+    assert.match((await step())[0], /request project foundation$/);
+    feature.decide('project', 'foundation');
+    assert.match((await step())[0], /request checkout structure$/);
+  });
+
+  it('an audit tells its findings and corrects nothing', async (t) => {
+    const feature = setup(t, { changeType: 'audit' });
+    feature.find({ severity: 'major' });
+    const status = install(feature, ...ALL);
+    const [next, ...none] = nextIn(await status('checkout'));
+    assert.match(next, /^Next: tell the person the open findings above, and propose the work that solves them\. An audit corrects nothing\. /);
+    // Only later work solves a finding, and then somebody has to say so here.
+    assert.match(next, /Once later work has solved one: .*finding checkout --id <finding-id> --status fixed$/);
+    assert.deepEqual(none, []);
+    feature.edit('feature.json', (data) => { data.changeType = 'bugfix'; });
+    assert.doesNotMatch(await status('checkout'), /An audit corrects nothing/);
   });
 
   it('a feature does not wait for a look', async (t) => {

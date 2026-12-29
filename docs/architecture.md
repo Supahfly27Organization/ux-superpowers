@@ -247,7 +247,7 @@ signs. The entry skill links to all four, and Claude reads the one it needs.
 | Playbook | Type | In short |
 |---|---|---|
 | [New product](../playbooks/greenfield.md) | `greenfield` | Cut into parts. The first part is drafted, the look is chosen on its hardest screen, then `foundation` and `structure` are signed |
-| [Feature](../playbooks/new-feature.md) | `feature` | Also each later part of a new product. The look is not chosen again |
+| [Feature](../playbooks/new-feature.md) | `feature` | Also each later part of a new product. The look is not chosen again. A small one is done in three blocks of work, with new agents for the reviews |
 | [Redesign](../playbooks/redesign.md) | `redesign` | Starts with an audit |
 | [Audit](../playbooks/audit.md) | `audit` | Findings only. It changes nothing |
 

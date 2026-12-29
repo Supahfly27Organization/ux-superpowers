@@ -3,9 +3,26 @@
 ## When
 
 An app exists and people get something new in it. So does a later part of a new product. Create it with `--type feature`. The person
-signs twice, or three times if the project has no `foundation` yet.
+signs twice, or three times if something shared is new or changes.
+
+A skill that ends with a review or a request that has a row of its own here waits for that row.
 
 A fix that only restores what was intended is no feature. Many changes to screens that exist are a [redesign](redesign.md).
+
+## A small feature: several rows in one go
+
+One or two screens, in an app that has its look and its components: then this is the rule, not an agent for each row.
+
+- **Structure, rows 5 to 10:** you, or one `ux-architect` for all of them. Then the person signs `structure`.
+- **Design, rows 11 and 12:** you write the texts and draw the prototype together.
+- **Reviews, rows 14 and 15:** two new agents, at the same time. Then the person signs `design`.
+- **Code, rows 16, 17 and 19:** you write the handoff and sign it with `ux approve`. Then you, or one `frontend-developer`, write the code
+  with a test for each criterion. That settles row 19, also without its skill. Only if people can act while a screen waits for an answer,
+  `frontend-qa` does it.
+- **Checks, rows 20 and 21:** two new agents.
+
+Load the skill of each row and write its files: they decide what a later change reopens. Run `ux lint` and `ux status` once at the end of
+a block. If a third screen or a new shared component turns up, go on row by row.
 
 ## Once for the project
 
@@ -14,7 +31,7 @@ Skip what is there. `ux status` does not ask for these rows.
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
 | 1 | `frontend-architecture`, if the project has no such document | frontend | `frontend-architect` | How the code is made today | Answers what is open |
-| 2 | `design-system`, if several features will follow or the code has the same thing twice | ux | `ui-designer` | The tokens and components that the code has | Decides which of two stays |
+| 2 | `design-system`, if several features will follow or the code has the same thing twice | ux | `ui-designer` | The tokens and components that the code has, and `project/system.html`, which shows them | Decides which of two stays |
 | 3 | Signature, if one of the two is new or changed | all | Main session | What all features share | Signs `foundation` |
 
 ## The structure
@@ -29,24 +46,27 @@ Skip what is there. `ux status` does not ask for these rows.
 | 9 | `interaction-design` | ux | `ux-architect` | What each screen shows and does in every state and window | – |
 | 10 | `wireframe-design` | ux | `ux-architect` | Grey pages. For a small change only the part that changes | Signs `structure`, with the brief in it |
 
-A row with "if" that does not apply is left out without asking. Say in one sentence which ones you left out. For one small screen, one
-agent can do rows 6 to 10 in one go.
+A row with "if" that does not apply is left out without asking. Say in one sentence which ones you left out.
+
+**Shared components.** Before `structure` is signed, compare the wireframes with `project/system.html`, if the project has it. If a part is
+missing that a second screen could use, add it with `design-system`, say why no existing part does, and name it in the `deps` of the
+screen. Then the person signs `foundation` and `structure`, in this order.
 
 **The look is not chosen again.** The new screen looks like the app. A wish for another look is a redesign.
 
 **If somebody outside draws,** the request carries nothing of the app by itself. Tell the person to add pictures of two or three existing
-screens: those closest to the new one, and one with the menu.
+screens, those closest to the new one and one with the menu, and of `project/system.html`.
 
 ## From the texts to the running app
 
-Reviews need pictures of every screen, and the last rows an app that runs. Try both early. Agree who builds what the server lacks: no
-skill here does.
+Reviews need pictures of every screen, and the last rows an app that runs. Find out early whether you can make both, and ask the person
+for what has to be installed. Agree who builds what the server lacks: no skill here does.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
 | 11 | `ux-writing` | ux | `ux-content-designer` | `COPY`: every text, in the voice of the product | – |
 | 12 | `prototype-design` | ux | `ui-designer` | A prototype to click through, with every state, narrow and wide | Says once who draws: Claude Design, another tool, or Claude here |
-| 13 | `usability-testing`, if people can try it or a wrong turn would cost them something | ux | `ux-reviewer` | What real people did, or a walk-through that is marked as simulated | Finds the people |
+| 13 | `usability-testing`, if people can try it or a wrong turn would cost them something | ux | `ux-reviewer` | What real people did, or a walk-through that is marked as simulated | Is asked once for people. Without any now, do the walk-through |
 | 14 | `ux-critique` | ux | `ux-reviewer` | Findings and a verdict: is it clear, does it look right? | – |
 | 15 | `accessibility-review` | ux | `ux-qa` | Findings and a verdict: can everybody use it? | Signs `design`, when both reviews have passed |
 | 16 | `ux-handoff` | ux | `ux-architect` | `handoff.md`: criteria to test, components with their files, what the server answers | Nothing: an agent signs the handoff, unless `config.json` names a person |

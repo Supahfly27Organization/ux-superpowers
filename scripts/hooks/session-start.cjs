@@ -1,6 +1,6 @@
 'use strict';
 
-const { shownCheckpoints } = require('../lib/gates.cjs');
+const { isSettled, shownCheckpoints } = require('../lib/gates.cjs');
 const { openIssues } = require('../lib/mapping.cjs');
 const { uxCommand } = require('../lib/paths.cjs');
 const { NAMES } = require('../lib/requests.cjs');
@@ -42,11 +42,11 @@ function nextCommand(root, inProgress, pending, configErrors) {
   if (configErrors.length || inProgress.length !== 1) return uxCommand('status');
   // The person has been asked already, and may not have the request before them any more.
   if (pending.length) return uxCommand(`show ${pending[0].code}`);
-  const [{ feature, changeType }] = inProgress;
+  const [{ feature, changeType, checkpoints }] = inProgress;
   if (!safeOwner(feature)) return statusCommand(feature);
   const [issue] = openIssues(root, { kind: 'feature', features: [feature], components: [] });
   // A new product needs its look before its structure is signed. Only ux status says what is missing for that.
-  if (changeType === 'greenfield' && issue?.waitsAt.checkpoint === 'structure') return statusCommand(feature);
+  if (changeType === 'greenfield' && isSettled(checkpoints.brief) && !isSettled(checkpoints.structure)) return statusCommand(feature);
   return issue?.next ?? statusCommand(feature);
 }
 

@@ -5,7 +5,8 @@ const { usableSkill } = require('./next-skill.cjs');
 const { isOutOfScope } = require('./screen-states.cjs');
 
 /**
- * What a skill writes although no checkpoint asks for it, in the order of the work. `before` is the checkpoint that signs it, and
+ * What a skill writes although no checkpoint asks for it, in the order of the work. `before` is the checkpoint that signs it, or
+ * `isDrafted` says that a new product needs a first version earlier, before its structure is signed: its look is tried on it.
  * `isMissing` gets the screens in scope and the nodes of the feature.
  */
 const PARTS = [
@@ -26,7 +27,7 @@ const PARTS = [
     isMissing: (screens, nodes) => screens.some(({ id }) => !nodes.some(({ kind, deps }) => kind === 'WIRE' && deps.includes(id))),
   },
   {
-    before: 'design', skill: 'ux-writing', what: 'COPY: the texts of each screen',
+    before: 'design', isDrafted: true, skill: 'ux-writing', what: 'COPY: the texts of each screen',
     isMissing: (screens, nodes) => screens.some(({ id }) => !nodes.some(({ kind, deps }) => kind === 'COPY' && deps.includes(id))),
   },
 ];
@@ -41,7 +42,8 @@ function findUnwritten({ changeType, checkpoints }, nodes, modules) {
   const own = [...nodes.values()].filter(({ scope }) => scope === 'feature');
   const screens = own.filter((node) => node.kind === 'SCR' && !isOutOfScope(node, nodes));
   if (!screens.length) return [];
-  return PARTS.filter(({ before, skill, isMissing }) => before === open && usableSkill(skill, modules) && isMissing(screens, own))
+  const isNext = ({ before, isDrafted }) => before === open || (isDrafted && changeType === 'greenfield' && open === 'structure');
+  return PARTS.filter(isNext).filter(({ skill, isMissing }) => usableSkill(skill, modules) && isMissing(screens, own))
     .map(({ what, skill }) => ({ what, skill }));
 }
 

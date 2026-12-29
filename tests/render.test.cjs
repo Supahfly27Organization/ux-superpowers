@@ -337,6 +337,20 @@ test('ux status names a page that no longer says what the files say, with the co
   assert.equal(hint(), undefined, 'nobody can tell');
 });
 
+test('ux status does not name a page that ux render would refuse to write', (t) => {
+  const f = setup(t);
+  const hint = () => {
+    const { stdout } = spawnSync(process.execPath, [UX, 'status', 'checkout'], { cwd: f.root, encoding: 'utf8' });
+    return /^Out of date: (.*)$/m.exec(stdout)?.[1];
+  };
+  f.write(`${f.dir}/handoff-notes.md`, 'Decided: cards only\n');
+  f.render();
+  f.editNode('screens.json', 'FLOW-pay-aaaa', { title: 'Pay by card' });
+  f.write(`${f.dir}/handoff-notes.md`, 'Decided: cards and cash\n');
+  f.edit('feature.json', ({ documents }) => documents.push({ id: 'DOC-handoff-aaaa', kind: 'requirements', path: `${f.dir}/handoff.md`, deps: [] }));
+  assert.match(hint(), /^flows\.md\. /);
+});
+
 test('the pages of the examples are up to date', () => {
   for (const [folder, slug] of [['checkout', 'checkout'], ['room-booking', 'book-now']]) {
     const cwd = path.join(__dirname, '..', 'examples', folder);

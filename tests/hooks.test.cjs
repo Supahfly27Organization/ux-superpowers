@@ -124,17 +124,20 @@ describe('hooks', { concurrency: 8 }, () => {
   });
 
   it('session start lets ux status say what a new product needs before its structure is signed', async (t) => {
-    const next = async (changeType) => {
+    const next = async (changeType, foundation = true) => {
       const project = setup(t);
       const feature = JSON.parse(fs.readFileSync(path.join(project.root, project.dir, 'feature.json'), 'utf8'));
       project.write(`${project.dir}/feature.json`, { ...feature, changeType });
-      project.passUpTo('foundation');
+      if (foundation) project.passUpTo('foundation');
       if (changeType === 'greenfield') project.decide('checkout', 'brief');
       return /^Next: (.*)$/m.exec(contextOf(await hook(project, 'session-start')))[1];
     };
     assert.match(await next('feature'), /request checkout structure$/);
     // The look comes first, and only ux status knows whether it is there.
     assert.match(await next('greenfield'), /status checkout$/);
+    // Also when a screen names a shared component: the foundation may still lack its architecture.
+    assert.match(await next('greenfield', false), /status checkout$/);
+    assert.match(await next('feature', false), /request project foundation$/);
   });
 
   it('session start text stays within 2,000 characters with 50 features', async (t) => {

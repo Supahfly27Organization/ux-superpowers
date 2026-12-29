@@ -3,7 +3,10 @@
 ## When
 
 Nothing exists yet, and somebody wants a shop, an app or a tool. The first part is created with `--type greenfield`, each later one with
-`--type feature`. The person chooses the look once, signs four times for the first part and twice for each later one.
+`--type feature`. The person chooses the look once, signs four times for the first part and twice for each later one, three times if the
+system changes.
+
+A skill that ends with a review or a request that has a row of its own here waits for that row.
 
 ## The goal, once
 
@@ -12,7 +15,7 @@ Nothing exists yet, and somebody wants a shop, an app or a tool. The first part 
 | 1 | `ux-research`, if there are messages, interviews or figures about users | ux | `ux-researcher` | `research.md` | Hands over the data |
 | 2 | `ux-brief` | ux | Main session with the person, or `ux-architect` | `brief.md`, with the parts of the product | Answers questions, then signs `brief` |
 
-**Cut the product into parts, in the brief under Scope.** A product with one part is the exception.
+**Cut the product into parts, in the brief under Scope.**
 
 - A part is what somebody can do from start to finish, on a few screens, and it can be tried when it is built. A shop: products, cart,
   checkout and payment, account and orders.
@@ -23,6 +26,9 @@ Nothing exists yet, and somebody wants a shop, an app or a tool. The first part 
 The brief covers the whole product and is signed in the first part. Create only that one now.
 
 ## The first part, as an unsigned draft
+
+**From row 8 on, pages have to be opened and pictures taken.** If this session has no browser tool, give the person the install command now
+and wait for a yes. Rows 3 to 7 can go on meanwhile.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
@@ -39,8 +45,7 @@ people see behind such an entry until its part is built.
 
 ## The look and the system, once
 
-The look needs real screens, and the screens wait for the shared components. So both are signed here. A skill that ends with a request
-for one of these signatures waits for its row.
+The look needs real screens, and the screens wait for the shared components. So both are signed here.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
@@ -50,19 +55,22 @@ for one of these signatures waits for its row.
 | 13 | Signature | all | Main session | The look, the system and the architecture as one. Before that, each screen gets the shared components it uses into its `deps` | Signs `foundation` |
 | 14 | Signature, directly after it | all | Main session | The screens of the first part | Signs `structure` |
 
-A brand or a design system that exists replaces row 10. After row 14 set up the empty app, with its tools for tests and pictures. Row 15
-then gives the texts the voice of `personality.md`.
+A brand or a design system that exists replaces row 10. Row 15 then gives the texts the voice of `personality.md`: say in its task that
+they are drafts and not approved.
+
+**The empty app is the start of row 21, not earlier.** Before the handoff it counts as UI code without a design. The person approves what
+is installed.
 
 ## From the texts to the running app
 
-Reviews need pictures of every screen, and the last rows an app that runs. Try both early. Agree who builds what the server lacks: no
-skill here does.
+Reviews need pictures of every screen, and the last rows an app that runs. Find out early whether you can make both, and ask the person
+for what has to be installed. Agree who builds what the server lacks: no skill here does.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
 | 15 | `ux-writing` | ux | `ux-content-designer` | `COPY`: every text, in the voice of the product | – |
 | 16 | `prototype-design` | ux | `ui-designer` | A prototype to click through, with every state, narrow and wide | Says once who draws: Claude Design, another tool, or Claude here |
-| 17 | `usability-testing`, if people can try it or a wrong turn would cost them something | ux | `ux-reviewer` | What real people did, or a walk-through that is marked as simulated | Finds the people |
+| 17 | `usability-testing`, if people can try it or a wrong turn would cost them something | ux | `ux-reviewer` | What real people did, or a walk-through that is marked as simulated | Is asked once for people. Without any now, do the walk-through |
 | 18 | `ux-critique` | ux | `ux-reviewer` | Findings and a verdict: is it clear, does it look right? | – |
 | 19 | `accessibility-review` | ux | `ux-qa` | Findings and a verdict: can everybody use it? | Signs `design`, when both reviews have passed |
 | 20 | `ux-handoff` | ux | `ux-architect` | `handoff.md`: criteria to test, components with their files, what the server answers | Nothing: an agent signs the handoff, unless `config.json` names a person |
@@ -78,5 +86,4 @@ Follow the [playbook for a feature](new-feature.md). It can start while the part
 
 - **Brief:** a few lines, with a link to the brief of the product.
 - **Look:** nobody chooses again.
-- **System:** use what `project/system.html` shows. Add only what is missing, and say why an existing part does not do. A change there
-  reopens `foundation`.
+- **System:** use what `project/system.html` shows. What is missing is added before `structure` is signed: see "Shared components" there.

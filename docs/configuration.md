@@ -124,8 +124,9 @@ approved `project/frontend-architecture.md`. Without it, neither is needed. The 
 `verified` either way.
 
 A module that is off also has its skills left out: `ux status` names none of them, and Claude skips their rows in a playbook. The
-checkpoints stay. So without `ux` you make the structure, the design and the handoff yourself, or with another tool, and they are
-still signed.
+checkpoints stay. So without `frontend` you build the code from `handoff.md` yourself, or with another tool, and record the result of
+its tests as `engineering-tests`, as `ux status` says. Without `ux` you make the structure, the design and the handoff yourself, or with
+another tool, and they are still signed.
 
 ```json
 { "modules": ["ux"] }
