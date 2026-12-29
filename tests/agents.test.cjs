@@ -212,6 +212,17 @@ describe('what the reviewers are told', () => {
     assert.match(app, /without criteria of its own needs no tags/);
   });
 
+  it('a criterion of WCAG that is not met is a fail in a design as in the app, and an audit needs neither a design nor nodes', () => {
+    const [qa, reviewer] = ['ux-qa', 'ux-reviewer'].map((name) => read(REPO, fileOf(name)).replace(/\s+/g, ' '));
+    assert.match(qa, /- `fail`: [^-]*an unmet criterion \(of WCAG too, however small\)/);
+    assert.match(qa, /- `blocked`: [^-]*except in an audit, the design is missing/);
+    assert.match(reviewer, /- `blocked`: [^-]*except in an audit, `SCR` nodes/);
+    for (const name of ['ux-critique', 'accessibility-review']) {
+      const [needs] = /## Needs[^]*?## Do/.exec(read(REPO, `skills/ux/${name}/SKILL.md`)) ?? assert.fail(name);
+      assert.match(needs.replace(/\s+/g, ' '), /`ux-blueprint`\. In an audit, go on without them or their states: judge what the running app shows/);
+    }
+  });
+
   it('what a person decided to leave passes in both checks of ux-qa, so it stands where both are rated', () => {
     const parts = read(REPO, fileOf('ux-qa')).split(/^## /m).map((part) => part.replace(/\s+/g, ' '));
     const named = parts.filter((part) => part.includes('`wont-fix` passes only if its `reason` names the person'));

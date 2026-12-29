@@ -68,6 +68,6 @@ The last line is `Verdict: <verdict>`. Take the first that applies:
 
 - `fail`: a critical or major finding, or a look that contradicts the personality or, in a new product or redesign, could be
   anybody's.
-- `blocked`: screens or `SCR` nodes are missing.
+- `blocked`: screens are missing or, except in an audit, `SCR` nodes.
 - `not-verified`: you checked only a part. Code does not show the look.
 - `pass`: you checked everything but a missing `personality.md`.

@@ -10,7 +10,8 @@ only a part of the faults, so what no tool found is not yet a pass.
 
 ## Needs
 
-- **`SCR` nodes:** required, with their states. Without them, stop and name the skill `ux-blueprint`.
+- **`SCR` nodes:** required, with their states. Without them, stop and name the skill `ux-blueprint`. In an audit, go on
+  without them or their states: judge what the running app shows.
 - **Something to check,** one of: `PROTO` nodes, or the running app with its address. Without either, the result is `blocked`.
 - `CMP`, `TOK`, `COPY` and `PCMP` nodes: optional.
 - axe-core and Playwright of the project. Install nothing. What is missing is "not run, blocked", with the command for a person, such as
@@ -44,21 +45,21 @@ accessibility of the running app" for an app. In a later round, add what
 8. **Go down the [55 criteria](references/criteria.md).** The table says what to look at. No criterion passes that a finding
    of yours speaks against.
 
-Each criterion gets one result. The worst of all states counts:
+One result for each criterion, the worst of all states:
 
 | `status` | When |
 |---|---|
 | `pass` | You looked or tried yourself, and it is met wherever it applies |
-| `fail` | It is not met in one place or more |
+| `fail` | Not met in one place or more |
 | `manual-needed` | Nobody could decide, or it takes a real screen reader, a real device or the app. Say who tries what |
 | `not-tested` | Nobody looked. Say why |
-| `not-applicable` | There is nothing of the kind, such as no video |
+| `not-applicable` | Nothing of the kind is there, such as video |
 
 `method` is `automated` only for a `fail` or `manual-needed` of a tool, otherwise `manual`.
 
 Every `fail` becomes a finding with the number of the criterion, the element, and who cannot do what. One fault is one finding, also when
 it fails several criteria. Its severity depends on what happens to people, not on the level. What is no criterion, such as targets
-below 44 pixels (level AAA), is `minor` at most.
+below 44 pixels (AAA), is `minor` at most.
 
 ## Write
 
@@ -89,9 +90,7 @@ For the app, the verdict is part of `ux-verification`. Tell the person what is `
 
 ## Done when
 
-- All 55 criteria have a result with a note, and `ux lint` has no error of the rule `reports`.
-- Results of tools and by hand are apart.
-- Each `fail` has a finding.
+- All 55 criteria have a result with a note, each `fail` has a finding, and `ux lint` has no error of the rule `reports`.
 
 ## Stop when
 

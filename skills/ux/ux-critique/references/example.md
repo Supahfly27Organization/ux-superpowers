@@ -5,7 +5,8 @@ main session did with it.
 
 ## What the reviewer got
 
-The feature `enroll`, the check `ux-critique`, "a prototype" and a folder with 18 pictures: six states in three widths. From the brief:
+The feature `enroll`, the check `ux-critique`, "a prototype" and a folder with 16 pictures: six states in three widths, but `sending` only in
+the narrow one. From the brief:
 parents enroll on the phone, mostly in the first ten minutes after 8 pm on the day when enrollment opens. The office uses a program of
 its own, at a desk.
 

@@ -9,7 +9,8 @@ Find what keeps the people in the brief from their goal, and say it so that some
 
 ## Needs
 
-- **`SCR` nodes:** required, with their states. Without them, stop and name the skill `ux-blueprint`.
+- **`SCR` nodes:** required, with their states. Without them, stop and name the skill `ux-blueprint`. In an audit, go on
+  without them or their states: judge what the running app shows.
 - **Something to look at,** one of: `PROTO` nodes, `WIRE` nodes, or the running app. Without any, stop and name `wireframe-design` or
   `prototype-design`.
 - **Pictures** of each state at a narrow (360 to 390 pixels), a medium (768) and a wide width (1280 or more), without tool bars or
@@ -29,7 +30,7 @@ Find what keeps the people in the brief from their goal, and say it so that some
 
 ### Reviewer: critique
 
-The agent file says in which order to look, how to grade and what means `fail`. This is how to find something, and what counts:
+The agent file has the order, the grades and what means `fail`. This is how to find something:
 
 1. **Know what you have.** A wireframe is judged by order, content, words and ways, not by color or typeface. A design that came back
    from outside as a picture shows words, order and look. It proves nothing about tokens, semantics or interaction: write these under
@@ -64,7 +65,7 @@ Nothing in the project. Return what the agent file asks for. In the row of a fin
 - Evidence: state and width, the element, what is wrong, and after "so" what happens to whom.
 - Recommendation: the one change.
 
-A finished one, with a suspicion that was dropped: [example](references/example.md).
+A finished one: [example](references/example.md).
 
 ### Main session: record it
 
@@ -76,17 +77,16 @@ ux finding <feature> --severity major --nodes <node-id> --evidence "<evidence>" 
 ux evidence <feature> ux-critique --verdict <verdict> --by ux-reviewer:<agent-id>
 ```
 
-Then correct what means `fail` and start the next round with a new agent.
+Then correct what means `fail` and start the next round with a new agent. An audit changes nothing: it ends with the findings.
 
 ## Done when
 
 - Every state was looked at in every width, or is named as not checked.
 - Every finding names an element, a person with what happens to them, and one change.
-- Every suspicion that a file gives a good reason for is gone.
 - The findings and the verdict are recorded as they were given.
 
 ## Stop when
 
-- Pictures or `SCR` nodes are missing. Say which.
+- Pictures are missing or, except in an audit, `SCR` nodes. Say which.
 - The brief itself is wrong or contradicts the screens, so that nobody can say who is right. Report it as a finding on the brief.
 - This is the third `fail` in a row. A person decides how to go on.
