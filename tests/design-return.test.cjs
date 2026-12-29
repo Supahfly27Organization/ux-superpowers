@@ -646,6 +646,45 @@ test('a correction comes along to a revision that the newer request has already'
   assert.deepEqual(next.list(), ['1']);
 });
 
+test('a correction from source to html comes along, and only a limit that lowers something is told', (t) => {
+  const start = (...first) => {
+    const f = setup(t, { [`${NARROW}.html`]: '<p>Pay' });
+    for (const args of first) assert.equal(f.import(f.back.root, ...args).exit, 0);
+    const next = askAgain(f);
+    const again = (...args) => f.import(path.join(f.revisions, '1/files'), '--request', '2', ...args).out;
+    return { f, next, again, fidelity: () => next.read().data.fidelity };
+  };
+  const [source, html] = [['--fidelity', 'source'], ['--fidelity', 'html']];
+  const corrected = start(source, html);
+  assert.match(corrected.again(...source), /Nothing here proves more than html, as in revision 1 of design request 1/);
+  assert.equal(corrected.fidelity(), 'html');
+  // Without a claim there is nothing to say.
+  assert.doesNotMatch(start(source, html).again(), /proves more/);
+
+  const known = start(source, html);
+  known.f.import(known.f.back.root, '--request', '2', ...source);
+  assert.equal(known.fidelity(), 'source');
+  assert.match(known.again(), /Corrected: nothing in revision 1 counts for more than html any more/);
+  assert.equal(known.fidelity(), 'html');
+
+  // A design that was never corrected can be the source again.
+  const best = start(source);
+  assert.match(best.again(...source), /Fidelity: source/);
+  assert.equal(best.fidelity(), 'source');
+});
+
+test('an artboard that only the newer request asks for keeps the fidelity that its page has', (t) => {
+  const later = 'SCR-late-aaaa--default--narrow';
+  const f = setup(t, { [`${NARROW}.html`]: '<img src="pay.png">', 'pay.png': PNG, [`${later}.html`]: `<h1>Later</h1><p>${'Words. '.repeat(20)}</p>` });
+  assert.equal(f.import().exit, 0);
+  assert.equal(f.revision().fidelity, 'image');
+  f.edit('screens.json', ({ nodes }) => nodes.push({ ...nodes.find(({ id }) => id === 'SCR-pay-aaaa'), id: 'SCR-late-aaaa' }));
+  const next = askAgain(f);
+  assert.equal(f.import(path.join(f.revisions, '1/files'), '--request', '2').exit, 0);
+  const { matched } = next.read().data.artboards;
+  assert.deepEqual(matched.map(({ name, fidelity }) => [name, fidelity]).sort(), [[later, 'html'], [NARROW, 'image']]);
+});
+
 test('a damaged revision, one with an added file and a part of one do not go into a newer request', (t) => {
   const f = correctedReturn(t);
   const next = askAgain(f);
