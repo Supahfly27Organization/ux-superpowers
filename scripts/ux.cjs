@@ -21,6 +21,7 @@ const { lintCommand } = require('./commands/lint.cjs');
 const { stackCommand } = require('./commands/stack.cjs');
 const { renderCommand } = require('./commands/render.cjs');
 const { showStatus } = require('./commands/status.cjs');
+const { tokensCommand } = require('./commands/tokens.cjs');
 const { findRoot, uxCommand } = require('./lib/paths.cjs');
 const { misuse, requireOptions } = require('./lib/support.cjs');
 const { cleanText } = require('./lib/text.cjs');
@@ -45,6 +46,10 @@ const COMMANDS = {
   lint: {
     usage: 'lint <feature|project> [--json]', about: 'Checks what the files say, such as the states of every screen', args: [1, 1],
     options: { json: 'flag' }, run: lintCommand,
+  },
+  tokens: {
+    usage: 'tokens [--json]', about: 'Lists the design tokens that the code has: variables in CSS, @theme and JSON token files', args: [0, 0],
+    options: { json: 'flag' }, run: tokensCommand,
   },
   stack: {
     usage: 'stack [--json]', about: 'Shows the UI framework of each client, its tools and scripts, and the profile to read', args: [0, 0],
