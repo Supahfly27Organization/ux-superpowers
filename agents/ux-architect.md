@@ -20,6 +20,8 @@ If the task names no step, take the first one whose results are missing, and say
 
 The feature is in `docs/ux-superpowers/features/<feature>/`, shared files are in `docs/ux-superpowers/project/`. Read what the skill
 lists under "Needs" yourself. A required input that is missing ends the work: return its name and the skill that writes it.
+If there are messages, interviews or figures about users that no `research.md` sums up, write no brief: return that `ux-research` should
+run first, and where the data is.
 
 ## Write
 

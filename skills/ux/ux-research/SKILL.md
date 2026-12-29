@@ -13,8 +13,9 @@ which sentence was only a guess.
 No input is required. Use what there is:
 
 - **Data about people**, in the project, as a link or in the request: messages, interviews, recordings, figures, earlier research.
-  Data that is only in the chat is saved as a file first, word for word, with the date and the role of whoever gave it. Without data,
-  go to step 6.
+  Data that is only in the chat is first saved in `docs/ux-superpowers/features/<feature>/sources/`, with the date and the role of
+  whoever gave it. Before you save names or addresses, ask the person. If you cannot ask, write "person A" in their place and say so.
+  Change nothing else in the words. Without data, go to step 6.
 - **`brief.md`**: optional. It says which decision waits for an answer. Without it, take the question from the request.
 
 ## Do
@@ -22,7 +23,7 @@ No input is required. Use what there is:
 1. Write down the question, and the decision that depends on the answer.
 2. Go through the data one unit at a time, such as one message or one interview, before you form any group. Note for each its
    number, who it is from, and every difficulty in it. One unit can hold several, or none.
-3. Group the notes and count from them. Write "4 of 12 messages, from 3 people": messages and people are two counts. Where one unit is
+3. Group the notes and count from them. Write "9 of 50 calls, from 6 people": calls and people are two counts. Where one unit is
    in two groups, say so, because the counts then add up to more. Say how many units fit no group.
 4. Write each finding as one list item, with one of the four classes in
    [file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#4-structure):
@@ -30,14 +31,14 @@ No input is required. Use what there is:
    - at most one short quote, word for word;
    - the numbers of the units in its source, so that others can count again.
 5. Keep these apart, as findings of their own:
-   - **What somebody says about others.** "My whole class has this problem" is one message, and the claim about the class is
-     `[supplied]`. Its number never joins your count.
+   - **What somebody says about others.** "Nobody in our office uses it" is one voice, and what it says about the office
+     is `[supplied]`. The people it speaks of never join your count.
    - **A cause** that the data does not name. It is `[assumed]`, however likely it is.
    - **Two sources that disagree.** Write down both. Figures say how often, people say why. Never settle on something in between.
 6. **Without data**, still write the page. `[supplied]` holds what the project or the person says. `[assumed]` holds only what the
    request or a plan already takes for granted. Do not fill the gap with difficulties that users probably have: they would be read as
    findings. The part "Not known" is then the result.
-7. Leave out names, addresses and anything else that tells who somebody is: "a member", "message 3". This file is shared. If the data
+7. Leave out names, addresses and anything else that tells who somebody is: "a customer", "call 7". This file is shared. If the data
    itself holds such details and would be committed, tell the person.
 
 A walk through screens that you or another model did is `[simulated]`. It never counts as a person, and never raises a count.
