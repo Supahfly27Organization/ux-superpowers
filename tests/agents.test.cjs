@@ -1,6 +1,6 @@
 'use strict';
 
-// The reviewers of the plugin: what they may do, which skills they load and what they are told to return.
+// The agents of the plugin: what they may do and which skills they load, and what the reviewers are told to return.
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -21,6 +21,12 @@ const REVIEWERS = {
   'ux-qa': { tools: 'Read, Grep, Glob, Bash, PowerShell', checks: ['accessibility-design', 'ux-verification'] },
   'frontend-reviewer': { tools: 'Read, Grep, Glob', checks: ['frontend-review'] },
 };
+/** The agents that write. None of them signs or records anything. */
+const MAKERS = {
+  'ux-researcher': { tools: 'Read, Grep, Glob, Edit, Write' },
+  'ux-architect': { tools: 'Read, Grep, Glob, Edit, Write' },
+};
+const AGENTS = { ...REVIEWERS, ...MAKERS };
 /** Any other field could give more rights, such as `memory`, or does nothing in a plugin, such as `permissionMode`. */
 const FIELDS = ['name', 'description', 'tools', 'skills'];
 
@@ -35,7 +41,7 @@ function agentProblems(root, name) {
   else if (fields.description.length >= MAX_DESCRIPTION) problems.push(`the description has ${fields.description.length} characters`);
   if (countWords(text) >= MAX_WORDS) problems.push(`has ${countWords(text)} words`);
   for (const field of Object.keys(fields)) if (!FIELDS.includes(field)) problems.push(`has the field ${field}`);
-  if (fields.tools !== REVIEWERS[name].tools) problems.push(`has the tools ${fields.tools}`);
+  if (fields.tools !== AGENTS[name].tools) problems.push(`has the tools ${fields.tools}`);
   for (const skill of fields.skills?.split(',').map((part) => part.trim()) ?? []) {
     const entry = catalog.find((one) => one.name === skill);
     if (!entry) problems.push(`${skill} is not in the catalog`);
@@ -45,11 +51,46 @@ function agentProblems(root, name) {
   return problems;
 }
 
-describe('the reviewers', () => {
-  it('each has its tools, only known fields and skills, and keeps to the limits', () => {
-    for (const name of Object.keys(REVIEWERS)) assert.deepEqual(agentProblems(REPO, name), [], name);
+describe('all agents', () => {
+  it('every file in agents/ is in one of the tables', () => {
+    const files = fs.readdirSync(path.join(REPO, 'agents')).map((file) => path.basename(file, '.md'));
+    assert.deepEqual(files.sort(), Object.keys(AGENTS).sort());
   });
 
+  it('each has its tools, only known fields and skills, and keeps to the limits', () => {
+    for (const name of Object.keys(AGENTS)) assert.deepEqual(agentProblems(REPO, name), [], name);
+  });
+
+  it('only the final report arrives, by whichever way the agent delivers it', () => {
+    for (const name of Object.keys(AGENTS)) {
+      assert.ok(read(REPO, fileOf(name)).replace(/\s+/g, ' ').includes('Only your final report reaches the main session: your last message '
+        + 'or, if you have the tool `SubagentHandback`, its `message`.'), name);
+    }
+  });
+});
+
+describe('the agents that write', () => {
+  /** The skills of the catalog that belong to the agent and exist. */
+  const skillsOf = (name) => catalog.filter(({ agent, module, name: skill }) => agent === name
+    && fs.existsSync(path.join(REPO, 'skills', module, skill, 'SKILL.md'))).map((entry) => entry.name);
+
+  it('each loads every skill of its own that exists', () => {
+    for (const name of Object.keys(MAKERS)) {
+      const { fields } = readFrontmatter(read(REPO, fileOf(name)));
+      assert.deepEqual(fields.skills?.split(', ').sort(), skillsOf(name).sort(), name);
+    }
+  });
+
+  it('each is told to keep out of the folders of records, and not to answer for the person', () => {
+    for (const name of Object.keys(MAKERS)) {
+      const text = read(REPO, fileOf(name)).replace(/\s+/g, ' ');
+      assert.ok(text.includes('Never write in `decisions/`, `evidence/`, `findings/` or `.ux-superpowers/`.'), name);
+      assert.match(text, /You cannot ask the person/, name);
+    }
+  });
+});
+
+describe('the reviewers', () => {
   it('each names its checks, and every check that needs another agent has one reviewer', () => {
     for (const [name, { checks }] of Object.entries(REVIEWERS)) {
       const text = read(REPO, fileOf(name));
@@ -78,13 +119,6 @@ describe('the reviewers', () => {
 describe('what the reviewers are told', () => {
   /** The text with every break as one space, so that a new line in it changes nothing. */
   const textOf = (file) => read(REPO, file).replace(/\s+/g, ' ');
-
-  it('only the final report arrives, by whichever way the agent delivers it', () => {
-    for (const name of Object.keys(REVIEWERS)) {
-      assert.ok(textOf(fileOf(name)).includes('Only your final report reaches the main session: your last message or, if you have the tool '
-        + '`SubagentHandback`, its `message`.'), name);
-    }
-  });
 
   it('the first verdict that applies counts, from fail to pass, and it is not an item of a list', () => {
     for (const name of Object.keys(REVIEWERS)) {

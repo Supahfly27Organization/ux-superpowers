@@ -194,6 +194,30 @@ ux request <feature> brief
 
 For a `feature` or a `redesign`, both are signed together with the structure.
 
+`research.md`, if there is one, holds what is known about the people under the heading `## Findings`. `ux lint` takes every list item
+there, also below a `###` heading and indented ones, for a finding. It ignores lists under other `##` headings, unless an item starts with
+a class. A finding starts with its class and, unless it is assumed, ends with its source:
+
+```md
+## Findings
+
+- [observed] 11 of 60 reviews complain that a repeated order arrived without some of its items (source: reviews/october.csv, rows 4 to 58)
+- [supplied] The shop manager says that offices order the same every week (source: https://example.com/notes/shop-manager)
+- [assumed] Customers repeat an order while they do something else
+- [simulated] A walk through the prototype found no word about sold-out items before the cart (source: prototype/order.html)
+```
+
+| Class | Means |
+|---|---|
+| `[observed]` | It is in the data itself: messages, recordings, figures. You opened it |
+| `[supplied]` | Somebody says so: a person, a PRD, a summary. You did not see the data behind it |
+| `[assumed]` | Nobody said it. It has to be checked |
+| `[simulated]` | A model played it through. No real person took part |
+
+A source is a link or a path from the project folder. Say after a comma where in the file, and put `;` between two sources. A finding
+without its class or source is an error in every type of work, also in a bug fix or an audit. The heading `## Findings` has to be there
+only in a new product, a feature or a redesign.
+
 `blueprint.md`: the screens, and how people get from one to the next.
 
 `requirements.json`:
