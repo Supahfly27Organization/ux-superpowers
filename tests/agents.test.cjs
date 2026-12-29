@@ -21,6 +21,11 @@ const REVIEWERS = {
   'ux-qa': { tools: 'Read, Grep, Glob, Bash, PowerShell', checks: ['accessibility-design', 'ux-verification'] },
   'frontend-reviewer': { tools: 'Read, Grep, Glob', checks: ['frontend-review'] },
 };
+/** The agents that write. None of them signs or records anything. */
+const MAKERS = {
+  'ux-content-designer': { tools: 'Read, Grep, Glob, Edit, Write' },
+};
+const AGENTS = { ...REVIEWERS, ...MAKERS };
 /** Any other field could give more rights, such as `memory`, or does nothing in a plugin, such as `permissionMode`. */
 const FIELDS = ['name', 'description', 'tools', 'skills'];
 
@@ -35,7 +40,7 @@ function agentProblems(root, name) {
   else if (fields.description.length >= MAX_DESCRIPTION) problems.push(`the description has ${fields.description.length} characters`);
   if (countWords(text) >= MAX_WORDS) problems.push(`has ${countWords(text)} words`);
   for (const field of Object.keys(fields)) if (!FIELDS.includes(field)) problems.push(`has the field ${field}`);
-  if (fields.tools !== REVIEWERS[name].tools) problems.push(`has the tools ${fields.tools}`);
+  if (fields.tools !== AGENTS[name].tools) problems.push(`has the tools ${fields.tools}`);
   for (const skill of fields.skills?.split(',').map((part) => part.trim()) ?? []) {
     const entry = catalog.find((one) => one.name === skill);
     if (!entry) problems.push(`${skill} is not in the catalog`);
@@ -44,6 +49,12 @@ function agentProblems(root, name) {
   }
   return problems;
 }
+
+describe('the makers', () => {
+  it('each has its tools, only known fields and skills, and keeps to the limits', () => {
+    for (const name of Object.keys(MAKERS)) assert.deepEqual(agentProblems(REPO, name), [], name);
+  });
+});
 
 describe('the reviewers', () => {
   it('each has its tools, only known fields and skills, and keeps to the limits', () => {
