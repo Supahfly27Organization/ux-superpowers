@@ -32,8 +32,8 @@ design change: see "Stop when".
    They are meant for three of four visits of real people, so your computer only gives a hint. Say in the report which limits you used, and
    that nobody in the project decided them.
 2. **Measure with one script,** the same before and after: the production build, as much data as people really have, five runs or more
-   for each action. Measure until the result can be seen. Note the median, the slowest run, the computer,
-   the browser and the size of the data. For slower computers, repeat **all** of it with a slowed processor.
+   for each action, until its result can be seen. Note median, slowest run, computer, browser and size of the data. Every wait in it has an end. For slower
+   computers, repeat the main actions with a slowed processor, as often before as after.
    If the runs differ by more than what you gained, you know nothing yet: measure again with nothing else running.
 3. **Inside the limit? Leave that page alone,** also when its code could be nicer. Give the numbers, and what else could make it
    feel slow: the way there, the network, the computer.
