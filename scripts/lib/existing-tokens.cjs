@@ -19,11 +19,14 @@ const GENERATED = /@generated\b|\bauto(?:matically |-)?generated\b|\bfile (?:is|
 /** Nobody writes a longer file by hand. */
 const MAX_BYTES = 1024 * 1024;
 
+const mayHoldTokens = (rel) => STYLES.test(rel) || TOKEN_FILE.test(rel);
+
 /**
- * The files below the root that a person may have written tokens in, in the order of their names. `leaveOut` hears of what is skipped, apart
- * from node_modules, folders that start with a dot and the documents of this plugin.
+ * The files below the root that a person may have written and that are wanted, in the order of their names: those that can hold tokens, if
+ * nobody says otherwise. `leaveOut` hears of what is skipped, apart from node_modules, folders that start with a dot and the documents of
+ * this plugin.
  */
-function* sourceFiles(root, leaveOut = () => {}) {
+function* sourceFiles(root, leaveOut = () => {}, isWanted = mayHoldTokens) {
   const open = [''];
   while (open.length) {
     const folder = open.pop();
@@ -38,7 +41,7 @@ function* sourceFiles(root, leaveOut = () => {}) {
       const rel = folder ? `${folder}/${entry.name}` : entry.name;
       if (entry.isFile()) {
         if (STYLES.test(rel) && MINIFIED.test(rel)) leaveOut(rel, 'it is minified');
-        else if (STYLES.test(rel) || TOKEN_FILE.test(rel)) yield rel;
+        else if (isWanted(rel)) yield rel;
       } else if (entry.name.startsWith('.') || entry.name === 'node_modules' || rel === OWN) {
         continue;
       } else if (entry.isSymbolicLink()) {
@@ -72,9 +75,14 @@ function whereOf(inside) {
   return places.length ? places.join(' ') : null;
 }
 
-function variablesIn(rel, text) {
-  return [...declarationsOf(rel, text)].filter(({ name }) => name.startsWith('--'))
-    .map(({ name, value, line, inside }) => ({ name, value, line, where: whereOf(inside) }));
+/** The variables of a style file. `hearRootSize` hears of each text size of the root element, which says how long 1rem is. */
+function variablesIn(rel, text, hearRootSize) {
+  const found = [];
+  for (const { name, value, line, inside } of declarationsOf(rel, text)) {
+    if (name.startsWith('--')) found.push({ name, value, line, where: whereOf(inside) });
+    else if (name === 'font-size' && /^(?::root|html)$/i.test(inside.at(-1)) && !inside.some((place) => /^@media\b[^,]*\bprint\b/i.test(place))) hearRootSize(value);
+  }
+  return found;
 }
 
 const JSON_PARTS = /("(?:[^"\\]|\\.)*")(\s*:)?|[{}[\]]|[^\s,:{}[\]"]+/g;
@@ -125,23 +133,28 @@ function tokensInJson(text) {
  */
 const readExistingTokens = (root) => scanTokens(root).tokens;
 
-/** The same as `tokens`, with `leftOut`: every file and folder that was not read, as [{file, reason}]. A folder ends with a slash. */
-function scanTokens(root) {
+/**
+ * The same as `tokens`, with `leftOut`: every file and folder that was not read, as [{file, reason}]. A folder ends with a slash.
+ * `rootSizes` holds each text size that a style file gives to the root element, as it is written. Files in `except` do not count.
+ */
+function scanTokens(root, { except = [] } = {}) {
   const tokens = [];
+  const rootSizes = new Set();
   const leftOut = [];
   const leaveOut = (file, reason) => leftOut.push({ file, reason });
   for (const file of sourceFiles(root, leaveOut)) {
+    if (except.includes(file)) continue;
     const { text, reason } = readSource(root, file);
     if (reason) leaveOut(file, reason);
     if (!text) continue;
     try {
-      const found = TOKEN_FILE.test(file) ? tokensInJson(text) : variablesIn(file, text);
+      const found = TOKEN_FILE.test(file) ? tokensInJson(text) : variablesIn(file, text, (size) => rootSizes.add(size));
       for (const { name, value, line, where } of found) tokens.push({ name, value, file, line, where });
     } catch {
       leaveOut(file, 'it is no valid JSON');
     }
   }
-  return { tokens, leftOut };
+  return { tokens, leftOut, rootSizes: [...rootSizes] };
 }
 
 /** Whether `isWanted` is true for the text of a style file of the code. `except` lists files that do not count, such as prototypes. */
@@ -153,4 +166,4 @@ function isInStyles(root, isWanted, except = []) {
   return false;
 }
 
-module.exports = { isInStyles, readExistingTokens, scanTokens };
+module.exports = { isInStyles, readExistingTokens, scanTokens, sourceFiles };

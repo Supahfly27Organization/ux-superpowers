@@ -23,8 +23,8 @@ components use, `personality.md`. Report each contradiction.
 
 1. `ux tokens` lists variables, `@theme` and token files with their lines. An agent without a shell gets this list from the main session,
    or reads the files.
-2. Then search the components and styles for what they write themselves: colors, sizes, distances, corners, shadows, durations. Look in
-   inline styles, class names such as `bg-[#…]`, theme objects and pictures in the code too.
+2. Then search the components and styles for what they write themselves: colors, typefaces, text sizes, distances, corners, shadows,
+   durations. Look in inline styles, class names such as `bg-[#…]`, theme objects and pictures too.
 3. Count where each value stands, and note what it is there for. The same value for two jobs is two jobs.
 4. List the components with their variants, states and callers. Look for the same thing under another name, and for markup that is copied
    instead of shared.
@@ -63,10 +63,10 @@ states that the `SCR` nodes ask for, and focus.
 [example](references/example.md).
 
 - `tokens.json`: one `TOK` node for each value, with `name` if the code has one, `$type`, `$value`, `pairs`, and `places` with file
-  and line. A theme has nodes of its own.
+  and line. A theme has nodes of its own. Titles say "text size" or "radius": `ux lint` needs that word.
 - `components.json`: one `CMP` node for each component, with its tokens in `deps`, `variants`, `states`, and `exists` with its file.
-- What belongs together and is not decided: `notes` in each of these nodes, starting with "Open:", with the IDs of the others. `notes` can
-  change without a new approval.
+- What belongs together and is not decided: `notes` in each of these nodes, starting with "Open:", with the IDs of the others. Changing `notes`
+  needs no approval.
 - Change no code, no style and no token file of the project. Once a person decided, the change of the code is a task of its own, and the
   node says who decided and when.
 

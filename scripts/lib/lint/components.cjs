@@ -7,6 +7,7 @@ const { matchGlob } = require('../paths.cjs');
 const { findStyles, isTokenFile } = require('../style-source.cjs');
 const { lineFinder } = require('../text.cjs');
 const { colorKey, isObject, knownColors } = require('../token-values.cjs');
+const { typeProblems } = require('../type-problems.cjs');
 
 /** The types of work in which something can be missing. "unknown" is a feature.json that cannot be used. */
 const COMPLETE = [...DESIGNED, 'unknown', 'project'];
@@ -150,7 +151,7 @@ function readFiles(components, { config, readText }, tokenFiles) {
 
 /**
  * The code of a component uses the names of tokens, and its contract says where an existing component was looked for.
- * Only a color that is certainly shown is an error.
+ * Only what is certainly shown is an error: a raw color, a foreign text size and a foreign typeface.
  */
 function check(context) {
   const { slug, changeType, nodes } = context;
@@ -164,11 +165,12 @@ function check(context) {
   const files = readFiles(components, context, tokenFiles);
   const known = knownColors(nodes);
   const allowed = spacingValues(tokens, files);
-  const inCode = files.filter(({ holdsTokens }) => !holdsTokens).flatMap((file) => [
-    ...colorProblems(file, { isStrict, known }),
-    ...(allowed.size ? spacingProblem(file, allowed) : []),
-  ]);
-  return [...(isStrict ? contractProblems(components) : []), ...inCode];
+  const inCode = files.filter(({ holdsTokens }) => !holdsTokens);
+  return [
+    ...(isStrict ? contractProblems(components) : []),
+    ...inCode.flatMap((file) => [...colorProblems(file, { isStrict, known }), ...(allowed.size ? spacingProblem(file, allowed) : [])]),
+    ...typeProblems(files, inCode, { ...context, isStrict }),
+  ];
 }
 
 module.exports = { rule: 'components', check };

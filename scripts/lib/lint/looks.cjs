@@ -5,6 +5,7 @@ const { declarationsOf, isToolBar } = require('../css.cjs');
 const { isInStyles } = require('../existing-tokens.cjs');
 const { DESIGNED } = require('../gates.cjs');
 const { cleanText } = require('../text.cjs');
+const { fillIn, firstFamily, readFont, readSize } = require('../type-values.cjs');
 
 const MAX_SIZES = 6;
 /** The typefaces that a page gets when nobody chooses one, by their names in lower case. */
@@ -23,39 +24,6 @@ const KIT_COLORS = Object.entries({
 }).flatMap(([kit, colors]) => colors.map((color) => ({ kit, color })));
 
 // ---- Reading the CSS
-
-const MAX_VALUE = 500;
-
-/** The value with its variables filled in, or null when one is missing, leads to itself or makes the value too long. */
-function fillIn(value, variables) {
-  let text = value;
-  for (let i = 0; i < 10 && /var\(/i.test(text); i += 1) {
-    text = text.replace(/var\(\s*(--[^\s,()]+)\s*(?:,([^()]*))?\)/gi, (whole, name, fallback) => variables.get(name) ?? fallback ?? 'none(');
-    if (text.length > MAX_VALUE || text.includes('none(')) return null;
-  }
-  return text.length > MAX_VALUE || /var\(/i.test(text) ? null : text.trim();
-}
-
-const PARTS = /(?:"[^"]*"|'[^']*'|\((?:[^()]|\([^()]*\))*\)|[^\s"'()])+/g;
-const BEFORE_SIZE = /^(?:normal|italic|oblique|small-caps|bold|bolder|lighter|\d+|(?:ultra-|extra-|semi-)?(?:condensed|expanded))$/i;
-
-/** The size and the typefaces of a `font`, or {} for one like "inherit". */
-function readFont(value) {
-  const text = value.replace(/\s*\/\s*/g, '/');
-  const part = [...text.matchAll(PARTS)].find(([one]) => !BEFORE_SIZE.test(one));
-  const families = part && text.slice(part.index + part[0].length).trim();
-  return families ? { size: part[0].split('/')[0], families } : {};
-}
-
-const PIXELS = { px: 1, rem: 16, pt: 4 / 3 };
-/** A size as text that is equal for equal sizes, or null for one that depends on the text around it. */
-function readSize(text) {
-  const [, number, unit] = /^(\d+(?:\.\d+)?|\.\d+)(px|rem|pt)$/i.exec(text) ?? [];
-  if (number) return `${Math.round(Number(number) * PIXELS[unit.toLowerCase()] * 100) / 100}px`;
-  return /^(?:clamp|min|max|calc)\(/i.test(text) || /^[\d.]+v(?:w|h|min|max|i|b)$/i.test(text) ? text : null;
-}
-
-const firstFamily = (families) => /^\s*(?:"([^"]*)"|'([^']*)'|([^,]*))/.exec(families).slice(1).find((name) => name !== undefined).trim();
 
 /** The text sizes and first typefaces of a prototype, and the kit colors in it, each with its place. */
 function readLook({ data }, readText) {

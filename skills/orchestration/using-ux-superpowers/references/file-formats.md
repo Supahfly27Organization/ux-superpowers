@@ -145,6 +145,8 @@ use, not the whole library. Get the IDs with `ux id TOK action` and `ux id CMP b
 - `pairs`: what a color stands on, with its `use`. `text` needs a contrast of 4.5, `large-text` (from 24 pixels, or bold from 18.66) and
   `ui` (icons, edges of fields, focus) need 3. `ux lint` calculates it, and a pair below is an error. It calculates with hex, `rgb()`,
   `hsl()` and `oklch()`. All else, such as `color-mix()`, a gradient or a transparent ground, is a note: check it in a picture.
+- Type and corners need nodes too. `ux lint` compares the code with them as soon as there is one of a kind. It knows the kind by the `$type`
+  `fontFamily`, `fontWeight` or `typography`, and for all else by the words in `name` or `title`: "text size", "line height", "radius".
 - Older tokens have only `value`. They stay valid, and without `pairs` nobody checks their contrast.
 
 A `CMP` that exists in the code names its file in `exists`. `ux tokens` lists the variables and token files that the code has,
@@ -662,6 +664,22 @@ In the files that `PCMP` nodes list, a raw color such as `#b04a00` is an error, 
 where the color may be right, as in an icon. It is no problem as the value of a token, such as a custom property in `:root`, in a file
 that is there for the tokens, in tests and in logos. Spacing that no token
 has is one note for each file.
+
+**Type and corners** in the same files:
+
+| Found | Result |
+|---|---|
+| A text size or a typeface that no token has, such as `font-size: 13px`, `fontSize: 13` or `text-[13px]` | Error. Without any token of that kind it is one note for the whole project |
+| A size or typeface that is the value of a token, but not its name | Note |
+| A weight, a line height or a corner that no token has | One note for each kind and file |
+| Where it may be right: `0.9em`, `clamp()`, `system-ui`, an icon, print, an email, the options of a chart | Note |
+| `inherit`, `1em`, `100%`, `50%` for a circle, `0`, an icon font, `@font-face`, `text-sm` | Nothing |
+
+A stack counts by its first typeface. A size in `rem` is compared with one in pixels by the text size of `html`, which is 16 if no style says otherwise.
+
+**Two components for the same job** are a note of the rule `same-job`: the names say the same, such as `Modal` and `DeleteDialog`, and each
+builds its own `<dialog>`. It asks which one stays. It is quiet when one uses the other, or names it in `reuses`. It knows tables, dialogs,
+choices, tabs, switches and checkboxes, and buttons and fields without a purpose in their name. A second one under quite another name it misses.
 
 Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from
 passing. The states are also a rule of `structure`, which does.

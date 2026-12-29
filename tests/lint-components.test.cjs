@@ -355,7 +355,9 @@ test('broken code is no reason to fail', (t) => {
 
 test('a large file takes no time that anybody notices', (t) => {
   const nodes = new Map([['PCMP-a-aaaa', { id: 'PCMP-a-aaaa', kind: 'PCMP', scope: 'feature', file: 'x.json', data: {} }],
-    ['TOK-space-aaaa', { id: 'TOK-space-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Space', value: '8px' } }]]);
+    ['TOK-space-aaaa', { id: 'TOK-space-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Space', value: '8px' } }],
+    ['TOK-size-aaaa', { id: 'TOK-size-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Text size', value: '14px' } }],
+    ['TOK-face-aaaa', { id: 'TOK-face-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Typeface', value: 'Lora' } }]]);
   const files = {
     'src/a.css': '.a { color: var(--ink); margin: 3px; } /* x */\n'.repeat(20_000),
     'src/a.tsx': "const a = <p style={{ color: ink }} className='b'>{f(`x${y}`)}</p>; // it's\n".repeat(5_000),
@@ -378,6 +380,13 @@ test('a large file takes no time that anybody notices', (t) => {
     'src/n.css': `a { margin: ${'('.repeat(40_000)}; }`,
     'src/h.css': `:root ${' '.repeat(28)}.a { color: var(--ink); }`,
     'src/i.css': `:root /* ${'x'.repeat(50_000)} */ .a { color: var(--ink); }`,
+    'src/type-a.css': 'a { font-size: 13px; font-family: "Open Sans" }\n'.repeat(10_000),
+    'src/type-b.css': `a { font: ${'700 '.repeat(40_000)}; }`,
+    'src/type-c.css': `a { font-family: ${'"a",'.repeat(40_000)}; }`,
+    'src/type-d.css': `a { font-size: 13px${' '.repeat(80_000)}!x; border-radius: ${'a('.repeat(40_000)}; }`,
+    'src/type-e.tsx': 'fontSize: 13 ? '.repeat(40_000),
+    'src/type-f.tsx': `fontSize: ${' '.repeat(80_000)}`,
+    'src/type-g.tsx': `<p className="${'text-sm text-[13px] '.repeat(10_000)}" />`,
   };
   for (const [file, text] of Object.entries(files)) {
     const start = performance.now();
@@ -467,4 +476,228 @@ test('components without a contract are one note, because they can be older than
   assert.deepEqual(others, []);
   assert.deepEqual(problem, { rule: 'components', id: null, file: `${f.dir}/handoff.json`, line: null, severity: 'note' });
   assert.match(message, /PCMP-payform-aaaa, PCMP-second-aaaa/);
+});
+
+// ---- Type and corners
+
+/** A project with tokens for type and corners. `other` gives the problems that are not about spacing or a raw color. */
+function setupType(t, options) {
+  const f = setup(t, options);
+  f.addNodes('tokens.json', [
+    makeNode('TOK-body-aaaa', [], { name: '--font-body', $type: 'fontFamily', $value: ['Figtree', 'sans-serif'] }),
+    makeNode('TOK-small-aaaa', [], { name: '--text-small', $type: 'dimension', $value: { value: 0.875, unit: 'rem' } }),
+    makeNode('TOK-normal-aaaa', [], { name: '--text-normal', $type: 'dimension', $value: '1rem' }),
+    makeNode('TOK-strong-aaaa', [], { $type: 'fontWeight', $value: 600 }),
+    makeNode('TOK-leading-aaaa', [], { name: '--leading', $type: 'number', $value: 1.5, title: 'Line height' }),
+    makeNode('TOK-corner-aaaa', [], { name: '--radius', $type: 'dimension', $value: '6px' }),
+  ], 'project');
+  return f;
+}
+const severities = (list) => list.map(([severity]) => severity);
+
+test('a text size and a typeface that no token has are errors, and the message names the nearest token', (t) => {
+  const f = setupType(t);
+  const found = f.found('src/Pay.css', '.pay {\n  font-size: 13px;\n  font-family: "Open Sans", sans-serif;\n}\np { font-size: 13px }\nb { font-size: 27px }\n');
+  assert.deepEqual(found.map(([severity, line]) => [severity, line]), [['error', 2], ['error', 6], ['error', 3]]);
+  assert.match(found[0][2], /13px.*also in line 5.*TOK-small-aaaa \(--text-small\)/);
+  assert.match(found[1][2], /27px.*TOK-normal-aaaa/);
+  assert.match(found[2][2], /Open Sans.*TOK-body-aaaa \(--font-body\)/);
+});
+
+test('foreign type in every way of styling is an error', (t) => {
+  const f = setupType(t);
+  const cases = {
+    'src/short.css': '.pay { font: 600 13px/1 var(--font-body); }',
+    'src/family.css': ".pay { font: 600 var(--text-small)/1.5 'Open Sans', sans-serif; }",
+    'src/rem.scss': '.pay { &:hover { font-size: .8rem; } }',
+    'src/important.css': '.pay { font-size: 13px !important; }',
+    'src/media.css': '@media (width > 40rem) { .pay { font-size: 13px } }',
+    'src/Class.tsx': '<p className="p-4 text-[13px] text-small" />',
+    'src/Hover.tsx': '<p className={cn("md:text-[length:0.8rem]", more)} />',
+    'src/ClassFont.tsx': "<p className=\"font-['Open_Sans']\" />",
+    'src/apply.css': '.pay { @apply p-4 text-[13px]; }',
+    'src/Property.tsx': '<p className="[font-size:13px]" />',
+    'src/Inline.tsx': "<p style={{ fontSize: '13px' }} />",
+    'src/Number.tsx': '<p style={{ margin: 0, fontSize: 13 }} />',
+    'src/Choice.tsx': '<p style={{ fontSize: big ? 27 : undefined }} />',
+    'src/InlineFont.tsx': "<p style={{ fontFamily: \"'Open Sans', sans-serif\" }} />",
+    'src/Constant.tsx': 'const small = { fontSize: 13 };\nexport const Pay = () => <p style={small} />;',
+    'src/Styled.ts': 'export const Pay = styled.p`\n  color: ${ink};\n  font-size: 13px;\n`;',
+    'src/Sx.tsx': '<Box sx={{ fontSize: "13px" }} />',
+    'src/pay.html': '<p style="font-size:13px">Pay</p>',
+    'src/Pay.vue': '<template><p :style="{ fontSize: \'13px\' }">Pay</p></template>',
+    'src/Pay.svelte': '<p style:font-size="13px">Pay</p>',
+    'src/shown.ts': `el.innerHTML = '<p style="font-size:13px">Pay</p>';`,
+  };
+  for (const [file, text] of Object.entries(cases)) {
+    const list = f.found(file, text);
+    assert.deepEqual(severities(list), ['error'], `${file}: ${JSON.stringify(list)}`);
+  }
+  assert.equal(f.found('src/Styled.ts', cases['src/Styled.ts'])[0][1], 3);
+});
+
+test('type and corners that say nothing of their own, or use a name, are no problem', (t) => {
+  const f = setupType(t);
+  const cases = {
+    'src/keep.css': '.pay { font: inherit; font-size: inherit; font-family: inherit; font-weight: normal; line-height: 1; border-radius: 0; }\n'
+      + 'sup { font-size: 1em } p { font-size: 100%; line-height: normal } i { font-size: 0 } b { border-radius: 50% }',
+    'src/names.css': '.pay { font: 600 var(--text-small)/1.5 var(--font-body); font-size: min(var(--text-normal), 13vw); border-radius: calc(var(--radius) - 2px); }\n'
+      + 'p { font-size: var(--text-small, 13px); font-family: var(--font-body), Arial; }',
+    'src/lines.scss': '.pay { font-size: $small; font-size: map.get($sizes, 13px); font-family: #{$font}; }',
+    'src/face.css': '@font-face { font-family: "Open Sans"; font-weight: 550; src: url(a.woff2) }',
+    'src/icons.css': '.arrow { font-family: "Material Symbols Outlined"; font-size: 22px; }',
+    'src/theme.css': ':root { --text-large: 27px; --radius-large: 13px }',
+    'src/root.css': 'html { font-size: 100%; }\nhtml { font-size: 18px }',
+    'src/body.css': 'body { font: 1rem/1.5 var(--font-body) }',
+    'src/Names.tsx': '<p className="text-sm text-small font-sans rounded-md rounded-[50%] text-[var(--text-small)] text-[length:var(--x)] font-[family-name:var(--font-body)]" />',
+    'src/Same.tsx': '<p style={{ fontSize: "inherit", fontWeight: 600, lineHeight: 1.5, borderRadius: 6 }} className="rounded-[6px] font-[600] leading-[1.5]" />',
+    'src/Props.tsx': '<Text fontSize="small" font="Open Sans" /> ; <Box sx={{ fontSize: "body2", fontFamily: "heading" }} />',
+    'src/Drawing.tsx': '<svg viewBox="0 0 90 90"><text fontSize={13} style={{ fontSize: 7 }}>A</text></svg>',
+    'src/Pay.test.tsx': '<p style={{ fontSize: 13 }} />',
+    'src/note.ts': 'const text = "Set font-size: 13px"; // font-size: 13px',
+  };
+  for (const [file, text] of Object.entries(cases)) assert.deepEqual(f.found(file, text), [], file);
+});
+
+test('type that may be right where it stands is a note', (t) => {
+  const f = setupType(t);
+  const cases = {
+    'src/same.css': '.pay { font-size: 14px }',
+    'src/Same.tsx': '<p className="text-[1rem]" />',
+    'src/samefont.css': '.pay { font-family: Figtree, Arial, sans-serif }',
+    'src/variable.css': '.pay { font-family: "Figtree Variable", sans-serif }',
+    'src/system.css': '.pay { font-family: system-ui, sans-serif }',
+    'src/generic.css': '.pay { font-family: sans-serif }',
+    'src/code.css': 'code { font-family: Menlo, monospace }',
+    'src/relative.css': 'code { font-size: 0.85em }',
+    'src/fluid.css': 'h1 { font-size: clamp(2rem, 5vw, 3rem) }',
+    'src/window.css': 'h1 { font-size: 5vw }',
+    'src/word.css': '.pay { font-size: small }',
+    'src/print.css': '.pay { font-size: 11pt }',
+    'src/glyph.css': '.close::before { content: "x"; font-size: 22px }',
+    'src/icon.css': '.pay-icon { font-size: 22px }',
+    'src/apply.css': '.pay-icon { @apply text-[22px] }',
+    'src/zoom.css': 'input { font-size: 18px }',
+    'src/Icon.tsx': '<SearchIcon style={{ fontSize: 22 }} />',
+    'src/IconClass.tsx': '<span className="icon text-[22px]" />',
+    'src/Own.css': '.pay { --pay-font-size: 13px }',
+    'src/Chart.tsx': '<XAxis tick={{ fontSize: 13 }} />',
+    'src/SxNumber.tsx': '<Box sx={{ fontSize: 13 }} />',
+    'src/canvas.ts': "context.font = '13px Figtree';",
+    'src/mail.ts': `send({ html: '<p style="font-size:13px;font-family:Figtree">Paid</p>' });`,
+    'src/pdf.ts': `await page.pdf({ footerTemplate: '<div style="font-size:8px">Page</div>' });`,
+    'src/Mail.tsx': 'import { Text } from "@react-email/components";\nexport const Mail = () => <Text style={{ fontSize: "13px" }}>Paid</Text>;',
+    'src/Paper.tsx': "import { StyleSheet } from '@react-pdf/renderer';\nconst s = StyleSheet.create({ a: { fontSize: 13 } });",
+    'src/emails/Paid.tsx': '<p style={{ fontSize: "13px" }} />',
+    'src/Default.tsx': '<p className="text-[1.25rem]" />',
+  };
+  for (const [file, text] of Object.entries(cases)) {
+    const list = f.found(file, text);
+    // Print and mail can have a note for the typeface too.
+    assert.deepEqual([...new Set(severities(list))], ['note'], `${file}: ${JSON.stringify(list)}`);
+  }
+  assert.match(f.found('src/same.css', cases['src/same.css'])[0][2], /14px is TOK-small-aaaa \(--text-small\)/);
+  assert.match(f.found('src/Default.tsx', cases['src/Default.tsx'])[0][2], /1\.25rem is text-xl/);
+});
+
+test('a weight, a line height and corners that no token has are one note for each kind and file', (t) => {
+  const f = setupType(t);
+  const list = f.found('src/Pay.css', '.a { font-weight: 550; line-height: 1.7 }\n.b { border-radius: 9px 9px 0 0; border-top-left-radius: 11px }\n.c { font-weight: bold; border-radius: 9999px }');
+  assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['note', 1], ['note', 1], ['note', 2]]);
+  const [weight, height, corner] = list.map(([, , message]) => message);
+  assert.match(weight, /550, bold/);
+  assert.match(height, /1\.7/);
+  assert.match(corner, /9px, 11px, 9999px/);
+  assert.deepEqual(severities(f.found('src/Pay.tsx', '<p className="rounded-t-[9px] font-[550] leading-[1.7]" style={{ borderRadius: 11 }} />')), ['note', 'note', 'note']);
+});
+
+test('without a token of that kind it is one note for the whole project', (t) => {
+  const f = setup(t);
+  f.write('src/a.css', '.a { font-size: 13px; font-family: "Open Sans"; border-radius: 9px; font-weight: 550; line-height: 1.7 }');
+  f.write('src/b.css', '.b { font-size: 15px }');
+  f.editNode('handoff.json', PCMP, { files: ['src/a.css', 'src/b.css'] });
+  const [{ message, ...problem }, ...others] = f.problems();
+  assert.deepEqual(others, []);
+  assert.deepEqual(problem, { rule: 'components', id: null, file: null, line: null, severity: 'note' });
+  assert.match(message, /text sizes \(13px, 15px\).*typefaces \(Open Sans\).*corners \(9px\).*design-system/);
+  // One kind has a token, the others have none.
+  f.addNodes('tokens.json', [makeNode('TOK-text-aaaa', [], { title: 'Text size', value: '15px' })], 'project');
+  assert.deepEqual(f.problems().map(({ severity, file }) => [severity, file]), [['error', 'src/a.css'], ['note', 'src/b.css'], ['note', null]]);
+});
+
+test('a token that only shares a word with type is no token for type', (t) => {
+  const f = setup(t);
+  f.addNodes('tokens.json', [
+    makeNode('TOK-text-aaaa', [], { name: '--color-text', $type: 'color', $value: '#111' }),
+    makeNode('TOK-gap-aaaa', [], { name: '--text-gap', $type: 'dimension', $value: '8px' }),
+    makeNode('TOK-tracking-aaaa', [], { name: '--font-letter-spacing', value: '1px' }),
+    makeNode('TOK-code-aaaa', [], { name: '--font-code', $type: 'fontFamily', $value: 'Menlo, monospace' }),
+  ], 'project');
+  assert.deepEqual(severities(f.found('src/a.css', '.a { font-size: 13px; font-family: "Open Sans" }')), ['note']);
+  assert.deepEqual(severities(f.found('src/a.css', '.a { font-family: Courier, monospace }')), ['error']);
+});
+
+test('variables of the code are tokens too, by their name or by their use', (t) => {
+  const f = setup(t);
+  f.write('src/styles/base.css', ':root { --size-room: 22px; --size-floor: 40px; --font-text: "Figtree", sans-serif; --radius-card: 6px }\n@theme { --text-tiny: 11px; }');
+  const names = '.x { font-size: var(--size-room) }\n.y { font: 700 var(--size-floor)/1 var(--font-text) }\n';
+  assert.deepEqual(f.found('src/Pay.css', names), []);
+  const list = f.found('src/Pay.css', `${names}.z { font-size: 22px }\n.w { font-size: 23px; font-family: Arial; border-radius: 7px }`);
+  assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 4], ['note', 3], ['error', 4], ['note', 4]]);
+  assert.match(list[1][2], /22px is --size-room/);
+  // Only one size in the code can be that of a single place.
+  f.write('src/styles/base.css', ':root { --text-of-badge: 11px }');
+  assert.deepEqual(severities(f.found('src/Pay.css', '.z { font-size: 23px }')), ['note']);
+});
+
+test('a token whose value nobody can see here makes no error, unless the nodes say what there is', (t) => {
+  const f = setup(t);
+  f.write('src/styles/base.css', ':root { --font-title: var(--font-next); --text-lead: var(--from-a-package) }');
+  const css = '.pay { font-size: 13px; font-family: "Open Sans" }';
+  assert.deepEqual(severities(f.found('src/Pay.css', css)), ['note', 'note']);
+  const other = setupType(t);
+  other.write('src/styles/base.css', ':root { --font-title: var(--font-next); --text-lead: var(--from-a-package) }');
+  assert.deepEqual(severities(other.found('src/Pay.css', css)), ['error', 'error']);
+  other.addNodes('tokens.json', [makeNode('TOK-lead-aaaa', [], { title: 'Text size of the lead' })], 'project');
+  assert.deepEqual(severities(other.found('src/Pay.css', css)), ['note', 'error']);
+});
+
+test('composite tokens and references count, and a part of a token is not named', (t) => {
+  const f = setup(t);
+  f.addNodes('tokens.json', [
+    makeNode('TOK-title-aaaa', [], { name: '--type-title', $type: 'typography', $value: { fontFamily: ['Lora', 'serif'], fontSize: '27px', fontWeight: 600, lineHeight: 1.2 } }),
+    makeNode('TOK-lead-aaaa', [], { name: '--type-lead', value: { fontFamily: 'Figtree', fontSize: { value: 18, unit: 'px' } } }),
+    makeNode('TOK-small-aaaa', [], { name: '--text-small', $type: 'dimension', $value: '13px' }),
+    makeNode('TOK-note-aaaa', ['TOK-small-aaaa'], { name: '--text-note', $type: 'dimension', $value: '{TOK-small-aaaa}' }),
+  ], 'project');
+  const [[severity, , message], ...others] = f.found('src/a.css', '.a { font: 600 27px/1.2 Lora, serif } .b { font-size: 18px; font-family: Figtree }');
+  assert.deepEqual([severity, severities(others)], ['note', ['note']]);
+  assert.doesNotMatch(message, /TOK-title|TOK-lead/);
+  assert.deepEqual(severities(f.found('src/a.css', '.a { font-weight: 550 } .b { line-height: 1.7 } .c { font-size: 14px }')), ['error', 'note', 'note']);
+});
+
+test('1rem is what the project says', (t) => {
+  const f = setupType(t);
+  assert.deepEqual(severities(f.found('src/Pay.css', '.pay { font-size: 10px }')), ['error']);
+  f.write('src/styles/base.css', 'html { font-size: 62.5% }');
+  assert.deepEqual(severities(f.found('src/Pay.css', '.pay { font-size: 10px }')), ['note']);
+  assert.deepEqual(severities(f.found('src/Pay.css', '.pay { font-size: 16px }')), ['error']);
+  // With another size for a wide window nobody can compare the two.
+  f.write('src/styles/base.css', 'html { font-size: 62.5% }\n@media (width > 90rem) { html { font-size: 75% } }');
+  assert.deepEqual(severities(f.found('src/Pay.css', '.pay { font-size: 16px }')), ['note']);
+});
+
+test('a class of Tailwind that the theme cleared is a note', (t) => {
+  const f = setupType(t);
+  assert.deepEqual(f.found('src/Pay.tsx', '<p className="text-sm md:text-2xl" />'), []);
+  f.write('src/styles/base.css', '@theme { --text-*: initial; --text-sm: 14px; }');
+  const [[severity, , message], ...others] = f.found('src/Pay.tsx', '<p className="text-sm md:text-2xl" />');
+  assert.deepEqual([severity, others], ['note', []]);
+  assert.match(message, /text-2xl/);
+  assert.doesNotMatch(message, /text-sm/);
+});
+
+test('in a repair foreign type is only a note', (t) => {
+  const f = setupType(t, { changeType: 'bugfix' });
+  assert.deepEqual(severities(f.found('src/Pay.css', '.pay { font-size: 13px }')), ['note']);
 });
