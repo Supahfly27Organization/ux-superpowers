@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { realPath, toRel } = require('./paths.cjs');
-const { DEPENDENCIES, installedVersion, parsePackage } = require('./web-tools.cjs');
+const { DEPENDENCIES, packageVersion, parsePackage } = require('./web-tools.cjs');
 
 // Which UI frameworks a project uses, and in which folders. This reads package.json files and starts nothing.
 
@@ -47,10 +47,15 @@ const TOPICS = {
   linter: ['eslint', 'oxlint', '@biomejs/biome', 'tslint', 'standard', 'xo'],
 };
 
+/** Only these are looked up, however many packages a file lists. */
+const KNOWN = [...PLATFORMS, ...LIBRARIES].map(([name]) => name).concat(BASICS, ...Object.values(TOPICS));
+
 /** Clients are often a few folders deep, as in src/Shop.Web/ClientApp. */
 const MAX_DEPTH = 4;
 /** An end for enormous repositories. The nearest folders come first, so clients are rarely behind it. */
 const MAX_FOLDERS = 5000;
+/** An end for slow disks: this also runs when a session starts. */
+const MAX_MS = 3000;
 /** Results of builds, installed packages and samples for tests: a package.json in them is no client of the project. */
 const SKIPPED = new Set(['node_modules', 'bin', 'obj', 'dist', 'build', 'out', 'target', 'vendor', 'coverage', 'fixtures', '__fixtures__']);
 
@@ -58,10 +63,12 @@ const PROFILE = path.join(__dirname, '..', '..', 'profiles', REACT_VITE, 'README
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
-/** What a package.json lists, as {name: range}, for these fields. A range that is no text is null. */
+/** The known packages that a package.json lists in these fields, as {name: range}. A range that is no text is null. */
 function listed(content, fields = DEPENDENCIES) {
-  const entries = fields.flatMap((field) => (isObject(content[field]) ? Object.entries(content[field]) : []));
-  return new Map(entries.reverse().map(([name, range]) => [name, typeof range === 'string' ? range : null]));
+  const lists = fields.map((field) => content[field]).filter(isObject);
+  const rangeIn = (name) => lists.find((list) => Object.hasOwn(list, name))?.[name];
+  return new Map(KNOWN.map((name) => [name, rangeIn(name)]).filter(([, range]) => range !== undefined)
+    .map(([name, range]) => [name, typeof range === 'string' ? range : null]));
 }
 
 /** Preact is often installed under the name of React. */
@@ -82,21 +89,20 @@ function findFramework(content) {
 
 const startsVite = (scripts) => Object.values(scripts).some((command) => /(?:^|[\s&;|])vite(?=$|[\s&;|])/.test(command));
 
-/** The stack of one folder, or null. `above` are the contents of the package.json files above it, the nearest first. */
-function describeStack({ rel, folder, names, content, above }, mayRead) {
+/** The stack of one folder, or null. `shared` is what the package.json files above it list. */
+function describeStack({ rel, folder, names, content, shared }, versionOf) {
   const [main, , kind] = findFramework(content) ?? [];
   if (!main) return null;
   const scripts = Object.fromEntries(Object.entries(isObject(content.scripts) ? content.scripts : {})
     .filter(([, command]) => typeof command === 'string'));
   const own = new Map([...listed(content, ['peerDependencies']), ...listed(content)]);
-  // In a monorepo the root often lists the tools for all packages.
-  const shared = new Map([...above].reverse().flatMap((one) => [...listed(one)]));
   const hasViteConfig = names.some((name) => /^vite\.config\.[cm]?[jt]s$/.test(name));
   const hasVite = own.has('vite') || (shared.has('vite') && hasViteConfig);
   const isViteBuild = hasVite && (startsVite(scripts) || !OTHER_BUILDS.some((name) => own.has(name)));
 
   const rangeOf = (name) => {
     if (own.has(name)) return own.get(name);
+    // In a monorepo the root often lists the tools for all packages.
     const isTool = name === 'typescript' || (name === 'vite' && hasVite) || [...TOPICS.tests, ...TOPICS.linter].includes(name);
     return isTool ? shared.get(name) : undefined;
   };
@@ -108,7 +114,7 @@ function describeStack({ rel, folder, names, content, above }, mayRead) {
     folder: rel || '.',
     framework: main === 'react' && kind === 'react-other' && isViteBuild ? REACT_VITE : kind,
     versions: Object.fromEntries(packages.map((name) =>
-      [name, { value: rangeOf(name) ?? null, resolved: installedVersion(folder, name, mayRead) }])),
+      [name, { value: rangeOf(name) ?? null, resolved: versionOf(folder, name) }])),
     ...topics,
     scripts,
   };
@@ -129,6 +135,33 @@ function packageGuard(root) {
   };
 }
 
+/**
+ * Finds the installed version of a package as Node does: in node_modules of the folder and of every folder above it.
+ * It remembers what it found in each folder, because many clients share the folders above them.
+ */
+function versionFinder(root) {
+  const mayRead = packageGuard(root);
+  const seen = new Map();
+  const versionIn = (folder, name) => {
+    const place = path.join(folder, 'node_modules', name);
+    // Finding the real path is slow, so do it only where there is something.
+    return fs.existsSync(path.join(place, 'package.json')) && mayRead(place) ? packageVersion(place) : null;
+  };
+  return function versionOf(folder, name) {
+    if (!seen.has(folder)) seen.set(folder, { hasPackages: fs.existsSync(path.join(folder, 'node_modules')), versions: new Map() });
+    const { hasPackages, versions } = seen.get(folder);
+    if (!versions.has(name)) {
+      const parent = path.dirname(folder);
+      const own = hasPackages ? versionIn(folder, name) : null;
+      versions.set(name, own ?? (parent === folder ? null : versionOf(parent, name)));
+    }
+    return versions.get(name);
+  };
+}
+
+/** Its folders hold packages of their own, which can be clients. */
+const isWorkspace = (content, names) => Boolean(content.workspaces) || names.includes('pnpm-workspace.yaml');
+
 function readFolder(folder) {
   try {
     return fs.readdirSync(folder, { withFileTypes: true });
@@ -141,33 +174,37 @@ const byName = (a, b) => (a.name < b.name ? -1 : 1);
 
 /**
  * The stacks of a project, the nearest folders first. `unreadable` lists the package.json files that are damaged, and
- * `isPartial` says that the project has more folders than were searched. Links are not followed.
+ * `isPartial` says that not all folders were searched, because there are too many or it took too long. Links are not followed.
  */
-function scanStacks(root, { maxFolders = MAX_FOLDERS } = {}) {
+function scanStacks(root, { maxFolders = MAX_FOLDERS, maxMs = MAX_MS } = {}) {
+  const start = performance.now();
   const base = path.resolve(root);
-  const mayRead = packageGuard(base);
+  const versionOf = versionFinder(base);
   const [stacks, unreadable] = [[], []];
-  const queue = [{ rel: '', depth: 0, above: [] }];
+  const queue = [{ rel: '', depth: 0, shared: new Map() }];
   let isPartial = false;
   for (let i = 0; i < queue.length; i += 1) {
-    const { rel, depth, above } = queue[i];
+    if (i > 0 && performance.now() - start >= maxMs) return { stacks, unreadable, isPartial: true };
+    const { rel, depth, shared } = queue[i];
     const folder = path.join(base, rel);
     const entries = readFolder(folder);
-    let packages = above;
-    let stack = null;
+    const names = entries.map(({ name }) => name);
+    let sharedBelow = shared;
+    let isEnd = depth === MAX_DEPTH;
     if (entries.some((entry) => entry.name === 'package.json' && entry.isFile())) {
       const parsed = parsePackage(folder);
       if (!parsed) unreadable.push(rel ? `${rel}/package.json` : 'package.json');
       const content = isObject(parsed) ? parsed : {};
-      stack = describeStack({ rel, folder, names: entries.map(({ name }) => name), content, above }, mayRead);
+      const stack = describeStack({ rel, folder, names, content, shared }, versionOf);
       if (stack) stacks.push(stack);
-      packages = [content, ...above];
+      sharedBelow = new Map([...shared, ...listed(content)]);
+      // The code of a client holds no other client, but the root and a workspace can be a client and have others below them.
+      isEnd ||= Boolean(stack && rel) && !isWorkspace(content, names);
     }
-    // The code of a client holds no other client, but a root can be both a client and a workspace.
-    if (depth === MAX_DEPTH || (stack && rel)) continue;
+    if (isEnd) continue;
     const folders = entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && !SKIPPED.has(entry.name.toLowerCase()));
     for (const { name } of folders.sort(byName)) {
-      if (queue.length < maxFolders) queue.push({ rel: rel ? `${rel}/${name}` : name, depth: depth + 1, above: packages });
+      if (queue.length < maxFolders) queue.push({ rel: rel ? `${rel}/${name}` : name, depth: depth + 1, shared: sharedBelow });
       else isPartial = true;
     }
   }

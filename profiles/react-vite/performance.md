@@ -10,8 +10,9 @@ Measure first, change one thing, measure again. Use the built app: `vite build`,
   ([React](https://react.dev/learn/build-a-react-app-from-scratch#code-splitting), 2026-12-29)
 - **Vite warns from 500 kB for each file,** before compression. Find the package that causes it. Do not raise the limit to silence it
   ([Vite](https://vite.dev/config/build-options#build-chunksizewarninglimit), 2026-12-29)
-- **Vite 8 groups files with `build.rolldownOptions.output.codeSplitting`.** The object form of `manualChunks` is gone. Only touch it for a
-  measured reason ([Vite](https://vite.dev/guide/migration), 2026-12-29)
+- **Vite 8 groups files with `build.rolldownOptions.output.codeSplitting`,** Vite 7 with `build.rollupOptions.output.manualChunks`. Only
+  touch it for a measured reason
+  ([Vite 8](https://vite.dev/guide/migration), [Vite 7](https://v7.vite.dev/guide/build#chunking-strategy), 2026-12-29)
 - **A slow render:** record it with the Profiler of the React tools. From React 19.2 on, the browser's performance panel has tracks of
   React ([React](https://react.dev/blog/2025/10/01/react-19-2#performance-tracks), 2026-12-29)
 - **`useMemo` is for work that you measured as slow,** not for every value. See the compiler in [components](components.md)

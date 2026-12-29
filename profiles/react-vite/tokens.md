@@ -20,7 +20,8 @@
   ([React](https://react.dev/reference/react-dom/components/common#applying-css-styles), 2026-12-29)
 - **CSS follows its component:** styles that only a lazy page imports are loaded with that page
   ([Vite](https://vite.dev/guide/features#css-code-splitting), 2026-12-29)
-- **Check new CSS against the browsers of the project.** Vite 8 builds for Chrome and Edge 111, Firefox 114 and Safari 16.4, and adds no
-  polyfills ([Vite](https://vite.dev/guide/build#browser-compatibility), 2026-12-29)
+- **Check new CSS against the browsers of the project.** Vite 8 builds for Chrome and Edge 111, Firefox 114 and Safari 16.4, Vite 7
+  for Chrome and Edge 107, Firefox 104 and Safari 16. Neither adds polyfills
+  ([Vite 8](https://vite.dev/guide/build#browser-compatibility), [Vite 7](https://v7.vite.dev/guide/build#browser-compatibility), 2026-12-29)
 - **Small images become `data:` addresses** below 4 KiB. A strict security policy has to allow that, or
   `build.assetsInlineLimit` is 0 ([Vite](https://vite.dev/guide/features#content-security-policy-csp), 2026-12-29)

@@ -44,13 +44,14 @@ requirement, directly or through each other:
 
 - `REQ-receipt-m4qa`, the requirement
 - `US-receipt-d7lu`, its user story
+- `FLOW-buy-x4rk`, the way through both screens
 - `SCR-receipt-w3pi`, the screen
 - `CMP-receipt-q2gv`, the design component
 - `PROTO-receipt-u6hn`, the prototype
 - `AC-receipt-f3dw`, the acceptance criterion
 - `PCMP-receipt-v2cx`, the code component
 
-Everything about paying, and the shared button and colour, stays `approved`.
+Everything else about paying, and the shared button and colour, stays `approved`.
 
 Undo the change and every checkpoint passes again. An approval is bound to content, not to a time.
 
@@ -88,6 +89,9 @@ All paths below `docs/ux-superpowers/`:
 | `features/checkout/feature.json` | The type of change, the code it covers, its documents |
 | `features/checkout/*.json` | The items and what each depends on (`deps`) |
 | `features/checkout/screens.json` | The two screens. `states` says what each shows while loading, without a connection and so on |
+| `features/checkout/flows.json` | The steps from the choice of tickets to the receipt, with what can fail |
+| `features/checkout/handoff-notes.md` | What is decided and what is open, written by hand |
+| `features/checkout/flows.md`, `handoff.md` | Pages for people, written by `ux render checkout`. Nobody signs or edits them |
 | `features/checkout/decisions/` | The approvals. `covers` holds a hash of each approved item |
 | `features/checkout/evidence/` | The check results, with hashes of what was checked |
 

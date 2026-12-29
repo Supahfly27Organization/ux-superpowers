@@ -568,7 +568,7 @@ Starts when Tasks 8 to 20 and 25 are merged. It is also the first walk with all 
 **Files:** Modify `examples/room-booking/`, `tests/example.test.cjs`.
 
 - [ ] **Step 1: Take the example through a redesign of its wide window,** with a fresh agent that follows `ux status` and has only the plugin: behavior and wireframes, texts, a design for medium and wide windows, reviews, handoff, code, verification. The narrow window keeps its look, which the owner approved. Signatures are samples, as in Task 7.
-- [ ] **Step 2: Bring in the open points of Task 7:** "It is free again" after somebody else took the room, "Maple was just taken" long afterwards, two sentences in `handoff.md` that promise too much, and which statements can still be false. Close the findings that the new design settles.
+- [ ] **Step 2: Bring in the open points of Task 7:** "Nothing was booked" after a sign-in error, although the server may have booked the room (found by the first trial of Task 25, `major`), "It is free again" after somebody else took the room, "Maple was just taken" long afterwards, two sentences in `handoff.md` that promise too much, and which statements can still be false. Close the findings that the new design settles.
 - [ ] **Step 3: Check.** All commands of Task 7, step 3. At 768 pixels the floors stand in order. `ux lint` has no error, and the list of expected errors is empty. No check had more than three failed rounds, or the notes say what the person decided.
 - [ ] **Step 4: Write down** where the agent guessed or left the path, and how many rounds each check took, beside the numbers of Task 7.
 - [ ] **Step 5: Commit** `feat: the booking example uses wide windows`, and send the owner the pictures at three widths.

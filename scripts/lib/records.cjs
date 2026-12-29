@@ -48,15 +48,12 @@ function writeDurably(file, text) {
   }
 }
 
-/** Adds one record that is never changed again. Returns its file name. */
-function writeRecord(dir, record) {
-  const name = `${Date.now().toString(36)}-${contentHash(record)}.json`;
-  const target = path.join(dir, name);
+/** Writes a file beside its place and then renames it, so that nobody finds half a file. */
+function writeWhole(target, text) {
   // Unique per writer: two processes may write the same record in the same millisecond.
   const temporary = `${target}.${randomBytes(6).toString('hex')}.tmp`;
-  fs.mkdirSync(dir, { recursive: true });
   try {
-    writeDurably(temporary, `${JSON.stringify(record, null, 2)}\n`);
+    writeDurably(temporary, text);
     rename(temporary, target);
   } catch (error) {
     try {
@@ -66,6 +63,13 @@ function writeRecord(dir, record) {
     }
     throw error;
   }
+}
+
+/** Adds one record that is never changed again. Returns its file name. */
+function writeRecord(dir, record) {
+  const name = `${Date.now().toString(36)}-${contentHash(record)}.json`;
+  fs.mkdirSync(dir, { recursive: true });
+  writeWhole(path.join(dir, name), `${JSON.stringify(record, null, 2)}\n`);
   return name;
 }
 
@@ -127,4 +131,4 @@ function readRecords(dir, schema) {
   return { records, problems };
 }
 
-module.exports = { checkRecord, pause, writeRecord, readRecords };
+module.exports = { checkRecord, pause, writeRecord, writeWhole, readRecords };

@@ -26,12 +26,19 @@ function describe(stack) {
 /** `ux stack`. Finding nothing is no error: a project can have no UI yet. */
 function stackCommand({ root, options: { json } }) {
   const { stacks, unreadable, isPartial } = scanStacks(root);
-  if (json) return [JSON.stringify(stacks, null, 2)];
+  const notes = [
+    ...unreadable.map((file) => `${cleanText(file)} was left out: it cannot be read. Repair its JSON`),
+    ...(isPartial ? ['Not all folders of the project were searched, because it is very large or slow to read. A client may be missing'] : []),
+  ];
+  if (json) {
+    // The JSON has no place for them.
+    for (const note of notes) process.stderr.write(`${note}\n`);
+    return [JSON.stringify(stacks, null, 2)];
+  }
   const none = `No UI framework was found in the package.json files of this folder and ${MAX_DEPTH} levels below it`;
   return [
     ...(stacks.length ? stacks.flatMap((stack, i) => [...(i ? [''] : []), ...describe(stack)]) : [none]),
-    ...unreadable.map((file) => `${cleanText(file)} was left out: it cannot be read. Repair its JSON`),
-    ...(isPartial ? ['The project has more folders than were searched, so a client may be missing here'] : []),
+    ...notes,
   ];
 }
 

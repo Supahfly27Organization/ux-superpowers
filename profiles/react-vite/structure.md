@@ -14,9 +14,9 @@ The folders of the project stay as they are. These rules are for new parts, and 
   `useMount` ([React](https://react.dev/learn/reusing-logic-with-custom-hooks), 2026-12-29)
 - **No new barrel files** (`index.ts` that only passes on others). Vite has to load every file behind them. Import the file itself
   ([Vite](https://vite.dev/guide/performance#avoid-barrel-files), 2026-12-29)
-- **Paths:** Vite reads `paths` of `tsconfig.json` only with `resolve.tsconfigPaths: true`. Otherwise an alias has to stand in both
-  configurations. See which one the project has before you use an alias
-  ([Vite](https://vite.dev/guide/features#paths), 2026-12-29)
+- **Paths:** by itself, Vite does not read `paths` of `tsconfig.json`. An alias has to stand there and in `resolve.alias`. From Vite 8 on,
+  `resolve.tsconfigPaths: true` does it instead. See what the project has before you use an alias
+  ([Vite 8](https://vite.dev/guide/features#paths), [Vite 7](https://v7.vite.dev/config/shared-options#resolve-alias), 2026-12-29)
 - **`isolatedModules: true` is needed,** because Vite translates each file by itself: no `const enum` across files, and types are imported
   with `import type` ([Vite](https://vite.dev/guide/features#isolatedmodules), 2026-12-29)
 - **Starting a product:** React recommends a framework for new apps. Vite alone means that routing, loading and splitting are
