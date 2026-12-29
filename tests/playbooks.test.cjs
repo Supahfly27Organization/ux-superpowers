@@ -155,8 +155,8 @@ describe('each playbook', () => {
     const [look, code, handoff, tests] = ['visual-design', 'design-to-code', 'ux-handoff', 'frontend-testing'].map(hasSkill);
     const meant = {
       greenfield: [
-        ['row 8', hasSkill('wireframe-design')], ['Rows 3 to 7', hasSkill('ux-brief'), hasSkill('interaction-design')],
-        ['Row 7', hasSkill('interaction-design')], ['row 10', look], ['Row 15', hasSkill('ux-writing')], ['row 21', code],
+        ['row 8', look], ['Rows 3 to 7', hasSkill('ux-brief'), hasSkill('interaction-design')],
+        ['Row 7', hasSkill('interaction-design')], ['row 8', look], ['Row 15', hasSkill('ux-writing')], ['row 21', code],
       ],
       'new-feature': [
         ['rows 5 to 10', hasSkill('ux-brief'), isSigned('structure')], ['rows 11 and 12', hasSkill('ux-writing'), hasSkill('prototype-design')],
@@ -164,7 +164,7 @@ describe('each playbook', () => {
         ['row 19', tests], ['row 19', tests], ['rows 20 and 21', isReviewed, hasSkill('ux-verification')],
       ],
       redesign: [
-        ['row 25', hasSkill('ux-verification')], ['rows 11 and 12', look, hasSkill('design-system')],
+        ['row 25', hasSkill('ux-verification')], ['rows 10 to 12', look, hasSkill('design-system')],
         ['row 20', handoff], ['row 21', code],
       ],
       audit: [['Rows 3 to 5', hasSkill('ux-critique'), hasSkill('usability-testing')]],
@@ -290,11 +290,11 @@ describe('who reviews and who signs', () => {
 });
 
 describe('what is special about one kind of work', () => {
-  it('in a new product the look comes from drafted screens, and foundation is signed before structure', () => {
+  it('in a new product the look is chosen before the arrangement is drawn, and foundation is signed before structure', () => {
     const rows = rowsOf('greenfield');
     const isLook = hasSkill('visual-design');
     const places = assertInOrder(rows, [isSigned('brief'), hasSkill('ux-blueprint'), hasSkill('information-architecture'),
-      hasSkill('user-flow-design'), hasSkill('interaction-design'), hasSkill('wireframe-design'), hasSkill('ux-writing'), isLook,
+      hasSkill('user-flow-design'), hasSkill('interaction-design'), isLook, hasSkill('wireframe-design'), hasSkill('ux-writing'),
       hasSkill('design-system'), hasSkill('frontend-architecture'), isSigned('foundation'), hasSkill('prototype-design')], 'greenfield');
     assert.equal(new Set(places).size, places.length);
     // The choice of a look is no signature.
@@ -302,16 +302,16 @@ describe('what is special about one kind of work', () => {
     assert.ok(rows.find(hasSkill('design-system')).out.includes('system.html'));
   });
 
-  it('in a new product pictures are possible before the wireframes, and there is no code before the handoff', () => {
+  it('in a new product pictures are possible before the look, and there is no code before the handoff', () => {
     const text = read(fileOf('greenfield'));
-    const places = ['no browser tool', '| 8 | `wireframe-design`', '**The empty app is the start of row 21, not earlier.**'].map((part) => text.indexOf(part));
+    const places = ['no browser tool', '| 8 | `visual-design`', '**The empty app is the start of row 21, not earlier.**'].map((part) => text.indexOf(part));
     assert.ok(!places.includes(-1), String(places));
     assert.deepEqual(places, [...places].sort((a, b) => a - b));
     assert.doesNotMatch(text, /After row 14/);
   });
 
   it('the first texts of a new product are given on as drafts, because an approved text is not rewritten', () => {
-    assert.match(flat(read(fileOf('greenfield'))), /Row 15 then gives the texts the voice of `personality\.md`: say in its task that they are drafts and not approved/);
+    assert.match(flat(read(fileOf('greenfield'))), /Row 15 completes and corrects the first texts: say in its task that they are drafts and not approved/);
   });
 
   it('a later part adds to the system before its structure is signed', () => {
@@ -330,7 +330,8 @@ describe('what is special about one kind of work', () => {
 
   it('a feature does not choose the look again, and a redesign can', () => {
     assert.ok(!rowsOf('new-feature').some(hasSkill('visual-design')));
-    assertInOrder(rowsOf('redesign'), [hasSkill('interaction-design'), hasSkill('visual-design'), isSigned('foundation'), isSigned('structure')], 'redesign');
+    assertInOrder(rowsOf('redesign'), [hasSkill('interaction-design'), hasSkill('visual-design'), hasSkill('wireframe-design'),
+      isSigned('foundation'), isSigned('structure')], 'redesign');
   });
 
   it('a redesign starts with an audit', () => {

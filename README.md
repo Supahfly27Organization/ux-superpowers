@@ -60,7 +60,7 @@ requirement, an approval and a refused edit in about five minutes.
 |---|---|---|
 | Goal | A short brief: for whom, what for, what not | Answer questions. In a new product, sign `brief` |
 | Structure | The screens, the ways through them, what each shows while it loads, when it is empty or when something fails, and grey drafts | Sign `structure` |
-| Look | In a new product: three directions for the look. Then colors, type and shared components | Choose, then sign `foundation` |
+| Look | In a new product, before the grey drafts: three directions for the look, each with its own arrangement. One of them is drawn freely, and you hear which after you chose. Then colors, type and shared components | Name products you like, choose, then sign `foundation` |
 | Design | All texts, and a prototype that you can click through. Other agents review it | Sign `design` |
 | Handoff | A list of what the code has to do, with criteria to test | Nothing. An agent signs it, unless you change that |
 | Code | The code and its tests. Other agents review it and compare the running app with the design | Decide what is left open |

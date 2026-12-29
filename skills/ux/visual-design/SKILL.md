@@ -5,58 +5,65 @@ description: "Use when a new product or a redesign needs a look and a personalit
 
 # Visual design
 
-Find out what this product should feel like, show it in three directions, and record the choice.
+Show what this product could feel like in three directions, before a wireframe fixes what stands where.
 
 ## Needs
 
-- **`brief.md` and `SCR` nodes with their states:** required. Without them, stop and name the skill `ux-brief` or `ux-blueprint`.
+- **`brief.md`, and `SCR` nodes with states and `behavior`:** required. Without them, stop and name the skill `ux-brief`,
+  `ux-blueprint` or `interaction-design`.
 - **An approved brand, design system, token file or existing interface wins.** A new screen of an existing app inherits its look: stop
-  and name the skill `prototype-design`. In a redesign, ask what stays. That is fixed in all directions.
-- **The taste of the person:** three to five products that they like and why, one or two that they dislike, rules of the brand. The main
-  session asks. Without answers, take the character from the brief, and write your guesses under "Assumed".
-- `WIRE` nodes: optional. They settle what is on a screen and which facts and actions matter most, not its arrangement.
-- **A browser for pictures.** Without one: "pictures: not run, blocked", with the install command to approve.
+  and name the skill `prototype-design`, in a new product `design-system`. In a redesign, what stays is fixed in all directions.
+- **The person** names three to five products that they like and why, and one or two that they dislike. The main session asks.
+  Without answers, take the character from the brief, and write your guesses under "Assumed".
+- **New agents and a browser,** from the main session. Without a browser: "pictures: not run, blocked", with the install
+  command to approve.
 
 ## Do
 
-### 1. Traits
+### 1. What the screen is for
 
-Write three traits, each as "is, is not". Take from liked products what they do, never how they look. No two
-could be mixed up. Each would be wrong for a bland page, and for some other good product. Each must show in at least three of these: type,
-color, shape, density, motion, imagery, wording, behavior. For each, write its sign, seen in a still picture within five seconds:
-"the date is four times as large as the rest".
+Take the hardest real screen, with as much content as the brief expects and the longest names, in two states: the usual one, and the
+one in which the person cannot have what they came for. Write three lines from its `SCR` node: the question that it answers at a
+glance, what stays in sight for that, and what comes only when asked for. All three directions keep to them.
 
-### 2. Three ideas that carry the traits
+### 2. Traits
 
-Read [three directions](references/directions.md). Collect ideas from three places. Keep those whose largest thing the person **knows
-at once, without a key**, and that show what to do or read first. From each place, take the one that carries most of the traits. Then
-fill in every row of its table in `personality.md`, before any HTML.
+Write three traits, each as "is, is not", from what liked products do, never how they look. Each has a sign, seen in a still
+picture within five seconds.
 
-### 3. Build each one
+### 3. Two directions of your own
 
-1. Take the hardest real screen, with as much content as the brief expects and the longest names. Show two states: the usual one,
-   and the one in which the person cannot have what they came for.
-2. **Each direction is a page of its own, started from an empty file.** Only the facts are the same in all three, not their order,
-   arrangement or words. At least two arrange the screen in another way than the wireframe.
-3. Draw both states narrow and wide, at 390 and 1440 pixels.
-4. No look costs contrast, visible focus, targets of 44 pixels or reduced motion.
+Read [three directions](references/directions.md). Of the ideas from its three places, keep those whose largest thing the person
+**knows at once, without a key**. Take the best of two places, and fill in the table in `personality.md` before any HTML.
 
-### 4. Look, let a stranger look, correct
+**Color has a job from the start:** the colors of the subject lead, and things that differ in kind differ in color.
 
-1. Go through "Craft" in the reference with every picture. Then put the three side by side, small and gray: if
-   two look alike, replace one idea.
-2. The main session gives a new agent the pictures and who uses the screen, without names, traits or this skill. It asks: what
-   would you do first, what did you have to work out, which would you rather work with and why, what is the worst fault, is
-   the wide window only the narrow one made wider?
-3. Where the stranger had to work something out, or would begin at the wrong place, change the largest thing or what drowns it.
-   Correct once, and ask another agent.
+### 4. One direction drawn freely
 
-### 5. Let the person choose
+The main session gives a `general-purpose` agent, never one of this plugin, what the reference lists under "The free direction",
+and nothing else.
 
-Show the pictures. Say what each direction is best at, what it costs and what the strangers said. Recommend the one that
-they would rather work with, or say why not.
-After the choice, or a change and a new look, complete `personality.md` and go on with the skill `design-system`. A choice
-that arranges the screen differently goes back into `behavior.responsive` and the wireframe.
+### 5. Build and look
+
+1. **Each direction is a page of its own.** Only the facts and the lines of step 1 are the same.
+2. Draw both states at 390 and 1440 pixels. No look costs contrast, visible focus, targets of 44 pixels or reduced motion.
+3. Check each picture of yours by "Craft" in the reference. Then fill in the free one's column: if one of yours is like it,
+   change yours.
+
+### 6. A stranger, then the person
+
+1. Draw the order by lot, as the reference shows. The directions are now 1, 2 and 3, also in `personality.md`, and nothing that the
+   person sees says which was drawn freely.
+2. **Before the person sees them,** the main session shows another new agent all three and says who uses the screen: no names,
+   traits or skill. It asks: what would you do first, what did you have to work out, which would you rather work with and why,
+   is the wide window only the narrow one made wider?
+3. Where the stranger had to work something out, or would begin at the wrong place, change the largest thing or what drowns it. The
+   free one gets only the stranger's words, and a limit that it broke. Correct once, and ask another agent.
+4. Show the person the pictures and, in the same words for all three, what each is best at, what it costs and what the strangers
+   said. Recommend one. **The person chooses.** A mix or a change is drawn and shown again. Without a person, "Choice"
+   says "open" and you stop, or "by an agent" if the task says to go on.
+5. Say which one was drawn freely. If it won, write the traits again from its pictures. Write the chosen arrangement into
+   `behavior.responsive` of the drawn screen: if `structure` is signed, ask first. Next: `wireframe-design`, then `design-system`.
 
 ## Write
 
@@ -64,24 +71,20 @@ that arranges the screen differently goes back into `behavior.responsive` and th
 
 - `docs/ux-superpowers/project/personality.md`.
 - `directions/` in the folder of the feature: one HTML file for each direction that opens without a server, and its pictures.
+  `ux lint` does not read them: work out the lowest contrast of each as the reference shows.
+- `screens.json`, after the choice: only `behavior.responsive` of the drawn `SCR` node.
 
-`ux lint` does not read `directions/`: work out the lowest contrast of each direction as the reference shows.
-
-An agent without a shell leaves pictures, contrast and the stranger to the main session. After the choice and the tokens:
-`ux request project foundation`.
+After wireframes and tokens: `ux request project foundation`.
 
 ## Done when
 
-- The pictures show three ideas and three arrangements.
-- A stranger said for each direction what to do or read first, and was right, or the file says what stayed wrong or open, and
-  which they would rather work with.
-- Both wide states of each direction show something that the narrow ones do not.
-- Cover the largest thing: ground, type and edges still say whose product this is. The typeface of the system and white round boxes
-  on gray, without a reason from this product, say nothing.
-- `personality.md` has the headings of the example and the table with every row. "Choice" names who chose and why, or says "open".
+- Three ideas and three arrangements, each within the lines of step 1.
+- A stranger saw all three before the choice and was right about what to do or read first, or the file says what stayed wrong
+  or open.
+- Each color has the job that the table names, and kinds can be told apart at a glance.
+- `personality.md` has the headings of the example and every row of the table. "Choice" names who chose and why, and the free one.
 
 ## Stop when
 
-- The project has a look that somebody approved, and the task does not say that it may change.
-- Two answers about taste contradict each other. Ask which counts more, or let two directions answer it differently.
+- Two answers about taste contradict each other. Ask which counts more.
 - An idea needs a function or a rule that no requirement names. Propose it, do not draw it.
