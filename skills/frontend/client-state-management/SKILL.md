@@ -33,10 +33,12 @@ Decide where each value lives, so that the screen never shows something that nob
 5. **Give every change an end.** Without an answer in time, nobody knows if it counts. Say so, and ask the server again and again:
    - It has the new value: the change counts.
    - It has the old one: that proves nothing yet, because the change may still arrive. Keep saying that nobody knows, let the
-     next change of the same thing wait, and ask on until this one can no longer arrive. The contract or the person says when; otherwise ask for the time limit of the request.
+     next change of the same thing wait, and ask on until this one can no longer arrive. The contract or the person says when; otherwise
+     ask for the time limit of the request.
    - Then say what the server has. If it cannot be read, say that nobody knows, and offer to check again.
+   - A refusal after an unknown change says nothing about that one: read the list again before you tell the refusal.
 
-   If nobody has decided how long to wait, take 10 seconds. Note every time that you chose as assumed.
+   If nobody has decided how long to wait, take 10 seconds. A time that you chose goes into `handoff-notes.md`.
 6. **Nothing goes back without a word.** Keep the messages by ID too, so that no failure hides another. Each one names the thing and says what
    the app knows about the change, where it can be seen even if the filter hides the thing itself. It stays until the person closes it or tries
    again, or a list has what they wanted.

@@ -14,7 +14,7 @@ Connect the app so that it claims only what the server has said.
 - **A passed `handoff`:** with the module `ux` on, a new product, a feature and a redesign start only when `ux status <feature>` shows
   `handoff` as `passed` or `waived`. Otherwise stop and give its `Next:` line. Bug fixes, refactors and emergencies do not wait.
 - `API` nodes: optional. Without them, write one for each request.
-- The contract of the server, best as OpenAPI. Without one, take the requests from its code or the person, as `"assumed": true`.
+- The contract of the server, best as OpenAPI. Without one, take the requests from its code or the person.
 - `data.md` and `security.md` of the profile that `ux stack` names, if any.
 
 ## Do
@@ -22,11 +22,12 @@ Connect the app so that it claims only what the server has said.
 1. **Tie each `API` node to the contract** with `contract`, see
    [file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#6-handoff). Compare fields, null and every
    status. Where the two differ, the person says which one holds.
-2. **Take the types from the contract.** Use the generator of the project. Without one, install none: write the types by hand, each with
-   the name of its schema, and a test that reads the contract file and fails when fields, `required`, null or enum values differ.
+2. **Take the types from the contract.** Use the generator of the project. Without one, install none: write the types by hand, and a
+   test that reads the contract file and fails when fields, `required`, null or enum values differ.
 3. **Check each answer where it comes in,** also the body of a failure: it can be empty, HTML, or lack a field. A read that cannot be used
    is a failure, never a blank page.
-4. **Give each request an end,** the reading of the body included. If nobody has decided how long, take 10 seconds, as assumed.
+4. **Give each request an end,** the reading of the body included. If nobody has decided how long, take 10 seconds. A time that you
+   chose goes into `handoff-notes.md`.
 5. **Reading:**
    - The newest question counts, also for further pages. Check that before you use an answer.
    - Repeat only `GET` and `HEAD`, and only after no answer, `408`, `429` or `5xx`: twice at most, with a longer pause each time or the
@@ -41,14 +42,15 @@ Connect the app so that it claims only what the server has said.
    | No answer, time over, `408`, `5xx`, any other success | **Unknown** |
 
    After an unknown try, a refusal of the next one, such as `404`, `409` or `412`, says nothing about the first: look it up.
+   Not there: show the refusal, and offer no new try.
    For a key against doubles, the contract says what `409` means.
 
    When it is unknown, find out before you claim anything:
    - Say that you are checking, and let nobody send the same thing again meanwhile. Read what shows the result.
    - Found, and it can only be this one: it happened. **Not found proves nothing yet:** it may still arrive. Ask on until it can no
-     longer. The contract or the person says when; otherwise ask for the time limit of the request, as assumed.
+     longer. The contract or the person says when; otherwise ask for the time limit of the request.
    - Then say that it is not there, and offer to send it again. If the reading fails too, nobody knows: offer to check again.
-   - If the contract knows a key against doubles, send the same one for each try of the same thing.
+   - If the contract knows a key against doubles, each try of the same thing sends the same one.
 7. **A newer answer beats what the app remembers.** "Yours" is true until a later list says otherwise.
 8. **Sign-in:** after `401`, keep what people have typed, repeat nothing and lead to the sign-in. Look up an unknown result after it.
    No token in `localStorage`, no secret in the code or in a `VITE_` value: everybody can read them.
@@ -58,8 +60,8 @@ Connect the app so that it claims only what the server has said.
 `ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`. A finished one: [example](references/example.md).
 
 - Requests, types and checks in the folder that the architecture names.
-- `API` nodes with `contract`, `failures` for each result above, and `"assumed": true` while something is not confirmed: what,
-  stands in `handoff-notes.md`. `PCMP` nodes with every new file in `files`. Both reopen `handoff`, so say why.
+- `API` nodes with `contract`, `failures` for each result above, and `"assumed": true` while nobody has confirmed the request.
+  `PCMP` nodes with every new file in `files`. Both reopen `handoff`, so say why.
 - Tests with answers in the wrong order, each failure, an unusable body, and a change that is stored seconds after its answer was lost.
 
 Main session: `ux lint <feature>`. It reports missing operations, and secrets in component files.

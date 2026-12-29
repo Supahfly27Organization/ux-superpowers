@@ -60,6 +60,7 @@ async function readAgain() {
 
 async function move(song: Song, place: number) {
   if (moves.has(song.id) || troubles.get(song.id)?.is === 'checking') return; // Its buttons are off meanwhile.
+  const earlier = troubles.get(song.id);
   tell(song.id);
   setMoves((all) => new Map(all).set(song.id, place));
   const answer = await sendMove(song.id, place); // Ends after 10 seconds at the latest.
@@ -67,8 +68,10 @@ async function move(song: Song, place: number) {
     newest.current = ++clock.current; // Lists that were asked for before this are older.
     setSongs((all) => all.map((one) => (one.id === song.id ? answer.song : one)));
   }
+  // An earlier move that nobody knew about may be stored after all, so the list comes before the refusal.
+  const list = answer.is === 'refused' ? await readAgain() : undefined;
   setMoves((all) => without(all, song.id));
-  if (answer.is === 'refused') tell(song.id, { is: 'refused', song, place });
+  if (answer.is === 'refused') tell(song.id, !list && earlier?.is === 'nobody-knows' ? earlier : { is: 'refused', song, place });
   if (answer.is === 'unknown') await check(song, place, Date.now() + STORED_BY);
 }
 
@@ -92,8 +95,8 @@ Above the list stands one message for each song in `shown`:
 
 | What the app knows | What people read | How it ends |
 |---|---|---|
-| The server refused the move | "Ave verum" was not moved: the programme is printed already | "Close", or a new move of the song |
-| No answer. The lists do not have the new place, or cannot be read | We do not know yet if "Ave verum" was moved. We are asking the server | By itself, after 20 seconds at the latest |
+| The server refused the move | The server refused your last move of "Ave verum": the programme is printed already | "Close", or a new move of the song |
+| No answer. The lists do not have the new place, or cannot be read | We do not know yet if "Ave verum" was moved. We are asking the server | By itself: after 10 seconds, or about 30 if the lists are slow |
 | A list has the new place | Nothing. The song stands there | |
 | The time is over, and the list still does not have it | Your move of "Ave verum" is not in the programme. The list shows what is saved | "Close", or a new move of the song |
 | The time is over, and the list cannot be read | We do not know if "Ave verum" was moved | "Check again" |
@@ -108,7 +111,7 @@ test('a refused move goes back alone', async () => {
   act(() => { result.current.move('Ave verum', 3500); result.current.move('Sanctus', 500); });
   expect(titles(result)).toEqual(['Sanctus', 'Moon river', 'Ave verum']);
   await act(() => server.refuse('Ave verum'));
-  expect(titles(result)).toEqual(['Sanctus', 'Ave verum', 'Moon river']);
+  await waitFor(() => expect(titles(result)).toEqual(['Sanctus', 'Ave verum', 'Moon river']));
 });
 ```
 
@@ -125,9 +128,10 @@ test('a move that is stored late is never called lost', async () => {
 });
 ```
 
-Beside them: a move that is never stored, one while no list can be read, two that are refused, and a list that was asked for before an
+Beside them: a move that is never stored, one while no list can be read, two that are refused, one that is refused after
+"nobody knows", and a list that was asked for before an
 answer and comes after it.
 
 ## In the notes of the `PCMP`
 
-> Server: songs and places. Screen: moves without an answer, open song. Address: `piano`. Computed: the order, the length. Waits 10 seconds for an answer, and then asks for 10 more if the move has arrived (both assumed). No new package.
+> Server: songs and places. Screen: moves without an answer, open song. Address: `piano`. Computed: the order, the length. Waits 10 seconds for an answer, and then asks for 10 more if the move has arrived (both assumed, see `handoff-notes.md`). No new package.

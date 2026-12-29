@@ -18,14 +18,13 @@ TypeScript in `web/`, and the project has no generator for types.
         "422 day-full": "error: the van is full on that day. Nothing was ordered",
         "403": "permission-denied",
         "no answer after 10 seconds, 408, 5xx, 201 with a body that is no pickup": "loading: checking. Then success, or error: the list shows no van for that day, or nobody knows"
-      },
-      "assumed": true
+      }
     }
   ]
 }
 ```
 
-In `handoff-notes.md`, because the server team has not confirmed it yet:
+The request is confirmed, the time is not. So it stands only in `handoff-notes.md`:
 
 > API-pickup-aaaa assumes that a pickup is not stored later than 10 seconds after the request has failed.
 
@@ -91,10 +90,11 @@ the contract has a field for it, and look for that number.
 | Sent | Ordering the van |
 | No answer | We are checking if the van is ordered. Please do not order again |
 | Found | The van comes on Thursday, 9 to 11. Without a `window`: The van comes on Thursday, the time is not set yet |
-| Not there 10 seconds later | The list shows no van for Thursday. "Order again" |
+| The time is over, and it is not there | The list shows no van for Thursday. "Order again" |
 | The list cannot be read either | We do not know if the van is ordered. "Check again" |
 
-If "Order again" is refused, the app looks for the pickup too: the first order may have been stored after all.
+If "Order again" is refused, the app looks for the pickup too: the first order may have been stored after all. If it finds none, people
+read the refusal, "The van is full on Thursday", and not "Order again".
 
 ## The test that matters most
 

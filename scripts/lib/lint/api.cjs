@@ -122,16 +122,16 @@ function readJwt(text) {
   }
 }
 
-/** Whether a text only shows how a key looks, such as "xxxx" or "YourKeyHere". */
-const isSample = (text) => new Set(text.slice(-16).toLowerCase()).size <= 4 || /your|example|placeholder/i.test(text);
+/** Whether a text only shows how a key looks, such as "xxxx", "1234567890" or "YourKeyHere". */
+const isSample = (text) => new Set(text.slice(-16).toLowerCase()).size <= 4 || /your|example|placeholder|123456|abcdef/i.test(text);
 
 /** Whether a value has a long part that nobody would write by hand, with letters and digits in turns. */
 function isRandom(value) {
   if (!/^[\w+/=.~-]{16,400}$/.test(value)) return false;
   return value.split(/[-_.~=/+]/).some((part) => part.length >= 16 && (part.match(/\d+/g) ?? []).length >= 2 && /[a-z]/i.test(part));
 }
-/** Whether a password looks generated: characters of three sorts, and not a word with a number, such as "Winter2026!". */
-const isRandomPassword = (value) => isRandom(value) || (value.length >= 8 && !/^\p{L}+[\W_]?\d+\W?$/u.test(value)
+/** Whether a password looks generated: characters of three sorts and a digit between letters, but not "Passw0rd". */
+const isRandomPassword = (value) => isRandom(value) || (value.length >= 8 && /\p{L}\d+\p{L}/u.test(value) && !/p[a4]ssw[o0]r/i.test(value)
   && [/[a-z]/, /[A-Z]/, /\d/, /[^\w]/].filter((sort) => sort.test(value)).length >= 3);
 
 /** An address with a name, a password and a host. */

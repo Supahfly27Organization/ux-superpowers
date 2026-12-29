@@ -511,7 +511,7 @@ code with the design. The CI check warns about a new UI file that no `PCMP` node
   `servers` is part of it. Never write an `operationId`: not every server gives one.
 - `ux lint` reports an operation that the file does not have. YAML it cannot read, so there it gives only a note.
 - As long as nobody has confirmed a request, the node also has `"assumed": true`, with a `contract` or without.
-  What is assumed stands in `handoff-notes.md`.
+  If only a time is assumed, such as a time limit, it goes into `handoff-notes.md`, without `assumed`.
 
 Adding or changing a `contract` reopens the handoff. A new version of the file does not, so run `ux lint` after each one.
 
