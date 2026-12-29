@@ -5,15 +5,16 @@ description: "Use when the states and behavior of the screens are written and it
 
 # Wireframe design
 
-Draw what stands where, in grey, so that a person can object to the structure while a change is still cheap.
+Draw what stands where, in grey, while a change is still cheap.
 
 ## Needs
 
 - **`SCR` nodes with `states` and `behavior`:** required. Without the nodes, stop and name the skill `ux-blueprint`. Without one of the fields:
   `interaction-design`.
-- **In a new product, or a redesign that gets a new look,** `visual-design` writes the arrangement into `behavior.responsive` after
-  the choice. Without it, stop and name that skill.
-- **`FLOW` and `NAV` nodes:** optional. They say which entries and which next steps have to be there.
+- **Where `visual-design` has to choose a look** (a new product without a brand, a redesign that gets a new look), it writes the
+  arrangement of the screen that it drew into `behavior.responsive`. Without that, stop and name that skill. For screens and windows
+  that no direction shows, derive it from the chosen one, write it there, and name them to the person.
+- **`FLOW` and `NAV` nodes:** optional, for the entries and next steps that have to be there.
 - In an existing app, its screens: the new part has to fit between what is there.
 
 ## Do
@@ -30,7 +31,7 @@ Draw what stands where, in grey, so that a person can object to the structure wh
    - each state in which parts appear, go away or cover others. If only that part changes, draw only it, in a `.window.part`.
 
    Name the state in the heading of the view. The other states need no picture.
-4. Draw each view in a narrow and in a wide window, even if little differs. The arrangement comes from `behavior.responsive` and,
+4. Draw each view narrow and wide. The arrangement comes from `behavior.responsive` and,
    after a choice, the pictures in `directions/`. If it does not work once it is drawn, say so and propose
    the change: do not draw something else. Add the medium window where it is neither of the two.
    - Whoever reads the wide window column by column, from the left, meets the same order as in the narrow one.
@@ -39,14 +40,12 @@ Draw what stands where, in grey, so that a person can object to the structure wh
    state mentions is in a view, as a real `<button>`, `<a>` or field with its label.
 6. Look at the first screen of the wide window. If a third of it is empty, look once more for something that people compare, or that waits
    behind a press or a scroll. If there is nothing, or the column is narrow on purpose (`.measure`), a note says why.
-7. Number at most five decisions for each view and say below it why it is so, not what it is. A decision that someone could object to
-   belongs there.
+7. Number at most five decisions for each view and say below it why it is so, not what it is.
 
 **For a small change of an existing screen,** one page with the changed part is enough, as a `.window.part` in both widths. The neighbors
 that stay are boxes with the class `same` and their names.
 
-Everything is grey. The page uses only the stylesheet of the plugin: no color, font, image, `style` or script of its own. Size, weight and
-place say what matters.
+Everything is grey. The page uses only the stylesheet of the plugin: no color, font, image, `style` or script of its own.
 
 ## Write
 

@@ -265,9 +265,8 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
 
 1. **Taste brief.** The person names three to five products they like, one or two they dislike, and any brand rules. Designs
    use real content. Placeholder text and invented figures are not accepted.
-2. **Personality.** Three traits, each with what it is and what it is not, for example "direct, not blunt". Each trait must
-   say how it shows in at least three of these: type, color, shape, density, motion, imagery, wording and behavior. A trait that
-   changes nothing on screen is removed.
+2. **Personality.** Three traits, each with what it is and what it is not, for example "direct, not blunt". Each has a sign
+   that is seen in a still picture.
 3. **One signature element.** Something people would remember, such as a way of showing data, a type treatment or a
    transition. One is enough.
 4. **Volume by moment.** Personality is louder in onboarding, empty states and success. It is quiet in errors, payments, dense
@@ -277,7 +276,8 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
    traits, skill or rule about looks. Color has a job from the start: the colors of the subject lead, and kinds differ in color.
    The three are shown in an order drawn by lot, as 1, 2 and 3. The person chooses or combines, and hears afterwards which one was drawn freely. A mix is drawn and shown again.
    Without a person the choice stays open, or is marked as made by an agent.
-6. **Then the arrangement.** The choice writes where things stand into `behavior.responsive`, and the wireframes draw it. A feature
+6. **Then the arrangement.** The choice writes where things stand on the drawn screen into `behavior.responsive`, and the wireframes
+   draw it. `wireframe-design` derives the other screens and windows from it, and the person sees them before signing. A feature
    inside an existing look keeps the old order: behavior with its arrangement, then wireframes.
 7. **Lock.** The choice becomes tokens, components and voice rules. An existing approved brand or design system always wins.
 

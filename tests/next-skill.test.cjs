@@ -341,7 +341,7 @@ describe('ux status', { concurrency: 8 }, () => {
     assert.deepEqual(unwrittenIn(await status('checkout')), []);
   });
 
-  it('in a new product, says so about the first texts too, because the look is tried on them', async (t) => {
+  it('in a new product, says so about the first texts too, which get the voice of the chosen look at once', async (t) => {
     const feature = setup(t, { changeType: 'greenfield' });
     const status = install(feature, ...ALL);
     assert.deepEqual(unwrittenIn(await status('checkout')), [], 'the brief comes first');
@@ -364,8 +364,10 @@ describe('ux status', { concurrency: 8 }, () => {
     assert.match(text, waits);
     assert.match(text, /\nNext: .*look.*\nSkill: visual-design/);
     assert.match(JSON.parse(await status('checkout', '--json')).unwritten.find(({ skill }) => skill === 'wireframe-design').what, /after the look is chosen/);
-    // With a look, they are drawn like any others. The file is enough: who chose stands in it.
-    feature.write(`${project}/personality.md`, '# Personality\n');
+    // The file of the personality is written before anybody chose, so the sentence stays until the look has become tokens.
+    feature.write(`${project}/personality.md`, '# Personality\n\n## Choice\n\nOpen.\n');
+    assert.match(await status('checkout'), waits);
+    feature.write(`${project}/tokens.json`, nodesFile(makeNode('TOK-color-aaaa')));
     const chosen = await status('checkout');
     assert.doesNotMatch(chosen, /after the look is chosen/);
     assert.ok(unwrittenIn(chosen).includes('wireframe-design'));

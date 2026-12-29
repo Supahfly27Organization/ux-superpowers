@@ -30,7 +30,7 @@ there that it is solved. Do that after row 25: `ux finding <audit> --id <finding
 | 7 | `information-architecture`, if people find something elsewhere afterwards | ux | `ux-architect` | The new menu, and what happens to old addresses | – |
 | 8 | `user-flow-design`, if the steps change | ux | `ux-architect` | The new way to the goal | – |
 | 9 | `interaction-design` | ux | `ux-architect` | What each screen shows and does in every state and window. If the look may change: what has to be in sight, not yet where it stands | – |
-| 10 | `visual-design`, only if the look may change | ux | Main session with the person, or `ui-designer` | Three directions on the hardest screen, one of them drawn freely by a new agent. Then `personality.md`, and the chosen arrangement in the screen | Chooses. That is no signature |
+| 10 | `visual-design`, only if the look may change | ux | Main session with the person, or `ui-designer` | Three directions on the hardest screen, one of them drawn freely by a new agent. Then `personality.md`, and the chosen arrangement in the screen | Names products they like and dislike, then chooses. That is no signature |
 | 11 | `wireframe-design` | ux | `ux-architect` | Grey pages: what stands where, after a new look in its arrangement | – |
 | 12 | `design-system` again, after a new look or if the wireframes need a shared part that is missing | ux | `ui-designer` | The changed tokens and components, and `project/system.html` | – |
 | 13 | Signature, if something shared is new or changed | all | Main session | What all features share | Signs `foundation` |

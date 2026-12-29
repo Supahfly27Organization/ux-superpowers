@@ -311,7 +311,7 @@ describe('what is special about one kind of work', () => {
   });
 
   it('the first texts of a new product are given on as drafts, because an approved text is not rewritten', () => {
-    assert.match(flat(read(fileOf('greenfield'))), /Row 15 then gives the texts the voice of `personality\.md`: say in its task that they are drafts and not approved/);
+    assert.match(flat(read(fileOf('greenfield'))), /Row 15 completes and corrects the first texts: say in its task that they are drafts and not approved/);
   });
 
   it('a later part adds to the system before its structure is signed', () => {

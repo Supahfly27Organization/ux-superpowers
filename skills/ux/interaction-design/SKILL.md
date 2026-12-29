@@ -47,9 +47,10 @@ Write the field `behavior` with five parts, one sentence for each case.
    which one for what. Then:
    - **What is in sight without a press, and what people compare there,** in numbers.
    - `medium` and `wide`: **what the extra room is for**: things that people compare, a list with its detail, or something open that
-     waits behind a press in the narrow one. "The same, wider" is no answer. A narrow column can be one, with its reason. Decide `medium` by itself: neither a phone spread out nor a desk squeezed.
-   - **Where it stands, only in a look that exists:** the order in `narrow`, the arrangement in the others. In a new product, or a
-     redesign that gets a new look, leave it open: `visual-design` writes it here after the choice.
+     waits behind a press in the narrow one. "The same, wider" is no answer. A narrow column can be one, with its reason. Decide
+     `medium` by itself: neither a phone spread out nor a desk squeezed.
+   - **Where it stands:** the order in `narrow`, the arrangement in the others. Where `visual-design` still has to choose a look (a
+     new product without a brand, a redesign with a new look), leave it open: it is written here afterwards.
    - The order of reading is the same in all three. The keyboard follows it.
 
 Times, limits and amounts come from the brief. One that you chose is an assumption: say so.

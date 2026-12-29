@@ -37,7 +37,7 @@
   {
     "name": "wireframe-design", "module": "ux", "agent": "ux-architect",
     "reads": ["SCR"], "optional": ["FLOW", "NAV"],
-    "writes": ["WIRE"], "records": []
+    "writes": ["WIRE", "SCR"], "records": []
   },
   {
     "name": "ux-writing", "module": "ux", "agent": "ux-content-designer",

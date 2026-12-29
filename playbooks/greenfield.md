@@ -39,7 +39,7 @@ code. Rows 3 to 7 can go on meanwhile.
 | 7 | `interaction-design` | ux | `ux-architect` | What each screen shows and does in every state and window | – |
 | 8 | `visual-design`, on the hardest of these screens | ux | Main session with the person, or `ui-designer` | Three directions, one drawn freely, then `personality.md` | Names products they like and dislike, then chooses. That is no signature |
 | 9 | `wireframe-design` | ux | `ux-architect` | Grey pages, in the chosen arrangement | – |
-| 10 | `ux-writing` | ux | `ux-content-designer` | First texts, in the voice that the brief asks for | – |
+| 10 | `ux-writing` | ux | `ux-content-designer` | First texts, in the voice of the chosen look | – |
 
 The menu already names the later parts, with an address as target. Otherwise each of them reopens this `structure`. Row 7 says what
 people see behind such an entry until its part is built.
@@ -57,8 +57,8 @@ The screens wait for the shared components, so both are signed here.
 | 13 | Signature | all | Main session | The look, the system and the architecture as one. Before that, each screen gets the shared components it uses into its `deps` | Signs `foundation` |
 | 14 | Signature, directly after it | all | Main session | The screens of the first part | Signs `structure` |
 
-A brand or a design system that exists replaces row 8. Row 15 then gives the texts the voice of `personality.md`: say in its task that
-they are drafts and not approved.
+A brand or a design system that exists replaces row 8. Row 15 completes and corrects the first texts: say in its task that they are
+drafts and not approved.
 
 **The empty app is the start of row 21, not earlier.** Before the handoff it counts as UI code without a design.
 

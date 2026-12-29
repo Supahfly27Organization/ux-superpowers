@@ -62,7 +62,7 @@ and nothing else.
    said. Say which you recommend. **The person chooses.** A mix or a change is drawn and shown again. Without a person, "Choice"
    says "open" and you stop, or "by an agent" if the task says to go on.
 5. Then say which one was drawn freely. If it won, write the traits again from its pictures. Write the chosen arrangement into
-   `behavior.responsive` of each screen: if `structure` is signed, ask first. Next: `wireframe-design`, then `design-system`.
+   `behavior.responsive` of the drawn screen: if `structure` is signed, ask first. Next: `wireframe-design`, then `design-system`.
 
 ## Write
 
@@ -71,7 +71,7 @@ and nothing else.
 - `docs/ux-superpowers/project/personality.md`.
 - `directions/` in the folder of the feature: one HTML file for each direction that opens without a server, and its pictures.
   `ux lint` does not read them: work out the lowest contrast of each as the reference shows.
-- `screens.json`, after the choice: only `behavior.responsive` of the `SCR` nodes.
+- `screens.json`, after the choice: only `behavior.responsive` of the drawn `SCR` node.
 
 After wireframes and tokens: `ux request project foundation`.
 

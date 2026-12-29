@@ -433,7 +433,7 @@ ux render reorder
   files is part of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
   Keep them under `docs/ux-superpowers/`, so that they never count as UI code.
   - The page shows the screen in a narrow and in a wide window, unless `behavior.responsive` says that nobody uses it that way.
-  - In a new product, or a redesign that gets a new look, it is drawn after the look is chosen, in the arrangement of that choice. A
+  - In a new product, or a redesign that gets a new look, it is drawn after `visual-design` has a choice, in the arrangement of that choice. A
     page that was drawn before and is not signed is drawn again.
   - Everything is grey. The stylesheet is an unchanged copy of `providers/manual/wireframe.css` from the plugin, beside the pages. The page
     has no color, font, image, `style` or script of its own.
@@ -464,8 +464,7 @@ ux request reorder structure
 Needed: an approved structure, a prototype, two passed reviews and no open critical finding.
 
 A new product, or a redesign that may look different, first needs a chosen look: `visual-design` before the wireframes, then
-`design-system`. The pages that
-the person chooses from are in `directions/` of the feature. They are sketches: no node lists them.
+`design-system`. The pages that the person chooses from are in `directions/` of the feature. They are sketches: no node lists them.
 
 Write the prototype first, for example `docs/ux-superpowers/features/reorder/prototype/order.html`, with real content and every
 state. While a file that a `PROTO` node lists does not exist, no checkpoint of the feature passes.
