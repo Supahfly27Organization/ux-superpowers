@@ -18,6 +18,7 @@ const { recordEvidence } = require('./commands/evidence.cjs');
 const { recordFinding } = require('./commands/finding.cjs');
 const { lintCommand } = require('./commands/lint.cjs');
 const { showStatus } = require('./commands/status.cjs');
+const { tokensCommand } = require('./commands/tokens.cjs');
 const { findRoot, uxCommand } = require('./lib/paths.cjs');
 const { misuse, requireOptions } = require('./lib/support.cjs');
 const { cleanText } = require('./lib/text.cjs');
@@ -42,6 +43,10 @@ const COMMANDS = {
   lint: {
     usage: 'lint <feature|project> [--json]', about: 'Checks what the files say, such as the states of every screen', args: [1, 1],
     options: { json: 'flag' }, run: lintCommand,
+  },
+  tokens: {
+    usage: 'tokens [--json]', about: 'Lists the design tokens that the code has: variables in CSS, @theme and JSON token files', args: [0, 0],
+    options: { json: 'flag' }, run: tokensCommand,
   },
   request: {
     usage: 'request <feature> <checkpoint>', about: 'Asks a person to approve. For shared files: request project foundation',

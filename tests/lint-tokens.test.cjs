@@ -1,0 +1,303 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const { declarationsIn } = require('../scripts/lib/css.cjs');
+const { lint } = require('../scripts/lib/lint.cjs');
+const { readExistingTokens } = require('../scripts/lib/existing-tokens.cjs');
+const { assertGrowsInProportion, makeFeature, makeNode, makeProject, nodesFile } = require('./helpers.cjs');
+
+const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
+const color = (id, value, more = {}) => makeNode(id, [], { $type: 'color', $value: value, ...more });
+const PAPER = color('TOK-paper-aaaa', '#fff', { name: '--paper' });
+const INK = color('TOK-ink-aaaa', '#222', { name: '--ink' });
+
+/** A feature with these tokens in its design, and what one rule says. */
+function feature(t, tokens, { page, changeType } = {}) {
+  const f = makeFeature({ changeType });
+  t.after(f.cleanup);
+  f.addNodes('design.json', tokens);
+  if (page !== undefined) f.write('prototype/pay.html', page);
+  const found = (rule, slug = f.slug) => lint(f.root, slug).filter((problem) => problem.rule === rule);
+  return { ...f, found };
+}
+const brief = (problems) => problems.map(({ severity, message }) => `${severity} ${message}`);
+
+// ---- Contrast of pairs
+
+test('a pair below its limit is an error that names both colors, the value and the limit', (t) => {
+  const f = feature(t, [PAPER, color('TOK-faint-aaaa', '#999', { title: 'Hints', pairs: [{ on: 'TOK-paper-aaaa', use: 'text' }] })]);
+  const [{ id, file, severity, message }, ...others] = f.found('contrast');
+  assert.deepEqual([id, file, severity, others], ['TOK-faint-aaaa', `${f.dir}/design.json`, 'error', []]);
+  assert.match(message, /#999 on TOK-paper-aaaa \(#fff\).*2\.84.*text needs 4\.5/);
+});
+
+test('each use has its limit', (t) => {
+  // #949494 has 3.03 on white, #959595 has 2.99, #767676 has 4.54 and #777 has 4.48.
+  const severity = (value, use) => feature(t, [PAPER, color('TOK-a-aaaa', value, { pairs: [{ on: 'TOK-paper-aaaa', use }] })]).found('contrast')
+    .map((one) => one.severity).join();
+  for (const use of ['large-text', 'ui']) {
+    assert.equal(severity('#949494', use), '', use);
+    assert.equal(severity('#959595', use), 'error', use);
+  }
+  assert.equal(severity('#767676', 'text'), '');
+  assert.equal(severity('#777', 'text'), 'error');
+});
+
+test('a value just below the limit is not shown as the limit', (t) => {
+  const f = feature(t, [color('TOK-paper-aaaa', '#fff'), color('TOK-a-aaaa', 'rgb(119 119 118)', { pairs: [{ on: 'TOK-paper-aaaa', use: 'text' }] })]);
+  assert.match(f.found('contrast')[0].message, /4\.4\d/);
+});
+
+test('colors that name another token are followed: by its ID, by its variable, and in the old field', (t) => {
+  const values = ['{TOK-faint-aaaa}', 'var(--faint)'];
+  for (const value of values) {
+    const f = feature(t, [PAPER, color('TOK-faint-aaaa', '#999', { name: '--faint' }),
+      color('TOK-hint-aaaa', value, { pairs: [{ on: 'TOK-old-aaaa', use: 'text' }] }), makeNode('TOK-old-aaaa', [], { value: 'var(--paper)' })]);
+    assert.deepEqual(f.found('contrast').map(({ severity }) => severity), ['error'], value);
+  }
+});
+
+test('the project checks its own tokens, and a feature only its own', (t) => {
+  const f = feature(t, [color('TOK-hint-aaaa', '#aaa', { pairs: [{ on: 'TOK-wall-aaaa', use: 'text' }] })]);
+  f.addNodes('tokens.json', [color('TOK-wall-aaaa', '#fff'), color('TOK-low-aaaa', '#eee', { pairs: [{ on: 'TOK-wall-aaaa', use: 'ui' }] })], 'project');
+  assert.deepEqual(f.found('contrast').map(({ id }) => id), ['TOK-hint-aaaa']);
+  assert.deepEqual(f.found('contrast', 'project').map(({ id }) => id), ['TOK-low-aaaa']);
+});
+
+test('a contrast that cannot be known is a note, and says why', (t) => {
+  for (const [value, ground, why] of [
+    ['var(--missing)', '#fff', /var\(--missing\)/],
+    ['color-mix(in oklch, #000, #fff)', '#fff', /color-mix/],
+    ['#000', 'linear-gradient(#fff, #eee)', /gradient/],
+    ['#000', 'rgb(255 255 255 / 80%)', /transparent/],
+    ['#000', '{TOK-ground-aaaa}', /itself/],
+  ]) {
+    const f = feature(t, [color('TOK-ground-aaaa', ground), color('TOK-a-aaaa', value, { pairs: [{ on: 'TOK-ground-aaaa', use: 'text' }] })]);
+    const found = f.found('contrast');
+    assert.deepEqual(found.map(({ severity }) => severity), ['note'], `${value} on ${ground}`);
+    assert.match(found[0].message, why);
+  }
+});
+
+test('a transparent color on a ground that is known is calculated', (t) => {
+  const pairs = [{ on: 'TOK-paper-aaaa', use: 'text' }];
+  assert.deepEqual(feature(t, [PAPER, color('TOK-a-aaaa', 'rgb(0 0 0 / 60%)', { pairs })]).found('contrast'), []);
+  assert.equal(feature(t, [PAPER, color('TOK-a-aaaa', 'rgb(0 0 0 / 40%)', { pairs })]).found('contrast')[0].severity, 'error');
+});
+
+test('colors without any pair are one note, and only where a design is signed and the new form is used', (t) => {
+  assert.deepEqual(feature(t, [PAPER, INK]).found('contrast').map(({ id, severity }) => [id, severity]), [[null, 'note']]);
+  assert.deepEqual(feature(t, [PAPER, INK], { changeType: 'bugfix' }).found('contrast'), []);
+  assert.deepEqual(feature(t, [makeNode('TOK-old-aaaa', [], { value: '#fff' }), makeNode('TOK-none-aaaa')]).found('contrast'), []);
+});
+
+// ---- The form of a token
+
+test('old tokens stay as they are', (t) => {
+  const old = [makeNode('TOK-a-aaaa', [], { name: '--a', value: '#fff' }), makeNode('TOK-b-aaaa', [], { value: 'var(--a), and white in the dark' }),
+    makeNode('TOK-c-aaaa'), makeNode('TOK-d-aaaa', [], { value: 16 })];
+  const f = feature(t, old);
+  for (const rule of ['tokens', 'contrast', 'looks']) assert.deepEqual(f.found(rule).filter(({ severity }) => severity === 'error'), [], rule);
+});
+
+test('every kind of value in the new form is fine', (t) => {
+  const values = [['color', { colorSpace: 'srgb', components: [0, 0.4, 0.8], hex: '#0066cc' }], ['dimension', '1rem'], ['dimension', { value: 16, unit: 'px' }],
+    ['fontFamily', ['Avenir Next', 'sans-serif']], ['fontWeight', 700], ['duration', '200ms'], ['cubicBezier', [0.2, 0, 0, 1]], ['number', 1.5],
+    ['shadow', '0 1px 2px {TOK-ink-aaaa}']];
+  const nodes = values.map(([$type, $value], i) => makeNode(`TOK-v${'abcdefghijk'[i]}-aaaa`, [], { $type, $value }));
+  assert.deepEqual(feature(t, [INK, ...nodes]).found('tokens'), []);
+});
+
+test('a token that contradicts itself or leads nowhere is an error', (t) => {
+  const pair = (more) => ({ $type: 'color', $value: '#000', pairs: [more] });
+  for (const [fields, why] of [
+    [{ $value: '#fff' }, /\$type/],
+    [{ $type: 'color' }, /\$value/],
+    [{ $type: 'color', $value: '#fff', value: '#000' }, /both/],
+    [{ $type: 'color', $value: '{TOK-gone-aaaa}' }, /TOK-gone-aaaa/],
+    [{ $type: 'color', $value: '{TOK-a-aaaa}' }, /itself/],
+    [{ $type: 'color', $value: '#ggg' }, /#ggg/],
+    [{ $type: 'colour', $value: '#fff' }, /colour/],
+    [pair({ on: 'TOK-gone-aaaa', use: 'text' }), /TOK-gone-aaaa/],
+    [pair({ on: 'SCR-pay-aaaa', use: 'text' }), /SCR-pay-aaaa/],
+    [pair({ on: 'TOK-paper-aaaa', use: 'headline' }), /headline.*text, large-text, ui/],
+    [pair({ use: 'text' }), /"on"/],
+    [pair('TOK-paper-aaaa'), /"on"/],
+    [{ $type: 'color', $value: '#000', pairs: { on: 'TOK-paper-aaaa', use: 'text' } }, /list/],
+  ]) {
+    const found = feature(t, [PAPER, makeNode('TOK-a-aaaa', [], fields)]).found('tokens');
+    assert.deepEqual(found.map(({ id, severity }) => [id, severity]), [['TOK-a-aaaa', 'error']], JSON.stringify(fields));
+    assert.match(found[0].message, why);
+  }
+});
+
+test('strange values of the fields break no rule', (t) => {
+  const odd = [null, true, 12, '', [], {}, [null], [[]], { on: null }, 'constructor'];
+  const nodes = ['$type', '$value', 'value', 'name', 'pairs'].flatMap((field, i) => odd.map((value, j) =>
+    makeNode(`TOK-odd${'abcde'[i]}${'abcdefghij'[j]}-aaaa`, [], { $type: 'color', $value: '#fff', [field]: value })));
+  const messages = brief(lint(feature(t, nodes).root, 'checkout')).filter((text) => /could not run|cannot be used/.test(text));
+  assert.deepEqual(messages, []);
+});
+
+// ---- Raw colors in a prototype
+
+const page = (css, body = '') => `<!doctype html>\n<style>\n${css}\n</style>\n${body}\n`;
+
+test('a raw color in a prototype that has tokens is an error at its first line, once for each color', (t) => {
+  const f = feature(t, [PAPER, INK], { page: page('p { color: #222; }\na { color: red;\n  background: #FFF; }\nb { color: #222 }') });
+  assert.deepEqual(f.found('tokens').map(({ id, file, line, severity }) => [id, file, line, severity]),
+    [['PROTO-pay-aaaa', 'prototype/pay.html', 3, 'error'], ['PROTO-pay-aaaa', 'prototype/pay.html', 4, 'error'], ['PROTO-pay-aaaa', 'prototype/pay.html', 5, 'error']]);
+  const [ink, red] = brief(f.found('tokens'));
+  assert.match(ink, /#222.*line 6.*var\(--ink\)/);
+  assert.match(red, /"red".*no token/);
+});
+
+test('without tokens, and in work without a signed design, nobody asks for them', (t) => {
+  const css = page('p { color: #222; }');
+  assert.deepEqual(feature(t, [], { page: css }).found('tokens'), []);
+  assert.deepEqual(feature(t, [makeNode('TOK-gap-aaaa', [], { $type: 'dimension', $value: '1rem' })], { page: css }).found('tokens'), []);
+  for (const changeType of ['bugfix', 'refactor', 'emergency', 'audit']) assert.deepEqual(feature(t, [INK], { page: css, changeType }).found('tokens'), [], changeType);
+  // The old form is a token too.
+  assert.equal(feature(t, [makeNode('TOK-old-aaaa', [], { value: '#222' })], { page: css }).found('tokens').length, 1);
+});
+
+test('raw colors in attributes, in a linked file and as the fallback of a variable are found', (t) => {
+  const f = feature(t, [INK], { page: '<p style="color: #123">x</p>\n<link rel="stylesheet" href="pay.css">\n' });
+  f.editNode('design.json', 'PROTO-pay-aaaa', { files: ['prototype/pay.html', 'prototype/pay.css'] });
+  f.write('prototype/pay.css', 'p { color: var(--ink, #456); }\n');
+  assert.deepEqual(f.found('tokens').map(({ file, line }) => [file, line]), [['prototype/pay.html', 1], ['prototype/pay.css', 1]]);
+});
+
+test('what is no raw color of the design gives no error', (t) => {
+  const css = `:root { --ink: #222; }
+/* color: #123 */
+a { color: var(--ink); background: transparent; border-color: currentColor; }
+b { background: url("#456.png"); grid-area: red; animation: tan 1s; font-family: Navy; }
+.tool { color: #000; background: white; } .tool a:hover, .tool b { color: #111; }
+.mask { mask: linear-gradient(#000 0 0); -webkit-mask-image: linear-gradient(black, transparent); }
+@media (forced-colors: active) { a { color: CanvasText; } }`;
+  const f = feature(t, [INK], { page: `<!-- <style>p { color: #789 }</style> -->\n${page(css, '<script>const id = "#abc";</script>')}` });
+  assert.deepEqual(f.found('tokens'), []);
+});
+
+test('a color of the prototype that the tokens do not know, and one mixed on the spot, are notes', (t) => {
+  const f = feature(t, [INK], { page: page(':root { --ink: #222; --odd: #a1b2c3; }\n:root { --ink: #333; }\np { color: color-mix(in oklch, var(--ink), white 20%); }',
+    '<svg><path fill="#d00"/></svg>') });
+  const found = f.found('tokens');
+  assert.deepEqual(found.map(({ line, severity }) => [line, severity]), [[3, 'note'], [4, 'note'], [5, 'note'], [7, 'note']]);
+  assert.match(found[0].message, /--odd/);
+  assert.match(found[1].message, /--ink is #333.*TOK-ink-aaaa.*#222/);
+});
+
+test('another value of a token for the dark is no contradiction', (t) => {
+  const css = ':root { --ink: #222; }\n@media (prefers-color-scheme: dark) { :root { --ink: #eee; } }\n[data-theme=dark] { --ink: #eee; }';
+  assert.deepEqual(feature(t, [INK], { page: page(css) }).found('tokens'), []);
+});
+
+// ---- The code
+
+test('a token that says something else than the code is a note with the place', (t) => {
+  const f = feature(t, [], {});
+  f.addNodes('tokens.json', [color('TOK-brand-aaaa', '#0b6', { name: '--brand' }), color('TOK-same-aaaa', 'rgb(0 170 85)', { name: '--same' })], 'project');
+  f.write('src/base.css', ':root {\n  --brand: #0a5;\n  --same: #0a5;\n}\n');
+  const [{ id, severity, message }, ...others] = f.found('tokens', 'project');
+  assert.deepEqual([id, severity, others], ['TOK-brand-aaaa', 'note', []]);
+  assert.match(message, /--brand is #0a5 in src\/base\.css:2/);
+});
+
+const existing = (t, files) => {
+  const project = makeProject(files);
+  t.after(project.cleanup);
+  return readExistingTokens(project.root);
+};
+const short = (tokens) => tokens.map(({ name, value }) => `${name}: ${value}`);
+
+test('tokens are read from CSS, from @theme and from JSON files, with file and line', (t) => {
+  assert.deepEqual(existing(t, {
+    'src/base.css': ':root {\n  --brand: #0a5;\n  --font: "A; B", serif\n}\n',
+    'src/theme.css': '@import "tailwindcss";\n@theme {\n  --color-ink: oklch(0.2 0 0); }',
+    'design/tokens.json': '{\n  "color": {\n    "ink": { "$type": "color", "$value": "#111" },\n    "old": { "value": "#222" }\n  },\n  "gap": { "$value": { "value": 8, "unit": "px" } }\n}\n',
+  }), [
+    { name: 'color.ink', value: '#111', file: 'design/tokens.json', line: 3, where: null },
+    { name: 'color.old', value: '#222', file: 'design/tokens.json', line: 4, where: null },
+    { name: 'gap', value: '8px', file: 'design/tokens.json', line: 6, where: null },
+    { name: '--brand', value: '#0a5', file: 'src/base.css', line: 2, where: null },
+    { name: '--font', value: '"A; B", serif', file: 'src/base.css', line: 3, where: null },
+    { name: '--color-ink', value: 'oklch(0.2 0 0)', file: 'src/theme.css', line: 3, where: '@theme' },
+  ]);
+});
+
+test('a name that is there twice is kept twice, with where it holds', (t) => {
+  const css = ':root { --ink: #111; }\n@media (prefers-color-scheme: dark) {\n  :root { --ink: #eee; }\n}\n.dark { --ink: #ddd; }\n';
+  assert.deepEqual(existing(t, { 'a.css': css }).map(({ value, line, where }) => [value, line, where]),
+    [['#111', 1, null], ['#eee', 3, '@media (prefers-color-scheme: dark)'], ['#ddd', 5, '.dark']]);
+});
+
+test('other places with CSS and token files', (t) => {
+  assert.deepEqual(short(existing(t, {
+    'a.scss': '// --no: 1;\n:root { --a: #{$brand}; --url: url(http://x.test/a;b); }\n', 'b.vue': '<template/>\n<style scoped>\n.x { --b: 2px }\n</style>\n',
+    'c.less': '@c: 1; .c { --c: @c; }', 'tokens/color.json': '{ "d": { "$value": "red" } }', 'e.tokens.json': '{ "e": { "$value": ["A", "B"] } }',
+  })), ['--a: #{$brand}', '--url: url(http://x.test/a;b)', '--b: 2px', '--c: @c', 'e: A, B', 'd: red']);
+});
+
+test('no installed, built, generated or own file is read, and nothing that is broken stops the rest', (t) => {
+  const css = ':root { --no: 1; }';
+  assert.deepEqual(short(existing(t, {
+    'ok.css': ':root { --ok: 1; }', 'node_modules/x/a.css': css, 'packages/a/node_modules/x.css': css, 'dist/a.css': css, 'build/a.css': css,
+    'coverage/a.css': css, '.next/a.css': css, 'a.min.css': css, 'out.css': `/**\n * Do not edit directly, this file was auto-generated.\n */\n${css}`,
+    'tw.css': `/*! tailwindcss v4.1.0 | MIT License */\n${css}`, 'docs/ux-superpowers/features/a/prototype/a.css': css,
+    'tokens.json': '{ "a": ', 'design-tokens.json': '[]', 'package.json': '{ "a": { "value": "no" } }', 'binary.css': Buffer.from([0, 1, 2]),
+    'odd/tokens.json': '{ "__proto__": { "$value": "x" }, "a": null, "$value": 3 }',
+  })).filter((one) => !one.startsWith('__proto__')), ['--ok: 1']);
+});
+
+test('links are not followed', (t) => {
+  const outside = makeProject({ 'x.css': ':root { --no: 1; }' });
+  const project = makeProject({ 'a.css': ':root { --ok: 1; }' });
+  t.after(() => { project.cleanup(); outside.cleanup(); });
+  fs.symlinkSync(outside.root, path.join(project.root, 'linked'), 'junction');
+  assert.deepEqual(short(readExistingTokens(project.root)), ['--ok: 1']);
+});
+
+test('declarations are read as a browser reads them', () => {
+  const read = (css) => [...declarationsIn(css)].map(({ name, value, line, inside }) => [name, value, line, inside.join(' | ')]);
+  assert.deepEqual(read('a, b > c { color : red ; margin:0 }\n@media x {\n p { top: calc(1px +\n 2px); &:hover { left: 1px } right: 2px }\n}'), [
+    ['color', 'red', 1, 'a, b > c'], ['margin', '0', 1, 'a, b > c'], ['top', 'calc(1px + 2px)', 3, '@media x | p'], ['left', '1px', 4, '@media x | p | &:hover'],
+    ['right', '2px', 4, '@media x | p'],
+  ]);
+  assert.deepEqual(read('a { content: "}; x: y"; b: url(data:a;b,{}); /* c: d; */ --E: 1 !important'),
+    [['content', '"}; x: y"', 1, 'a'], ['b', 'url(data:a;b,{})', 1, 'a'], ['--E', '1 !important', 1, 'a']]);
+  assert.deepEqual(read('}} a:hover { } "x" : { : 1; ;; } @import "a";'), []);
+});
+
+test('reading grows in proportion to the size', async (t) => {
+  for (const [what, part] of [['rules', 'a{--b:#fff;c:d}\n'], ['open braces', '{'], ['closed braces', '}'], ['quotes', '"'], ['comments', '/*'], ['colons', 'a:'], ['spaces', ' ']]) {
+    const [small, large] = [10000, 20000].map((count) => part.repeat(count));
+    await assertGrowsInProportion(t, what, () => [...declarationsIn(small)], () => [...declarationsIn(large)], 800);
+  }
+});
+
+// ---- The command
+
+test('ux tokens lists what the code has and what is there twice, and changes nothing', (t) => {
+  const f = makeFeature();
+  t.after(f.cleanup);
+  f.write('src/base.css', ':root { --brand: #0a5; --action: rgb(0 170 85); --ink: #111; }\n.dark { --ink: #eee; }\n');
+  const before = fs.readdirSync(f.root, { recursive: true }).length;
+  const run = (...args) => spawnSync(process.execPath, [UX, 'tokens', ...args], { cwd: f.root, encoding: 'utf8' });
+  const { status, stdout, stderr } = run();
+  assert.equal(status, 0, stderr);
+  assert.match(stdout, /--brand: #0a5 \(line 1\)/);
+  assert.match(stdout, /--ink: #eee \(line 2, in \.dark\)/);
+  assert.match(stdout, /One value with several names:\n  - #0a5: --brand, --action\n/);
+  assert.match(stdout, /One name with several values:\n  - --ink: #111, #eee\n/);
+  assert.deepEqual(JSON.parse(run('--json').stdout), readExistingTokens(f.root));
+  assert.equal(f.read('src/base.css').includes('--brand: #0a5'), true);
+  assert.equal(fs.readdirSync(f.root, { recursive: true }).length, before);
+  f.write('src/base.css', '');
+  assert.match(run().stdout, /no tokens.*search the code/i);
+});
