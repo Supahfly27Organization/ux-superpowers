@@ -439,8 +439,8 @@ A feature component depends on every screen it appears on. `files` must list eve
 included: only listed files are part of the approval.
 
 In the CSS of a prototype, colors come from the tokens: `var(--color-action)`. As soon as the feature or the project has a color as a
-`TOK` node, a color that stands in a rule itself is an error in `ux lint`. It is only a note where it can be right: in an `<svg>`, for
-print, in `@property` and as the fallback of a variable. The bar that switches the states has the class `tool`, and its colors, typeface
+`TOK` node, a color that a rule, a class such as `bg-[#f00]` or a script writes itself is an error in `ux lint`. It is only a note where
+it can be right: in an `<svg>`, for print, in `@property` and as the fallback of a variable. The bar that switches the states has the class `tool`, and its colors, typeface
 and sizes do not count. More than six text sizes, or a default typeface or color without a reason in
 `personality.md` or `direction`, is a note.
 

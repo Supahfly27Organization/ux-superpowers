@@ -202,7 +202,7 @@ test('a raw color that can be right where it stands is a note', (t) => {
   for (const [css, body, why] of [
     ['a { color: var(--ink, #f00); }', '', /fallback/],
     ['@media print { a { color: #000; } }', '', /print/],
-    ['@property --k { syntax: "<color>"; inherits: false; initial-value: #f00; }', '', /@property/],
+    ['@property --k { syntax: "<color>"; inherits: false; initial-value: #f00; }', '', /initial-value/],
     ['', '<svg aria-label="Logo"><style>.cls-1 { fill: #4285f4; }</style><path class="cls-1"/></svg>', /picture/],
     ['', '<svg><path style="fill: #4285f4"/></svg>', /picture/],
     ['', '<svg><path fill="#4285f4"/></svg>', /picture/],
@@ -211,12 +211,26 @@ test('a raw color that can be right where it stands is a note', (t) => {
     assert.deepEqual(found.map(({ severity }) => severity), ['note'], css + body);
     assert.match(found[0].message, why);
   }
-  // After the picture it counts again, and in a file of its own everything is the picture.
+  // After the picture it counts again, and a file with a drawing is one.
   const f = feature(t, [INK], { page: page('', '<svg><path/></svg>\n<p style="color: #123">x</p>') });
   assert.deepEqual(f.found('tokens').map(({ severity }) => severity), ['error']);
   f.editNode('design.json', 'PROTO-pay-aaaa', { files: ['prototype/logo.svg'] });
   f.write('prototype/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><style>a { fill: #123; }</style></svg>');
-  assert.deepEqual(f.found('tokens').map(({ severity }) => severity), ['note']);
+  assert.deepEqual(f.found('tokens'), []);
+});
+
+test('a token with a value for each theme knows both colors', (t) => {
+  const both = makeNode('TOK-both-aaaa', [], { name: '--both', value: { light: '#abcdef', dark: ['#123456'] } });
+  const found = brief(feature(t, [both], { page: page('p { color: #abcdef; background: rgb(18 52 86); }') }).found('tokens'));
+  assert.equal(found.length, 2);
+  for (const message of found) assert.match(message, /^error.*var\(--both\)/);
+});
+
+test('raw colors in scripts, classes and templates of a prototype are found', (t) => {
+  for (const body of ["<script>document.body.style.color = '#f00';</script>", '<p class="bg-[#f00] p-2">x</p>', '<script>el.innerHTML = `<b style="color: #f00">x</b>`;</script>']) {
+    const found = feature(t, [INK], { page: page('', body) }).found('tokens');
+    assert.deepEqual(found.map(({ line, severity }) => [line, severity]), [[5, 'error']], body);
+  }
 });
 
 test('one color with one reason is one note, also at many places', (t) => {

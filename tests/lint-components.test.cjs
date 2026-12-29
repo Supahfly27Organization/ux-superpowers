@@ -50,6 +50,10 @@ test('the message names the token that has this value, however it is written', (
     assert.match(f.found('src/Pay.css', `.pay { color: ${color}; }`)[0][2], /TOK-color-aaaa \(--color-wrong\)/, color);
   }
   assert.doesNotMatch(f.found('src/Pay.css', '.pay { color: #aabbcd; }')[0][2], /TOK-/);
+  // Another notation is the same color, and a token can stand for another one.
+  assert.match(f.found('src/Pay.css', '.pay { color: rgb(170 187 204); }')[0][2], /TOK-color-aaaa \(--color-wrong\)/);
+  f.editNode('tokens.json', 'TOK-color-aaaa', { value: undefined, $type: 'color', $value: { colorSpace: 'srgb', components: [1, 1, 1] } }, 'project');
+  assert.match(f.found('src/Pay.css', '.pay { color: #fff; }')[0][2], /TOK-color-aaaa/);
 });
 
 test('one color in one file is one problem that names the other lines', (t) => {

@@ -83,13 +83,19 @@ const colorKey = (text) => {
   return color ? [color.r, color.g, color.b, color.alpha].map((part) => Math.round(part * 255)).join() : text.toLowerCase().replace(/\s+/g, ' ');
 };
 
+/** The texts in the value of a TOK node: one, or several when it has a value for each theme. */
+function textsOf({ data: { $value, value } }) {
+  const flat = (one) => (one !== null && typeof one === 'object' && typeof one.colorSpace !== 'string' ? Object.values(one).flatMap(flat) : [valueText(one)]);
+  return ($value ?? value) == null ? [] : flat($value ?? value);
+}
+
 /** Every color in the values of the tokens, as a Map from colorKey() to the first node with it. A token that is only this color comes first. */
 function knownColors(nodes) {
   const known = new Map();
-  const tokens = [...nodes.values()].filter(({ kind }) => kind === 'TOK').map((node) => ({ node, text: textOf(node) }));
+  const tokens = [...nodes.values()].filter(({ kind }) => kind === 'TOK').flatMap((node) => textsOf(node).map((text) => ({ node, text })));
   const isPlain = ({ text }) => parseColor(text) !== null;
   for (const { node, text } of [...tokens.filter(isPlain), ...tokens.filter((one) => !isPlain(one))]) {
-    for (const { text: color } of findColors(text)) if (!known.has(colorKey(color))) known.set(colorKey(color), node);
+    for (const { text: color } of findColors(text, { names: true })) if (!known.has(colorKey(color))) known.set(colorKey(color), node);
   }
   return known;
 }

@@ -71,36 +71,21 @@ function* withLines(text, pattern) {
   }
 }
 
-/** A function that says of places in a page, asked from the front to the back, whether they are inside of an <svg>. */
-function pictureFinder(page) {
-  const tags = [...page.matchAll(/<(\/?)svg\b/gi)];
-  let [next, depth] = [0, 0];
-  return (index) => {
-    for (; next < tags.length && tags[next].index < index; next += 1) depth = Math.max(0, depth + (tags[next][1] ? -1 : 1));
-    return depth > 0;
-  };
-}
-
-/** The attributes with one of these names as {name, value, line, isInPicture}, also those in templates of a script. */
+/** The attributes with one of these names as {name, value, line}, also those in templates of a script. */
 function* attributesIn(html, names) {
   const pattern = new RegExp(String.raw`\s(${names.join('|')})\s*=\s*(?:"([^"]*)"|'([^']*)')`, 'gi');
-  const page = withoutComments(html);
-  const isInPicture = pictureFinder(page);
-  for (const { match: { 0: text, 1: name, 2: double, 3: single, index }, line } of withLines(page, pattern)) {
-    yield { name: name.toLowerCase(), value: double ?? single, line: line + countLines(text.slice(0, text.search(/\S/))), isInPicture: isInPicture(index) };
+  for (const { match: [text, name, double, single], line } of withLines(withoutComments(html), pattern)) {
+    yield { name: name.toLowerCase(), value: double ?? single, line: line + countLines(text.slice(0, text.search(/\S/))) };
   }
 }
 
-const inPicture = (declarations, isInPicture) => [...declarations].map((one) => ({ ...one, isInPicture }));
-
-/** Every declaration in the style blocks and style attributes of a page or a component file. `isInPicture` is true for those of an <svg>. */
+/** Every declaration in the style blocks and style attributes of a page or a component file. */
 function* declarationsInPage(html, options) {
   const page = withoutComments(html);
-  const isInPicture = pictureFinder(page);
-  for (const { match: { 1: open, 2: css, index }, line } of withLines(page, /(<style\b[^<>]*>)([^]*?)(?:<\/style\s*>|$)/gi)) {
-    yield* inPicture(declarationsIn(css, { ...options, line: line + countLines(open) }), isInPicture(index));
+  for (const { match: [, open, css], line } of withLines(page, /(<style\b[^<>]*>)([^]*?)(?:<\/style\s*>|$)/gi)) {
+    yield* declarationsIn(css, { ...options, line: line + countLines(open) });
   }
-  for (const { value, line, isInPicture: isSvg } of attributesIn(html, ['style'])) yield* inPicture(declarationsIn(value, { line }), isSvg);
+  for (const { value, line } of attributesIn(html, ['style'])) yield* declarationsIn(value, { line });
 }
 
 /** The declarations of a file by its ending. An ending that holds no CSS gives none. */
@@ -116,4 +101,4 @@ function* declarationsOf(file, text) {
 const isToolBar = ({ inside }) => inside.some((place) => !place.startsWith('@')
   && place.split(',').every((selector) => /^\s*\.tool(?![\w-])/.test(selector)));
 
-module.exports = { attributesIn, declarationsIn, declarationsOf, isToolBar };
+module.exports = { declarationsIn, declarationsOf, isToolBar };

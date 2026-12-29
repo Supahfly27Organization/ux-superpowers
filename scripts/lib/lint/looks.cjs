@@ -109,7 +109,7 @@ function reasonsIn(text) {
 
 const namesFont = (text, font) => new RegExp(`(?<![\\w-])${escaped(font)}(?![\\w-])`, 'i').test(text);
 const givesReason = (text, font) => namesFont(text, font) || (SYSTEM_FONTS.has(font) && /\b(?:system|device|platform)\b/i.test(text));
-const namesColor = (text, color) => findColors(text).some((one) => isSameColor(one.text, color));
+const namesColor = (text, color) => findColors(text.replace(/["']/g, ' ')).some((one) => isSameColor(one.text, color));
 
 function checkPrototype(node, { root, nodes, readText }, personality) {
   const { hasStyles, sizes, fonts, colors } = readLook(node, readText);

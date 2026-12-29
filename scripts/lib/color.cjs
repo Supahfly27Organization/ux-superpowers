@@ -26,9 +26,6 @@ const NAMED = Object.fromEntries(('aliceblue f0f8ff antiquewhite faebd7 aqua 00f
 const SYSTEM = new Set(('accentcolor accentcolortext activetext buttonborder buttonface buttontext canvas canvastext field fieldtext graytext '
   + 'highlight highlighttext linktext mark marktext selecteditem selecteditemtext visitedtext currentcolor').split(' '));
 
-/** The functions that write a color. parseColor() turns only the first five into numbers. */
-const FUNCTIONS = new Set(['rgb', 'rgba', 'hsl', 'hsla', 'oklch', 'hwb', 'lab', 'lch', 'oklab', 'color']);
-
 // ---- Reading one color
 
 /** No color is longer, apart from one with a calculation in it, which is not read anyway. */
@@ -163,43 +160,63 @@ function contrast(color, ground) {
 
 // ---- Finding colors in a CSS value
 
-/** Texts in quotes and addresses, which hold no colors, then what can be one, then brackets. */
-const TOKENS = /"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)|url\([^)]*(?:\)|$)|#[\w-]+|-*[a-z_][\w-]*\(?|[()]/gi;
+/** A color function without another function in it. */
+const FUNCTION = /(?<![\w$@.-])(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(([^()]*)\)/gi;
+const HEX = /(?<![\w&/#-])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])/gi;
+const WORD = /(?<![\w$@.#/-])[a-z]{3,20}(?![\w(./-])/gi;
+const ARGUMENT = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:%|deg|g?rad|turn)?$|^none$/i;
+/** Functions whose arguments are names of something else. */
+const LOOKUP = /(?:get|(?<![\w-])(?:theme|tokens?|attr|env))\([^()]*\)/gi;
+/** Quoted texts and addresses: "gold.png" and url(#fade) hold no color. The end can be missing. */
+const ADDRESS = /"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?|(?<![\w-])(?:url|src)\((?:[^()]|\([^()]*\))*\)?/gi;
 
-/**
- * The colors that stand in a CSS value themselves, as [{text, index, isMixed, isFallback}]. `isMixed` is true inside color-mix(), where the
- * color that people see is another one, and `isFallback` inside var(), where people see it only when the variable is missing. Not found
- * are colors that nobody sees, such as `transparent` and #0000, `currentColor`, the colors of the system such as CanvasText, and a function
- * that starts from a variable, such as rgb(from var(--ink) r g b / 50%).
- *
- * It takes any name of a color for one, so leave out values in which "red" can be something else, such as those of `grid-area`.
- */
-function findColors(value) {
-  const found = [];
-  /** The brackets around the current place. Of color functions inside each other, only the outer one counts. */
-  const open = [];
-  const add = (color) => {
-    if (parseColor(color.text)?.alpha !== 0) found.push(color);
-  };
-  for (const { 0: token, index } of value.matchAll(TOKENS)) {
-    const { isInColor = false, isMixed = false, isFallback = false } = open.at(-1) ?? {};
-    if (token === ')') {
-      const last = open.pop();
-      if (!last?.isColor) continue;
-      const text = value.slice(last.index, index + 1);
-      if (!/\bvar\(/i.test(text)) add({ text, index: last.index, isMixed, isFallback });
-    } else if (token.endsWith('(') && !/^['"]|^url\(/i.test(token)) {
-      const name = token.slice(0, -1).toLowerCase();
-      const isColor = !isInColor && FUNCTIONS.has(name);
-      open.push({
-        index, isColor, isInColor: isInColor || isColor, isMixed: isMixed || name === 'color-mix', isFallback: isFallback || name === 'var',
-      });
-    } else if (!isInColor) {
-      const isColor = token.startsWith('#') ? parseColor(token) : Object.hasOwn(NAMED, token.toLowerCase());
-      if (isColor) add({ text: token, index, isMixed, isFallback });
-    }
-  }
-  return found;
+const blank = (text) => ' '.repeat(text.length);
+
+/** The numbers of a color function, or null when one of its arguments is a variable or a calculation. */
+function numbersOf(name, args) {
+  const parts = args.split(/[\s,/]+/).filter(Boolean);
+  if (name.toLowerCase() === 'color') parts.shift(); // The color space.
+  return parts.length >= 3 && parts.every((part) => ARGUMENT.test(part)) ? parts : null;
 }
 
-module.exports = { NAMED, SYSTEM, contrast, findColors, isSameColor, parseColor };
+/** True for a color without any opacity. It is another way to write `transparent`. */
+function isInvisible(numbers) {
+  return numbers.length > 3 && Number.parseFloat(numbers[3]) === 0;
+}
+
+/**
+ * The fixed colors in the value of a property, as [{index, text}]. With `names` also words such as `white`: ask for them only
+ * where the value is known to be a color. Addresses and quoted texts hold none. Comments have to be taken out before.
+ */
+function findColors(value, { names = false } = {}) {
+  const found = [];
+  const add = (index, text) => found.push({ index, text });
+  let rest = value.replace(ADDRESS, blank).replace(FUNCTION, (text, name, args, index) => {
+    const numbers = numbersOf(name, args);
+    if (!numbers) return text;
+    if (!isInvisible(numbers)) add(index, text);
+    return blank(text);
+  });
+  rest = rest.replace(HEX, (text, index) => {
+    if (!/^#(?:...0|.{6}00)$/.test(text)) add(index, text);
+    return blank(text);
+  });
+  if (names) {
+    for (const { 0: text, index } of rest.replace(LOOKUP, blank).matchAll(WORD)) {
+      if (Object.hasOwn(NAMED, text.toLowerCase())) add(index, text);
+    }
+  }
+  return found.sort((a, b) => a.index - b.index);
+}
+
+/** The names of the functions around a place in a value, from the outside in: ["color-mix"] for "white" in "color-mix(in srgb, white, red)". */
+function functionsAround(value, index) {
+  const open = [];
+  for (const { 0: text, 1: name } of value.slice(0, index).matchAll(/(?<![\w-])([\w-]*)\(|\)/g)) {
+    if (text === ')') open.pop();
+    else open.push(name.toLowerCase());
+  }
+  return open;
+}
+
+module.exports = { SYSTEM, contrast, findColors, functionsAround, isSameColor, parseColor };

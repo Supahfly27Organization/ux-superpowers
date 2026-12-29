@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { colorsIn } = require('./raw-colors.cjs');
+const { findColors } = require('./color.cjs');
 const { findUses } = require('./style-uses.cjs');
 
 // Finds the places in a file that set how something looks. It knows no language completely: what it does not understand, it
@@ -12,6 +12,8 @@ const MARKUP_FILES = ['.html', '.htm', '.vue', '.svelte', '.astro'];
 const CODE_FILES = ['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.mts', '.cts'];
 /** How deep code in templates in code is followed. */
 const MAX_DEPTH = 8;
+/** How many blocks around a declaration are named. Nobody nests deeper on purpose. */
+const MAX_BLOCKS = 50;
 /** How far back the name is looked for that a value belongs to. */
 const LOOK_BACK = 300;
 
@@ -51,15 +53,17 @@ const maskCss = (css) => css.replace(CSS_SKIPPED, (text) => (/^[#@]\{/.test(text
 const ROOT_PART = /^(?:&|:root|html|body|:host(?:\([^()]*\))?|\.(?:dark|light)|\.theme[\w-]*|\[[\w-]*(?:theme|mode|scheme)[^\]]*\]|:(?:where|is|not)\([^()]*\)|\s)+$/;
 const isRoot = (selector) => selector.split(',').every((part) => ROOT_PART.test(part.trim()));
 
-/** True for "print" and "print and (color)", not for "screen, print". */
-const isPrintOnly = (media) => media.split(',').every((part) => /^\s*(?:only\s+)?print\b/i.test(part));
+/** True for "print" and "print and (color)", not for "screen, print". With forced colors the system decides, too. */
+const isPrintOnly = (media) => media.split(',').every((part) => /^\s*(?:(?:only\s+)?print\b|\(\s*forced-colors\s*:\s*active\s*\)\s*$)/i.test(part));
 
 /** The block that a line such as "@media print" or ".button" opens inside another block. */
 function openBlock(prelude, above) {
   const text = prelude.trim();
-  if (!text.startsWith('@')) return { ...above, isTop: false, isRoot: isRoot(text) };
+  const inside = above.inside.length < MAX_BLOCKS ? [...above.inside, text] : above.inside;
+  if (!text.startsWith('@')) return { ...above, inside, isTop: false, isRoot: isRoot(text) };
   return {
     ...above,
+    inside,
     isTop: false,
     isRoot: above.isRoot || /^@(?:theme|property)\b/.test(text),
     isPrint: above.isPrint || (/^@media\b/.test(text) && isPrintOnly(text.slice('@media'.length))),
@@ -85,13 +89,13 @@ function addDeclaration(add, css, at, [from, to], block) {
   let place = block.isPrint ? 'unsure' : 'style';
   if (block.isRoot && (name.startsWith('--') || name === 'initial-value')) place = 'definition';
   else if (isVariable) place = block.isTop ? 'variable' : 'unsure';
-  add({ at: at + from + colon + 1, name, value: text.slice(colon + 1), place, names: COLOR_PROPERTY.test(name) });
+  add({ at: at + from + colon + 1, name, value: text.slice(colon + 1), place, names: COLOR_PROPERTY.test(name), inside: block.inside });
 }
 
 /** Adds every declaration of a style sheet, of nested rules too, or of a `style` attribute. `at` is where the text starts. */
 function readCss(add, source, at = 0, isPrint = false) {
   const css = maskCss(source);
-  const blocks = [{ isTop: true, isRoot: false, isPrint }];
+  const blocks = [{ isTop: true, isRoot: false, isPrint, inside: [] }];
   let [start, depth] = [0, 0];
   for (const { 0: sign, index } of css.matchAll(/[{}();]/g)) {
     if (sign === '(') depth += 1;
@@ -242,7 +246,7 @@ function hasOwnColors(masked) {
 /** The whole text as one color, where the name does not say that it is a style. A number or an address can look the same. */
 function isLikelyColor(text, name) {
   const trimmed = text.trim();
-  const [color] = colorsIn(trimmed);
+  const [color] = findColors(trimmed);
   if (color?.text !== trimmed || NO_STYLE.test(name)) return false;
   if (!trimmed.startsWith('#') || /colou?r|fill|stroke|background|tint|shade/.test(name)) return true;
   return trimmed.length > 5 && !/^#(?:\d+|facade|decade|deface|efface|accede|beaded)$/i.test(trimmed);
@@ -293,8 +297,12 @@ function addTemplate(add, code, { start, end, holes }, { before, at, depth, ...c
   for (const [from, to] of holes) readCode(add, code.slice(from + 2, to - 1), { ...inherited, at: at + from + 2, depth: depth + 1 });
 }
 
-/** Reads the `<style>` blocks of markup and gives the rest, with these blocks blank. */
-function takeStyleBlocks(add, code, at) {
+/** Reads the `<style>` blocks of markup and gives the rest, with these blocks and all comments blank. */
+function takeStyleBlocks(add, source, at) {
+  const code = source.replace(/<!--[^]*?(?:-->|$)/g, blank);
+  const drawings = partFinder(findDrawings(code, code).map(({ start, end }) => [start, end]));
+  // A drawing can bring its own style sheet, as many logos do.
+  const addDrawn = (style) => add(style.place === 'style' ? { ...style, place: 'unsure' } : style);
   const parts = [];
   let done = 0;
   const lower = code.toLowerCase();
@@ -304,7 +312,7 @@ function takeStyleBlocks(add, code, at) {
     if (open < 0 || end < 0) break;
     // Sass without braces and Stylus have another grammar.
     const tag = lower.slice(start, open);
-    if (!/\blang=["']?(?:sass|styl)/.test(tag)) readCss(add, code.slice(open + 1, end), at + open + 1, isPrintTag(tag));
+    if (!/\blang=["']?(?:sass|styl)/.test(tag)) readCss(drawings(start) ? addDrawn : add, code.slice(open + 1, end), at + open + 1, isPrintTag(tag));
     parts.push(code.slice(done, start), blank(code.slice(start, end)));
     done = end;
   }
@@ -405,13 +413,14 @@ function isTokenFile(file, text) {
 const isTestFile = (file) => /\.(?:test|spec|stories|story|cy)\.[^/]+$|(?:^|\/)(?:__\w+__|tests?|e2e|cypress|fixtures|\.storybook)\//i.test(file);
 
 /**
- * Every place in a file that sets how something looks, as [{at, name, value, place, names}]:
+ * Every place in a file that sets how something looks, as [{at, name, value, place, names, inside}]:
  *
  * - `at`: where the value starts in the text, or at most a few characters before
  * - `name`: the CSS property, or null
  * - `names`: whether a word such as "white" in the value is a color, or "unsure" where it can be the name of a token
  * - `place`: `style` when it is certainly shown like this, `unsure` when it may be something else, `variable` for a variable of
  *   Sass or Less at the top of a file, and `definition` for the value of a token
+ * - `inside`: what stands before the blocks around a declaration of CSS, from the outside in. Elsewhere it is not there
  *
  * Empty for a test, a drawing (`.svg`), a kind of file that it does not know, and Sass without braces.
  */

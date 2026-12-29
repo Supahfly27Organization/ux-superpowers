@@ -1,10 +1,11 @@
 'use strict';
 
-const { SYSTEM, findColors, isSameColor, parseColor } = require('../color.cjs');
-const { attributesIn, declarationsOf, isToolBar } = require('../css.cjs');
+const { SYSTEM, findColors, functionsAround, isSameColor, parseColor } = require('../color.cjs');
+const { isToolBar } = require('../css.cjs');
 const { readExistingTokens } = require('../existing-tokens.cjs');
 const { DESIGNED } = require('../gates.cjs');
-const { cleanText } = require('../text.cjs');
+const { findStyles } = require('../style-source.cjs');
+const { cleanText, lineFinder } = require('../text.cjs');
 const { LIMITS, colorKey, colorOf, isObject, knownColors, referenceIn, resolveToken } = require('../token-values.cjs');
 
 /** The types of the format of the Design Tokens Community Group. */
@@ -52,67 +53,52 @@ function explainValue(node, nodes) {
 
 // ---- Raw colors in a prototype
 
-/** Where the name of a color means that color. In "grid-area: red" it does not. */
-const TAKES_NAMES = /color$|^(?:background|border|outline|column-rule|text-decoration|fill|stroke|box-shadow|text-shadow|filter|backdrop-filter)/i;
-/** In a mask, black only means "visible". */
-const MASK = /^(?:-webkit-)?mask/i;
-const SVG_COLORS = ['fill', 'stroke', 'stop-color', 'flood-color', 'color', 'bgcolor'];
-
-/** Colors by name count only where the property takes colors, or as the whole value of a variable. */
-function colorsOf({ name, value }) {
-  const isPlainName = name.startsWith('--') && parseColor(value) !== null;
-  return findColors(value).filter(({ text }) => /[#(]/.test(text) || isPlainName || (TAKES_NAMES.test(name) && !name.startsWith('--')));
-}
-
 /** The dark theme and other places where a variable may have another value than its token. */
-const isElsewhere = ({ inside }) => inside.some((place) => !/^@layer\b/i.test(place) && !/^(?::root|:host|html|body|,|\s)+$/i.test(place));
+const isElsewhere = ({ inside = [] }) => inside.some((place) => !/^@(?:layer|property)\b/i.test(place) && !/^(?::root|:host|html|body|,|\s)+$/i.test(place));
 
 /** What a variable of the prototype says that the tokens do not, or null. */
-function explainVariable(declaration, known, named) {
+function explainVariable(style, known, named) {
+  const value = style.value.trim();
   // A theme has nodes of its own, so several can have this name.
-  const tokens = named.get(declaration.name) ?? [];
-  if (tokens.length && parseColor(declaration.value)) {
-    if (isElsewhere(declaration) || tokens.some(({ text }) => isSameColor(declaration.value, text))) return null;
-    return `${declaration.name} is ${quote(declaration.value)} here, and ${tokens[0].id} says ${quote(tokens[0].text)}: make them the same`;
+  const tokens = named.get(style.name) ?? [];
+  if (tokens.length && parseColor(value)) {
+    if (isElsewhere(style) || tokens.some(({ text }) => isSameColor(value, text))) return null;
+    return `${style.name} is ${quote(value)} here, and ${tokens[0].id} says ${quote(tokens[0].text)}: make them the same`;
   }
-  const odd = colorsOf(declaration).find(({ text }) => !known.has(colorKey(text)));
-  if (!odd || isElsewhere(declaration)) return null;
-  return `${declaration.name} has the color ${quote(odd.text)}, which no token has: use a token, or add this one as a TOK node`;
+  const odd = findColors(value, { names: parseColor(value) !== null }).find(({ text }) => !known.has(colorKey(text)));
+  if (!odd || isElsewhere(style)) return null;
+  return `${style.name} has the color ${quote(odd.text)}, which no token has: use a token, or add this one as a TOK node`;
 }
 
-const PICTURE = 'stands in a picture. That is right for a logo or an illustration; in an icon, use currentColor or a token';
-/** Why a raw color can be right in this place, as a text about it, or null when it is an error. */
-function excuse({ name, inside, isInPicture }, { isMixed, isFallback }, file) {
-  if (isMixed) return 'is mixed into another color on the spot: a token could hold the result';
-  if (isFallback) return 'is the fallback of a variable: nobody sees it as long as the variable is there, so it can go';
-  if (isInPicture || /\.svg$/i.test(file)) return PICTURE;
-  if (inside.some((place) => /^@media\b[^,]*\b(?:print|forced-colors)\b/i.test(place))) return 'is only for print or forced colors: check that it has to differ';
-  if (name === 'initial-value') return 'is the start value in @property, which cannot take a variable: keep it the same as the token';
-  return null;
+/** Why a raw color can be right in this place, or null when it is an error. */
+function excuse({ value, place }, index) {
+  const around = functionsAround(value, index);
+  if (around.includes('var')) return 'is the fallback of a variable: nobody sees it as long as the variable is there, so it can go';
+  if (around.includes('color-mix')) return 'is mixed into another color on the spot: a token could hold the result';
+  return place === 'style' ? null : 'stands where it can be right, as in a picture, for print or in data. If people see it as a part of the design, use a token';
 }
 
 function checkFile({ id }, file, text, { known, named }) {
+  const lineOf = lineFinder(text);
   const problem = (severity, line, message) => ({ id, file, line, message, severity });
   /** Every raw color once for each reason, with its lines. */
   const raw = new Map();
-  const add = (color, line, reason) => {
-    const key = `${colorKey(color)} ${reason}`;
-    if (raw.has(key)) raw.get(key).lines.push(line);
-    else raw.set(key, { color, reason, lines: [line] });
-  };
   const notes = [];
-  for (const declaration of declarationsOf(file, text)) {
-    const { name, line } = declaration;
-    if (isToolBar(declaration) || MASK.test(name)) continue;
-    if (name.startsWith('--')) {
-      const message = explainVariable(declaration, known, named);
-      if (message) notes.push(problem('note', line, message));
+  for (const style of findStyles(file, text)) {
+    const { at, name, value, place, names, inside = [] } = style;
+    if (isToolBar({ inside })) continue;
+    if (name?.startsWith('--') || ['definition', 'variable'].includes(place)) {
+      const message = name && explainVariable(style, known, named);
+      if (message) notes.push(problem('note', lineOf(at), message));
       continue;
     }
-    for (const color of colorsOf(declaration)) add(color.text, line, excuse(declaration, color, file));
-  }
-  for (const { value, line } of attributesIn(text, SVG_COLORS)) {
-    if (/\.(?:html?|svg)$/i.test(file) && parseColor(value)?.alpha) add(value, line, PICTURE);
+    for (const { index, text: color } of findColors(value, { names })) {
+      const isName = names === 'unsure' && /^\w+$/.test(color);
+      const reason = excuse(isName ? { value, place: 'unsure' } : style, index);
+      const key = `${colorKey(color)} ${reason}`;
+      if (!raw.has(key)) raw.set(key, { color, reason, lines: [] });
+      raw.get(key).lines.push(lineOf(at + index));
+    }
   }
   const colors = [...raw.values()].map(({ color, reason, lines: [first, ...more] }) => {
     const others = [...new Set(more)].filter((line) => line !== first);

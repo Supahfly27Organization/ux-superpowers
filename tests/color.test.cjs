@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { contrast, findColors, isSameColor, parseColor } = require('../scripts/lib/color.cjs');
+const { contrast, findColors, functionsAround, isSameColor, parseColor } = require('../scripts/lib/color.cjs');
 const { assertGrowsInProportion } = require('./helpers.cjs');
 
 const two = (number) => Math.round(number * 100) / 100;
@@ -81,22 +81,73 @@ test('two notations can be the same color', () => {
   assert.ok(!isSameColor('var(--a)', 'var(--b)'));
 });
 
-test('the raw colors in a CSS value are found, each with its place', () => {
-  const found = (value) => findColors(value).map(({ text }) => text);
-  assert.deepEqual(findColors('1px solid #FFF'), [{ text: '#FFF', index: 10, isMixed: false, isFallback: false }]);
-  assert.deepEqual(found('0 1px 2px rgb(0 0 0 / 20%), 0 0 0 1px hsl(0, 0%, 50%)'), ['rgb(0 0 0 / 20%)', 'hsl(0, 0%, 50%)']);
-  assert.deepEqual(found('linear-gradient(90deg, Red 0 1px, transparent 1px 4px)'), ['Red']);
-  assert.deepEqual(found('lab(50% 0 0) oklab(1 0 0) color(display-p3 1 0 0) hwb(0 0% 0%) lch(1 2 3)'),
-    ['lab(50% 0 0)', 'oklab(1 0 0)', 'color(display-p3 1 0 0)', 'hwb(0 0% 0%)', 'lch(1 2 3)']);
-  assert.deepEqual(found('rgb(calc(1 * (2 + 3)) 0 0)'), ['rgb(calc(1 * (2 + 3)) 0 0)']);
-  assert.deepEqual(findColors('var(--ink, #000)'), [{ text: '#000', index: 11, isMixed: false, isFallback: true }]);
-  assert.deepEqual(findColors('color-mix(in oklch, var(--ink), white 20%)'), [{ text: 'white', index: 32, isMixed: true, isFallback: false }]);
+// ---- Finding colors in a CSS value
+
+const found = (text, options) => findColors(text, options).map((one) => one.text);
+
+test('finds colors in every notation, at their place', () => {
+  assert.deepEqual(findColors('1px solid #B3261E'), [{ index: 10, text: '#B3261E' }]);
+  assert.deepEqual(found('#fff'), ['#fff']);
+  assert.deepEqual(found('#ffff'), ['#ffff']);
+  assert.deepEqual(found('#112233cc'), ['#112233cc']);
+  assert.deepEqual(found('0 1px 2px rgb(0 0 0 / 20%), 0 0 1px rgba(10, 20, 30, .5)'), ['rgb(0 0 0 / 20%)', 'rgba(10, 20, 30, .5)']);
+  for (const color of ['hsl(210 50% 40%)', 'hsla(210deg, 50%, 40%, 1)', 'hwb(0.5turn 0% 0%)', 'lab(50% 40 59)', 'lch(52% 72 none)',
+    'oklab(.4 .1 -.1)', 'oklch(62% 0.2 29)', 'color(display-p3 1 0.5 0)', 'RGB(1,2,3)']) {
+    assert.deepEqual(found(`linear-gradient(${color}, transparent)`), [color]);
+  }
+});
+
+test('finds names of colors only when asked, and only as whole words', () => {
+  assert.deepEqual(found('white'), []);
+  assert.deepEqual(found('1px solid White', { names: true }), ['White']);
+  assert.deepEqual(found('var(--red) red-ish -red my_red redder $red @red .red', { names: true }), []);
+});
+
+test('leaves alone what is no fixed color, or no color at all', () => {
+  for (const text of ['currentColor', 'transparent', 'inherit', 'none', 'CanvasText', 'var(--color-ink)', 'theme(colors.red.500)',
+    'rgb(var(--ink) / 50%)', 'rgb(from var(--ink) r g b / 50%)', 'rgba($ink, 0.5)', 'hsl(var(--h), 50%, 40%)', '#12', '#12345', '#1234567',
+    '#fade-in', '#addition', 'a#fff', '&#169;', '#fff_x']) {
+    assert.deepEqual(found(text, { names: true }), [], text);
+  }
+});
+
+test('an address or a quoted text holds no color', () => {
+  for (const text of ['url(/images/gold.png)', 'url(red.png) no-repeat', 'url(#fade)', 'url( "#bed" )', "url('/tan/#fff.png')", 'URL(#fff)', 'url(/red',
+    'image-set("gold.png" 1x, "#fff" 2x)', 'src("red")', 'images/red/x red.png', String.raw`url(\'red.png\')`]) {
+    assert.deepEqual(found(text, { names: true }), [], text);
+  }
+  assert.deepEqual(found('url(/tan.png) center / cover red', { names: true }), ['red']);
+});
+
+test('a long text takes no time', () => {
+  for (const text of ['a.'.repeat(40_000), 'a'.repeat(80_000), '1'.repeat(80_000), `rgb(${'1'.repeat(80_000)} 2 x)`, 'url('.repeat(20_000), 'rgb('.repeat(20_000)]) {
+    const start = performance.now();
+    findColors(text, { names: true });
+    const time = Math.round(performance.now() - start);
+    assert.ok(time < 1000, `${text.slice(0, 10)}: ${time} ms`);
+  }
+});
+
+test('a color that nobody can see is like transparent', () => {
+  for (const text of ['#fff0', '#00000000', 'rgba(0, 0, 0, 0)', 'rgb(0 0 0 / 0%)', 'rgb(0 0 0 / 0.0)']) assert.deepEqual(found(text), [], text);
+});
+
+test('the color inside another function counts once', () => {
+  assert.deepEqual(found('darken(#b3261e, 10%)'), ['#b3261e']);
+  assert.deepEqual(found('rgba(#000, .5)'), ['#000']);
+  assert.deepEqual(found('rgb(from #b3261e r g b / 50%)'), ['#b3261e']);
 });
 
 test('what only looks like a color is not one', () => {
-  const none = ['var(--red)', 'rgb(0 0 0 / 0)', '#0000', 'hsl(0 0% 0% / 0%)', 'currentColor', 'transparent', 'inherit', 'CanvasText', 'url(#fff)', 'url("a#fff.svg") no-repeat', '"red #fff"', "'white'", 'url(red.svg)',
-    'redish', 'dark-red', 'red-100', '--red', '#12345', 'rgb(from var(--ink) r g b / 50%)', 'rgb(var(--ink-rgb) / 20%)', 'rgb(1 2 3', '1px solid'];
-  for (const value of none) assert.deepEqual(findColors(value), [], value);
+  const none = ['var(--red)', 'url(#fff)', 'url("a#fff.svg") no-repeat', '"red #fff"', "'white'", 'url(red.svg)', 'redish', 'dark-red', 'red-100', '--red',
+    'rgb(var(--ink-rgb) / 20%)', 'rgb(1 2 3', 'rgb(calc(1 * (2 + 3)) 0 0)', 'get(red)', 'theme("red")', 'hsl(0 0% 0% / 0%)', '#0000'];
+  for (const value of none) assert.deepEqual(findColors(value, { names: true }), [], value);
+});
+
+test('the functions around a place in a value are named', () => {
+  assert.deepEqual(functionsAround('color-mix(in oklch, var(--ink), white 20%)', 32), ['color-mix']);
+  assert.deepEqual(functionsAround('linear-gradient(red, var(--ink, #000))', 32), ['linear-gradient', 'var']);
+  assert.deepEqual(functionsAround('var(--ink) #000', 11), []);
 });
 
 test('a long value takes no longer than in proportion', async (t) => {
