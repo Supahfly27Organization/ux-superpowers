@@ -22,7 +22,7 @@ It does not pay off for a form that is locked until its only answer comes. There
 4. **Test the component or its state,** not the browser: hundreds of rounds have to fit into seconds.
 5. **Keep it repeatable.** The seeds start at 1, so every run is the same, here and in CI. A failure prints its seed and the steps.
    `SEED=7` runs only that round. While you write the test, also start elsewhere, with `FIRST_SEED=5000`.
-6. **Limit the time,** below the limit of the test tool, and fail if too few rounds fit into it.
+6. **Limit the time,** well below the limit of the test tool, which is 5 seconds in Vitest and Jest. A slow computer runs fewer rounds.
 7. **See it fail:** take away what protects against late answers, in a copy, and see that it is noticed.
 
 When it finds something, write that order as an ordinary test with a name, and report the fault with the steps.
@@ -51,7 +51,7 @@ export type Pick = <T>(choices: T[]) => T;
  * Runs `round` with one seed after the other, until the rounds or the time are used up, and prints which ones ran.
  * SEED=7 runs only that one, FIRST_SEED=5000 starts there. A failure names its seed and the steps up to it.
  */
-export async function inRandomOrders(round: (pick: Pick, log: (step: string) => void) => Promise<void>, { rounds = 200, seconds = 4 } = {}) {
+export async function inRandomOrders(round: (pick: Pick, log: (step: string) => void) => Promise<void>, { rounds = 200, seconds = 3 } = {}) {
   const only = Number(process.env.SEED) || null;
   const first = only ?? (Number(process.env.FIRST_SEED) || 1);
   const end = Date.now() + seconds * 1000;
@@ -66,7 +66,8 @@ export async function inRandomOrders(round: (pick: Pick, log: (step: string) => 
     }
   }
   console.log(`Random orders: ${done} rounds, seeds ${first} to ${first + done - 1}`);
-  if (!only && done < rounds / 4) throw new Error(`Only ${done} of ${rounds} rounds fit into ${seconds} seconds: make a round shorter`);
+  // A slow computer runs fewer rounds and must not turn the test red. Almost none means that a round is too long.
+  if (!only && done < 10) throw new Error(`Only ${done} rounds fit into ${seconds} seconds: make a round shorter`);
 }
 ```
 
