@@ -20,8 +20,8 @@ UX. Propose visible changes as separate work.
 | New screen or ability | `feature` | All but `brief` | [Feature](../../../playbooks/new-feature.md) |
 | Existing screens change | `redesign` | All but `brief` | [Redesign](../../../playbooks/redesign.md) |
 | Judge a UI, change nothing | `audit` | None, only findings | [Audit](../../../playbooks/audit.md) |
-| Restore intended behavior; clean up UI code | `bugfix`, `refactor` | Only `verified`: tests, sometimes `ux-verification` | None |
-| Urgent production fix | `emergency` | Only `verified`, which `ux exception` can postpone | None |
+| Restore intended behavior; clean up UI code | `bugfix`, `refactor` | Only `verified`: tests, sometimes `ux-verification` | [Short](references/file-formats.md#other-types-of-work) |
+| Urgent production fix | `emergency` | Only `verified`, which `ux exception` can postpone | [Short](references/file-formats.md#other-types-of-work) |
 
 **Read the playbook first.** Its rows say which skill comes when, who does it and who signs. Skip rows of a module that
 `config.json` turns off.
@@ -62,9 +62,9 @@ Without a project, offer `ux init`. If the person declines, leave this skill.
 
 "Looks great" or "continue" in chat is feedback, not an approval. Answer it with a request:
 
-1. Run `ux lint <feature>`. Correct its errors, or name them to the person. Then run `ux request <feature> <checkpoint>`, or `ux show <code>` if `ux status`
-   names a pending request. For shared files, `<feature>` is `project`. If something is missing, settle it and run `ux request` again: the
-   old code no longer works.
+1. Run `ux lint <feature>`. Correct its errors, or name them to the person. Then run `ux request <feature> <checkpoint>`, or
+   `ux show <code>` if `ux status` names a pending request. For shared files, `<feature>` is `project`. If something is missing,
+   settle it and run `ux request` again: the old code no longer works.
 2. Tell the person, who may not see command output:
    - what it covers and what changed, in plain words, and which files to open;
    - open findings and earlier rejections;

@@ -17,13 +17,12 @@ Nothing exists yet, and somebody wants a shop, an app or a tool. The first part 
 - A part is what somebody can do from start to finish, on a few screens, and it can be tried when it is built. A shop: products, cart,
   checkout and payment, account and orders.
 - First comes a part that the product is nothing without, with a screen that is hard enough to judge a look by.
+- What it needs from a later part, such as an account, is assumed, and the brief says so.
 - Name what is no screen and comes from elsewhere: the server, a contract for payments, legal texts, hosting.
 
 The brief covers the whole product and is signed in the first part. Create only that one now.
 
-## The first part, as a draft
-
-Nobody signs anything here yet.
+## The first part, as an unsigned draft
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
@@ -35,13 +34,13 @@ Nobody signs anything here yet.
 | 8 | `wireframe-design` | ux | `ux-architect` | Grey pages: what stands where | – |
 | 9 | `ux-writing` | ux | `ux-content-designer` | First texts, in the voice that the brief asks for | – |
 
-The main menu already names the later parts, with an address as target. Otherwise each new part changes the menu and reopens the
-`structure` of the first one. Row 7 says what people see behind such an entry until its part is built.
+The menu already names the later parts, with an address as target. Otherwise each of them reopens this `structure`. Row 7 says what
+people see behind such an entry until its part is built.
 
 ## The look and the system, once
 
-The look needs real screens, and the screens wait for the shared components. So both are signed here, in this order. A skill that ends
-with a request for one of these signatures waits for its row.
+The look needs real screens, and the screens wait for the shared components. So both are signed here. A skill that ends with a request
+for one of these signatures waits for its row.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
@@ -51,9 +50,13 @@ with a request for one of these signatures waits for its row.
 | 13 | Signature | all | Main session | The look, the system and the architecture as one. Before that, each screen gets the shared components it uses into its `deps` | Signs `foundation` |
 | 14 | Signature, directly after it | all | Main session | The screens of the first part | Signs `structure` |
 
-A brand or a design system that exists replaces row 10. Afterwards row 15 gives the first texts the voice of `personality.md`.
+A brand or a design system that exists replaces row 10. After row 14 set up the empty app, with its tools for tests and pictures. Row 15
+then gives the texts the voice of `personality.md`.
 
 ## From the texts to the running app
+
+Reviews need pictures of every screen, and the last rows an app that runs. Try both early. Agree who builds what the server lacks: no
+skill here does.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|

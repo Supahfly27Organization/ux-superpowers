@@ -42,9 +42,11 @@ function nextCommand(root, inProgress, pending, configErrors) {
   if (configErrors.length || inProgress.length !== 1) return uxCommand('status');
   // The person has been asked already, and may not have the request before them any more.
   if (pending.length) return uxCommand(`show ${pending[0].code}`);
-  const [{ feature }] = inProgress;
+  const [{ feature, changeType }] = inProgress;
   if (!safeOwner(feature)) return statusCommand(feature);
   const [issue] = openIssues(root, { kind: 'feature', features: [feature], components: [] });
+  // A new product needs its look before its structure is signed. Only ux status says what is missing for that.
+  if (changeType === 'greenfield' && issue?.waitsAt.checkpoint === 'structure') return statusCommand(feature);
   return issue?.next ?? statusCommand(feature);
 }
 

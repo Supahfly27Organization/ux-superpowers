@@ -9,7 +9,7 @@ A fix that only restores what was intended is no feature. Many changes to screen
 
 ## Once for the project
 
-Skip what is there.
+Skip what is there. `ux status` does not ask for these rows.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
@@ -29,7 +29,8 @@ Skip what is there.
 | 9 | `interaction-design` | ux | `ux-architect` | What each screen shows and does in every state and window | – |
 | 10 | `wireframe-design` | ux | `ux-architect` | Grey pages. For a small change only the part that changes | Signs `structure`, with the brief in it |
 
-A row with "if" that does not apply is left out without asking. Say in one sentence which ones you left out.
+A row with "if" that does not apply is left out without asking. Say in one sentence which ones you left out. For one small screen, one
+agent can do rows 6 to 10 in one go.
 
 **The look is not chosen again.** The new screen looks like the app. A wish for another look is a redesign.
 
@@ -37,6 +38,9 @@ A row with "if" that does not apply is left out without asking. Say in one sente
 screens: those closest to the new one, and one with the menu.
 
 ## From the texts to the running app
+
+Reviews need pictures of every screen, and the last rows an app that runs. Try both early. Agree who builds what the server lacks: no
+skill here does.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|

@@ -41,6 +41,9 @@ If the person has findings already, such as from an earlier audit, take those.
 
 ## From the texts to the running app
 
+Reviews need pictures of every screen, and the last rows an app that runs. Try both early. Agree who builds what the server lacks: no
+skill here does.
+
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
 | 15 | `ux-writing` | ux | `ux-content-designer` | `COPY`: every text, in the voice of the product | – |

@@ -123,6 +123,20 @@ describe('hooks', { concurrency: 8 }, () => {
     assert.ok(config > 0 && config < artifact && artifact < feature, text);
   });
 
+  it('session start lets ux status say what a new product needs before its structure is signed', async (t) => {
+    const next = async (changeType) => {
+      const project = setup(t);
+      const feature = JSON.parse(fs.readFileSync(path.join(project.root, project.dir, 'feature.json'), 'utf8'));
+      project.write(`${project.dir}/feature.json`, { ...feature, changeType });
+      project.passUpTo('foundation');
+      if (changeType === 'greenfield') project.decide('checkout', 'brief');
+      return /^Next: (.*)$/m.exec(contextOf(await hook(project, 'session-start')))[1];
+    };
+    assert.match(await next('feature'), /request checkout structure$/);
+    // The look comes first, and only ux status knows whether it is there.
+    assert.match(await next('greenfield'), /status checkout$/);
+  });
+
   it('session start text stays within 2,000 characters with 50 features', async (t) => {
     const project = setup(t);
     for (let i = 0; i < 50; i += 1) {
