@@ -52,7 +52,7 @@ Set aside: a list of beds with a check box, and the paper on the shed.
 | "The beans are taken", only wide | The name on the path to the beans, and at the right what else is dry | Today's place in the week has the name | The beans under "taken", with their old place still open |
 | Beds in the first view | 12 | 2 | 7 |
 | A choice is | Touching the field | "I will", for both or one | Moving the bed over the line |
-| Typeface | Roboto Slab on all systems, a file with the app (Apache 2.0). The pictures show Cambria in its place | Constantia on Windows, Charter on Apple, Noto Serif on Android | Bahnschrift on Windows, Avenir Next Condensed on Apple, Roboto Condensed on Android |
+| Typeface, and why | Roboto Slab on all systems, a file with the app (Apache 2.0). The pictures show Cambria in its place. Its thick feet stay readable in the sun | Constantia on Windows, Charter on Apple, Noto Serif on Android. The letters of a book suit a sentence that somebody says | Bahnschrift on Windows, Avenir Next Condensed on Apple, Roboto Condensed on Android. Narrow letters let one word fill the screen |
 | Colors | Leaf green, earth brown | White on beet red | Black, sun yellow |
 | Lowest contrast of a text | 6.4 | 8.8 | 12.0 |
 

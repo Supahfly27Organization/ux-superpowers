@@ -21,14 +21,15 @@ Find out what this product should feel like, show it in three different directio
 
 ### 1. Traits
 
-Write three traits, each as "is, is not". Take from liked products what they do, never how they look. Each trait must show in at least
-three of these: type, color, shape, density, motion, imagery, wording, behavior. For each, write what somebody sees who looks at a still
-picture for five seconds: "the date is four times as large as the rest". A trait that no picture can show goes.
+Write three traits, each as "is, is not". Take from liked products what they do, never how they look. The three are far apart: no two
+could be mixed up. Each would be wrong for a bland page, and for some other good product. Each must show in at least three of these: type,
+color, shape, density, motion, imagery, wording, behavior. For each, write what somebody sees in a still picture within five seconds: "the
+date is four times as large as the rest". A trait that no picture can show goes.
 
 ### 2. Three ideas that carry the traits
 
-Read [three directions](references/directions.md) first. Collect ideas from three places. From each, take the one whose **largest thing on
-the screen carries at least two traits by itself**. If none does, look for another idea. Never add a trait afterwards, as a color. Then fill in the table there, before any HTML.
+Read [three directions](references/directions.md). Collect ideas from three places. From each, take the one whose **largest thing on the
+screen carries at least two traits by itself**. If none does, look for another idea. Then fill in the table there, before any HTML.
 
 ### 3. Build each one
 
@@ -41,7 +42,7 @@ the screen carries at least two traits by itself**. If none does, look for anoth
 
 ### 4. Look, let a stranger look, correct
 
-1. Open every picture. Go through "Craft" in the reference, and correct what you find. Then put the three side by side, small and gray. If
+1. Go through "Craft" in the reference with every picture, and correct what you find. Then put the three side by side, small and gray. If
    two look alike, replace one idea, not its colors.
 2. The main session gives a new agent only the pictures, without names, traits or this skill. It asks: which three words describe each as
    a person, what do you remember, what is the worst fault, is the wide window only the narrow one made wider?
@@ -51,16 +52,16 @@ the screen carries at least two traits by itself**. If none does, look for anoth
 ### 5. Let the person choose
 
 Show the pictures side by side. Say what each direction is best at, what it costs, what the strangers said, and which one you recommend.
-The person chooses, or asks for a change. Then complete `personality.md` and go on with the skill `design-system`.
+After the choice, complete `personality.md` and go on with the skill `design-system`.
 
 ## Write
 
 `ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`. A finished one: [example](references/example.md).
 
-- `docs/ux-superpowers/project/personality.md`, with the headings of the example. As long as nobody has chosen, "Choice" says "open" and
-  what you recommend.
-- `directions/` in the folder of the feature: one HTML file for each direction that opens without a server, and its pictures. Nobody signs
-  them, so no node lists them.
+- `docs/ux-superpowers/project/personality.md`, with the headings of the example. Until somebody chooses, "Choice" says "open" and what
+  you recommend.
+- `directions/` in the folder of the feature: one HTML file for each direction that opens without a server, and its pictures. No node
+  lists them.
 
 `ux lint` does not read `directions/`. Work out the contrast of each text as the reference shows, and write down the lowest
 value of each direction.

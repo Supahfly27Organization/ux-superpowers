@@ -33,9 +33,8 @@ requirement gives the rule.
 product. Which of the traits would a stranger name? Take the idea with two or more. "Generous" is a thing that is larger than it has to be,
 not a soft background. "Exact" is a mark at one precise place, not a technical typeface.
 
-**Then ask what drowns it.** Shapes, ground and type speak too, and a stranger hears the loudest of them. Round drawings on a warm color say
-"friendly", whatever the trait was. Heavy white type on a strong color says "loud" sooner than "bold". Write down the word that a stranger
-would say by mistake, and change what causes it.
+**Then ask what drowns it.** Shapes, ground and type have a character of their own, and a stranger hears the strongest of them. Cover the
+largest thing: what does the rest say? Write down the word that a stranger would say by mistake, and change what causes it.
 
 ## The table, before any HTML
 
@@ -50,7 +49,7 @@ would say by mistake, and change what causes it.
 | Lost state: only the wide picture shows | | | |
 | Items in the first view of a phone | | | |
 | How a choice is made | | | |
-| Typeface on each system of the brief | | | |
+| Typeface on each system of the brief, and its reason from this product | | | |
 | Ground and colors | | | |
 
 Read each row across. Two cells that say the same in other words, such as "list" and "table", are alike: change the idea. No cell stays
@@ -77,10 +76,11 @@ content, it stays together in one group. Never pull its parts apart to fill the 
 
 ## Type and color
 
-- **Name the typeface for each system of the brief,** as in "Constantia on Windows, Charter on Apple, Noto Serif on Android". No two
-  directions share one on any system. Android has little more than Roboto, Roboto Condensed and Noto Serif, and many typefaces come with
-  Office and not with Windows. If the systems have nothing that fits, propose a font file with an open license that ships with the app: name
-  it, its license, and what the picture shows in its place. Load nothing from a font service, and download nothing without a yes.
+- **Name the typeface for each system of the brief,** as in "Constantia on Windows, Charter on Apple, Noto Serif on Android", and why it
+  fits this product. The default font of a system needs a reason too, and "it is there" is none. No two directions share one on any system.
+  Android has little more than Roboto, Roboto Condensed and Noto Serif, and many typefaces come with Office and not with Windows. If the
+  systems have nothing that fits, propose a font file with an open license that ships with the app: name it, its license, and what the
+  picture shows in its place. Load nothing from a font service, and download nothing without a yes.
 - One family or two. At most six sizes, with clear steps. The type carries more of the character than the colors.
 - Give each color one job. Say in one sentence where and in what light people look at this screen: that decides between light and dark.
 - Contrast is 4.5 for text, and 3 for large text, icons and edges. This prints it, with the plugin's folder in place of the variable:
@@ -92,9 +92,8 @@ An idea is not yet a good-looking page. Look at each picture only for this, befo
 
 1. **Lines.** Follow every left edge, right edge and baseline with a ruler. What belongs together starts on the same line, also across
    neighboring columns. Nothing breaks the grid without a reason, nothing crosses a text.
-2. **Order.** Squint. One thing comes first, one second, all else is quiet. Ten equal dark buttons are louder than what they belong
-   to: make the thing itself the target, or the button quiet. An action stays next to what it acts on, and everybody sees that it can be
-   pressed.
+2. **Order.** Squint. One thing comes first, one second, all else is quiet. What repeats on every item drowns the items: make the thing
+   itself the target, or the control quiet. An action stays next to what it acts on, and everybody sees that it can be pressed.
 3. **Twice.** Cross out every word, line and mark that says what is said already, in the same row or in the heading above it.
 4. **Distance.** Things that belong together stand closer than things that do not. Use one row of distances, and no gap by accident.
 5. **Small things.** No text below 14 pixels, figures of equal width in columns, no single word on a last line, equal heights in a row.
