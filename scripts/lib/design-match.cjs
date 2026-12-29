@@ -1,6 +1,7 @@
 'use strict';
 
 const path = require('node:path');
+const { addressesIn, createPictures } = require('./design-pictures.cjs');
 const { decodeEntities, readMarkup } = require('./html.cjs');
 const { refusal } = require('./support.cjs');
 const { cleanText } = require('./text.cjs');
@@ -10,15 +11,6 @@ const { cleanText } = require('./text.cjs');
 
 const MAX_LISTED = 200;
 const MAX_NAME = 200;
-
-/** An address with "%20" and the like as characters. */
-function decodeAddress(text) {
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    return text; // A "%" that starts no character.
-  }
-}
 
 // ---- Names of files
 
@@ -47,15 +39,19 @@ function findByFile(name, names) {
   }
 }
 
+/** A key without the IDs of the screens. A word in an ID says nothing about the file. */
+const withoutIds = (key, screens) => screens.reduce((left, id) => left.replaceAll(`-${id}-`, '-'), `-${key}-`);
+
 /** What the path of a file says: {own: the artboard or undefined, isEnd: more stands before the name, isSetAside}. */
-function readFileName(rel, kind, names) {
+function readFileName(rel, kind, names, screens) {
   const folders = path.posix.dirname(rel).split('/').map((part) => ({ part, found: findByFile(part, names) }));
   const base = path.posix.basename(rel, path.posix.extname(rel));
   const file = findByFile(base, names);
   // One folder for each artboard, with a page in it.
   const own = file ?? (kind === 'page' && keyOf(base) === 'index' ? folders.findLast(({ found }) => found)?.found : undefined);
   const others = [...folders.map(({ part, found }) => (found ? found.before : keyOf(part))), ...(file ? [] : [keyOf(base)])];
-  const isSetAside = others.some((key) => hasWord(key, SET_ASIDE)) || (own !== undefined && hasWord(own.before, NOT_THIS));
+  const isSetAside = others.some((key) => hasWord(withoutIds(key, screens), SET_ASIDE))
+    || (own !== undefined && hasWord(withoutIds(own.before, screens), NOT_THIS));
   return { own: own?.artboard, isEnd: Boolean(own?.before), isSetAside };
 }
 
@@ -65,19 +61,24 @@ function readFileName(rel, kind, names) {
 const NAMING = ['id', 'aria-label', 'title', 'data-name', 'data-title', 'data-label', 'data-screen-label'];
 /** Tags that only lead to an artboard or choose one. */
 const POINTERS = ['a', 'button', 'option', 'label'];
+/** Pointers whose words belong to a control. */
+const CONTROLS = ['a', 'button', 'option'];
 const VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'];
 const LISTS = ['ul', 'ol', 'dl', 'table', 'tbody', 'thead', 'tr'];
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'figcaption'];
 /** What ends without an end tag as soon as the same begins again. */
 const ENDS_ITSELF = ['p', 'li', 'dt', 'dd', 'td', 'th', 'tr', 'option'];
-const PICTURES = ['img', 'image', 'picture', 'video', 'object', 'embed', 'iframe', 'canvas'];
+/** What shows a picture, with the attributes that can hold its address. A script can fill the last two. */
+const PICTURES = {
+  img: ['src', 'data-src', 'srcset', 'data-srcset'], source: ['srcset', 'data-srcset'], image: ['href', 'xlink:href'], video: ['poster'],
+  object: ['data'], embed: ['src'], iframe: ['src'], canvas: [],
+};
 const FIELDS = ['input', 'select', 'textarea'];
-/** Beside a picture, a text up to this length is taken for its caption. */
-const MAX_CAPTION = 80;
-/** A picture that stands in so many places is a logo or an icon, and no artboard. */
-const SHARED = 3;
-/** A longer address holds the picture itself. */
-const MAX_ADDRESS = 2000;
+/**
+ * An artboard with a picture that is larger than an icon, or of a size that nobody can tell, counts as a page only if it also has this many
+ * controls and, outside them, this much text. In any doubt it is a picture: then its checks stay open, and the code is checked later.
+ */
+const ENOUGH = { controls: 3, text: 200 };
 /** More elements than all pages of a design have. Each of them takes memory. */
 const MAX_ELEMENTS = 1_000_000;
 /** What looks like one of our names but was not asked for, such as one with a mistake in it. */
@@ -86,17 +87,15 @@ const LIKE_OURS = /^SCR-[a-z0-9-]{1,100}-[a-z2-7]{4}(?:--[a-z-]{1,40}--[a-z]{1,2
 const IS_NEW = /^NEW[\s:_-]+\S/;
 const SEVERAL = Symbol('several names');
 
-const IN_STYLE = /url\(\s{0,20}["']?([^"')]{1,500})/i;
-
 /**
- * An element or a text. In it: `text`, how much text there is besides names, `fields` with buttons, `pictures`, and `boards`, the pictures that are
- * named after an artboard. `label` is the name that it has itself, `inside` the one name in all of it, or SEVERAL.
+ * An element or a text. In it: `text`, how much text there is besides names and the words of controls, `controls`, `pictures`, and `large`,
+ * those of them that are not known to be small. `label` is the name that it has itself, `inside` the one name in all of it, or SEVERAL.
  */
 const makeElement = (tag, parent, index) => ({
   tag, parent, index, end: index, before: null, next: null, last: null, top: null, isIn: Boolean(parent?.isIn),
-  label: null, inside: null, labelled: 0, text: 0, fields: 0, pictures: 0, boards: 0,
+  label: null, inside: null, labelled: 0, text: 0, controls: 0, pictures: 0, large: 0,
 });
-const PARTS = ['text', 'fields', 'pictures', 'boards'];
+const PARTS = ['text', 'controls', 'pictures', 'large'];
 const addTo = (sum, element) => { for (const part of PARTS) sum[part] += element[part]; };
 
 /** Adds up what is in each element. An element stands after its parent in the list. */
@@ -114,13 +113,20 @@ function sumUp(elements) {
 }
 
 /**
- * Reads a page as {elements, notes: [{element, name, text, place}], pictures: [{element, address}], title, scripts, hasScript}. A note is a name in the page. Without
- * `name` it is one that nobody asked for. Its place is "artboard" for data-artboard, "attribute" or "text". `budget.left`
- * is how many elements all pages may still have.
+ * Reads the page `rel` as {elements, notes: [{element, name, text, place}], title, scripts, links, hasScript}. A note is a name in the
+ * page. Without `name` it is one that nobody asked for. Its place is "artboard" for data-artboard, "attribute" or "text". `links` are the
+ * addresses of its scripts. `budget.left` is how many elements all pages may still have.
  */
-function readElements(html, names, budget) {
+function readElements({ rel, bytes }, names, pictures, budget) {
+  const html = bytes.toString('utf8');
+  const [blocks, sheets] = [[], []];
+  for (const { type, name, text, attributes } of readMarkup(html)) {
+    if (type === 'raw' && name === 'style') blocks.push(text);
+    if (type === 'start' && name === 'link') sheets.push(decodeEntities(attributes.get('href') ?? ''));
+  }
+  const styles = pictures.stylesOf(rel, blocks, sheets);
   const root = makeElement('body', null, 0);
-  const [elements, notes, pictures, scripts, open] = [[root], [], [], [], new Map()];
+  const [elements, notes, scripts, links, pointers, open] = [[root], [], [], [], [], new Map()];
   let [current, title, hasScript] = [root, undefined, false];
   const nameOf = (value) => (value.length > MAX_NAME ? undefined : names.get(keyOf(decodeEntities(value))));
   const note = (element, value, place) => {
@@ -142,23 +148,37 @@ function readElements(html, names, budget) {
     return element;
   };
   const leave = () => {
+    if (pointers.at(-1) === current) pointers.pop();
     open.set(current.tag, open.get(current.tag) - 1);
     current = current.parent;
   };
-  const addPicture = (element, address = '') => {
-    const isShort = address.length <= MAX_ADDRESS && !/^data:/i.test(address);
-    pictures.push({ element, address: isShort ? decodeAddress(decodeEntities(address)).replace(/[?#].*$/s, '') : '' });
+  const addressesOf = (tag, attributes) => (PICTURES[tag] ?? []).filter((name) => attributes.has(name)).flatMap((name) => {
+    const value = decodeEntities(attributes.get(name)).trim();
+    // A comma can also stand in a picture that is written into the list.
+    return name.endsWith('srcset') ? value.split(/,\s+/).map((one) => one.trim().split(/\s/)[0]) : [value];
+  });
+  const countPictures = (element, tag, attributes) => {
+    const addresses = addressesOf(tag, attributes);
+    for (const address of [...addresses, ...addressesIn(decodeEntities(attributes.get('style') ?? ''))]) pictures.shows(rel, address);
+    if (tag === 'a') pictures.shows(rel, decodeEntities(attributes.get('href') ?? ''));
+    const isBehind = styles.isBehind(tag, attributes);
+    const isShown = Object.hasOwn(PICTURES, tag) && (tag !== 'source' || addresses.length > 0);
+    if (isBehind || isShown || attributes.get('style')?.includes('url(')) element.pictures = 1;
+    if (isBehind || (isShown && (!addresses.length || addresses.some((address) => !pictures.isSmall(rel, address))))) element.large = 1;
   };
   const start = ({ name: tag, attributes }) => {
-    if (['html', 'body', 'head'].includes(tag)) return root;
+    if (['html', 'body', 'head'].includes(tag)) {
+      if (tag !== 'head') countPictures(root, tag, attributes);
+      return root;
+    }
     if (ENDS_ITSELF.includes(tag) && current.tag === tag) leave();
     const element = add(tag);
-    if (PICTURES.includes(tag)) addPicture(element, attributes.get('src') ?? attributes.get('href') ?? attributes.get('data'));
-    const inStyle = IN_STYLE.exec(attributes.get('style')?.slice(0, 10_000) ?? '');
-    if (inStyle) addPicture(element, inStyle[1]);
-    if (tag === 'button' || (FIELDS.includes(tag) && attributes.get('type')?.toLowerCase() !== 'hidden')) element.fields = 1;
+    countPictures(element, tag, attributes);
+    const isField = FIELDS.includes(tag) && attributes.get('type')?.toLowerCase() !== 'hidden';
+    if (tag === 'button' || isField || (tag === 'a' && attributes.has('href'))) element.controls = 1;
     if (!VOID.includes(tag)) {
       current = element;
+      if (POINTERS.includes(tag)) pointers.push(element);
       open.set(tag, (open.get(tag) ?? 0) + 1);
     }
     return element;
@@ -167,7 +187,10 @@ function readElements(html, names, budget) {
     if (part.type === 'start') {
       const { name: tag, attributes } = part;
       const element = start(part);
-      if (tag === 'script' && attributes.has('src')) hasScript = true;
+      if (tag === 'script' && attributes.has('src')) {
+        hasScript = true;
+        links.push(decodeEntities(attributes.get('src')));
+      }
       if (attributes.has('data-artboard') && note(element, attributes.get('data-artboard'), 'artboard')) element.isIn = true;
       if (POINTERS.includes(tag) || VOID.includes(tag)) continue;
       for (const name of NAMING) if (attributes.has(name)) note(element, attributes.get(name), 'attribute');
@@ -178,9 +201,10 @@ function readElements(html, names, budget) {
     } else if (part.type === 'text') {
       if (!part.text.trim()) continue;
       const element = add('#text');
-      if (!POINTERS.some((tag) => open.get(tag))) note(element, part.text, 'text');
-      if (!nameOf(part.text)) element.text = part.text.trim().length;
-      else if (current.tag === 'button') current.fields = 0; // It chooses an artboard.
+      const pointer = pointers.at(-1);
+      if (!pointer) note(element, part.text, 'text');
+      if (pointer && nameOf(part.text)) pointer.controls = 0; // It only chooses an artboard.
+      else if (!nameOf(part.text) && !CONTROLS.includes(pointer?.tag)) element.text = part.text.trim().length;
     } else if (part.name === 'title') {
       title ??= nameOf(part.text);
     } else if (part.name === 'script' && part.text.trim()) {
@@ -188,33 +212,29 @@ function readElements(html, names, budget) {
       scripts.push(part.text);
     }
   }
-  return { elements, notes, pictures, title, scripts, hasScript };
+  return { rel, elements, notes, title, scripts, links, hasScript };
 }
 
 /** Reads all pages, as Map(file to what readElements gives), with what is in each element added up. */
-function readPages(files, names) {
+function readPages(files, names, pictures) {
   const budget = { left: MAX_ELEMENTS };
-  const pages = new Map(files.filter(({ kind }) => kind === 'page').map((file) => [file, readElements(file.bytes.toString('utf8'), names, budget)]));
-  const places = new Map();
-  const nameIn = (address) => path.posix.basename(address);
-  const all = [...pages.values()].flatMap(({ pictures }) => pictures);
-  for (const { address } of all) places.set(nameIn(address), (places.get(nameIn(address)) ?? 0) + 1);
-  const isBoard = new Map([...places.keys()].map((name) => [name, Boolean(findByFile(path.posix.basename(name, path.posix.extname(name)).slice(-MAX_NAME), names))]));
-  for (const { element, address } of all) {
-    const name = nameIn(address);
-    if (isBoard.get(name)) element.boards = 1;
-    if (isBoard.get(name) || !address || places.get(name) < SHARED) element.pictures = 1;
+  const pages = new Map(files.filter(({ kind }) => kind === 'page').map((file) => [file, readElements(file, names, pictures, budget)]));
+  for (const page of pages.values()) {
+    sumUp(page.elements);
+    page.mayDraw = page.hasScript && pictures.mayDraw(page.rel, page.scripts, page.links);
   }
-  for (const { elements } of pages.values()) sumUp(elements);
   return pages;
 }
 
 // ---- What a page holds
 
-/** Whether content was built as a page or is only shown as a picture: "html", "image", or null when there is none. */
-function judge({ text, fields, pictures, boards }) {
-  if (boards) return 'image';
-  if (fields || text > (pictures ? MAX_CAPTION : 0)) return 'html';
+/**
+ * Whether content was built as a page or is only shown as a picture: "html", "image", or null when there is none. With `mayDraw`, a script
+ * can put a picture into it.
+ */
+function judge({ text, controls, pictures, large }, mayDraw) {
+  if ((large || mayDraw) && (text || controls || pictures) && !(controls >= ENOUGH.controls && text >= ENOUGH.text)) return 'image';
+  if (text || controls) return 'html';
   return pictures ? 'image' : null;
 }
 
@@ -234,14 +254,14 @@ function topOf(element) {
 }
 
 /** What belongs to a name: the element around it, and what follows it up to the next name. */
-function judgeAround(top, isNamedItself) {
-  const own = judge(top);
+function judgeAround(top, isNamedItself, mayDraw) {
+  const own = judge(top, mayDraw);
   if (own === 'image' || (own && isNamedItself) || !top.parent || LISTS.includes(top.parent.tag)) return own;
-  const sum = { text: 0, fields: 0, pictures: 0, boards: 0 };
+  const sum = { text: 0, controls: 0, pictures: 0, large: 0 };
   addTo(sum, top);
   for (let next = top.next; next && next.inside === null; next = next.next) addTo(sum, next);
   const isBelowPicture = top.before?.inside === null && top.before.pictures > 0;
-  return judge(sum) ?? (isBelowPicture ? 'image' : null);
+  return judge(sum, mayDraw) ?? (isBelowPicture ? 'image' : null);
 }
 
 /**
@@ -293,18 +313,19 @@ function readScripts(scripts, names) {
 
 /**
  * The artboards in a page: {found: [{name, fidelity, weak}], unknown: [{name, why}], title, whole}. `weak` says that a name was found
- * only by a "text" or a "script". `whole` is what the page as a whole is. `own` is the artboard that the file is named after, and
- * `showsPictures` says that pictures which came with it are named in it.
+ * only by a "text" or a "script". `whole` is what the page as a whole is. `own` is the artboard that the file is
+ * named after.
  */
-function readPage({ elements: [root], notes, title, scripts, hasScript }, names, { own, showsPictures }) {
-  // Nobody can see here what a script draws. If there are pictures for it, it can be them.
-  const drawn = hasScript ? { fidelity: showsPictures ? 'image' : 'html', weak: 'script' } : null;
+function readPage({ elements: [root], notes, title, scripts, hasScript, mayDraw }, names, own) {
+  // Nobody can see here what a script draws. It can be a picture.
+  const drawn = hasScript ? { fidelity: 'image', weak: 'script' } : null;
   const [found, unknown] = [[], new Map()];
   const isMarked = notes.some(({ place }) => place === 'artboard');
   const marked = placesOf(notes.filter(({ place }) => place === 'artboard'), (element) => element);
   for (const [name, places] of marked) {
     for (const { element } of places) {
-      const fidelity = judge(element);
+      // The picture can also stand beside the element that has the name.
+      const fidelity = judge(topOf(element), mayDraw) === 'image' ? 'image' : judge(element, mayDraw);
       if (fidelity || drawn) found.push({ name, ...(fidelity ? { fidelity } : drawn) });
       else unknown.set(name, 'there is nothing in it');
     }
@@ -312,7 +333,7 @@ function readPage({ elements: [root], notes, title, scripts, hasScript }, names,
   for (const [name, places] of placesOf(notes.filter(({ place }) => place !== 'artboard'), topOf)) {
     if (marked.has(name)) continue;
     for (const { element, isAttribute, isItself } of places) {
-      const fidelity = judgeAround(element, isAttribute && isItself);
+      const fidelity = judgeAround(element, isAttribute && isItself, mayDraw);
       if (fidelity && isMarked) unknown.set(name, 'only a text or an attribute has the name');
       else if (fidelity) found.push({ name, fidelity, ...(!isAttribute && { weak: 'text' }) });
     }
@@ -326,20 +347,20 @@ function readPage({ elements: [root], notes, title, scripts, hasScript }, names,
     if (place !== 'artboard' && !LIKE_OURS.test(text) && (element?.isIn || (own && !found.length))) continue;
     if (unknown.size < MAX_LISTED) unknown.set(text, undefined);
   }
-  const fidelity = judge(root);
+  const fidelity = judge(root, mayDraw);
   return { found, unknown: [...unknown].map(([name, why]) => ({ name, why })), title, whole: fidelity ? { fidelity } : drawn };
 }
 
 // ---- Pictures that belong to a page
 
 const ASSET_NAME = /[^"'`()<>\\/=,|?#\r\n]{1,150}\.(?:png|jpe?g|gif|webp|avif|svg|pdf)(?![\w-])/gi;
-/** Content that stands in the page itself. It can be most of an export, and names no file. */
-const EMBEDDED = /data:[\w/+.-]{1,60};base64,[\w+/=%-]*/gi;
-const baseKey = (text) => decodeAddress(text).trim().normalize('NFC').toLowerCase();
-const pictureKey = ({ rel }) => baseKey(path.posix.basename(rel));
-
-/** The names of the pictures that a page, a style or a script uses. */
-const usedBy = ({ bytes }) => new Set([...bytes.toString('utf8').replace(EMBEDDED, '').matchAll(ASSET_NAME)].map(([name]) => baseKey(name)));
+const baseKey = (name) => name.trim().normalize('NFC').toLowerCase();
+/** The names of the pictures that the scripts, data and notes of a design speak of. */
+function namedPictures(files, pages) {
+  const texts = files.filter(({ rel, kind }) => kind === 'text' && !/\.css$/i.test(rel)).map(({ bytes }) => bytes.toString('utf8'));
+  const scripts = [...pages.values()].flatMap((page) => page.scripts);
+  return new Set([...texts, ...scripts].flatMap((text) => [...text.matchAll(ASSET_NAME)].map(([name]) => baseKey(name))));
+}
 
 // ---- All of it
 
@@ -365,25 +386,25 @@ function createHits() {
  */
 function matchArtboards({ artboards }, files) {
   const names = new Map(artboards.map(({ name }) => [keyOf(name), name]));
-  const pages = readPages(files, names);
+  const screens = [...new Set(artboards.map(({ name }) => keyOf(name.split('--')[0])))];
+  const pictures = createPictures(files);
+  const pages = readPages(files, names, pictures);
+  const named = namedPictures(files, pages);
   const { hits, add } = createHits();
   const unknown = [];
-  const uses = new Map(files.filter(({ kind }) => ['page', 'text'].includes(kind)).map((file) => [file, usedBy(file)]));
-  const used = new Set([...uses.values()].flatMap((found) => [...found]));
-  const photos = new Set(files.filter(({ rel, kind }) => kind === 'picture' && !/\.svg$/i.test(rel)).map(pictureKey));
   for (const file of files) {
     const { rel, kind } = file;
     if (!['page', 'picture'].includes(kind)) continue;
     const place = stored(file);
-    const { own, isEnd, isSetAside } = readFileName(rel, kind, names);
+    const { own, isEnd, isSetAside } = readFileName(rel, kind, names, screens);
     const leave = (name, why) => unknown.push({ file: place, ...(name && { name: cleanText(name, MAX_NAME) }), ...(why && { why }) });
     const end = isEnd ? { weak: 'end' } : {};
     if (isSetAside) leave(undefined, 'its name says that it does not count');
     else if (kind === 'picture') {
       if (own) add(own, { fidelity: 'image', ...end }, place, true);
-      else if (!used.has(pictureKey(file))) leave();
+      else if (!pictures.isShown(file) && !named.has(baseKey(path.posix.basename(rel)))) leave();
     } else {
-      const page = readPage(pages.get(file), names, { own, showsPictures: [...uses.get(file)].some((name) => photos.has(name)) });
+      const page = readPage(pages.get(file), names, own);
       const inside = new Set(page.found.map(({ name }) => name));
       const isOther = own && (inside.size ? !inside.has(own) : page.title && page.title !== own);
       for (const { name, why } of page.unknown) leave(name, why);
@@ -412,4 +433,4 @@ function matchArtboards({ artboards }, files) {
   return result;
 }
 
-module.exports = { MAX_LISTED, MAX_NAME, decodeAddress, matchArtboards, stored };
+module.exports = { MAX_LISTED, MAX_NAME, matchArtboards, stored };

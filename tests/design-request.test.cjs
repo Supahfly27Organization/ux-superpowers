@@ -192,7 +192,7 @@ test('wrong use of ux design says how to use it', (t) => {
 test('without a text of its own, the words of the states and wireframes count', (t) => {
   const f = setup(t);
   f.request();
-  assert.match(f.prompt(), /Use the words of the states and wireframes below as they stand/);
+  assert.match(f.prompt(), /Use the words in quotation marks in the states above, and the words in the wireframes below, as they stand\. The rest of a state describes what to say/);
   assert.doesNotMatch(f.prompt(), /in the tone of the brief/);
 });
 
@@ -219,6 +219,7 @@ test('the prompt after a revision names the files that belong to it', (t) => {
   assert.ok(f.prompt(2).includes(place) && out.includes(place), out);
   assert.match(f.prompt(2), /same design/);
   assert.doesNotMatch(f.prompt(2), /This page is complete/);
+  assert.match(f.prompt(2), /There are no other files to attach/);
   assert.match(f.prompt(1), /This page is complete/);
 });
 
@@ -253,4 +254,15 @@ test('a token without a value is a wish', (t) => {
 test('the command for the way back names the request', (t) => {
   const f = setup(t);
   assert.match(f.request().out, /design import checkout <file or folder> --request 1/);
+});
+
+test('a request that git ignores is named', (t) => {
+  const f = setup(t);
+  f.write(`${f.dir}/wireframes/pay.html`, '<h1>Pay</h1>');
+  f.addNodes('screens.json', [makeNode('WIRE-pay-aaaa', ['SCR-pay-aaaa'], { files: [`${f.dir}/wireframes/pay.html`] })]);
+  spawnSync('git', ['init', '-q'], { cwd: f.root });
+  f.write('.gitignore', 'attachments/\n');
+  const { exit, out } = f.request();
+  assert.equal(exit, 0, out);
+  assert.match(out, /git ignores[^\n]*attachments\/wireframes\/pay\.html[^\n]*git add -f "[^"]*design-requests\/1"/);
 });

@@ -88,13 +88,15 @@ function addNumbered(root, dir, fill) {
   }
 }
 
+const GONE = 'It is gone, or git ignored it when it was committed';
+
 function readJson(root, file, schema) {
   const name = toRel(root, file);
   let data;
   try {
     data = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
   } catch (error) {
-    throw misuse(`${name} cannot be read (${error.code ?? error.message.replace(/\s+/g, ' ')}). Restore it with git`);
+    throw misuse(`${name} cannot be read (${error.code ?? error.message.replace(/\s+/g, ' ')}). ${error.code === 'ENOENT' ? GONE : 'Restore it with git'}`);
   }
   const errors = validate(schema, data);
   if (errors.length) throw misuse(`${name} cannot be used: ${errors.slice(0, 5).join('; ')}. Restore it with git`);
@@ -162,8 +164,8 @@ function readRevision(root, slug, request, number) {
     const rel = `${toRel(root, dir)}/${name}`;
     const found = reason ? null : hashProjectFile(root, rel);
     if (reason) problems.push(reason);
-    else if (!found) problems.push(`${quoteName(rel, 400)} is gone or cannot be read`);
-    else if (found !== sha256) problems.push(`${quoteName(rel, 400)} was changed after it was stored`);
+    else if (!found) problems.push(`${quoteName(rel, 400)} cannot be read. ${GONE}`);
+    else if (found !== sha256) problems.push(`${quoteName(rel, 400)} was changed after it was stored. Restore it with git`);
     if (!reason) paths.push(rel);
   }
   return { data, paths, problems };

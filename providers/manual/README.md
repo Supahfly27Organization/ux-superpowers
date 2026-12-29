@@ -70,11 +70,16 @@ install or run something.
 | `fidelity` | Came back | Stays open |
 |---|---|---|
 | `source` | The source files of the design. Only said by you, with `--fidelity source`, when that is what they are | Nothing |
-| `html` | Pages with content of their own | Nothing, but the components of the design are not separate |
-| `image` | At least one artboard only as a picture, also as a picture in a page, or a picture that matches nothing | Tokens, semantics and interaction of those: write "not checked", never "passed" |
+| `html` | Pages that were built as pages | Nothing, but the components of the design are not separate |
+| `image` | At least one artboard only as a picture, or a picture that matches nothing. In any doubt it is a picture, see below | Tokens, semantics and interaction of those: write "not checked", never "passed" |
+
+An artboard in a page counts as a picture when it shows one that is larger than 320 pixels on its longer side, or of unknown size, unless it
+also has three controls and 200 characters of text outside them. It also counts as one when only a script draws it. That can be too
+careful. It costs little, because the built screens are checked later in any case.
 
 The same three stay open when nothing was matched. If the files prove less than was said, import them again with the lower one, such as
-`--fidelity image`. That is recorded beside the revision. A higher one is not taken.
+`--fidelity image`. That is recorded in `corrections/` beside `revision.json`, which stays as it is. The lowest value counts, and a higher
+one is not taken. To see what counts, import the same files with `--json`.
 
 ## 5. Go on
 

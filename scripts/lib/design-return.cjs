@@ -2,8 +2,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { MAX_LISTED, MAX_NAME, decodeAddress, matchArtboards, stored } = require('./design-match.cjs');
+const { MAX_LISTED, MAX_NAME, matchArtboards, stored } = require('./design-match.cjs');
 const { explainClash, explainName, findClashes, quoteName, storedName } = require('./design-names.cjs');
+const { resolveAddress } = require('./design-pictures.cjs');
 const { CHECKS, FIDELITIES, addNumbered, correctRevision, lowerFidelity, readRevision, revisionNumbers, revisionsDir } = require('./design-store.cjs');
 const { canonicalJson, hashBuffer } = require('./hash.cjs');
 const { decodeEntities, readMarkup } = require('./html.cjs');
@@ -31,7 +32,7 @@ const PICTURES = {
   '.svg': (buf) => /<svg[\s>]/i.test(buf.toString('utf8')), '.avif': (buf) => buf.toString('latin1', 4, 8) === 'ftyp',
 };
 /** Files whose text can name others. */
-const TEXTS = ['.css', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.json', '.md', '.mdx', '.markdown', '.txt', '.csv'];
+const TEXTS = ['.css', '.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.mts', '.cts', '.json', '.md', '.mdx', '.markdown', '.txt', '.csv'];
 const REST = ['.woff', '.woff2', '.ttf', '.otf', '.ico', '.bmp', '.mp4', '.webm'];
 /** Installed packages and the history of a repository. Git cannot store the second. */
 const NEVER_STORED = /^(?:node_modules|\.git|git~\d+|\.hg|\.svn)$/i;
@@ -199,9 +200,8 @@ function findLoads(files) {
     for (const address of addressesIn(file)) {
       const web = /^(?:https?:)?\/\/([^/?#\s]+)/i.exec(address);
       if (web) outside.add(cleanText(web[1].toLowerCase().replace(/^.*@/, ''), 100));
-      const place = address.replace(/[?#].*$/s, '');
-      if (web || !place || /^[a-z][a-z\d+.-]*:/i.test(place)) continue;
-      const target = path.posix.join(path.posix.dirname(file.rel), decodeAddress(place)).replace(/^\//, '');
+      const target = resolveAddress(file.rel, address);
+      if (target === null) continue;
       const isRenamed = known.get(target.normalize('NFC').toLowerCase());
       if (isRenamed !== false) (isRenamed ? renamed : absent).add(cleanText(target, MAX_NAME));
     }
@@ -230,7 +230,7 @@ function judgeFidelity(artboards, files, claimed) {
   return claimed ? lowerFidelity(judged, claimed) : judged;
 }
 
-const identityOf = (list) => canonicalJson(list.map(({ path: file, sha256 }) => [file, sha256]));
+const identityOf = (list) => canonicalJson(list.map(({ path: file, sha256, original = null }) => [file, sha256, original]));
 
 /** The revision with exactly these files, and those whose stored files were changed since. */
 function findSame(root, slug, request, list) {

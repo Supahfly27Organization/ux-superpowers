@@ -79,15 +79,18 @@ string in a script. A name proves nothing about what is drawn, so somebody has t
   workflow changes.
 - **Tools in the project do not pick up what came back.** A file that they would read or run because of its name is stored with `.txt`
   added, and a dot at the start of a name gets `_` before it. `revision.json` keeps the first name as `original`, and the output lists each
-  one. These are: Markdown, names and folders that start with a dot, tests and stories, settings such as `*.config.*`, type declarations,
+  one. These are: Markdown, names and folders that start with a dot, tests and stories, settings such as `*.config.*`, TypeScript,
   manifests such as `package.json`, and lockfiles. A page that loads one of them may look different.
-- A page that only shows pictures counts as pictures. When nothing was matched, or a picture is unknown, tokens, semantics and interaction
-  stay open. A claim that was too high can be lowered later with `--fidelity`, and never raised.
+- In doubt, an artboard counts as a picture: when it shows one that is larger than 320 pixels or of unknown size, unless it also has three
+  controls and 200 characters of text outside them, or when only a script draws it.
+- When nothing was matched, or a picture is unknown, tokens, semantics and interaction stay open. A claim that was too high can be lowered
+  later with `--fidelity`, and never raised. The lowest value in `corrections/` counts, not `revision.json` alone.
+- Files that git ignores are named, with the command that adds them. Otherwise they would be missing for everybody else.
 - **Not promised:** that a page is harmless. An imported page can hold scripts, and they run when somebody opens it in a browser. The
   import names what a page loads from the network. It does not look at what its scripts do. Leave `docs/ux-superpowers/` out of a website that
   is built from `docs/`: such a page would run there under your own address.
 - **Not promised:** that no tool ever reads a file. Pages, styles and other scripts keep their names, so that a page can be opened. A type check
-  that covers the whole project also reads `.ts` and `.tsx` files of a design. Leave the folder out of it.
+  with `allowJs` that covers the whole project also reads `.js` and `.jsx` files of a design. Leave the folder out of it.
 
 The hash is the one that approvals use: line ends and spaces at the end of a line do not count in a text. That is why it can differ from the
 output of `sha256sum`.

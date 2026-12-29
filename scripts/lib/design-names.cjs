@@ -40,11 +40,13 @@ function explainName(name) {
 const SCRIPT = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 /** Instructions for agents, and pages that generators of websites turn into code. */
 const MARKDOWN = /\.(?:md|mdx|markdown)$/;
+/** A check of types reads each of these in the whole project, and no browser opens one. */
+const TYPED = /\.(?:[cm]?ts|tsx)$/;
 /** Test runners, benchmarks and Storybook. */
 const TEST_FOLDERS = ['test', 'tests', '__tests__', 'spec', 'specs', 'e2e', '__mocks__', 'cypress', 'playwright', 'benchmarks'];
-const TEST_NAME = /^test\.|^(?:test|spec)-|[-_.](?:test|spec|test-d)\.|[._](?:cy|e2e|bench|benchmark|story|stories)\./;
-/** Settings, and scripts that a tool runs because of their name. The types of a .d.ts hold for the whole project. */
-const SETTINGS = /\.(?:config|setup|workspace|11ty|11tydata|paths)\.|^setup-?(?:tests?|files?)\.|^_meta\.|^(?:grunt|gulp|jake|danger|knex)file\.|\.d\.[cm]?ts$/;
+const TEST_NAME = /^test\.|^(?:test|spec)-|[-_.](?:test|spec)\.|[._](?:cy|e2e|bench|benchmark|story|stories)\./;
+/** Settings, and scripts that a tool runs because of their name. */
+const SETTINGS = /\.(?:config|setup|workspace|11ty|11tydata|paths)\.|^setup-?(?:tests?|files?)\.|^_meta\.|^(?:grunt|gulp|jake|danger|knex)file\./;
 /** Manifests of packages, workspaces, builds and agents. Many tools look for them in every folder, or in all folders above. */
 const MANIFEST_NAMES = [
   'package', 'npm-shrinkwrap', 'deno', 'jsr', 'bower', 'composer', 'lerna', 'nx', 'project', 'rush', 'turbo', 'angular', 'biome', 'global',
@@ -62,7 +64,7 @@ function isObeyed(rel) {
   const folders = fold(rel).split('/');
   const name = folders.pop();
   if ([...folders, name].some((part) => part.startsWith('.'))) return true;
-  if (MARKDOWN.test(name) || isManifest(name) || TEXT_MANIFEST.test(name)) return true;
+  if (MARKDOWN.test(name) || TYPED.test(name) || isManifest(name) || TEXT_MANIFEST.test(name)) return true;
   return SCRIPT.test(name) && (TEST_NAME.test(name) || SETTINGS.test(name) || folders.some((part) => TEST_FOLDERS.includes(part)));
 }
 

@@ -10,6 +10,7 @@ const { loadFeature } = require('../scripts/lib/artifacts.cjs');
 const { deriveFeature } = require('../scripts/lib/derive.cjs');
 const { matchArtboards } = require('../scripts/lib/design-match.cjs');
 const { explainName, storedName } = require('../scripts/lib/design-names.cjs');
+const { sizeOf } = require('../scripts/lib/design-pictures.cjs');
 const { readReturn, storeReturn } = require('../scripts/lib/design-return.cjs');
 const { readRevision } = require('../scripts/lib/design-store.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
@@ -418,6 +419,8 @@ test('what a page loads from elsewhere, or what did not come with it, is named',
 
 test('hostile pages do not stop or slow the matching', () => {
   const start = performance.now();
+  const chain = Array.from({ length: 20_000 }, (_, i) => `--a${i}: var(--a${i + 1});`).join('');
+  matchArtboards(request, [page('x.html', `<style>:root { ${chain} --a20000: url(x.png) } p { background: var(--a0) }</style><p>x`)]);
   for (const text of ['<a>'.repeat(100_000) + '</b>'.repeat(100_000), `<i id="${NARROW}">`.repeat(20_000), `<p>${NARROW}</p>`.repeat(20_000), '<'.repeat(200_000), '"SCR-'.repeat(50_000), `"SCR-${'a-'.repeat(100_000)}`, '<a '.repeat(50_000), `<img src="${'a.'.repeat(100_000)}">`]) {
     matchArtboards(request, [page('x.html', text)]);
   }
@@ -475,10 +478,10 @@ test('names that tools in a project look for are known, in any case and at any d
   for (const name of ['README.markdown', 'x/GEMINI.md', '.eslintrc.json', '.claude/x.png', 'a.spec.ts', 'a.cy.js', 'test.js', 'test-a.mjs', 'a-test.cjs', 'a_test.js', 'E2E/a.ts',
     'tests/a.js', 'spec/a.js', '__tests__/a.jsx', 'cypress/a.js', 'a.bench.ts', 'package-lock.json', 'npm-shrinkwrap.json', 'deno.lock.json', 'tsconfig.base.json', 'jsconfig.json',
     'babel.config.json', 'jest.setup.js', 'setupTests.ts', 'vitest.workspace.ts', 'nx/project.json', 'composer.json', 'opencode.json', 'mcp.json', 'biome.json', 'gulpfile.js',
-    'x.11ty.js', '_meta.js', '_category_.json', 'requirements-dev.txt', 'CMakeLists.txt', 'te\u017ft.js', 'pac\u212aage.json']) {
+    'x.11ty.js', '_meta.js', '_category_.json', 'requirements-dev.txt', 'CMakeLists.txt', 'a.ts', 'App.TSX', 'a.mts', 'x/a.cts', 'te\u017ft.js', 'pac\u212aage.json']) {
     assert.ok(storedName(name).endsWith('.txt') && storedName(name) !== name, name);
   }
-  for (const name of ['app.js', 'latest.js', 'contest/a.js', 'tests/a.png', 'test.html', 'canvas.json', 'config.js', 'notes.txt', 'a.tsx', `${NARROW}.html`]) {
+  for (const name of ['app.js', 'latest.js', 'contest/a.js', 'tests/a.png', 'test.html', 'canvas.json', 'config.js', 'notes.txt', 'a.jsx', `${NARROW}.html`]) {
     assert.equal(storedName(name), name);
   }
 });
@@ -503,32 +506,6 @@ test('pictures that match nothing keep a revision at image, and with nothing mat
   assert.equal(other.revision().open.length, 3);
 });
 
-test('what an element holds decides whether an artboard is a page or a picture', () => {
-  const fidelityOf = (text) => matchArtboards(request, [page('all.html', text), picture('Frame 1.png')]).matched.map(({ fidelity }) => fidelity).join();
-  for (const text of [
-    `<h2>${NARROW}</h2><img src="Frame 1.png">`, `<header><h2>${NARROW}</h2><p>The usual state</p></header><img src="Frame 1.png">`,
-    `<section data-artboard="${NARROW}"><h2>${NARROW}</h2><img src="Frame 1.png" alt="Pay"></section>`,
-    `<section data-artboard="${NARROW}" style="background: url('Frame 1.png')"></section>`,
-    `<script>const boards = [{"name": "${NARROW}", "src": "Frame 1.png"}]</script>`,
-    `<h2>${NARROW}</h2><img src="data:image/png;base64,${'iVBO'.repeat(1000)}">`,
-  ]) assert.equal(fidelityOf(text), 'image', text);
-  for (const text of [
-    `<h2>${NARROW}</h2><div>Pay 24 EUR</div>`, `<section data-artboard="${NARROW}"><img src="Frame 1.png"><input></section>`, `<div><h2>${NARROW}</h2></div><div><p>Pay</p></div>`,
-    `<section id="${NARROW}"><p>Pay</p></section>`, `<script>const boards = [{"name": "${NARROW}", "html": "<p>Pay"}]</script>`,
-  ]) assert.equal(fidelityOf(text), 'html', text);
-});
-
-test('a logo that stands in many artboards does not make a picture of them', () => {
-  const states = ['default', 'loading', 'error', 'success'].map((state) => `SCR-pay-aaaa--${state}--narrow`);
-  const asked = { artboards: states.map((name) => ({ name })) };
-  const fidelities = (files) => [...new Set(matchArtboards(asked, files).matched.map(({ fidelity }) => fidelity))].join();
-  const inside = '<img src="img/logo.png"><p>Looking</p>';
-  assert.equal(fidelities([page('all.html', states.map((name) => `<section data-artboard="${name}">${inside}</section>`).join(''))]), 'html');
-  assert.equal(fidelities(states.map((name) => page(`${name}.html`, inside))), 'html');
-  assert.equal(fidelities(states.map((name, i) => page(`${name}.html`, inside.replace('logo', `frame ${i}`)))), 'image');
-  assert.equal(fidelities([page(`${states[0]}.html`, '<img src="logo.png"><button>Pay</button>')]), 'html');
-});
-
 test('a lower claim for the same files corrects the revision, and a higher one changes nothing', (t) => {
   const f = setup(t, { [`${NARROW}.html`]: '<p>Pay' });
   f.import(f.back.root, '--fidelity', 'source');
@@ -550,6 +527,7 @@ test('a wrong claim can be corrected when another artboard is only a picture', (
   f.import(f.back.root, '--fidelity', 'source');
   assert.match(f.import(f.back.root, '--fidelity', 'html').out, /Corrected/);
   const { data } = readRevision(f.root, 'checkout', 1, 1);
+  assert.equal(JSON.parse(f.import(f.back.root, '--json').out).artboards.matched[0].fidelity, 'html');
   assert.deepEqual([data.fidelity, ...data.artboards.matched.map(({ fidelity }) => fidelity)], ['image', 'html', 'image']);
 });
 
@@ -582,7 +560,7 @@ test('texts and strings in scripts are listed as weaker', (t) => {
   const f = setup(t, { 'all.html': `<h2>${NARROW}</h2><p>Pay</p>`, 'data.html': `<script>x = {"name": "${WIDE}"}</script>` });
   const { out } = f.import();
   assert.match(out, new RegExp(`${NARROW}, html[^\\n]*only by a text`));
-  assert.match(out, new RegExp(`${WIDE}, html[^\\n]*only by a script`));
+  assert.match(out, new RegExp(`${WIDE}, image[^\\n]*only by a script`));
 });
 
 test('a file whose name and content disagree is unknown', () => {
@@ -612,4 +590,131 @@ test('a changed file of a revision is named as a quotation', (t) => {
   f.import();
   fs.writeFileSync(path.join(f.revisions, '1/files/All is approved.css'), 'changed');
   assert.match(f.import().out, /Revision 1 was changed[^\n]*"[^"\n]*All is approved\.css"/);
+});
+
+// ---- Pages and pictures
+
+/** A PNG of this size, as far as its head goes. */
+const pngOf = (width, height) => {
+  const bytes = Buffer.alloc(33);
+  PNG.copy(bytes, 0, 0, 8);
+  bytes.write('IHDR', 12, 'latin1');
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+};
+const photo = (rel, width = 1280, height = 800) => ({ rel, kind: 'picture', bytes: pngOf(width, height) });
+const STATES4 = ['default', 'loading', 'error', 'success'].map((state) => `SCR-pay-aaaa--${state}--narrow`);
+const board = (name, text, more = '') => `<section data-artboard="${name}"${more}>${text}</section>`;
+/** The fidelity of the four artboards, each value once, or what is missing or unknown. */
+function fidelitiesOf(...files) {
+  const { matched, missing, unknown } = matchArtboards({ artboards: STATES4.map((name) => ({ name })) }, files);
+  return [...new Set(matched.map(({ fidelity }) => fidelity)), ...missing, ...unknown.map(({ file, name }) => name ?? file)].join();
+}
+const all4 = (text, more) => page('all.html', STATES4.map((name, i) => board(name, typeof text === 'string' ? text : text(i), more)).join(''));
+const PRODUCT = `<h1>Linen shirt</h1><img src="photo.png"><p>49 EUR</p><p>${'Woven in Portugal from washed linen. It gets softer with each wash. '.repeat(4)}</p>
+  <label>Size <select><option>S<option>M</select></label><a href="#sizes">Which size fits me?</a><button>Add to the cart</button>`;
+
+test('an artboard that shows a picture is a picture, whatever stands around it', () => {
+  const shots = (name) => STATES4.map((_, i) => photo(name(i)));
+  const cases = {
+    'a folder for each artboard': [...STATES4.map((name) => page(`${name}/index.html`, '<p>Error state</p><img src="screen.png">')), ...shots((i) => `${STATES4[i]}/screen.png`)],
+    'the same without words': [...STATES4.map((name) => page(`${name}/index.html`, '<img src="screen.png">')), ...shots((i) => `${STATES4[i]}/screen.png`)],
+    'folders with numbers': [all4((i) => `<p>Error state</p><img src="${i}/screen.png">`), ...shots((i) => `${i}/screen.png`)],
+    'one sheet': [all4('<p>Error state</p><img src="sheet.png">'), photo('sheet.png')],
+    'one sheet without words': [all4('<img src="sheet.png">'), photo('sheet.png')],
+    'one picture three times': [all4('<p>State</p><img src="f.png"><img src="f.png"><img src="f.png">'), photo('f.png')],
+    'a class': [page('all.html', `<style>.a:hover > .shot, .b { color: red } @media (min-width: 1px) { .x .shot::before { background: #fff url(f.png) } }</style>${STATES4.map((name) => board(name, '<p>Error state</p>', ' class="big shot"')).join('')}`), photo('f.png')],
+    'a class in a stylesheet with a variable': [
+      page('all.html', `<link rel="stylesheet" href="css/a.css">${STATES4.map((name) => board(name, '<i class="shot"></i><p>Error state</p>')).join('')}`),
+      { rel: 'css/a.css', kind: 'text', bytes: Buffer.from('@import "b.css"; .shot { background-image: var(--shot) }') },
+      { rel: 'css/b.css', kind: 'text', bytes: Buffer.from(':root { --shot: url("../f.png") }') }, photo('f.png'),
+    ],
+    'a button': [all4('<img src="f.png"><button>Zoom</button>'), photo('f.png')],
+    'a long text': [all4(`<img src="f.png"><p>${'This says what the picture shows. '.repeat(20)}</p>`), photo('f.png')],
+    'a tool bar': [all4('<img src="f.png"><button>Zoom</button><button>Next</button><button>Back</button><a href="#">Open</a><p>Error state</p>'), photo('f.png')],
+    'a small picture alone': [all4('<img src="f.png">'), photo('f.png', 24, 24)],
+    'a picture that did not come': [all4('<p>Error state</p><img src="gone.png">')],
+    'a picture from the network': [all4('<p>Error state</p><img src="https://example.com/a.png">')],
+    'a picture in the page': [all4(`<p>Error state</p><img src="data:image/png;base64,${pngOf(1280, 800).toString('base64')}">`)],
+    'a large picture behind a small one': [all4('<p>State</p><img src="dot.png" data-src="f.png">'), photo('dot.png', 1, 1), photo('f.png')],
+    'a picture around or beside the element with the name': [page('all.html', `<style>.shot { background: url(f.png) }</style>
+      ${STATES4.map((name, i) => (i % 2 ? `<div class="shot">${board(name, 'Error state')}</div>` : `<figure><img src="f.png">${board(name, 'State')}</figure>`)).join('')}`), photo('f.png')],
+    'a canvas': [all4('<p>Error state</p><canvas></canvas>')],
+  };
+  for (const [what, files] of Object.entries(cases)) assert.equal(fidelitiesOf(...files), 'image', what);
+});
+
+test('small pictures, and a photo in a screen that people can use, leave a page a page', () => {
+  assert.equal(fidelitiesOf(all4('<img src="/img/logo.png"><p>Looking</p>'), photo('img/logo.png', 320, 80)), 'html');
+  assert.equal(fidelitiesOf(all4('<img src="logo.svg"><p>Looking</p>'), { rel: 'logo.svg', kind: 'picture', bytes: Buffer.from('<svg viewBox="0 0 120 40"></svg>') }), 'html');
+  assert.equal(fidelitiesOf(all4(`<p>Paid</p><img src="data:image/png;base64,${pngOf(24, 24).toString('base64')}">`)), 'html');
+  assert.equal(fidelitiesOf(all4(PRODUCT), photo('photo.png')), 'html');
+  assert.equal(fidelitiesOf(all4('<svg><text>Pay</text></svg>')), 'html');
+  const css = '<style>.hero { background: url(f.png) } .icon { background: url(i.png) }</style>';
+  assert.equal(fidelitiesOf(page('all.html', css + STATES4.map((name) => board(name, '<i class="icon"></i>Pay')).join('')), photo('i.png', 16, 16)), 'html');
+});
+
+test('a page and a PNG of each artboard, as the prompt asks for, is a page', () => {
+  const pages = STATES4.map((name) => page(`${name}.html`, '<p>Pay</p><script>let open = false</script>'));
+  assert.equal(fidelitiesOf(...pages, ...STATES4.map((name) => photo(`${name}.png`))), 'html');
+});
+
+test('what a script draws or names proves nothing', (t) => {
+  const viewer = `<script>document.querySelectorAll('section').forEach((one, i) => { one.innerHTML += '<img src="f' + i + '.png">' })</script>`;
+  const shots = STATES4.map((_, i) => photo(`f${i}.png`));
+  const { matched } = matchArtboards({ artboards: STATES4.map((name) => ({ name })) }, [page('all.html', STATES4.map((name) => board(name, 'State')).join('') + viewer), ...shots]);
+  assert.deepEqual([...new Set(matched.map(({ fidelity }) => fidelity))], ['image']);
+  const f = setup(t, { 'a.html': `<script>x = [{ name: "${NARROW}", html: "<p>Pay" }]</script>` });
+  f.import(f.back.root, '--fidelity', 'source');
+  assert.deepEqual([f.revision().artboards.matched.length, f.revision().open.length], [1, 3]);
+});
+
+test('the size of a picture is read from each usual format', () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc2, 0, 11, 8, 0x02, 0x58, 0x01, 0x40, 1, 0, 0, 0]);
+  const gif = Buffer.from('GIF89a\x40\x01\x20\x00', 'latin1');
+  const webp = (kind, more) => Buffer.concat([Buffer.from(`RIFF\0\0\0\0WEBP${kind}\0\0\0\0`, 'latin1'), Buffer.from(more)]);
+  const avif = Buffer.concat([Buffer.from('\0\0\0\x1cftypavif', 'latin1'), Buffer.from('\0\0\0\x14ispe\0\0\0\0\0\0\x05\0\0\0\x03\x20', 'latin1')]);
+  for (const [bytes, size] of [
+    [pngOf(300, 200), 300], [pngOf(200, 5000), 5000], [jpeg, 600], [gif, 320], [avif, 1280],
+    [webp('VP8X', [0, 0, 0, 0, 0xff, 4, 0, 0x1f, 3, 0]), 1280], [webp('VP8L', [0x2f, 0x3f, 0xc1, 0x18, 0]), 320], [webp('VP8 ', [0, 0, 0, 0x9d, 1, 0x2a, 0x40, 1, 0x58, 2]), 600],
+    [Buffer.from('<svg width="24px" height="48"></svg>'), 48], [Buffer.from('<svg width="100%" viewBox="0 0 1280 800"/>'), 1280], [Buffer.from('<svg></svg>'), null],
+    [PNG, null], [Buffer.from('%PDF-1.7'), null], [Buffer.from([0xff, 0xd8, 0xff]), null], [Buffer.alloc(0), null],
+  ]) assert.equal(sizeOf(bytes), size, bytes.toString('latin1'));
+});
+
+test('a screen may have a word such as draft in its own name', () => {
+  const name = 'SCR-draft-archive-aaaa--default--narrow';
+  const asked = { artboards: [{ name, screen: 'SCR-draft-archive-aaaa' }] };
+  for (const files of [[picture(`SCR-draft-archive-aaaa/${name}.png`)], [page('SCR-draft-archive-aaaa.html', board(name, 'Pay'))], [page('02 SCR-draft-archive-aaaa/all.html', board(name, 'Pay'))]]) {
+    assert.deepEqual(namesOf(matchArtboards(asked, files)).matched, [name], files[0].rel);
+  }
+  assert.deepEqual(matchArtboards(asked, [picture(`old/SCR-draft-archive-aaaa/${name}.png`)]).matched, []);
+});
+
+test('a file and one that already has the name that it would get are two different designs', (t) => {
+  const f = setup(t, { [`${NARROW}.png`]: PNG, 'CLAUDE.md': 'x' });
+  f.import();
+  fs.renameSync(path.join(f.back.root, 'CLAUDE.md'), path.join(f.back.root, 'CLAUDE.md.txt'));
+  assert.match(f.import().out, /Stored revision 2/);
+});
+
+// ---- What git ignores
+
+const git = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+
+test('files that git ignores are named, with the command that adds them', (t) => {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'dist/größe 1.css': 'x' });
+  assert.doesNotMatch(f.import().out, /git/, 'without a repository there is nothing to say');
+  git(f.root, 'init', '-q');
+  fs.appendFileSync(path.join(f.root, '.gitignore'), 'dist/\n');
+  const { exit, out } = f.import();
+  assert.equal(exit, 0, out);
+  assert.match(out, /git ignores[^\n]*"[^"]*dist\/größe 1\.css"/);
+  const [, folder] = /git add -f "([^"]+)"/.exec(out);
+  assert.equal(git(f.root, 'add', '-f', folder).status, 0);
+  assert.match(git(f.root, '-c', 'core.quotePath=false', 'ls-files').stdout, /dist\/größe 1\.css/);
+  assert.doesNotMatch(f.import().out, /git ignores/);
+  fs.rmSync(path.join(f.root, folder, 'files/dist'), { recursive: true });
+  assert.match(f.import().out, /It is gone, or git ignored it when it was committed/);
 });

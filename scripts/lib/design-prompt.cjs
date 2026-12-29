@@ -114,7 +114,8 @@ function describeScreen({ id, title, states, behavior = {}, copy, wireframes }) 
         'Where it says "as a JSON string", the quotation marks do not belong to the text, `\\n` is a line break, and `\\u` with four signs is one '
           + 'character that cannot be seen here.',
       ] : []), '', ...copy.map(describeCopy),
-    ] : ['Use the words of the states and wireframes below as they stand. Write only what is missing, and name it in a note.']),
+    ] : ['Use the words in quotation marks in the states above, and the words in the wireframes below, as they stand. The rest of a state describes '
+      + 'what to say: write that, and name it in a note.']),
     ...section('**What the wireframes decided**', views.length ? [
       `They are attached${files.length ? `: ${files.map(code).join(', ')}` : ''}. Order and grouping are decided there. The grey look is not: it stands for no look at all. `
         + '`(1)` marks the place of decision 1, `[ ]` a button or a field, and `|` stands between two parts.', '', ...views,
@@ -168,7 +169,7 @@ const forPerson = (request, number, attachments, previousFiles) => [
   '2. **Give the whole page to the designer.** In Claude: start a design, and paste the page or attach it as a file.',
   attachments.length
     ? `3. **Attach the files in the folder \`attachments\`** beside this page: ${attachments.map(code).join(', ')}. If the tool takes only pictures, open each page in a browser and take a picture of it.`
-    : '3. There are no files to attach.',
+    : `3. There are no ${request.previous || cutDocuments(request).length ? 'other files' : 'files'} to attach.`,
   '4. **If the product has screens already,** attach pictures of the two that are closest to the new ones.',
   '5. **When the design is done,** take it out as section 7 says, and put everything into one folder. Unpack a ZIP first.',
   `6. **Bring it back.** Open Claude Code in the project and say: "The design for ${request.feature} is back, in <folder>. Import it as an answer to design request ${number}."`,
