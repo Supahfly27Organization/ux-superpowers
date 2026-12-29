@@ -35,6 +35,8 @@ const PLAIN_WORD = /^(?:data|base|common|shared|app|ui|simple|generic|custom|mai
 const RICHER = /^(?:multi|combo)/;
 /** Something else than the component that people work with. */
 const OTHER_WORD = /^(?:skeleton|loading|loader|placeholder|page|screen|story|stories|test|mock|fixture|example|demo|sample|preview|print|pdf|email|mail|legacy|deprecated|old|icon|native|context|provider)$/;
+/** How far a role can be from the start of its element. */
+const MAX_ELEMENT = 2000;
 const ROLE = /\brole\s*=\s*(?:\{\s*)?["']([\w-]+)["']/g;
 
 const normalize = (file) => path.posix.normalize(file.trim().replaceAll('\\', '/'));
@@ -67,10 +69,12 @@ const jobOfTitle = (title) => jobOf(title.split(/[:(,.;]|\s(?:with|of|for|in|on|
 
 // ---- What a component is
 
-/** Whether the code builds the thing itself, with its own element or role. */
+/** Whether the code builds the thing itself, with its own element or role. A role that goes to another component builds nothing. */
 function builds({ tag, role }, text) {
-  if (tag && new RegExp(`(?:<|\\bstyled\\.)${tag}(?![\\w-])`).test(maskCode(text))) return true;
-  return [...text.matchAll(ROLE)].some(([, name]) => role.test(name));
+  const masked = maskCode(text);
+  if (tag && new RegExp(`(?:<|\\bstyled\\.)${tag}(?![\\w-])`).test(masked)) return true;
+  return [...text.matchAll(ROLE)].some(({ 1: name, index }) => role.test(name)
+    && /^[a-z]/.test([...masked.slice(Math.max(0, index - MAX_ELEMENT), index).matchAll(/<([A-Za-z][\w.-]*)/g)].at(-1)?.[1] ?? ''));
 }
 
 /** Whether the code uses this component: it imports its file or has it as an element. */

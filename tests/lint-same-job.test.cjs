@@ -92,6 +92,14 @@ test('buttons and fields with a purpose, and a choice of several, are different 
   }
 });
 
+test('a role that goes to another component builds nothing', (t) => {
+  const f = setup(t);
+  f.write('src/ui/ConfirmModal.tsx', 'export const ConfirmModal = ({ onClose }) => <LibraryModal isOpen onRequestClose={() => onClose()} role="dialog">Sure?</LibraryModal>;');
+  assert.deepEqual(f.found('src/orders/PhotoModal.tsx', '<LibraryModal\n  role="dialog"\n>A photo</LibraryModal>'), []);
+  f.write('src/ui/ConfirmModal.tsx', 'export const ConfirmModal = ({ onClose }) => <div onClick={() => onClose()} role="dialog">Sure?</div>;');
+  assert.equal(f.found('src/orders/PhotoModal.tsx', '<motion.div role="dialog">A photo</motion.div>').length, 1);
+});
+
 test('an old component that nobody should use any more, and one of another app, do not count', (t) => {
   const f = setup(t);
   f.write('src/ui/DataTable.tsx', `/** @deprecated Use the new one. */\n${TABLE}`);
