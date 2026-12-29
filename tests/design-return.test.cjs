@@ -646,6 +646,45 @@ test('a correction comes along to a revision that the newer request has already'
   assert.deepEqual(next.list(), ['1']);
 });
 
+test('a correction from source to html comes along, and only a limit that lowers something is told', (t) => {
+  const start = (...first) => {
+    const f = setup(t, { [`${NARROW}.html`]: '<p>Pay' });
+    for (const args of first) assert.equal(f.import(f.back.root, ...args).exit, 0);
+    const next = askAgain(f);
+    const again = (...args) => f.import(path.join(f.revisions, '1/files'), '--request', '2', ...args).out;
+    return { f, next, again, fidelity: () => next.read().data.fidelity };
+  };
+  const [source, html] = [['--fidelity', 'source'], ['--fidelity', 'html']];
+  const corrected = start(source, html);
+  assert.match(corrected.again(...source), /Nothing here proves more than html, as in revision 1 of design request 1/);
+  assert.equal(corrected.fidelity(), 'html');
+  // Without a claim there is nothing to say.
+  assert.doesNotMatch(start(source, html).again(), /proves more/);
+
+  const known = start(source, html);
+  known.f.import(known.f.back.root, '--request', '2', ...source);
+  assert.equal(known.fidelity(), 'source');
+  assert.match(known.again(), /Corrected: nothing in revision 1 counts for more than html any more/);
+  assert.equal(known.fidelity(), 'html');
+
+  // A design that was never corrected can be the source again.
+  const best = start(source);
+  assert.match(best.again(...source), /Fidelity: source/);
+  assert.equal(best.fidelity(), 'source');
+});
+
+test('an artboard that only the newer request asks for keeps the fidelity that its page has', (t) => {
+  const later = 'SCR-late-aaaa--default--narrow';
+  const f = setup(t, { [`${NARROW}.html`]: '<img src="pay.png">', 'pay.png': PNG, [`${later}.html`]: `<h1>Later</h1><p>${'Words. '.repeat(20)}</p>` });
+  assert.equal(f.import().exit, 0);
+  assert.equal(f.revision().fidelity, 'image');
+  f.edit('screens.json', ({ nodes }) => nodes.push({ ...nodes.find(({ id }) => id === 'SCR-pay-aaaa'), id: 'SCR-late-aaaa' }));
+  const next = askAgain(f);
+  assert.equal(f.import(path.join(f.revisions, '1/files'), '--request', '2').exit, 0);
+  const { matched } = next.read().data.artboards;
+  assert.deepEqual(matched.map(({ name, fidelity }) => [name, fidelity]).sort(), [[later, 'html'], [NARROW, 'image']]);
+});
+
 test('a damaged revision, one with an added file and a part of one do not go into a newer request', (t) => {
   const f = correctedReturn(t);
   const next = askAgain(f);
@@ -746,14 +785,21 @@ test('what a page loads from elsewhere, or what did not come with it, is named',
   assert.doesNotMatch(out, /elsewhere/);
 });
 
-test('hostile pages do not stop or slow the matching', () => {
-  const start = performance.now();
-  const chain = Array.from({ length: 20_000 }, (_, i) => `--a${i}: var(--a${i + 1});`).join('');
-  matchArtboards(request, [page('x.html', `<style>:root { ${chain} --a20000: url(x.png) } p { background: var(--a0) }</style><p>x`)]);
-  for (const text of ['<a>'.repeat(100_000) + '</b>'.repeat(100_000), `<i id="${NARROW}">`.repeat(20_000), `<p>${NARROW}</p>`.repeat(20_000), '<'.repeat(200_000), '"SCR-'.repeat(50_000), `"SCR-${'a-'.repeat(100_000)}`, '<a '.repeat(50_000), `<img src="${'a.'.repeat(100_000)}">`]) {
-    matchArtboards(request, [page('x.html', text)]);
+test('hostile pages do not stop or slow the matching', async (t) => {
+  const chain = (n) => Array.from({ length: n }, (_, i) => `--a${i}: var(--a${i + 1});`).join('');
+  const textsOf = (size) => [
+    `<style>:root { ${chain(size)} --a${size}: url(x.png) } p { background: var(--a0) }</style><p>x`,
+    '<a>'.repeat(5 * size) + '</b>'.repeat(5 * size), `<i id="${NARROW}">`.repeat(size), `<p>${NARROW}</p>`.repeat(size),
+    '<'.repeat(10 * size), '"SCR-'.repeat(2.5 * size), `"SCR-${'a-'.repeat(5 * size)}`, '<a '.repeat(2.5 * size),
+    `<img src="${'a.'.repeat(5 * size)}">`,
+  ];
+  for (const [i, text] of textsOf(20_000).entries()) {
+    const match = (size) => {
+      const pages = [page('x.html', textsOf(size)[i])];
+      return () => matchArtboards(request, pages);
+    };
+    await assertGrowsInProportion(t, text.slice(0, 20), match, 20_000, 1000);
   }
-  assert.ok(performance.now() - start < 5000);
 });
 
 // ---- Files that tools read or run by themselves
@@ -1030,10 +1076,10 @@ test('brackets in a selector are read in proportion to its length, and one that 
   assert.equal(read('.x:not(.b:is(.c)), .a:not(:has(.d, .e))'), 'image');
   for (const selector of ['.x:not(.b', '.x[title', `.x${':not('.repeat(50)}`]) assert.equal(read(selector), 'image', selector);
   const nested = (count, close = ')') => () => read(`.x${':not('.repeat(count)}.b${close.repeat(count)}`);
-  await assertGrowsInProportion(t, 'nested brackets', nested(20_000), nested(40_000), 2000);
-  await assertGrowsInProportion(t, 'brackets that never end', nested(20_000, ''), nested(40_000, ''), 2000);
+  await assertGrowsInProportion(t, 'nested brackets', nested, 40_000, 2000);
+  await assertGrowsInProportion(t, 'brackets that never end', (count) => nested(count, ''), 40_000, 2000);
   const open = (count) => () => read(`.x${'['.repeat(count)}`);
-  await assertGrowsInProportion(t, 'square brackets that never end', open(50_000), open(100_000), 2000);
+  await assertGrowsInProportion(t, 'square brackets that never end', open, 100_000, 2000);
 });
 
 test('a page and a PNG of each artboard, as the prompt asks for, is a page', () => {

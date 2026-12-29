@@ -287,7 +287,7 @@ test('the time grows in proportion to the size of a file', async (t) => {
   };
   const parts = { 'open comments': '<!-- ', 'open tags': '<p a="', 'open text fields': '<textarea>', names: '<p a a a>', brackets: '<<<<<<', spaces: '<p      ' };
   for (const [what, part] of Object.entries(parts)) {
-    await assertGrowsInProportion(t, what, run(part.repeat(50_000)), run(part.repeat(100_000)), 1500);
+    await assertGrowsInProportion(t, what, (count) => run(part.repeat(count)), 100_000, 1500);
   }
 });
 

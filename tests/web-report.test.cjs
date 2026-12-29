@@ -250,7 +250,7 @@ test('a deeply nested report and one with many tests are judged quickly', async 
     suite.specs = Array(count).fill(suite.specs[0]);
     return () => judgeReport(wide, { required, newestSource: 0 });
   };
-  await assertGrowsInProportion(t, '50,000 tests', judging(50_000), judging(100_000), 300);
+  await assertGrowsInProportion(t, '100,000 tests', judging, 100_000, 300);
 });
 
 // ---- findWebTools

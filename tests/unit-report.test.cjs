@@ -242,7 +242,7 @@ test('a report with many tests is judged quickly', async (t) => {
     file.assertionResults = Array(count).fill(file.assertionResults[0]);
     return () => judgeUnitReport(report, { newestSource: 0 });
   };
-  await assertGrowsInProportion(t, '50,000 tests', judging(50_000), judging(100_000), 300);
+  await assertGrowsInProportion(t, '100,000 tests', judging, 100_000, 300);
 });
 
 // ---- ux evidence --tool

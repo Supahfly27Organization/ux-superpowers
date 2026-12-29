@@ -119,12 +119,14 @@ test('an address or a quoted text holds no color', () => {
   assert.deepEqual(found('url(/tan.png) center / cover red', { names: true }), ['red']);
 });
 
-test('a long text takes no time', () => {
-  for (const text of ['a.'.repeat(40_000), 'a'.repeat(80_000), '1'.repeat(80_000), `rgb(${'1'.repeat(80_000)} 2 x)`, 'url('.repeat(20_000), 'rgb('.repeat(20_000)]) {
-    const start = performance.now();
-    findColors(text, { names: true });
-    const time = Math.round(performance.now() - start);
-    assert.ok(time < 1000, `${text.slice(0, 10)}: ${time} ms`);
+test('a long text takes no time', async (t) => {
+  const shapes = [(n) => 'a.'.repeat(n / 2), (n) => 'a'.repeat(n), (n) => '1'.repeat(n), (n) => `rgb(${'1'.repeat(n)} 2 x)`, (n) => 'url('.repeat(n / 4), (n) => 'rgb('.repeat(n / 4)];
+  for (const shape of shapes) {
+    const read = (length) => {
+      const text = shape(length);
+      return () => findColors(text, { names: true });
+    };
+    await assertGrowsInProportion(t, shape(20).slice(0, 10), read, 80_000, 100);
   }
 });
 
@@ -152,8 +154,11 @@ test('the functions around a place in a value are named', () => {
 
 test('a long value takes no longer than in proportion', async (t) => {
   for (const [what, part] of [['colors', '#fff, '], ['open brackets', 'rgb('], ['digits', '1'], ['quotes', '"a'], ['names', 'red-']]) {
-    const [small, large] = [2000, 4000].map((count) => part.repeat(count));
-    await assertGrowsInProportion(t, what, () => findColors(small), () => findColors(large), 60);
-    assert.equal(parseColor(`rgb(${large}`), null);
+    const read = (count) => {
+      const text = part.repeat(count);
+      return () => findColors(text);
+    };
+    await assertGrowsInProportion(t, what, read, 4000, 60);
+    assert.equal(parseColor(`rgb(${part.repeat(4000)}`), null);
   }
 });

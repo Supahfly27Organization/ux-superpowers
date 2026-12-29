@@ -5,7 +5,7 @@ const path = require('node:path');
 const { MAX_LISTED, MAX_NAME, matchArtboards, stored } = require('./design-match.cjs');
 const { explainClash, explainName, findClashes, quoteName, storedName } = require('./design-names.cjs');
 const { resolveAddress } = require('./design-pictures.cjs');
-const { CHECKS, FIDELITIES, addNumbered, correctRevision, lowerFidelity, readRequest, readRevision, revisionNumbers, revisionsDir, withFidelity } = require('./design-store.cjs');
+const { CHECKS, FIDELITIES, addNumbered, correctRevision, lowerFidelity, readRevision, revisionNumbers, revisionsDir, withFidelity } = require('./design-store.cjs');
 const { canonicalJson, hashBuffer } = require('./hash.cjs');
 const { decodeEntities, readMarkup } = require('./html.cjs');
 const { misuse, now, refusal } = require('./support.cjs');
@@ -282,7 +282,7 @@ function readStored(root, slug, revision, place, claimed) {
 
 /**
  * A stored revision like a design that has just come back, for another request: what readReturn gives, with the names that its files came
- * with, and with `limit`. That is the best fidelity that it may have, or null: somebody said that these files prove less than they seem to.
+ * with, and with `limit`. That is the best fidelity that it may have, or null: what was recorded with these files is never raised.
  */
 function readForOther(root, slug, revision, place) {
   const { data, listed } = openStored(root, slug, revision, place);
@@ -296,13 +296,10 @@ function readForOther(root, slug, revision, place) {
     const kind = kindOf(rel);
     return { rel, as, kind: as !== rel && ['page', 'picture'].includes(kind) ? 'rest' : kind, bytes: readSteadily(places.get(file.normalize('NFC'))) };
   });
-  const bestOf = ({ fidelity, artboards: { matched, duplicate, unknown } }) => {
-    const found = [fidelity, ...[...matched, ...duplicate, ...unknown].map((one) => one.fidelity)];
-    return FIDELITIES.findIndex((one) => found.includes(one));
-  };
-  const best = bestOf(data);
-  const seems = bestOf(judgeFidelity(matchArtboards(readRequest(root, slug, revision.request).data, files), files));
-  return { name: data.source, files, leftOut: data.leftOut, link: data.link, limit: best > seems ? FIDELITIES[best] : null };
+  const { matched, duplicate, unknown } = data.artboards;
+  const found = [data.fidelity, ...[...matched, ...duplicate, ...unknown].map(({ fidelity }) => fidelity)];
+  const best = FIDELITIES.find((one) => found.includes(one));
+  return { name: data.source, files, leftOut: data.leftOut, link: data.link, limit: best === 'source' ? null : best };
 }
 
 /** The one of two fidelities that proves less. Either can be missing. */
@@ -310,8 +307,8 @@ const lowest = (...list) => FIDELITIES.findLast((one) => list.includes(one));
 
 /**
  * Stores what readReturn gave as the next revision of the request, unless a revision holds the same files. Gives {number, data, isNew,
- * damaged, isCorrected, kept}. `kept` is the damaged revision with the same files whose correction counts
- * for this one too. What is in the files is written as it came: their names have been checked, and nothing is run.
+ * damaged, isCorrected, isLimited, kept}. `kept` is the damaged revision with the same files whose correction counts for this one too, and
+ * `isLimited` says that `limit` has lowered something. What is in the files is written as it came: their names have been checked, and nothing is run.
  */
 function storeReturn(root, slug, { number: request, data: asked }, { name, files, leftOut, link: known, limit }, { fidelity: claimed, link = known } = {}) {
   const list = files.map((file) => ({ path: stored(file), sha256: hashBuffer(file.bytes), ...(file.as !== file.rel && { original: file.rel }) }));
@@ -319,8 +316,8 @@ function storeReturn(root, slug, { number: request, data: asked }, { name, files
   const same = findSame(root, slug, request, list);
   if (same.data) return keepSame(root, slug, request, same, lowest(claimed, limit));
   const corrections = same.damaged.filter(({ isSame, corrected }) => isSame && corrected);
-  const limits = [...corrections.map(({ corrected }) => corrected), ...(limit ? [limit] : [])];
-  const judged = limits.reduce(lowerFidelity, found);
+  const corrected = corrections.map((one) => one.corrected).reduce(lowerFidelity, found);
+  const judged = limit ? lowerFidelity(corrected, limit) : corrected;
   const data = {
     schema: 'ux/design-revision@1', feature: slug, request, at: now(), source: cleanText(name, MAX_NAME), ...(link && { link }),
     fidelity: judged.fidelity, open: judged.open, files: list, artboards: judged.artboards,
@@ -339,7 +336,8 @@ function storeReturn(root, slug, { number: request, data: asked }, { name, files
     return null;
   });
   if (other.data) return keepSame(root, slug, request, other, lowest(claimed, limit));
-  return { number, data, isNew: true, damaged: same.damaged, kept: corrections.at(-1)?.number };
+  const isLimited = canonicalJson(judged) !== canonicalJson(corrected);
+  return { number, data, isNew: true, isLimited, damaged: same.damaged, kept: corrections.at(-1)?.number };
 }
 
 /**
