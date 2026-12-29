@@ -7,7 +7,7 @@ const { coversFor } = require('../scripts/lib/derive.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { makeFeature } = require('./helpers.cjs');
 const {
-  NEW_PAGE, assertClean, assertNotReported, assertReported, check, claimByContract, claimBySources, merge, setup,
+  FORM, NEW_PAGE, assertClean, assertNotReported, assertReported, check, claimByContract, claimBySources, merge, setup,
 } = require('./check-helpers.cjs');
 
 const PICTURE = 'e2e/pay.spec.ts-snapshots/pay-default-linux.png';
@@ -20,11 +20,12 @@ const approve = (project, files, extra = {}, slug = 'checkout') => project.prove
 }, slug);
 
 /** On main: a verified feature whose visual test has one picture. */
-const setupPicture = (t, config) => setup(t, {
+const setupPicture = (t, config, content = 'first') => setup(t, {
   ...(config && { config }),
   prepare: (project) => {
-    project.write(PICTURE, 'first');
-    approve(project, [PICTURE]);
+    project.write(PICTURE, content);
+    project.write('e2e/pay.spec.ts', 'test\n');
+    approve(project, [PICTURE, 'e2e/pay.spec.ts']);
   },
 });
 
@@ -182,6 +183,72 @@ test('a picture is approved only by the feature that recorded it before', (t) =>
   assertClean(check(project));
 });
 
+/**
+ * On main: checkout with its picture. In the change: a redesign in a folder of its own, with another prototype, that takes over the form.
+ * `last` is its last checkpoint that passes.
+ */
+function setupRedesign(t, enforcement, { last = 'handoff', files = [FORM], content } = {}) {
+  const project = setupPicture(t, { enforcement }, content);
+  project.addFeature('pay-new', 'redesign');
+  claimBySources(project, ['src/**', 'e2e/**'], 'pay-new');
+  project.write('prototype/new.html', '<form>new look</form>\n');
+  project.editNode('design.json', 'PROTO-pay-aaaa', { files: ['prototype/new.html'] }, 'pay-new');
+  claimByContract(project, files, 'pay-new');
+  for (const file of files) project.write(file, 'new look\n');
+  project.write(PICTURE, 'new look');
+  project.passUpTo(last, 'pay-new');
+  for (const name of ['engineering-tests', 'frontend-review']) project.prove(name, {}, 'pay-new');
+  return project;
+}
+const approveAsRedesign = (project, files, extra) => approve(project, files, extra, 'pay-new');
+
+test('a signed redesign whose contract lists the same component approves the picture, beside the old feature', (t) => {
+  for (const enforcement of ['warn', 'block']) {
+    const project = setupRedesign(t, enforcement);
+    approveAsRedesign(project, [PICTURE]);
+    const result = check(project);
+    assertNotReported(result, MESSAGE);
+    // What is left is about the code that the old feature claims too.
+    if (enforcement === 'warn') assert.deepEqual(result.errors, []);
+    approveAsRedesign(project, [PICTURE], { verdict: 'fail' });
+    assertReported(check(project), 'errors', PICTURE, MESSAGE, 'pay-new');
+  }
+});
+
+test('a redesign whose evidence does not name the picture, or covers another prototype, does not approve it', (t) => {
+  const project = setupRedesign(t, 'warn');
+  approveAsRedesign(project, []);
+  assertReported(check(project), 'errors', PICTURE, MESSAGE, 'Run ux-verification for pay-new');
+  approveAsRedesign(project, [PICTURE], { covers: { 'PROTO-pay-aaaa': 'sha256:other' } });
+  assertReported(check(project), 'errors', PICTURE, MESSAGE, 'Run ux-verification for pay-new');
+});
+
+test('a redesign that nobody signed does not approve a picture', (t) => {
+  const project = setupRedesign(t, 'warn', { last: 'design' });
+  approveAsRedesign(project, [PICTURE]);
+  assertReported(check(project), 'errors', PICTURE, MESSAGE, 'Run ux-verification for checkout');
+});
+
+test('sources, a test file or a component of its own do not make a redesign the owner of a picture', (t) => {
+  for (const files of [[NEW_PAGE], ['e2e/pay.spec.ts']]) {
+    const project = setupRedesign(t, 'warn', { files });
+    // The old evidence named the test too.
+    approveAsRedesign(project, [PICTURE, ...files]);
+    assertReported(check(project), 'errors', PICTURE, MESSAGE, 'Run ux-verification for checkout');
+  }
+});
+
+test('a redesign may move the picture along with a new test file', (t) => {
+  // Git has to see that the picture moved, so most of it stays.
+  const content = Array.from({ length: 40 }, (_, i) => `line ${i}\n`).join('');
+  const project = setupRedesign(t, 'warn', { content });
+  project.remove(PICTURE);
+  project.write(RENAMED, `${content}new look\n`);
+  assertReported(check(project), 'errors', RENAMED, MESSAGE, 'Run ux-verification for pay-new');
+  approveAsRedesign(project, [RENAMED]);
+  assertNotReported(check(project), MESSAGE);
+});
+
 test('a new picture that another feature recorded is its own, also with the name of one that goes', (t) => {
   const project = setupRefund(t);
   const own = 'e2e/refund.spec.ts-snapshots/pay-default-linux.png';
@@ -189,6 +256,14 @@ test('a new picture that another feature recorded is its own, also with the name
   project.write(own, 'refund');
   approveAsRefund(project, own);
   assertNotReported(check(project), MESSAGE);
+});
+
+test('the message names the feature that was verified, not another one that only claims the picture', (t) => {
+  const project = setupPicture(t);
+  project.addFeature('basket');
+  claimBySources(project, ['e2e/**'], 'basket');
+  project.write(ADDED, 'new');
+  assertReported(check(project), 'errors', ADDED, MESSAGE, 'Run ux-verification for checkout');
 });
 
 test('a waiver does not approve a picture', (t) => {
