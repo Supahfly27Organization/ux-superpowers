@@ -1,0 +1,76 @@
+---
+name: wireframe-design
+description: "Use when the states and behavior of the screens are written and it has to be settled what stands where in a narrow and in a wide window, before anybody decides how it looks."
+---
+
+# Wireframe design
+
+Draw what stands where, in grey, so that a person can object to the structure while a change is still cheap.
+
+## Needs
+
+- **`SCR` nodes with `states` and `behavior`:** required. Without the nodes, stop and name the skill `ux-blueprint`. Without one of the fields:
+  `interaction-design`.
+- **`FLOW` and `NAV` nodes:** optional. They say which entries and which next steps have to be there.
+- In an existing app, its screens: the new part has to fit between what is there.
+
+## Do
+
+1. Look for open questions first, in `blueprint.md` and in the nodes. A question is about the structure when its answer adds, removes or moves a
+   part of a screen. A question with a noted assumption is settled. **A screen with an open question about its structure gets no
+   wireframe:** no guess, no box that hides it, no drawing "for now". Draw the other screens, and return the question with both sides and
+   what each would mean for the screen.
+2. Fix the order of reading for each screen: what the person came for is first, then what they do about it. It is the order of the HTML in
+   every window.
+3. Draw one page for each screen, with one view for each picture that a person has to judge:
+   - the default;
+   - the hardest state: the person came for something and cannot have it. Show what they can do instead;
+   - each state in which parts appear, go away or cover others. If only that part changes, draw only it, in a `.window.part`.
+
+   Name the state in the heading of the view. The other states need no picture.
+4. Draw each view in a narrow and in a wide window. The arrangement comes from `behavior.responsive`. If it does not work once it is drawn,
+   say so and propose the change: do not draw something else. Add the medium window where it is neither of the two.
+   - Columns are read from left to right. Whoever reads the wide window column by column meets the same order as in the narrow one.
+   - Both windows have the same actions. What waits behind a press in the narrow one is named there.
+5. Use real words and data that fit together, the longest that can occur, and enough rows to fill the first screen. Every action that a
+   state mentions is in a view, as a real `<button>`, `<a>` or field with its label.
+6. Look at the first screen of the wide window. If a third of it is empty, look once more for something that people compare, or that waits
+   behind a press or a scroll. If there is really nothing, or the column is narrow on purpose (`.measure`), a note says why.
+7. Number at most five decisions for each view and say below it why it is so, not what it is. A decision that someone could object to
+   belongs there.
+
+**For a small change of an existing screen,** one page with the changed part is enough, as a `.window.part` in both widths. The neighbors
+that stay are boxes with the class `same` and their names.
+
+Everything is grey. The page uses only the stylesheet of the plugin: no color, font, image, `style` or script of its own. Size, weight and
+place say what matters. A wish about the look goes into your answer, for whoever designs it.
+
+## Write
+
+`ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`. Formats: step 4 of
+[file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#4-structure). Read
+[the frame of a page and its classes](references/classes.md) before you write HTML. A finished page: [example](references/example.md).
+
+In the folder of the feature:
+
+- `wireframes/wireframe.css`: an unchanged copy of `${CLAUDE_PLUGIN_ROOT}/providers/manual/wireframe.css`, made with a copy command. An agent
+  without a shell leaves the copy to the main session. If there is one already, keep it: signed wireframes rest on it.
+- `wireframes/<screen>.html`: one page for each screen, with the ID of the screen in its heading.
+- `wireframes.json`: one `WIRE` node for each page. Its `deps` name the `SCR`, its `files` the page and the stylesheet.
+
+Main session: `ux lint <feature>`. Then open each page in a browser and look at every window: is something cut off, on top of something else or
+lost in empty room? Then `ux status <feature>`. When only the approval is missing: `ux request <feature> structure`, and show the person the pages
+or pictures of them.
+
+## Done when
+
+- Each screen in scope has a page, or a question about its structure in your answer.
+- The heading and the buttons come in the same order in all windows of a view.
+- Every action that `states` mentions can be found in a view.
+- The wide window shows on its first screen what `behavior.responsive.wide` promises.
+- `ux lint` has no error, and no note about unknown classes.
+
+## Stop when
+
+- A question about the structure is open, as in step 1.
+- A drawing shows that two states or two roles need different screens. Propose that for `ux-blueprint`.

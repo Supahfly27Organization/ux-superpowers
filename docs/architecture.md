@@ -127,7 +127,8 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
 
 - **The core checks what the files can show:** that the documents, screens, prototype, criteria and contracts exist, are
   linked and have current results, and that every screen says something about each of ten states. Wireframes, navigation,
-  texts and the personality can be recorded and are signed with their checkpoint, but no rule asks for them.
+  texts and the personality can be recorded and are signed with their checkpoint, but no checkpoint asks for them. `ux lint` asks for a
+  wireframe of each screen.
 - **`ux lint` looks for mistakes in what the files say.** Each rule is one file in `scripts/lib/lint/`, see
   [rules for ux lint](lint-rules.md). Its errors are shown to the person who signs and block nothing, except the states,
   which `structure` checks too.
@@ -207,11 +208,11 @@ missing.
 | using-ux-superpowers | Request, project state | Chosen workflow and next step |
 | ux-brief | PRD, stories or request | `brief.md`, requirement IDs |
 | ux-research | Supplied data or a research question | `research.md`, each item marked observed, supplied, assumed or simulated |
-| ux-blueprint | Brief | `blueprint.md`, `screens.json` |
+| ux-blueprint | Brief | `blueprint.md`, and the screens with roles and priority in `screens.json` |
 | information-architecture | Blueprint | `navigation.json`: menus and ways to each screen, by role, and whether there is a search |
 | user-flow-design | Stories, screens | `flows.json`. `ux render` writes `flows.md` with Mermaid from it |
-| interaction-design | Flows, screens | State matrix for every screen |
-| wireframe-design | Flows, states | Wireframe per screen |
+| interaction-design | Flows, screens | Ten states and the `behavior` of every screen in `screens.json`: focus, keyboard, feedback, undo, and what a narrow, a medium and a wide window are for |
+| wireframe-design | Screens with states and behavior | A grey HTML page for each screen, in a narrow and a wide window, and `wireframes.json` |
 | ux-writing | Screens, states, personality | `copy.json` with string IDs, voice rules |
 | design-system | Existing code or approved direction | `tokens.json`, `components.json` |
 | visual-design | Brief, wireframes, taste brief | `personality.md`, compared directions and a recorded choice |
@@ -269,7 +270,7 @@ the person decide.
 | Agent | Role | Can edit files | Can run commands |
 |---|---|---|---|
 | ux-researcher | Research and synthesis | Yes | No |
-| ux-architect | Brief, blueprint, structure, flows | Yes | No |
+| ux-architect | Brief, blueprint, structure, flows, behavior, wireframes | Yes | No |
 | ui-designer | Personality, visual direction, system, prototype | Yes | No |
 | ux-content-designer | Copy | Yes | No |
 | ux-reviewer | Critique and usability evaluation | **No** | No |
