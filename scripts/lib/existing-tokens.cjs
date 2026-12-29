@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { declarationsOf } = require('./css.cjs');
 const { isBinary } = require('./hash.cjs');
-const { isRoot } = require('./style-source.cjs');
+const { isRoot, maskCss } = require('./style-source.cjs');
 const { valueText } = require('./token-values.cjs');
 
 /** Folders with installed or built files. Folders that start with a dot are left out too. */
@@ -168,7 +168,7 @@ function scanTokens(root, { except = [], files = listFiles(root) } = {}) {
     const { text, reason } = readSource(root, file);
     if (reason) leaveOut(file, reason);
     if (!text) continue;
-    if (/\.(?:scss|less)$/i.test(file)) for (const [, name, value] of text.matchAll(SASS_VARIABLE)) inSass.push({ name, value, file });
+    if (/\.(?:scss|less)$/i.test(file)) for (const [, name, value] of maskCss(text, { keepTexts: true }).matchAll(SASS_VARIABLE)) inSass.push({ name, value, file });
     try {
       const isData = TOKEN_FILE.test(file);
       const found = isData ? tokensInJson(text) : variablesIn(file, text, {

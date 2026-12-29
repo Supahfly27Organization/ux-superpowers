@@ -46,7 +46,8 @@ const isIconTag = (tag) => isIconName(tag) || isIconName(tag.split('.')[0]) || (
   && !/(?:Button|Row|Link|Label|Text|Title|Group|List|Item|Bar|Cell|Card|Input|Menu)$/.test(tag)) || /^Fa[A-Z\d]/.test(tag);
 /** A class that starts with "icon" is the icon, as "icon-lg" and "icon-close" are, unless it says that there is text. */
 const ICON_START = /^-?(?:icon|emoji|glyph)[-_]/;
-const BESIDE_ICON = /[-_](?:rows?|buttons?|btn|labels?|text|cells?|lists?|groups?|titles?|name|caption|items?|heading|description|desc|tooltip|count|picker|field|input|columns?|col|content|only|tabs?|nav|header)(?:[-_]|$)/;
+/** In "icon-nav-left" and "icon-header-close" an arrow or a cross only says where it belongs. */
+const BESIDE_ICON = /[-_](?:rows?|buttons?|btn|labels?|text|cells?|lists?|groups?|titles?|name|caption|items?|heading|description|desc|tooltip|count|picker|field|input|columns?|col|content|only|tabs?)(?:[-_]|$)|[-_](?:nav|header)(?:--[\w-]*)?$/;
 /** The classes of the usual icon libraries. In these, "fa-list" is a picture of a list. */
 const ICON_LIBRARY = /^(?:material-(?:symbols|icons)(?:-[\w-]+)?|bi|ti|fa[bdlrst]?|fa-(?!ul$)[\w-]+|codicon(?:-[\w-]+)?)$/;
 /** The same for a class. */
@@ -587,4 +588,4 @@ function findStyles(file, text, { isShown = false } = {}) {
   return styles.sort((a, b) => a.at - b.at);
 }
 
-module.exports = { findStyles, isIconClass, isOffPage, isRoot, isTestFile, isTokenFile, maskCode };
+module.exports = { findStyles, isIconClass, isOffPage, isRoot, isTestFile, isTokenFile, maskCode, maskCss };

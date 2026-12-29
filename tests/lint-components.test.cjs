@@ -786,7 +786,10 @@ test('a variable of the page is known, however its selector says it, and one of 
   // Who reads the name has to know where it has this value. A variable that has it on the whole page is the better one.
   for (const [more, name] of [['.dark { --text-body: 16px }', '--text-body in .dark'], ['@media (width > 50rem) { :root { --text-body: 16px } }', '--text-body in @media (width > 50rem)'],
     ['.dark { --text-body: 16px } :root { --text-lead: 16px }', '--text-lead'], [':root, [data-theme=light] { --text-body: 16px }', '--text-body'],
-    [':root { --text-lead: var(--text-body); --text-body: 14px } .dark { --text-body: 16px }', '--text-body in .dark']]) {
+    [':root { --text-lead: var(--text-body); --text-body: 14px } .dark { --text-body: 16px }', '--text-body in .dark'],
+    // The same in every theme that has it.
+    ['.light { --text-body: 16px } .dark { --text-body: 16px }', '--text-body'],
+    ['.light { --text-body: 14px } .dark { --text-body: 16px }', '--text-body in .dark']]) {
     assert.ok(read(more)[1][2].includes(`16px is ${name}. Use the name`), `${more}: ${read(more)[1][2]}`);
   }
   for (const more of ['[data-d=a] { --text-body: 14px } [data-d=b] { --text-body: 16px }', '.card { --text-body: 16px }', '.card { --card-size: 16px; font-size: var(--card-size) }']) {
@@ -815,7 +818,8 @@ test('a size that only Sass or the configuration of Tailwind has a name for is a
   const named = (name) => {
     const list = f.found('src/Pay.css', css);
     assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 2], ['note', 1]], name);
-    assert.ok(list[1][2].includes(`18px is ${name}. `), list[1][2]);
+    assert.ok(list[1][2].includes(`18px is ${name}. Use that name where this file can`), list[1][2]);
+    assert.doesNotMatch(list[1][2], /another place/);
   };
   f.write('src/styles/_type.scss', '// $text-old: 17px;\n$text-lead: 18px !default;\n$icon-size: 17px;\n');
   named('$text-lead in src/styles/_type.scss');
@@ -825,6 +829,17 @@ test('a size that only Sass or the configuration of Tailwind has a name for is a
   f.write('src/styles/type.less', '');
   f.write('tailwind.config.js', "module.exports = { theme: { extend: { fontSize: { lead: ['18px', { lineHeight: '17px' }], 'fine-print': '11px' }, spacing: { gap: '17px' } } } };");
   named('text-lead in tailwind.config.js');
+  // It is a better name than that of a variable for one card.
+  f.write('src/styles/card.css', '.card { --card-size: 18px; font-size: var(--card-size) }');
+  named('text-lead in tailwind.config.js');
+  // What stands in a comment is no name.
+  f.write('src/styles/card.css', '');
+  f.write('tailwind.config.js', "module.exports = { theme: { extend: { fontSize: {\n  // lead: '18px',\n  /* old: '18px', */\n  fine: '11px' } } } };");
+  f.write('src/styles/_type.scss', '/*\n$text-old: 18px;\n*/\n');
+  assert.deepEqual(severities(f.found('src/Pay.css', css)), ['error', 'error']);
+  // Nor does a sign in a text or an address start one.
+  f.write('src/styles/_type.scss', '$path: "/*";\n$text-lead: 18px;\n$other: "*/";\n');
+  named('$text-lead in src/styles/_type.scss');
 });
 
 test('one variable with two values is no scale, and the size of an icon is no text size', (t) => {
@@ -913,6 +928,9 @@ test('what stands beside an icon, or only starts like one, is text', (t) => {
     assert.deepEqual(severities(f.found('src/A.tsx', `<p className="${name} text-[22px]" />`)), ['error'], name);
     assert.deepEqual(severities(f.found('src/A.tsx', `<p className="${name}" style={{ fontSize: 22 }} />`)), ['error'], name);
   }
+  // Here the words say which way an arrow points or what a cross closes.
+  for (const name of ['icon-nav-left', 'icon-header-close']) assert.deepEqual(severities(f.found('src/a.css', `.${name} { font-size: 22px }`)), ['note'], name);
+  assert.deepEqual(severities(f.found('src/a.css', '.icon-nav--open { font-size: 22px }')), ['error']);
   for (const css of ['.icon-row span', '.icon p', 'span', '.icon + span']) assert.deepEqual(severities(f.found('src/a.css', `${css} { font-size: 22px }`)), ['error'], css);
   for (const code of ['<div><i className="icon-x" /><p style={{ fontSize: 22 }} /></div>', '<div className="icon-x"><p style={{ fontSize: 22 }} /></div>', '<p style={{ fontSize: 22 }}><i className="icon-x" /></p>',
     '<i style={{ fontSize: 22 }}>Text</i>', '<FaqList style={{ fontSize: 22 }} />']) assert.deepEqual(severities(f.found('src/A.tsx', code)), ['error'], code);
