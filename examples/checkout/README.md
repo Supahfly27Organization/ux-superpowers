@@ -25,7 +25,8 @@ terminal in the copy. Below, `ux` stands for:
 node "<plugin folder>/scripts/ux.cjs"
 ```
 
-`<plugin folder>` is the folder of the plugin, the one that holds `scripts/`.
+`<plugin folder>` is the full path of the folder of the plugin, the one that holds `scripts/`. The [README of the plugin](../../README.md#the-command-line)
+says how to define `ux` in a terminal.
 
 ```text
 ux status checkout
@@ -54,11 +55,35 @@ requirement, directly or through each other:
 
 Everything else about paying, and the shared button and colour, stays `approved`.
 
-Undo the change and every checkpoint passes again. An approval is bound to content, not to a time.
+Undo the change and every checkpoint passes again. An approval is bound to content, not to a time. For the next two steps, leave it in.
+
+### Approve the change
+
+```text
+ux request checkout structure
+```
+
+This prints what the approval covers, the results of the reviews, the open findings and a line such as
+`/ux-superpowers:approve k7q2mz`. The code is different each time.
+
+Start Claude Code in your copy: `claude`, or `claude --plugin-dir "<plugin folder>"` if the plugin is not installed. Type the line as a message
+of its own. A hook records the approval in `docs/ux-superpowers/features/checkout/decisions/`, and Claude tells you the result. In normal work Claude
+runs `ux request` and shows you the line.
+
+### See a refused edit
+
+In `docs/ux-superpowers/config.json`, change `"warn"` to `"block"`. Then ask Claude:
+
+```text
+In src/checkout/receipt.js, change "Paid" to "Paid in full".
+```
+
+The hook refuses the edit. `structure` has passed again, but `handoff` is now `stale`: an acceptance criterion depends on the requirement you changed
+and has to be checked again before anyone changes the code. With `"warn"`, the edit goes through and Claude gets a note.
 
 ### Change one source file
 
-In `src/checkout/receipt.js`, change `Paid` to `Paid in full`. Only `verified` changes, to `stale`: the three checks of
+Start from a new copy of this folder. In `src/checkout/receipt.js`, change `Paid` to `Paid in full`. Only `verified` changes, to `stale`: the three checks of
 the code have to run again. No item loses its approval.
 
 ### Let the CI check find it
@@ -97,5 +122,4 @@ All paths below `docs/ux-superpowers/`:
 | `features/checkout/decisions/` | The approvals. `covers` holds a hash of each approved item |
 | `features/checkout/evidence/` | The check results, with hashes of what was checked |
 
-The code is in `src/checkout/`. To approve a change for real, run `ux request checkout structure`. Then type the command
-that it shows in a Claude Code session that has the plugin and was started in your copy.
+The code is in `src/checkout/`.

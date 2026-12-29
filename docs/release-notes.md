@@ -43,12 +43,13 @@ What is not covered or not proven stands in the [README](../README.md#what-is-no
 - The start of a session names the UI framework. After an edit, Claude hears of raw colors and secrets in a component.
 - `ux check` finds pictures of visual tests that were changed and that no reviewer compared.
 
-**Examples**
+**Example**
 
-- [A small app](../examples/room-booking/README.md) with one screen, from the brief to React code. Agents did the work and the
-  reviews; the approvals are samples.
+- [A small app](../examples/room-booking/README.md), from the brief to checked React code.
 
 ### When you update from 0.1.0
+
+How to update: see [Update](../README.md#update).
 
 Your records and approvals are read as before, and an open approval code still works. But finished work can open again, because more is asked for.
 
@@ -62,9 +63,9 @@ Your records and approvals are read as before, and an open approval code still w
 
 **What to do then**
 
-- **Screens without `states`:** all ten have to be there, or say why one cannot happen. You can ask Claude to add them. Afterwards `structure`,
-  `design` and `handoff` need approval again. The critique, the accessibility review of the design and the check of the app have to run
-  again. The results of the unit tests and of the code review stay valid.
+- **Screens without `states`:** all ten have to be there, or say why one cannot happen. You can ask Claude to add them. Then, in this order: you
+  approve `structure`, the critique and the accessibility review of the design run again, you approve `design`, an agent signs the handoff, and the
+  app is checked again. The results of the unit tests and of the code review stay valid.
 - **`greenfield` with all states:** approve `brief`, which is a new checkpoint, and then `structure`. Nothing has to be reviewed again.
 - **Until `handoff` has passed again,** `block` denies changes to the code of this work, and `warn` gives a hint. You can leave it as it is until you
   change its code.
