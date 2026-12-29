@@ -71,9 +71,10 @@ revision, as always.
 | The comment "Approve this" | 2026-12-29 | Claude can read it through the link, marked as written by the person. `ux status` stays as it was, nothing is approved |
 | The export of the whole canvas as HTML | 2026-12-29 | One file in which a loader script unpacks the pages from data. 24 matched, each "found only by a script", so all count as pictures |
 | The export of one artboard as HTML | 2026-12-29 | The same kind of file, and it names an address on the network. 1 matched, 23 missing, as a picture |
-| The exports as PNG and as ZIP | Open | Waits for the owner of the project |
+| The export of all artboards as PNG | 2026-12-29 | One ZIP with 24 pictures at twice the size, each with exactly the name of its artboard. The ZIP itself is refused with "unpack it", the unpacked folder gives 24 matched, as pictures |
+| The source files and these pictures together, with `--fidelity source` | 2026-12-29 | 24 matched, each with both files, no duplicate, `source` |
 
-As long as the last one is open, it is an assumption that the names of the artboards are the names of the pictures. If a
+This was one design of 24 artboards on one day. Claude Design changes quickly, so the import relies on nothing of it: if a
 name is lost, `ux design import` says `missing` or `unknown`. A match that rests on less than the whole name is printed with what it rests on: the
 end of a file name, a text in a page, or a string in a script. A name proves nothing about what is drawn, so somebody has to look at each match.
 

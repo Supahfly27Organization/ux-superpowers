@@ -60,7 +60,9 @@ the present state as a revision.
 
 1. Read all files of the design through its link and write them, unchanged and with their paths, into a new empty folder outside the
    project. Leave out what belongs to the template itself.
-2. Ask the person for a PNG of each artboard, from the export menu. Claude cannot press that button. Without pictures it works too.
+2. Ask the person to export all artboards as PNG, once, from the export menu. Claude cannot press that button. It gives one ZIP, in which each
+   picture has the name of its artboard. Unpack it beside the source files, without the ZIP itself, so that both are imported together. Without
+   pictures it works too.
 3. Store it:
 
    ```bash
@@ -71,7 +73,7 @@ The import says that `support.js` did not come with the pages. It belongs to the
 
 A design that a script draws stays `image`, also with `--fidelity source`: nobody can see in its files what stands on the screen.
 
-An export is the poorest way back. The HTML exports are bundles that a script unpacks, so they count only as pictures, and only the files that are
+An export alone is the poorest way back. The HTML exports are bundles that a script unpacks, so they count only as pictures, and only the files that are
 read through the link can be `source`. If the files cannot be read, the person exports them, and it goes on as in
 [step 3 of the manual route](../manual/README.md#3-take-it-back), without `--fidelity source`.
 
