@@ -63,6 +63,17 @@ test('a reason in personality.md, in the direction or in the existing code settl
   assert.equal(looks(t, css, { personality: '# Look\n\nInternal tools are quiet.\n' }).length, 1);
 });
 
+test('a typeface or color that was turned down has no reason', (t) => {
+  const css = 'body { font-family: Inter, sans-serif; color: #6366f1; }';
+  for (const personality of ['Turned down: Roboto, Inter and #6366f1.', 'Turned down: a handwritten one,\nand Inter, #6366f1.', '## Turned down\n\n- Inter\n- #6366f1\n',
+    'We use Avenir instead of Inter, and never #6366f1.', 'Inter was turned down. So was #6366f1, which was rejected.']) {
+    assert.equal(looks(t, css, { personality }).length, 2, personality);
+  }
+  assert.equal(looks(t, css, { direction: { font: 'Avenir', turnedDown: 'Inter, #6366f1' } }).length, 2);
+  const chosen = '## Turned down\n\n- Roboto\n\n## Look\n\nInter, because it is not loud. #6366f1 is the color of the van.';
+  assert.deepEqual(looks(t, css, { personality: chosen }), []);
+});
+
 test('a palette that every kit starts with is a note, in every notation, until somebody gives a reason', (t) => {
   for (const color of ['#6366f1', 'rgb(99, 102, 241)', 'oklch(0.585 0.233 277.117)', '#0d6efd']) {
     const css = `${FONT}:root { --action: ${color}; }`;

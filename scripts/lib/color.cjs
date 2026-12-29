@@ -22,6 +22,10 @@ const NAMED = Object.fromEntries(('aliceblue f0f8ff antiquewhite faebd7 aqua 00f
   + 'springgreen 00ff7f steelblue 4682b4 tan d2b48c teal 008080 thistle d8bfd8 tomato ff6347 turquoise 40e0d0 violet ee82ee wheat f5deb3 '
   + 'white ffffff whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32').match(/\w+ \w{6}/g).map((pair) => pair.split(' ')));
 
+/** The colors that the system decides, in lower case. They are colors, but nobody knows here which. */
+const SYSTEM = new Set(('accentcolor accentcolortext activetext buttonborder buttonface buttontext canvas canvastext field fieldtext graytext '
+  + 'highlight highlighttext linktext mark marktext selecteditem selecteditemtext visitedtext currentcolor').split(' '));
+
 /** The functions that write a color. parseColor() turns only the first five into numbers. */
 const FUNCTIONS = new Set(['rgb', 'rgba', 'hsl', 'hsla', 'oklch', 'hwb', 'lab', 'lch', 'oklab', 'color']);
 
@@ -163,9 +167,10 @@ function contrast(color, ground) {
 const TOKENS = /"(?:[^"\\]|\\.)*(?:"|$)|'(?:[^'\\]|\\.)*(?:'|$)|url\([^)]*(?:\)|$)|#[\w-]+|-*[a-z_][\w-]*\(?|[()]/gi;
 
 /**
- * The colors that stand in a CSS value themselves, as [{text, index, isMixed}]. `isMixed` is true inside color-mix(), where the color
- * that people see is another one. Not found are `transparent`, `currentColor`, the colors of the system such as CanvasText, and a
- * function that starts from a variable, such as rgb(from var(--ink) r g b / 50%).
+ * The colors that stand in a CSS value themselves, as [{text, index, isMixed, isFallback}]. `isMixed` is true inside color-mix(), where the
+ * color that people see is another one, and `isFallback` inside var(), where people see it only when the variable is missing. Not found
+ * are colors that nobody sees, such as `transparent` and #0000, `currentColor`, the colors of the system such as CanvasText, and a function
+ * that starts from a variable, such as rgb(from var(--ink) r g b / 50%).
  *
  * It takes any name of a color for one, so leave out values in which "red" can be something else, such as those of `grid-area`.
  */
@@ -173,23 +178,28 @@ function findColors(value) {
   const found = [];
   /** The brackets around the current place. Of color functions inside each other, only the outer one counts. */
   const open = [];
+  const add = (color) => {
+    if (parseColor(color.text)?.alpha !== 0) found.push(color);
+  };
   for (const { 0: token, index } of value.matchAll(TOKENS)) {
-    const { isInColor = false, isMixed = false } = open.at(-1) ?? {};
+    const { isInColor = false, isMixed = false, isFallback = false } = open.at(-1) ?? {};
     if (token === ')') {
       const last = open.pop();
       if (!last?.isColor) continue;
       const text = value.slice(last.index, index + 1);
-      if (!/\bvar\(/i.test(text)) found.push({ text, index: last.index, isMixed });
+      if (!/\bvar\(/i.test(text)) add({ text, index: last.index, isMixed, isFallback });
     } else if (token.endsWith('(') && !/^['"]|^url\(/i.test(token)) {
       const name = token.slice(0, -1).toLowerCase();
       const isColor = !isInColor && FUNCTIONS.has(name);
-      open.push({ index, isColor, isInColor: isInColor || isColor, isMixed: isMixed || name === 'color-mix' });
+      open.push({
+        index, isColor, isInColor: isInColor || isColor, isMixed: isMixed || name === 'color-mix', isFallback: isFallback || name === 'var',
+      });
     } else if (!isInColor) {
       const isColor = token.startsWith('#') ? parseColor(token) : Object.hasOwn(NAMED, token.toLowerCase());
-      if (isColor) found.push({ text: token, index, isMixed });
+      if (isColor) add({ text: token, index, isMixed, isFallback });
     }
   }
   return found;
 }
 
-module.exports = { NAMED, contrast, findColors, isSameColor, parseColor };
+module.exports = { NAMED, SYSTEM, contrast, findColors, isSameColor, parseColor };

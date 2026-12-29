@@ -87,6 +87,26 @@ function readLook({ data }, readText) {
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const REJECTED = /\b(?:turned ?down|rejected|set ?aside|avoided|dismissed)\b/i;
+/** What makes a name after it one that was not taken. */
+const NOT = /\b(?:not|never|no|without|avoid|instead of|rather than|unlike)\b/i;
+
+/** The texts of an object with their keys, one on each line. */
+const flatten = (value, key = '') => (value !== null && typeof value === 'object'
+  ? Object.entries(value).map(([name, one]) => flatten(one, Array.isArray(value) ? key : name)).join('\n\n') : `${key}: ${value}`);
+
+/** The parts of a Markdown text that can hold a reason: without what it says was turned down. */
+function reasonsIn(text) {
+  let isRejected = false;
+  return text.split(/\n\s*\n|\n(?=\s*(?:[-*|#]|\d+\.))/).flatMap((block) => {
+    const heading = /^\s*#+(.*)/.exec(block);
+    if (heading) isRejected = REJECTED.test(heading[1]);
+    if (heading || isRejected) return [];
+    return block.replace(/\s+/g, ' ').split(/(?<=[.;!?])\s+/).filter((sentence) => !REJECTED.test(sentence.replace(/([a-z])([A-Z])/g, '$1 $2')))
+      .map((sentence) => sentence.split(NOT)[0]);
+  }).join('\n');
+}
+
 const namesFont = (text, font) => new RegExp(`(?<![\\w-])${escaped(font)}(?![\\w-])`, 'i').test(text);
 const givesReason = (text, font) => namesFont(text, font) || (SYSTEM_FONTS.has(font) && /\b(?:system|device|platform)\b/i.test(text));
 const namesColor = (text, color) => findColors(text).some((one) => isSameColor(one.text, color));
@@ -95,7 +115,7 @@ function checkPrototype(node, { root, nodes, readText }, personality) {
   const { hasStyles, sizes, fonts, colors } = readLook(node, readText);
   if (!hasStyles) return [];
   const note = (message, { file = (node.data.files ?? [])[0], line = null } = {}) => ({ id: node.id, file, line, message, severity: 'note' });
-  const reasons = `${personality}\n${typeof node.data.direction === 'string' ? node.data.direction : JSON.stringify(node.data.direction ?? '')}`;
+  const reasons = `${reasonsIn(personality)}\n${reasonsIn(flatten(node.data.direction ?? ''))}`;
   const why = 'say in personality.md why it fits this product, or choose one that does';
   const prototypes = [...nodes.values()].filter(({ kind }) => kind === 'PROTO').flatMap(({ data }) => data.files ?? []);
   const isInCode = (isWanted) => isInStyles(root, isWanted, prototypes);

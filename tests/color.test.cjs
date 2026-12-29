@@ -83,18 +83,18 @@ test('two notations can be the same color', () => {
 
 test('the raw colors in a CSS value are found, each with its place', () => {
   const found = (value) => findColors(value).map(({ text }) => text);
-  assert.deepEqual(findColors('1px solid #FFF'), [{ text: '#FFF', index: 10, isMixed: false }]);
+  assert.deepEqual(findColors('1px solid #FFF'), [{ text: '#FFF', index: 10, isMixed: false, isFallback: false }]);
   assert.deepEqual(found('0 1px 2px rgb(0 0 0 / 20%), 0 0 0 1px hsl(0, 0%, 50%)'), ['rgb(0 0 0 / 20%)', 'hsl(0, 0%, 50%)']);
   assert.deepEqual(found('linear-gradient(90deg, Red 0 1px, transparent 1px 4px)'), ['Red']);
   assert.deepEqual(found('lab(50% 0 0) oklab(1 0 0) color(display-p3 1 0 0) hwb(0 0% 0%) lch(1 2 3)'),
     ['lab(50% 0 0)', 'oklab(1 0 0)', 'color(display-p3 1 0 0)', 'hwb(0 0% 0%)', 'lch(1 2 3)']);
   assert.deepEqual(found('rgb(calc(1 * (2 + 3)) 0 0)'), ['rgb(calc(1 * (2 + 3)) 0 0)']);
-  assert.deepEqual(found('var(--ink, #000)'), ['#000']);
-  assert.deepEqual(findColors('color-mix(in oklch, var(--ink), white 20%)'), [{ text: 'white', index: 32, isMixed: true }]);
+  assert.deepEqual(findColors('var(--ink, #000)'), [{ text: '#000', index: 11, isMixed: false, isFallback: true }]);
+  assert.deepEqual(findColors('color-mix(in oklch, var(--ink), white 20%)'), [{ text: 'white', index: 32, isMixed: true, isFallback: false }]);
 });
 
 test('what only looks like a color is not one', () => {
-  const none = ['var(--red)', 'currentColor', 'transparent', 'inherit', 'CanvasText', 'url(#fff)', 'url("a#fff.svg") no-repeat', '"red #fff"', "'white'", 'url(red.svg)',
+  const none = ['var(--red)', 'rgb(0 0 0 / 0)', '#0000', 'hsl(0 0% 0% / 0%)', 'currentColor', 'transparent', 'inherit', 'CanvasText', 'url(#fff)', 'url("a#fff.svg") no-repeat', '"red #fff"', "'white'", 'url(red.svg)',
     'redish', 'dark-red', 'red-100', '--red', '#12345', 'rgb(from var(--ink) r g b / 50%)', 'rgb(var(--ink-rgb) / 20%)', 'rgb(1 2 3', '1px solid'];
   for (const value of none) assert.deepEqual(findColors(value), [], value);
 });

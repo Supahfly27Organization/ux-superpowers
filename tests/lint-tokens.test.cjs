@@ -135,6 +135,15 @@ test('a token that contradicts itself or leads nowhere is an error', (t) => {
   }
 });
 
+test('a color that this rule cannot turn into numbers is no error', (t) => {
+  const found = (value) => brief(feature(t, [makeNode('TOK-a-aaaa', [], { $type: 'color', $value: value })]).found('tokens'));
+  for (const value of ['CanvasText', 'linktext', 'AccentColor', 'currentColor', 'light-dark(#000, #fff)', 'color(display-p3 1 0 0)']) {
+    assert.deepEqual(found(value), [], value);
+  }
+  for (const value of ['inherit', 'redd', 'brand-500']) assert.match(found(value).join(), new RegExp(`^note "?${value}`), value);
+  for (const value of ['#12', '#ggg', '#12345']) assert.match(found(value).join(), new RegExp(`^error "?${value}`), value);
+});
+
 test('strange values of the fields break no rule', (t) => {
   const odd = [null, true, 12, '', [], {}, [null], [[]], { on: null }, 'constructor'];
   const nodes = ['$type', '$value', 'value', 'name', 'pairs'].flatMap((field, i) => odd.map((value, j) =>
@@ -165,10 +174,10 @@ test('without tokens, and in work without a signed design, nobody asks for them'
   assert.equal(feature(t, [makeNode('TOK-old-aaaa', [], { value: '#222' })], { page: css }).found('tokens').length, 1);
 });
 
-test('raw colors in attributes, in a linked file and as the fallback of a variable are found', (t) => {
+test('raw colors in style attributes and in a linked file are found', (t) => {
   const f = feature(t, [INK], { page: '<p style="color: #123">x</p>\n<link rel="stylesheet" href="pay.css">\n' });
   f.editNode('design.json', 'PROTO-pay-aaaa', { files: ['prototype/pay.html', 'prototype/pay.css'] });
-  f.write('prototype/pay.css', 'p { color: var(--ink, #456); }\n');
+  f.write('prototype/pay.css', 'p { color: #456; }\n');
   assert.deepEqual(f.found('tokens').map(({ file, line }) => [file, line]), [['prototype/pay.html', 1], ['prototype/pay.css', 1]]);
 });
 
@@ -182,6 +191,38 @@ b { background: url("#456.png"); grid-area: red; animation: tan 1s; font-family:
 @media (forced-colors: active) { a { color: CanvasText; } }`;
   const f = feature(t, [INK], { page: `<!-- <style>p { color: #789 }</style> -->\n${page(css, '<script>const id = "#abc";</script>')}` });
   assert.deepEqual(f.found('tokens'), []);
+});
+
+test('a color that nobody sees is nothing', (t) => {
+  const css = 'a { background: rgb(0 0 0 / 0); color: #0000; } b { background: linear-gradient(hsl(0 0% 0% / 0%), var(--ink)); }';
+  assert.deepEqual(feature(t, [INK], { page: page(css) }).found('tokens'), []);
+});
+
+test('a raw color that can be right where it stands is a note', (t) => {
+  for (const [css, body, why] of [
+    ['a { color: var(--ink, #f00); }', '', /fallback/],
+    ['@media print { a { color: #000; } }', '', /print/],
+    ['@property --k { syntax: "<color>"; inherits: false; initial-value: #f00; }', '', /@property/],
+    ['', '<svg aria-label="Logo"><style>.cls-1 { fill: #4285f4; }</style><path class="cls-1"/></svg>', /picture/],
+    ['', '<svg><path style="fill: #4285f4"/></svg>', /picture/],
+    ['', '<svg><path fill="#4285f4"/></svg>', /picture/],
+  ]) {
+    const found = feature(t, [INK], { page: page(css, body) }).found('tokens');
+    assert.deepEqual(found.map(({ severity }) => severity), ['note'], css + body);
+    assert.match(found[0].message, why);
+  }
+  // After the picture it counts again, and in a file of its own everything is the picture.
+  const f = feature(t, [INK], { page: page('', '<svg><path/></svg>\n<p style="color: #123">x</p>') });
+  assert.deepEqual(f.found('tokens').map(({ severity }) => severity), ['error']);
+  f.editNode('design.json', 'PROTO-pay-aaaa', { files: ['prototype/logo.svg'] });
+  f.write('prototype/logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><style>a { fill: #123; }</style></svg>');
+  assert.deepEqual(f.found('tokens').map(({ severity }) => severity), ['note']);
+});
+
+test('one color with one reason is one note, also at many places', (t) => {
+  const f = feature(t, [INK], { page: page('a { color: var(--ink, #f00); }\nb { color: var(--ink, #f00); }') });
+  assert.deepEqual(f.found('tokens').map(({ line }) => line), [3]);
+  assert.match(f.found('tokens')[0].message, /line 4/);
 });
 
 test('a color of the prototype that the tokens do not know, and one mixed on the spot, are notes', (t) => {
@@ -270,6 +311,17 @@ test('no installed, built, generated or own file is read, and nothing that is br
   })).filter((one) => !one.startsWith('__proto__')), ['--ok: 1']);
 });
 
+test('a file is only taken for generated when it says so', (t) => {
+  const css = ':root { --a: 1; }';
+  for (const comment of ['Do not edit without asking the design team', 'Generated a lot of discussion: ask first', 'Regenerated in 2024 by hand']) {
+    assert.deepEqual(short(existing(t, { 'theme.css': `/* ${comment} */\n${css}` })), ['--a: 1'], comment);
+  }
+  for (const comment of ['@generated', 'Do not edit directly, this file was auto-generated.', 'This file is generated from tokens.json', 'Generated by Style Dictionary',
+    'Automatically generated']) {
+    assert.deepEqual(short(existing(t, { 'theme.css': `/*\n * ${comment}\n */\n${css}` })), [], comment);
+  }
+});
+
 test('links are not followed', (t) => {
   const outside = makeProject({ 'x.css': ':root { --no: 1; }' });
   const project = makeProject({ 'a.css': ':root { --ok: 1; }' });
@@ -310,9 +362,30 @@ test('ux tokens lists what the code has and what is there twice, and changes not
   assert.match(stdout, /--ink: #eee \(line 2, in \.dark\)/);
   assert.match(stdout, /One value with several names:\n  - #0a5: --brand, --action\n/);
   assert.match(stdout, /One name with several values:\n  - --ink: #111, #eee\n/);
-  assert.deepEqual(JSON.parse(run('--json').stdout), readExistingTokens(f.root));
+  assert.deepEqual(JSON.parse(run('--json').stdout), { tokens: readExistingTokens(f.root), leftOut: [] });
   assert.equal(f.read('src/base.css').includes('--brand: #0a5'), true);
   assert.equal(fs.readdirSync(f.root, { recursive: true }).length, before);
   f.write('src/base.css', '');
-  assert.match(run().stdout, /no tokens.*search the code/i);
+  assert.match(run().stdout, /has no tokens[^]*Search the code/);
+});
+
+test('ux tokens names every file that it left out, and then never says that there are no tokens', (t) => {
+  const css = ':root { --a: 1; }';
+  const f = makeFeature();
+  t.after(f.cleanup);
+  const files = {
+    'src/made.css': `/* @generated */ ${css}`, 'src/lib.min.css': css, 'src/large.css': css + ' '.repeat(1024 * 1024), 'src/tokens.json': '{ "a": ',
+    'src/binary.css': Buffer.from([0, 1, 2]), 'dist/a.css': css, 'node_modules/a/a.css': css,
+  };
+  for (const [file, text] of Object.entries(files)) f.write(file, text);
+  const run = (...args) => spawnSync(process.execPath, [UX, 'tokens', ...args], { cwd: f.root, encoding: 'utf8' }).stdout;
+  const why = { 'dist/': /built/, 'src/binary.css': /no text/, 'src/large.css': /MiB/, 'src/lib.min.css': /minified/, 'src/made.css': /generated/, 'src/tokens.json': /JSON/ };
+  const { tokens, leftOut } = JSON.parse(run('--json'));
+  assert.deepEqual([tokens, leftOut.map(({ file }) => file).sort()], [[], Object.keys(why)]);
+  for (const { file, reason } of leftOut) assert.match(reason, why[file], file);
+  const text = run();
+  assert.doesNotMatch(text, /has no tokens/);
+  for (const file of Object.keys(why)) assert.ok(text.includes(`  - ${file}: `), file);
+  f.write('src/ok.css', css);
+  assert.match(run(), /--a: 1[^]*Left out[^]*src\/made\.css/);
 });

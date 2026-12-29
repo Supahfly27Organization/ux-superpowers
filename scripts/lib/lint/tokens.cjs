@@ -1,6 +1,6 @@
 'use strict';
 
-const { findColors, isSameColor, parseColor } = require('../color.cjs');
+const { SYSTEM, findColors, isSameColor, parseColor } = require('../color.cjs');
 const { attributesIn, declarationsOf, isToolBar } = require('../css.cjs');
 const { readExistingTokens } = require('../existing-tokens.cjs');
 const { DESIGNED } = require('../gates.cjs');
@@ -29,21 +29,24 @@ function formProblems({ data }, nodes) {
   const problems = [];
   if ($type !== undefined && !TYPES.includes($type)) problems.push(`has the $type ${quote($type)}: write one of ${TYPES.join(', ')}`);
   if ($value !== undefined && $type === undefined) problems.push(`has a $value and no $type: write one of ${TYPES.join(', ')}`);
-  if ($type !== undefined && ($value ?? null) === null) problems.push('has a $type and no $value: write the value');
+  if ($type !== undefined && ($value ?? '') === '') problems.push('has a $type and no $value: write the value');
   if ($value !== undefined && value !== undefined) problems.push('has both $value and the older "value": keep $value');
   if (pairs !== undefined && !Array.isArray(pairs)) problems.push('has "pairs" that are no list: write [{ "on": "<ID of a TOK node>", "use": "text" }]');
   if (Array.isArray(pairs)) problems.push(...pairs.map((pair) => explainPair(pair, nodes)).filter(Boolean));
   return problems;
 }
 
-/** What is wrong with the value of a token in the new form, or null. A value that cannot be read is no mistake by itself. */
+/** What is wrong with the value of a token in the new form as {severity, message}, or null. A value that cannot be read is no mistake by itself. */
 function explainValue(node, nodes) {
   const { $type, $value } = node.data;
-  if (($value ?? null) === null) return null;
+  if (($value ?? '') === '') return null;
   const { text, reason } = resolveToken(node, nodes);
-  if (reason && (referenceIn(text) || /itself/.test(reason))) return `leads nowhere: ${cleanText(reason)}. Name a token that exists`;
-  // Only what looks like a plain color can be called wrong.
-  if ($type === 'color' && /^#|^\w*$/.test(text) && !/^currentcolor$/i.test(text) && !parseColor(text)) return `${quote(text)} is no color`;
+  if (reason && (referenceIn(text) || /itself/.test(reason))) {
+    return { severity: 'error', message: `leads nowhere: ${cleanText(reason)}. Name a token that exists` };
+  }
+  if ($type !== 'color' || parseColor(text) || SYSTEM.has(text.toLowerCase())) return null;
+  if (text.startsWith('#')) return { severity: 'error', message: `${quote(text)} is no color: after # there are 3, 4, 6 or 8 digits from 0 to f` };
+  if (/^[\w-]+$/.test(text)) return { severity: 'note', message: `${quote(text)} is no color that is known here: check the spelling, or name a token as {<ID>}` };
   return null;
 }
 
@@ -77,9 +80,26 @@ function explainVariable(declaration, known, named) {
   return `${declaration.name} has the color ${quote(odd.text)}, which no token has: use a token, or add this one as a TOK node`;
 }
 
+const PICTURE = 'stands in a picture. That is right for a logo or an illustration; in an icon, use currentColor or a token';
+/** Why a raw color can be right in this place, as a text about it, or null when it is an error. */
+function excuse({ name, inside, isInPicture }, { isMixed, isFallback }, file) {
+  if (isMixed) return 'is mixed into another color on the spot: a token could hold the result';
+  if (isFallback) return 'is the fallback of a variable: nobody sees it as long as the variable is there, so it can go';
+  if (isInPicture || /\.svg$/i.test(file)) return PICTURE;
+  if (inside.some((place) => /^@media\b[^,]*\b(?:print|forced-colors)\b/i.test(place))) return 'is only for print or forced colors: check that it has to differ';
+  if (name === 'initial-value') return 'is the start value in @property, which cannot take a variable: keep it the same as the token';
+  return null;
+}
+
 function checkFile({ id }, file, text, { known, named }) {
   const problem = (severity, line, message) => ({ id, file, line, message, severity });
+  /** Every raw color once for each reason, with its lines. */
   const raw = new Map();
+  const add = (color, line, reason) => {
+    const key = `${colorKey(color)} ${reason}`;
+    if (raw.has(key)) raw.get(key).lines.push(line);
+    else raw.set(key, { color, reason, lines: [line] });
+  };
   const notes = [];
   for (const declaration of declarationsOf(file, text)) {
     const { name, line } = declaration;
@@ -89,27 +109,22 @@ function checkFile({ id }, file, text, { known, named }) {
       if (message) notes.push(problem('note', line, message));
       continue;
     }
-    for (const color of colorsOf(declaration)) {
-      if (color.isMixed) notes.push(problem('note', line, `mixes ${quote(color.text)} into a color on the spot: a token could hold the result`));
-      else if (raw.has(colorKey(color.text))) raw.get(colorKey(color.text)).lines.push(line);
-      else raw.set(colorKey(color.text), { text: color.text, lines: [line] });
-    }
+    for (const color of colorsOf(declaration)) add(color.text, line, excuse(declaration, color, file));
   }
   for (const { value, line } of attributesIn(text, SVG_COLORS)) {
-    if (/\.(?:html?|svg)$/i.test(file) && parseColor(value)?.alpha) {
-      notes.push(problem('note', line, `has the raw color ${quote(value)} in an attribute. That is right in a logo or a picture; in an icon, use currentColor or a token`));
-    }
+    if (/\.(?:html?|svg)$/i.test(file) && parseColor(value)?.alpha) add(value, line, PICTURE);
   }
-  const errors = [...raw].map(([key, { text: color, lines: [first, ...more] }]) => {
+  const colors = [...raw.values()].map(({ color, reason, lines: [first, ...more] }) => {
     const others = [...new Set(more)].filter((line) => line !== first);
     const also = others.length ? ` (also in line ${others.slice(0, 8).join(', ')}${others.length > 8 ? ' and more' : ''})` : '';
-    const token = known.get(key);
+    if (reason) return problem('note', first, `the color "${quote(color)}"${also} ${reason}`);
+    const token = known.get(colorKey(color));
     const advice = token
       ? `use ${token.data.name ? `var(${quote(token.data.name)})` : token.id}, which has this value`
       : 'no token has this value. Use one that is there, or add a TOK node';
     return problem('error', first, `writes the color "${quote(color)}" itself${also}: ${advice}`);
   });
-  return [...errors, ...notes].sort((a, b) => a.line - b.line);
+  return [...colors, ...notes].sort((a, b) => a.line - b.line);
 }
 
 /** Colors that stand in the prototype themselves, although the design has tokens for colors. */
@@ -158,8 +173,8 @@ function check(context) {
   const isProject = slug === 'project';
   const own = [...nodes.values()].filter(({ kind, scope }) => kind === 'TOK' && scope === (isProject ? 'project' : 'feature'));
   return [
-    ...own.flatMap((node) => [...formProblems(node, nodes), explainValue(node, nodes)].filter(Boolean)
-      .map((message) => ({ id: node.id, file: node.file, message, severity: 'error' }))),
+    ...own.flatMap((node) => [...formProblems(node, nodes).map((message) => ({ severity: 'error', message })), explainValue(node, nodes)].filter(Boolean)
+      .map(({ severity, message }) => ({ id: node.id, file: node.file, message, severity }))),
     ...(DESIGNED.includes(changeType) ? checkPrototypes(context) : []),
     ...(isProject || DESIGNED.includes(changeType) ? checkCode(own, context) : []),
   ];
