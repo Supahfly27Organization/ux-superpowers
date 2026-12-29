@@ -88,15 +88,16 @@ const IS_NEW = /^NEW[\s:_-]+\S/;
 const SEVERAL = Symbol('several names');
 
 /**
- * An element or a text. In it: `text`, how much text there is besides names and the words of controls, `controls`, `pictures`, and `large`,
+ * An element or a text. In it: `text`, how much text there is besides names and the words of controls, `names`, how much of that is the
+ * name of an artboard that the designer added, `controls`, `pictures`, and `large`,
  * those of them that are not known to be small. `label` is the name that it has itself, `inside` the one name in all of it, or SEVERAL.
  */
 const makeElement = (tag, parent, index) => ({
   tag, parent, index, end: index, before: null, next: null, last: null, top: null, isIn: Boolean(parent?.isIn),
   leadsToLarge: Boolean(parent?.leadsToLarge),
-  label: null, inside: null, labelled: 0, text: 0, controls: 0, pictures: 0, large: 0,
+  label: null, inside: null, labelled: 0, text: 0, names: 0, controls: 0, pictures: 0, large: 0,
 });
-const PARTS = ['text', 'controls', 'pictures', 'large'];
+const PARTS = ['text', 'names', 'controls', 'pictures', 'large'];
 const addTo = (sum, element) => { for (const part of PARTS) sum[part] += element[part]; };
 
 /** Adds up what is in each element. An element stands after its parent in the list. */
@@ -208,9 +209,10 @@ function readElements({ rel, bytes }, names, pictures, budget) {
       if (!part.text.trim()) continue;
       const element = add('#text');
       const pointer = pointers.at(-1);
-      if (!pointer) note(element, part.text, 'text');
+      const isNoted = !pointer && note(element, part.text, 'text');
       if (pointer && nameOf(part.text)) pointer.controls = 0; // It only chooses an artboard.
       else if (!nameOf(part.text) && !CONTROLS.includes(pointer?.tag)) element.text = part.text.trim().length;
+      if (isNoted) element.names = element.text;
     } else if (part.name === 'title') {
       title ??= nameOf(part.text);
     } else if (part.name === 'script' && part.text.trim()) {
@@ -236,9 +238,10 @@ function readPages(files, names, pictures) {
 
 /**
  * Whether content was built as a page or is only shown as a picture: "html", "image", or null when there is none. With `mayDraw`, a script
- * can put a picture into it.
+ * can put a picture into it. For an artboard that the designer added, its own name is no content.
  */
-function judge({ text, controls, pictures, large }, mayDraw) {
+function judge({ text: all, names, controls, pictures, large }, mayDraw, isAdded = false) {
+  const text = isAdded ? all - names : all;
   if ((large || mayDraw) && (text || controls || pictures) && !(controls >= ENOUGH.controls && text >= ENOUGH.text)) return 'image';
   if (text || controls) return 'html';
   return pictures ? 'image' : null;
@@ -260,14 +263,40 @@ function topOf(element) {
 }
 
 /** What belongs to a name: the element around it, and what follows it up to the next name. */
-function judgeAround(top, isNamedItself, mayDraw) {
-  const own = judge(top, mayDraw);
+function judgeAround(top, isNamedItself, mayDraw, isAdded = false) {
+  const own = judge(top, mayDraw, isAdded);
   if (own === 'image' || (own && isNamedItself) || !top.parent || LISTS.includes(top.parent.tag)) return own;
-  const sum = { text: 0, controls: 0, pictures: 0, large: 0 };
+  const sum = { text: 0, names: 0, controls: 0, pictures: 0, large: 0 };
   addTo(sum, top);
   for (let next = top.next; next && next.inside === null; next = next.next) addTo(sum, next);
   const isBelowPicture = top.before?.inside === null && top.before.pictures > 0;
-  return judge(sum, mayDraw) ?? (isBelowPicture ? 'image' : null);
+  return judge(sum, mayDraw, isAdded) ?? (isBelowPicture ? 'image' : null);
+}
+
+/**
+ * Whether the artboards that the designer added are pages, as Map(name to "html" or "image"). One with nothing but its name, one that a
+ * script names and one with a picture at any of its places is a picture.
+ */
+function judgeAdded(notes, mayDraw) {
+  const [found, judged] = [new Map(), new Map()];
+  const marked = new Set(notes.filter(({ place }) => place === 'artboard').map(({ text }) => text));
+  for (const { element, text, place } of notes) {
+    if (marked.has(text) && place !== 'artboard') continue;
+    if (place === 'script') {
+      if (!found.has(text)) found.set(text, 'image');
+      continue;
+    }
+    const top = topOf(element);
+    let one;
+    if (place === 'artboard') one = judge(top, mayDraw, true) === 'image' ? 'image' : judge(element, mayDraw, true);
+    else {
+      // Many names can stand in one element, and what follows it is read once.
+      if (!judged.has(top)) judged.set(top, judgeAround(top, place === 'attribute', mayDraw, true));
+      one = judged.get(top);
+    }
+    found.set(text, one === 'html' && found.get(text) !== 'image' ? 'html' : 'image');
+  }
+  return found;
 }
 
 /**
@@ -318,7 +347,7 @@ function readScripts(scripts, names) {
 }
 
 /**
- * The artboards in a page: {found: [{name, fidelity, weak}], unknown: [{name, why}], title, whole}. `weak` says that a name was found
+ * The artboards in a page: {found: [{name, fidelity, weak}], unknown: [{name, why, fidelity}], title, whole}. `weak` says that a name was found
  * only by a "text" or a "script". `whole` is what the page as a whole is. `own` is the artboard that the file is
  * named after.
  */
@@ -348,13 +377,12 @@ function readPage({ elements: [root], notes, title, scripts, hasScript, mayDraw 
   const inPage = new Set(found.map(({ name }) => name));
   for (const [name, count] of inScripts.counts) if (!inPage.has(name)) for (let i = 0; i < Math.min(count, 2); i += 1) found.push({ name, ...drawn });
   const others = [...notes.filter(({ name }) => !name), ...[...inScripts.others].map((text) => ({ text, place: 'script' }))];
-  for (const { text, place, element } of others) {
-    // "NEW ARRIVALS" can also be a heading in an artboard.
-    if (place !== 'artboard' && !LIKE_OURS.test(text) && (element?.isIn || (own && !found.length))) continue;
-    if (unknown.size < MAX_LISTED) unknown.set(text, undefined);
-  }
+  // "NEW ARRIVALS" can also be a heading in an artboard.
+  const added = judgeAdded(others.filter(({ text, place, element }) =>
+    place === 'artboard' || LIKE_OURS.test(text) || !(element?.isIn || (own && !found.length))), mayDraw);
+  const left = [...added].slice(0, Math.max(0, MAX_LISTED - unknown.size)).map(([name, fidelity]) => ({ name, fidelity }));
   const fidelity = judge(root, mayDraw);
-  return { found, unknown: [...unknown].map(([name, why]) => ({ name, why })), title, whole: fidelity ? { fidelity } : drawn };
+  return { found, unknown: [...[...unknown].map(([name, why]) => ({ name, why })), ...left], title, whole: fidelity ? { fidelity } : drawn };
 }
 
 // ---- Pictures that belong to a page
@@ -449,13 +477,13 @@ function createHits() {
   return { hits, add };
 }
 
-/** Puts the picture of an artboard that the designer added to its place in a page. A picture without one stays by itself. */
+/** Puts the picture of an artboard that the designer added to its place, if that is a page. Any other picture stays by itself. */
 function joinPictures(unknown, pictures) {
-  const places = new Map(unknown.filter(({ name, why, file }) => name && !why && !pictures.has(file)).map((one) => [keyOf(one.name), one]));
+  const places = Map.groupBy(unknown.filter(({ name, why, file }) => name && !why && !pictures.has(file)), ({ name }) => keyOf(name));
   return unknown.filter(({ file }) => {
-    const place = pictures.has(file) && places.get(keyOf(path.posix.basename(file, path.posix.extname(file))));
-    if (!place || place.picture) return true;
-    place.picture = file;
+    const found = pictures.has(file) && places.get(keyOf(path.posix.basename(file, path.posix.extname(file))));
+    if (!found || found[0].picture || found.some(({ fidelity }) => fidelity !== 'html')) return true;
+    found[0].picture = file;
     return false;
   });
 }
@@ -480,9 +508,11 @@ function matchArtboards({ artboards }, files) {
     const place = stored(file);
     const title = titles.get(file) ?? undefined;
     const { own, isEnd, isSetAside, other } = nameFile(file, title, names, screens);
-    const leave = (name, why) => unknown.push({ file: place, ...(name && { name: cleanText(name, MAX_NAME) }), ...(why && { why }) });
+    // What can be an artboard that the designer added gets a fidelity. Any other has a reason, and has to be settled first.
+    const leave = (name, why, fidelity = 'image') =>
+      unknown.push({ file: place, ...(name && { name: cleanText(name, MAX_NAME) }), ...(why ? { why } : { fidelity }) });
     const end = isEnd ? { weak: 'end' } : {};
-    if (isSetAside) leave(undefined, 'its name says that it does not count');
+    if (isSetAside) leave(undefined, 'its name or title says that it does not count');
     else if (other) leave(other, 'the file is named after another artboard');
     else if (kind === 'picture') {
       if (own) add(own, { fidelity: 'image', ...end }, place, true);
@@ -491,7 +521,7 @@ function matchArtboards({ artboards }, files) {
       const page = readPage(pages.get(file), names, own);
       const inside = new Set(page.found.map(({ name }) => name));
       const isOther = own && (inside.size ? !inside.has(own) : page.title && page.title !== own);
-      for (const { name, why } of page.unknown) leave(name, why);
+      for (const { name, why, fidelity } of page.unknown) leave(name, why, fidelity);
       if (isOther) for (const name of inside.size ? inside : [page.title]) leave(name, 'the file is named after another artboard');
       else if (inside.size) {
         // The name of the file says the same as the text.
@@ -499,7 +529,7 @@ function matchArtboards({ artboards }, files) {
         for (const one of page.found) add(one.name, { fidelity: one.fidelity, weak: weakOf(one) }, place);
       } else if ((own ?? page.title) && page.whole) add(own ?? page.title, { weak: own ? undefined : 'text', ...end, ...page.whole }, place);
       else if (own ?? page.title) leave(own ?? page.title, 'there is nothing in the page');
-      else if (!page.unknown.length) leave(title);
+      else if (!page.unknown.length) leave(title, undefined, page.whole?.fidelity);
     }
   }
   const ownPictures = new Set(files.filter(({ kind }) => kind === 'picture').map(stored));

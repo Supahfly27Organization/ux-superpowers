@@ -5,6 +5,7 @@ const path = require('node:path');
 const { quoteName } = require('../lib/design-names.cjs');
 const { changedSince, requestDesign } = require('../lib/design-request.cjs');
 const { changedSinceRevision, readReturn, storeReturn } = require('../lib/design-return.cjs');
+const { featureDir } = require('../lib/artifacts.cjs');
 const { FIDELITIES, readRequest, readRevision, requestDir, revisionsDir } = require('../lib/design-store.cjs');
 const { MAX_TEXT_BYTES } = require('../lib/lint.cjs');
 const { findIgnored } = require('../lib/git-ignored.cjs');
@@ -70,8 +71,9 @@ const WEAK = { end: 'found by the end of the name of the file', text: 'found onl
 function describeArtboards({ matched, missing, duplicate, unknown }, where) {
   const files = (names) => names.map((name) => quoteName(name)).join(' and ');
   const describe = ({ name, files: from, fidelity, weak = [] }) => [`${name}, ${fidelity}: ${files(from)}`, ...weak.map((one) => WEAK[one])].join(', ');
-  const describeUnknown = ({ name, file, why, picture }) => `${name === undefined ? '' : `${quoteName(name)} in `}${quoteName(file)}${
-    picture ? `, with the picture ${quoteName(picture)}` : ''}${why ? `: ${cleanText(why)}` : ''}`;
+  const describeUnknown = ({ name, file, why, picture, fidelity }) => `${name === undefined ? '' : `${quoteName(name)} in `}${quoteName(file)}${
+    picture ? `, with the picture ${quoteName(picture)}` : ''}${
+    fidelity ? `, ${fidelity}` : ''}${why ? `: ${cleanText(why)}` : ''}`;
   return [
     `matched (${matched.length}): the names fit. Whether an artboard shows what it should, a review has to say`,
     ...list(matched.map(describe), where),
@@ -82,10 +84,11 @@ function describeArtboards({ matched, missing, duplicate, unknown }, where) {
   ];
 }
 
-function describeFidelity({ fidelity, open, artboards: { matched, duplicate } }) {
-  const found = [...matched, ...duplicate];
+function describeFidelity({ fidelity, open, artboards: { matched, duplicate, unknown } }) {
+  const added = unknown.filter((one) => one.fidelity).map((one) => ({ ...one, name: quoteName(one.name ?? one.file) }));
+  const found = [...matched, ...duplicate, ...added];
   const pictures = found.filter((one) => one.fidelity === 'image').map(({ name }) => name);
-  if (!found.length) return [`Fidelity: ${fidelity}. No artboard was matched, so the checks of tokens, semantics and interaction stay open`];
+  if (found.length === added.length) return [`Fidelity: ${fidelity}. No artboard was matched, so the checks of tokens, semantics and interaction stay open`];
   if (open.length) {
     return [`Fidelity: ${fidelity}. A picture has no place and can be the design itself, so the checks of tokens, semantics and interaction `
       + 'stay open for the whole revision'];
@@ -118,20 +121,27 @@ function describeGaps({ outside, absent, leftOut }) {
   ];
 }
 
+/** Some tools write their index of the artboards anew each time. */
+const isIndex = (file) => path.posix.basename(file) === 'canvas.json';
+
 /** A design can change at one place only, so what a person decided would differ between two artboards. */
 function describeSince(since) {
   if (!since) return [];
-  const { revision, artboards, files, apart } = since;
-  const named = (names) => `${names.slice(0, MAX_LISTED).join(', ')}${names.length > MAX_LISTED ? ` and ${names.length - MAX_LISTED} more` : ''}`;
-  const isAny = artboards.length > 0 || files.length > 0;
-  const others = files.length ? `${named(files.map((name) => quoteName(name)))}, which ${files.length === 1 ? 'belongs' : 'belong'} to no single artboard` : '';
-  return [
-    ...(isAny ? [`Changed since revision ${revision}: ${[named(artboards), others].filter(Boolean).join('; ')}. A text that was decided goes into the COPY node, `
-      + 'or back to the designer, before anybody signs'] : []),
-    ...(apart.length ? [`Revision ${revision} came in other files, so nobody can say from them what changed: look at ${
-      isAny ? named(apart) : 'each artboard'}`] : []),
-    ...(isAny || apart.length ? [] : [`No file that came both times has changed since revision ${revision}`]),
+  const { revision, changed, added, apart, files, cameOrWent } = since;
+  const say = (names, text) => (names.length
+    ? [text(`${names.slice(0, MAX_LISTED).join(', ')}${names.length > MAX_LISTED ? ` and ${names.length - MAX_LISTED} more` : ''}`)] : []);
+  const quoted = (names) => names.map((name) => quoteName(name));
+  const others = files.filter((file) => !isIndex(file));
+  const lines = [
+    ...say(changed, (names) => `Changed since revision ${revision}, by their files: ${names}`),
+    ...say(quoted(others), (names) => `Other files that changed since revision ${revision}: ${names}`),
+    ...(changed.length || others.length ? ['A text that was decided goes into the COPY node, or back to the designer, before anybody signs'] : []),
+    ...say(added, (names) => `Not found in revision ${revision}, so there is nothing to compare: ${names}`),
+    ...say(apart, (names) => `Cannot be compared with revision ${revision}, because they did not come in the same files: ${names}. Look at each of them`),
+    ...say(quoted(files.filter(isIndex)), (names) => `${names} changed too; titles and places are there`),
+    ...say(quoted(cameOrWent), (names) => `Files that came or went since revision ${revision}: ${names}`),
   ];
+  return lines.length ? lines : [`No file has changed since revision ${revision}`];
 }
 
 function readLink(link) {
@@ -141,12 +151,19 @@ function readLink(link) {
   return url.href;
 }
 
-/** Taking in a folder that the requests are in would store them inside themselves. */
-function assertElsewhere(root, source, folder) {
+/**
+ * Taking in a folder that the requests are in would store them inside themselves. And a page of the project would become a design from
+ * outside, in which ux lint asks nobody to correct anything.
+ */
+function assertElsewhere(root, slug, source, folder) {
   const inside = (folder, file) => `${pathKey(realPath(file))}/`.startsWith(`${pathKey(realPath(folder))}/`);
   if (inside(source, root)) throw misuse(`${quoteName(path.basename(source))} holds the project itself. Give the file or the folder of the design alone`);
   if (inside(source, folder)) {
     throw misuse(`${quoteName(path.basename(source))} holds a design request. Put the design into a folder of its own`);
+  }
+  if (inside(featureDir(root, slug), source)) {
+    throw misuse(`${quoteName(path.basename(source))} is in the folder of this feature, so it is the project's own work, and ux lint would stop asking for `
+      + 'corrections in it. Only a design that came from outside can be imported');
   }
 }
 
@@ -162,7 +179,7 @@ function takeIn(root, cwd, slug, source, options) {
       : `There is no design request ${quoteName(wanted)} of ${slug}`);
   }
   const place = path.resolve(cwd, source);
-  assertElsewhere(root, place, requestDir(root, slug, asked.number));
+  assertElsewhere(root, slug, place, requestDir(root, slug, asked.number));
   const { number, data, isNew, damaged, isCorrected } = storeReturn(root, slug, asked, readReturn(place), { fidelity: options.fidelity, link });
   const dir = `${toRel(root, revisionsDir(root, slug, asked.number))}/${number}`;
   const where = `${dir}/revision.json`;

@@ -114,42 +114,96 @@ test('importing the same files twice makes one revision, and other files a secon
   assert.deepEqual(f.list(), ['1', '2']);
 });
 
-test('a further revision names the artboards whose files changed, by their hashes', (t) => {
-  const page = (text) => `<h1>${text}</h1>`;
-  const f = setup(t, { [`${NARROW}.html`]: page('Pay'), [`${WIDE}.html`]: page('Pay'), 'ui.css': 'a{}', 'canvas.json': '{"v":1}' });
-  assert.doesNotMatch(f.import().out, /since revision/i);
-  f.back.write(`${NARROW}.html`, page('Pay now'));
-  f.back.write('canvas.json', '{"v":2}');
-  const { out } = f.import();
-  assert.match(out, new RegExp(`Changed since revision 1: ${NARROW}\\. A text that was decided`));
-  assert.doesNotMatch(out, new RegExp(`Changed since[^\\n]*(?:${WIDE}|canvas)`));
-  // The same files again are compared in the same way, and with the revision before, not with the first one.
-  assert.deepEqual(JSON.parse(f.import(f.back.root, '--json').out).since, { revision: 1, artboards: [NARROW], files: [], apart: [] });
-  f.back.write('ui.css', 'a{color:red}');
-  assert.match(f.import().out, /Changed since revision 2: "files\/ui\.css", which belongs to no single artboard/);
-  f.back.write('canvas.json', '{"v":3}');
-  assert.match(f.import().out, /No file that came both times has changed since revision 3/);
-  f.back.write(`${ERROR}.html`, page('Again'));
-  assert.deepEqual(JSON.parse(f.import(f.back.root, '--json').out).since, { revision: 4, artboards: [ERROR], files: [], apart: [] });
-});
+// ---- What changed since the revision before
 
-test('files of another kind than those of the revision before are not called changed', (t) => {
-  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', [`${WIDE}.html`]: '<p>Pay' });
-  f.import();
-  const again = (files, ...args) => {
+const page1 = (text) => `<h1>${text}</h1>`;
+const titled = (titles) => JSON.stringify(Object.fromEntries(Object.entries(titles).map(([file, title]) => [file, { title }])));
+/** Imports each set of files after the other, and gives what the last import says, as {out, since}. */
+function importInTurn(t, ...sets) {
+  const f = setup(t);
+  let last;
+  for (const files of sets) {
     const back = makeProject(files);
     t.after(back.cleanup);
-    return f.import(back.root, ...args).out;
-  };
-  // An export as one file after the pages, and pictures after that.
-  const both = [NARROW, WIDE].map((name) => `<section data-artboard="${name}">Pay</section>`).join('');
-  const out = again({ 'Checkout.html': both });
-  assert.doesNotMatch(out, /Changed since/);
-  assert.match(out, /Revision 1 came in other files, so nobody can say from them what changed: look at each artboard/);
-  // A picture that is added to a page changes nothing.
-  assert.match(again({ 'Checkout.html': both, [`${WIDE}.png`]: PNG }), /No file that came both times has changed since revision 2/);
-  const { since } = JSON.parse(again({ [`${NARROW}.png`]: PNG, [`${WIDE}.png`]: Buffer.concat([PNG, PNG]) }, '--json'));
-  assert.deepEqual(since, { revision: 3, artboards: [WIDE], files: [], apart: [NARROW] });
+    last = back.root;
+    const { exit, out } = f.import(last);
+    assert.equal(exit, 0, out);
+    f.out = out;
+  }
+  const { since } = JSON.parse(f.import(last, '--json').out);
+  // Every name in one list only.
+  const names = since ? [...since.changed, ...since.added, ...since.apart] : [];
+  assert.equal(new Set(names).size, names.length);
+  return { out: f.out, since };
+}
+const sinceOne = (lists) => ({ revision: 1, changed: [], added: [], apart: [], files: [], cameOrWent: [], ...lists });
+
+test('a further revision names the artboards whose files changed, by their hashes', (t) => {
+  const all = { [`${NARROW}.html`]: page1('Pay'), [`${WIDE}.html`]: page1('Pay'), 'ui.css': 'a{}' };
+  assert.doesNotMatch(importInTurn(t, all).out, /since revision/i);
+  const { out, since } = importInTurn(t, all, { ...all, [`${NARROW}.html`]: page1('Pay now') });
+  assert.deepEqual(since, sinceOne({ changed: [NARROW] }));
+  assert.match(out, new RegExp(`Changed since revision 1, by their files: ${NARROW}\\n`));
+  assert.match(out, /A text that was decided goes into the COPY node/);
+  assert.doesNotMatch(out, /No file has changed|cannot be compared/i);
+});
+
+test('each revision is compared with the one before, and not with the first', (t) => {
+  const { since } = importInTurn(t, { [`${NARROW}.html`]: page1(1) }, { [`${NARROW}.html`]: page1(2), 'a.css': 'a{}' }, { [`${NARROW}.html`]: page1(2), 'a.css': 'b{}' });
+  assert.deepEqual(since, { ...sinceOne({ files: ['files/a.css'] }), revision: 2 });
+});
+
+test('a changed file that belongs to no single artboard is named, also a data file', (t) => {
+  const all = { [`${NARROW}.html`]: page1('Pay'), 'ui.css': 'a{}', 'data.json': '{"price":1}', 'project/canvas.json': '{"v":1}' };
+  const both = importInTurn(t, all, { ...all, 'ui.css': 'b{}', 'data.json': '{"price":2}' });
+  assert.deepEqual(both.since, sinceOne({ files: ['files/data.json', 'files/ui.css'] }));
+  assert.match(both.out, /Other files that changed since revision 1: "files\/data\.json", "files\/ui\.css"\n/);
+  // The editor writes its index anew each time, so one plain line is enough.
+  const index = importInTurn(t, all, { ...all, 'project/canvas.json': '{"v":2}' });
+  assert.match(index.out, /"files\/project\/canvas\.json" changed too; titles and places are there\n/);
+  assert.doesNotMatch(index.out, /No file has changed|Other files|A text that was decided/);
+  const { since, out } = importInTurn(t, all, { [`${NARROW}.html`]: page1('Pay'), 'ui.css': 'a{}', 'data.json': '{"price":1}', 'new.css': '' });
+  assert.deepEqual(since, sinceOne({ cameOrWent: ['files/new.css', 'files/project/canvas.json'] }));
+  assert.match(out, /Files that came or went since revision 1: "files\/new\.css", "files\/project\/canvas\.json"\n/);
+});
+
+test('an artboard that the revision before did not have is not called changed', (t) => {
+  const { out, since } = importInTurn(t, { [`${NARROW}.html`]: page1('Pay') }, { [`${NARROW}.png`]: PNG, [`${WIDE}.png`]: PNG });
+  assert.deepEqual(since, sinceOne({ added: [WIDE], apart: [NARROW] }));
+  assert.match(out, new RegExp(`Not found in revision 1, so there is nothing to compare: ${WIDE}\\n`));
+  assert.match(out, new RegExp(`Cannot be compared with revision 1, because they did not come in the same files: ${NARROW}\\. Look at each of them\\n`));
+  assert.doesNotMatch(out, /Changed since|COPY/);
+  // Only the title was corrected, and the page is the same.
+  const pages = { 'a.html': page1('Pay') };
+  const corrected = importInTurn(t, { ...pages, 'canvas.json': titled({ 'a.html': 'Pay' }) }, { ...pages, 'canvas.json': titled({ 'a.html': NARROW }) });
+  assert.deepEqual(corrected.since, sinceOne({ added: [NARROW], files: ['files/canvas.json'] }));
+});
+
+test('two titles that changed places make both artboards something that cannot be compared', (t) => {
+  const pages = { 'a.html': page1('Pay'), 'b.html': page1('Pay, wide') };
+  const { out, since } = importInTurn(t, { ...pages, 'canvas.json': titled({ 'a.html': NARROW, 'b.html': WIDE }) },
+    { ...pages, 'canvas.json': titled({ 'a.html': WIDE, 'b.html': NARROW }) });
+  assert.deepEqual(since, sinceOne({ apart: [NARROW, WIDE], files: ['files/canvas.json'] }));
+  assert.doesNotMatch(out, /No file has changed/);
+  // Also when one of the pages changed on the way.
+  const further = importInTurn(t, { ...pages, 'canvas.json': titled({ 'a.html': NARROW }) }, { ...pages, 'b.html': page1('Now'), 'canvas.json': titled({ 'b.html': NARROW }) });
+  assert.deepEqual(further.since, sinceOne({ apart: [NARROW], files: ['files/canvas.json'] }));
+});
+
+test('a page under another path cannot be compared, also when its picture stayed', (t) => {
+  const picture = { [`pictures/${NARROW}.png`]: PNG };
+  const same = { [`${WIDE}.html`]: page1('Wide') };
+  const { out, since } = importInTurn(t, { ...picture, ...same, [`project/${NARROW}.html`]: page1('Pay') }, { ...picture, ...same, [`${NARROW}.html`]: page1('Pay now') });
+  // The other artboard is the same byte for byte, so nobody has to look at it.
+  assert.deepEqual(since, sinceOne({ apart: [NARROW] }));
+  assert.doesNotMatch(out, new RegExp(`(?:No file has changed|Cannot be compared[^\\n]*${WIDE})`));
+});
+
+test('only when every stored file is the same, the import says that no file has changed', (t) => {
+  const f = setup(t, { [`${NARROW}.html`]: page1('Pay') });
+  f.import();
+  fs.writeFileSync(path.join(f.revisions, `1/files/${NARROW}.html`), 'x');
+  assert.match(f.import().out, /Stored revision 2[^]*No file has changed since revision 1\n/);
 });
 
 test('imports of the same files at the same time make one revision', async (t) => {
@@ -409,13 +463,61 @@ test('one artboard that came only as a picture makes image the lowest value of t
   assert.match(out, new RegExp(`stay open for 1 of 2 artboards: ${WIDE}`));
 });
 
-test('the picture of an artboard that the designer added belongs to it, and leaves no check open', (t) => {
+test('the picture of an artboard that the designer added belongs to its page, and leaves no check open', (t) => {
   const name = 'NEW SCR-pay-aaaa--called off--wide';
   const f = setup(t, { 'all.html': `${board(NARROW, 'Pay')}${board(name, 'Called off')}`, [`${name}.png`]: PNG });
   const { out } = f.import();
   const { fidelity, open, artboards } = f.revision();
-  assert.deepEqual([fidelity, open, artboards.unknown], ['html', [], [{ file: 'files/all.html', name, picture: `files/${name}.png` }]]);
-  assert.match(out, new RegExp(`unknown \\(1\\)[^]*"${name}" in "files/all\\.html", with the picture "files/${name}\\.png"`));
+  assert.deepEqual([fidelity, open, artboards.unknown], ['html', [], [{ file: 'files/all.html', name, fidelity: 'html', picture: `files/${name}.png` }]]);
+  assert.match(out, new RegExp(`unknown \\(1\\)[^]*"${name}" in "files/all\\.html", with the picture "files/${name}\\.png", html\\n`));
+});
+
+test('an artboard that the designer added and that is only a picture leaves its checks open', (t) => {
+  const name = 'NEW Called off';
+  const shown = { file: 'files/overview.html', name, fidelity: 'image', open: CHECKS };
+  const cases = {
+    'only a heading': `<h2>${name}</h2>`,
+    'a heading over the picture': `<h2>${name}</h2><img src="${name}.png">`,
+    'a section with the picture': `<section data-artboard="${name}"><img src="${name}.png"></section>`,
+    'a name in a script': `<script>x = {"name": "${name}"}</script>`,
+  };
+  for (const [what, text] of Object.entries(cases)) {
+    const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'overview.html': text });
+    // Alone, the page says nothing about the whole revision.
+    const { out } = f.import(f.back.root, '--fidelity', 'source');
+    const { fidelity, open, artboards } = f.revision();
+    assert.deepEqual(validate(schema, f.revision()), []);
+    assert.deepEqual([fidelity, open, artboards.unknown, artboards.matched[0].fidelity], ['image', [], [shown], 'source'], what);
+    assert.match(out, /stay open for 1 of 2 artboards: "NEW Called off"/, what);
+    f.back.write(`${name}.png`, PNG);
+    f.import(f.back.root, '--fidelity', 'source');
+    const { artboards: { unknown }, fidelity: lowest } = f.revision(2);
+    assert.deepEqual([unknown.find((one) => one.name === name), lowest], [shown, 'image'], what);
+  }
+});
+
+test('a page of an artboard that the designer added is judged like the others, also with a lower claim', (t) => {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'all.html': '<h2>NEW Called off</h2><p>Nobody comes today</p>' });
+  const { out } = f.import(f.back.root, '--fidelity', 'source');
+  assert.deepEqual(f.revision().artboards.unknown.map(({ fidelity, open }) => [fidelity, open]), [['source', undefined]]);
+  assert.doesNotMatch(out, /stay open/);
+  f.import(f.back.root, '--fidelity', 'image');
+  assert.deepEqual(readRevision(f.root, 'checkout', 1, 1).data.artboards.unknown[0].open, CHECKS);
+});
+
+test('each name of an artboard that the designer added is listed, and a script does not lower what stands in the page', () => {
+  const unknownOf = (text) => matchArtboards(request, [page('all.html', text)]).unknown.map(({ name, fidelity }) => [name, fidelity]);
+  assert.deepEqual(unknownOf('<section id="NEW One" title="NEW Two"><p>Pay</p></section>'), [['NEW One', 'html'], ['NEW Two', 'html']]);
+  assert.deepEqual(unknownOf('<h2>NEW One</h2><p>Pay</p><script>x = {"name": "NEW One"}</script>'), [['NEW One', 'html']]);
+  assert.deepEqual(unknownOf('<h2>NEW One</h2><p>Pay</p><h2>NEW Two</h2>'), [['NEW One', 'html'], ['NEW Two', 'image']]);
+});
+
+test('a design in the folder of the feature itself is refused', (t) => {
+  const f = setup(t);
+  f.write(`${f.dir}/prototype/${NARROW}.html`, '<p style="color:#123456">Pay');
+  for (const source of ['prototype', `prototype/${NARROW}.html`]) {
+    assertRefused(f, f.import(path.join(f.root, f.dir, source)), /is in the folder of this feature, so it is the project's own work/);
+  }
 });
 
 test('a packed file beside its files is refused with what to do', (t) => {
@@ -638,7 +740,7 @@ test('a title in an index that says something else than the file makes no match'
     return [matched.length, ...unknown.map(({ name, why }) => [name, why])];
   };
   assert.deepEqual(unknownOf(WIDE), [0, [WIDE, 'the file is named after another artboard']]);
-  assert.deepEqual(unknownOf(`old ${NARROW}`), [0, [undefined, 'its name says that it does not count']]);
+  assert.deepEqual(unknownOf(`old ${NARROW}`), [0, [undefined, 'its name or title says that it does not count']]);
   assert.deepEqual(unknownOf('NEW Called off', 'Main.dc.html'), [0, ['NEW Called off', undefined]]);
   assert.deepEqual(unknownOf('Pay, second idea'), [1]);
   // Two that contradict each other say nothing.

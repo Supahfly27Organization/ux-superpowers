@@ -121,13 +121,17 @@ const FIDELITIES = ['source', 'html', 'image'];
 /** What nobody can check in a picture. */
 const CHECKS = ['tokens', 'semantics', 'interaction'];
 
-/** The artboards with the fidelity that `change` gives them. Those that are a picture get `open`, the checks that nobody can do on them. */
+/**
+ * The artboards with the fidelity that `change` gives them, also those that the designer added. Those that are a picture get `open`, the
+ * checks that nobody can do on them.
+ */
 function withFidelity(artboards, change) {
-  const [matched, duplicate] = [artboards.matched, artboards.duplicate].map((list) => list.map((one) => {
+  const [matched, duplicate, unknown] = [artboards.matched, artboards.duplicate, artboards.unknown].map((list) => list.map((one) => {
+    if (!one.fidelity) return one;
     const fidelity = change(one.fidelity);
     return { ...one, fidelity, ...(fidelity === 'image' && { open: CHECKS }) };
   }));
-  return { ...artboards, matched, duplicate };
+  return { ...artboards, matched, duplicate, unknown };
 }
 
 /** A revision that proves no more than `fidelity`. */

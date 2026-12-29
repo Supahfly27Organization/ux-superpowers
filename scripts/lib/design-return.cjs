@@ -221,11 +221,12 @@ function judgeFidelity(artboards, files, claimed) {
   if (claimed && claimed !== 'image' && best === 'image') throw nothingStored(`There are only pictures, so the fidelity cannot be ${claimed}. Leave out --fidelity`);
   const raise = (one) => (claimed === 'source' && one === 'html' ? 'source' : one);
   const raised = withFidelity(artboards, raise);
-  const found = [...raised.matched, ...raised.duplicate].map(({ fidelity }) => fidelity);
+  const isMatched = raised.matched.length + raised.duplicate.length > 0;
+  const found = [...raised.matched, ...raised.duplicate, ...raised.unknown].map(({ fidelity }) => fidelity).filter(Boolean);
   // A picture that nobody can tell the place of can be the design itself.
   const pictures = new Set(files.filter(({ kind }) => kind === 'picture').map(stored));
   const isUnclear = artboards.unknown.some(({ file }) => pictures.has(file));
-  const open = isUnclear || !found.length ? CHECKS : [];
+  const open = isUnclear || !isMatched ? CHECKS : [];
   if (isUnclear) found.push('image');
   const fidelity = FIDELITIES.findLast((one) => found.includes(one)) ?? raise(best);
   const judged = { artboards: raised, fidelity, open };
@@ -284,27 +285,34 @@ function storeReturn(root, slug, { number: request, data: asked }, { name, files
 }
 
 /**
- * What changed since the revision before this one, by the hashes, as {revision, artboards, files, apart}. Only files that came both times
- * are compared, so a design that came as an export after its source files has nothing to compare: its artboards are in `apart`. `files` belong
- * to no single artboard, such as a stylesheet. An index in JSON is left out: tools write it anew each time. Null for the first revision.
+ * What changed since the revision before this one, by the hashes, or null for the first one. An artboard is in one list at most: `changed`
+ * when a file of it has another hash, `added` when that revision did not have it, `apart` when it came in other files, so that nobody can
+ * compare it. `files` are the other files with another hash, and `cameOrWent` those that only one of the two revisions has.
  */
 function changedSinceRevision(root, slug, request, { number, data }) {
   const revision = revisionNumbers(root, slug, request).filter((one) => one < number).at(-1);
   if (revision === undefined) return null;
   const old = readRevision(root, slug, request, revision).data;
-  const before = new Map(old.files.map((file) => [file.path, file.sha256]));
-  const changed = new Set(data.files.filter((file) => before.has(file.path) && before.get(file.path) !== file.sha256).map((file) => file.path));
-  const foundIn = ({ artboards: { matched, duplicate } }) => [...matched, ...duplicate];
-  const known = new Set(foundIn(old).map(({ name }) => name));
-  const found = foundIn(data);
-  const isApart = ({ name, files }) => known.has(name) && !files.some((file) => before.has(file));
-  const isChanged = ({ name, files }) => !known.has(name) || files.some((file) => changed.has(file));
-  const owned = new Set(found.flatMap(({ files }) => files));
-  const namesOf = (list) => list.map(({ name }) => name);
-  return {
-    revision, artboards: namesOf(found.filter((one) => isChanged(one) && !isApart(one))),
-    files: [...changed].filter((file) => !owned.has(file) && !/\.json$/i.test(file)), apart: namesOf(found.filter(isApart)),
+  const [before, after] = [old, data].map(({ files }) => new Map(files.map((file) => [file.path, file.sha256])));
+  const [then, found] = [old, data].map(({ artboards: { matched, duplicate } }) => [...matched, ...duplicate]);
+  const filesThen = new Map(then.map(({ name, files }) => [name, files]));
+  const differs = (file) => before.has(file) && after.has(file) && before.get(file) !== after.get(file);
+  const judgeOne = (files, earlier) => {
+    if (!earlier) return 'added';
+    if (files.some((file) => earlier.includes(file) && differs(file))) return 'changed';
+    return files.length === earlier.length && files.every((file) => earlier.includes(file)) ? null : 'apart';
   };
+  const lists = { changed: [], added: [], apart: [] };
+  const told = new Set();
+  for (const { name, files } of found) {
+    const earlier = filesThen.get(name);
+    const list = judgeOne(files, earlier);
+    if (!list) continue;
+    lists[list].push(name);
+    for (const file of [...files, ...(earlier ?? []).filter((one) => !after.has(one))]) told.add(file);
+  }
+  const others = [...new Set([...before.keys(), ...after.keys()])].filter((file) => !told.has(file)).sort();
+  return { revision, ...lists, files: others.filter(differs), cameOrWent: others.filter((file) => before.has(file) !== after.has(file)) };
 }
 
 module.exports = { LIMITS, changedSinceRevision, findLoads, readReturn, storeReturn };

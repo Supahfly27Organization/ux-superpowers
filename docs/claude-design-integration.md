@@ -95,9 +95,12 @@ end of a file name, a text in a page, or a string in a script. A name proves not
   manifests such as `package.json`, and lockfiles. A page that loads one of them may look different.
 - In doubt, an artboard counts as a picture: when it shows one that is larger than 320 pixels or of unknown size, unless it also has three
   controls and 200 characters of text outside them, or when only a script draws it.
-- Tokens, semantics and interaction stay open for each artboard that is a picture. They stay open for the whole revision when nothing was
+- Tokens, semantics and interaction stay open for each artboard that is a picture, also for one that the designer added. They stay open for the whole revision when nothing was
   matched, or a picture is unknown. A claim that was too high can be lowered
   later with `--fidelity`, and never raised. The lowest value in `corrections/` counts, not `revision.json` alone.
+- From the second revision on, the import compares the hashes with the revision before. An artboard is changed, or was not there before, or came
+  in other files and cannot be compared. Texts are not compared.
+- A design inside the folder of the feature is refused: a page of the project would count as a design from outside, which nobody corrects.
 - Files that git ignores are named, with the command that adds them. Otherwise they would be missing for everybody else.
 - **Not promised:** that a page is harmless. An imported page can hold scripts, and they run when somebody opens it in a browser. The
   import names what a page loads from the network. It does not look at what its scripts do. Leave `docs/ux-superpowers/` out of a website that

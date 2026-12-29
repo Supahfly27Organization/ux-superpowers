@@ -5,7 +5,7 @@ description: "Use when the screens and their states are approved and it has to b
 
 # Prototype design
 
-Make the screens real enough to judge: one local HTML file for each screen, with real content and every state.
+Make one local HTML file for each screen, with real content and every state.
 
 ## Needs
 
@@ -53,8 +53,8 @@ others name it. Read:
    `book.html#offline`. The actions work: a press leads through `loading` to what comes next.
 2. A small bar switches the states and says that the data is made up. `?bare` hides it.
 3. Use real content: names and times that fit together, and the longest that can occur, also one long word.
-4. A part that you add later goes through every state again. Do the main action five times in a row: nothing may pile up. Where something is
-   forbidden, ask what harm the other buttons can do.
+4. A part that you add later goes through every state again. Do the main action several times in a row: messages about it may not push the
+   content away. Where one action is forbidden, try the others: does one of them do harm?
 5. Every color is a variable from a token, and so is each size and distance that is used twice.
 6. Give it what a picture does not show: semantic elements, visible focus, calculated contrast, targets of 44 pixels, changes that a
    screen reader announces, less motion on request.

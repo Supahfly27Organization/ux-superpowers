@@ -65,7 +65,9 @@
         },
         "unknown": {
           "type": "array",
-          "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "name": { "type": "string" }, "why": { "type": "string" }, "picture": { "description": "The picture of an artboard that the designer added.", "type": "string" } } }
+          "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "name": { "type": "string" }, "why": { "type": "string" }, "picture": { "description": "The picture of an artboard that the designer added.", "type": "string" },
+            "fidelity": { "description": "For what can be an artboard that the designer added. An entry with a reason in why has none.", "enum": ["source", "html", "image"] },
+            "open": { "description": "What nobody can check in it, because it is a picture.", "type": "array", "items": { "enum": ["tokens", "semantics", "interaction"] } } } }
         }
       }
     },
