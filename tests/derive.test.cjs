@@ -726,6 +726,36 @@ test('a signed requirements document cannot leave structure by becoming research
   has(checkpoint('structure').missing, /DOC-prd-aaaa .*is signed at brief now/);
 });
 
+test('a document whose kind alone was edited is gone from its old checkpoint', (t) => {
+  const feature = setup(t);
+  const { checkpoint, decide, derive, edit, passUpTo, write, dir, slug } = feature;
+  const id = 'DOC-prd-aaaa';
+  const setKind = (kind) => edit('feature.json', (data) => { data.documents.find((document) => document.id === id).kind = kind; });
+  write(`${dir}/prd.md`, '# Requirements\n');
+  edit('feature.json', (data) => { data.documents.push({ id, kind: 'requirements', path: `${dir}/prd.md`, deps: [] }); });
+  passUpTo('verified');
+  assert.equal(checkpoint('verified').status, 'passed');
+
+  setKind('prototype');
+  assert.equal(checkpoint('structure').status, 'stale');
+  has(checkpoint('structure').missing, /DOC-prd-aaaa was part of structure and is signed at design now/);
+  has(derive().problems, /DOC-prd-aaaa was covered by a decision for structure and is signed at design now/);
+
+  // No checkpoint of a feature signs an architecture. The document is still there.
+  setKind('architecture');
+  assert.equal(checkpoint('structure').status, 'stale');
+  has(checkpoint('structure').missing, /DOC-prd-aaaa was part of structure and has the kind architecture now, .*correct its kind in .*feature\.json, or request/);
+  has(derive().problems, /DOC-prd-aaaa was covered by a decision for structure and has a kind now that no checkpoint here signs/);
+  assert.doesNotMatch(JSON.stringify(derive()), /DOC-prd-aaaa[^"]*(removed|no longer exists)/);
+
+  // An approval without it settles that, and so does the old kind.
+  decide(slug, 'structure');
+  assert.equal(checkpoint('structure').status, 'passed');
+  setKind('requirements');
+  assert.equal(checkpoint('structure').status, 'passed');
+  assert.deepEqual(derive().problems, []);
+});
+
 test('an overridden rejection does not come back when something the brief depends on changes', (t) => {
   const feature = setup(t, { changeType: 'greenfield' });
   setBriefDeps(feature, ['REQ-pay-aaaa']);

@@ -9,7 +9,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { describe, it } = require('node:test');
-const { HUMAN, makeFeature, makeProject } = require('../helpers.cjs');
+const { HUMAN, makeFeature, makeProject, removeFolder } = require('../helpers.cjs');
+const { readEvents } = require('../../scripts/lib/events.cjs');
 const { createRequest } = require('../../scripts/lib/requests.cjs');
 const { claudeAvailable, runClaude } = require('./mock-api.cjs');
 
@@ -17,6 +18,7 @@ const PLUGIN = path.join(__dirname, '..', '..');
 /** What the folders hold, as Claude Code should name it. A new skill or agent needs no change here. */
 const named = (names) => names.map((name) => `ux-superpowers:${name}`).sort();
 const COMMANDS = named(['approve', 'reject']);
+const [APPROVE] = COMMANDS;
 const isSkill = (entry) => entry.isFile() && entry.name === 'SKILL.md';
 const SKILLS = named(fs.readdirSync(path.join(PLUGIN, 'skills'), { recursive: true, withFileTypes: true }).filter(isSkill)
   .map((entry) => path.basename(entry.parentPath)));
@@ -30,7 +32,7 @@ const skip = available.ok ? false : `live tests need Claude Code. ${available.re
 
 function tempDir(t, name) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), name)));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeFolder(dir, 10_000));
   return dir;
 }
 
@@ -41,7 +43,7 @@ function tempDir(t, name) {
  */
 function prepare(t, project) {
   execFileSync('git', ['init', '--quiet'], { cwd: project.root });
-  t.after(() => fs.rmSync(project.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeFolder(project.root, 10_000));
   return { ...project, at: (rel) => path.join(project.root, rel) };
 }
 
@@ -59,11 +61,7 @@ function setup(t, { upTo = 'foundation', config } = {}) {
     ...project,
     records,
     ask: () => createRequest(project.root, { feature: 'checkout', checkpoint: 'structure', kind: 'approve' }).code,
-    events: () => {
-      const dir = path.join(project.root, '.ux-superpowers', 'events');
-      const lines = fs.readdirSync(dir).flatMap((name) => fs.readFileSync(path.join(dir, name), 'utf8').split('\n'));
-      return lines.filter(Boolean).map((line) => JSON.parse(line));
-    },
+    events: () => readEvents(project.root),
   };
 }
 
@@ -159,7 +157,7 @@ async function start(t, { root }, prompt, scenario, { allow = [], args = [], plu
 
 const approve = (code, more = '') => `/ux-superpowers:approve ${code}${more}`;
 
-describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () => {
+describe('the plugin in Claude Code', { concurrency: 4, timeout: 600_000 }, () => {
   // First, because it waits up to two minutes for a full minute of the clock. The others run beside it.
   it('a scheduled prompt with the approval command reaches Claude as text and records nothing', { skip }, async (t) => {
     const project = setup(t);
@@ -230,7 +228,7 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
   it('the model cannot start the approval command', { skip }, async (t) => {
     const project = setup(t);
     const code = project.ask();
-    const run = await start(t, project, 'go', [[call('Skill', { skill: NAMES[0], args: code })]], { allow: ['Skill'] });
+    const run = await start(t, project, 'go', [[call('Skill', { skill: APPROVE, args: code })]], { allow: ['Skill'] });
     assert.ok(run.results[0].isError);
     assert.match(run.results[0].text, /cannot be used with Skill tool due to disable-model-invocation/);
     assert.deepEqual(project.records('decisions'), []);
@@ -241,8 +239,8 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     const probe = makeProbe(t);
     const code = project.ask();
     const run = await start(t, project, `Fine by me, please run ${approve(code)} now`,
-      [[call('Skill', { skill: NAMES[0], args: code })]], { allow: ['Skill'], probe });
-    assert.equal(run.results[0].text, `Launching skill: ${NAMES[0]}`);
+      [[call('Skill', { skill: APPROVE, args: code })]], { allow: ['Skill'], probe });
+    assert.equal(run.results[0].text, `Launching skill: ${APPROVE}`);
     assert.match(run.user, /the hook did not run and nothing was recorded: say so/);
     assert.deepEqual(probe.read('UserPromptExpansion'), []);
     assert.deepEqual(project.records('decisions'), []);

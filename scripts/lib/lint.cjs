@@ -20,7 +20,11 @@ const isText = (value) => typeof value === 'string' && cleanText(value) !== '';
 
 // ---- What a rule gets
 
-const NO_TEXT = { text: null, isTooLarge: false };
+/** A file without text for the rules. `problem` says why when it should have some, to follow its name. */
+const noText = (problem = null) => ({ text: null, problem });
+const TOO_LARGE = `is too large, so no rule has checked it: split it, or bring it down to ${MAX_TEXT_BYTES / 1024 / 1024} MiB`;
+const UTF16 = 'is in UTF-16, so no rule has checked it: save it as UTF-8';
+const OUTSIDE = 'lies behind a link out of the project, so no rule has checked it: put the file itself into the project';
 
 /** The start of a file, as much as tells whether it is binary. */
 function readStart(file) {
@@ -33,14 +37,27 @@ function readStart(file) {
   }
 }
 
-/** The text of a file as {text, isTooLarge}. The text is null for a binary or too large file and for a folder. */
+/**
+ * True for the start of a text in UTF-16. Without a byte order mark, every second byte of a text in a Latin
+ * script is zero and no other one is.
+ */
+function isUtf16(start) {
+  if (['fffe', 'feff'].includes(start.subarray(0, 2).toString('hex'))) return true;
+  const zeros = [0, 0];
+  start.forEach((byte, i) => { if (byte === 0) zeros[i % 2] += 1; });
+  return Math.min(...zeros) === 0 && Math.max(...zeros) > start.length / 4;
+}
+
+/** The text of a file as {text, problem}. The text is null for a binary file, for one with a problem and for a folder. */
 function readPlainText(file) {
   const stat = fs.statSync(file);
-  if (!stat.isFile()) return NO_TEXT;
-  if (stat.size > MAX_TEXT_BYTES) return { text: null, isTooLarge: !isBinary(readStart(file)) };
-  const buf = fs.readFileSync(file);
-  if (isBinary(buf)) return NO_TEXT;
-  return { text: buf.toString('utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n'), isTooLarge: false };
+  if (!stat.isFile()) return noText();
+  const isTooLarge = stat.size > MAX_TEXT_BYTES;
+  const buf = isTooLarge ? readStart(file) : fs.readFileSync(file);
+  if (isUtf16(buf.subarray(0, BINARY_SNIFF_BYTES))) return noText(UTF16);
+  if (isBinary(buf)) return noText();
+  if (isTooLarge) return noText(TOO_LARGE);
+  return { text: buf.toString('utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n'), problem: null };
 }
 
 /** A function that gives readPlainText for a project file. It reads each file once, so a run sees one version of it. */
@@ -51,11 +68,11 @@ function createReader(root) {
     try {
       const real = fs.realpathSync.native(resolveProjectFile(root, rel));
       // A link can lead out of the project.
-      if (!resolveProjectFile(base, path.relative(base, real))) return NO_TEXT;
+      if (!resolveProjectFile(base, path.relative(base, real))) return noText(OUTSIDE);
       if (!known.has(real)) known.set(real, readPlainText(real));
       return known.get(real);
     } catch {
-      return NO_TEXT;
+      return noText();
     }
   };
 }
@@ -134,15 +151,17 @@ function fileProblems(root, { changeType, nodes, invalid, duplicates }, { config
     const message = explainUncovered(node, changeType);
     return message ? [error(node.id, node.file, message)] : [];
   });
-  const tooLarge = own.flatMap((node) => filesOf(node).filter((file) => read(file).isTooLarge).map((file) => error(node.id, file,
-    `is too large, so no rule has checked it: split it, or bring it down to ${MAX_TEXT_BYTES / 1024 / 1024} MiB`)));
+  const unread = own.flatMap((node) => filesOf(node).flatMap((file) => {
+    const { problem } = read(file);
+    return problem ? [error(node.id, file, problem)] : [];
+  }));
   return [
     ...limitErrors(configErrors).map((text) => error(null, config, text.replace(/^config\.json: /, ''))),
     ...invalid.map(({ file, message }) => error(null, file, message)),
     ...[...duplicates].map(([id, list]) => error(id, list[0].file,
       `is defined more than once, in ${list.map(({ file }) => file).join(' and ')}: keep one definition`)),
     ...uncovered,
-    ...tooLarge,
+    ...unread,
   ];
 }
 

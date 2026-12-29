@@ -6,6 +6,7 @@ const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { readEvents } = require('../scripts/lib/events.cjs');
 const { readRecords } = require('../scripts/lib/records.cjs');
 const { makeFeature } = require('./helpers.cjs');
 const decisionSchema = require('../schemas/decision.schema.json');
@@ -112,11 +113,7 @@ function decisions({ root }, owner = 'features/checkout') {
   return records.map(({ data }) => data);
 }
 
-function eventsOf({ root }) {
-  const dir = path.join(root, '.ux-superpowers/events');
-  const lines = fs.readdirSync(dir).flatMap((name) => fs.readFileSync(path.join(dir, name), 'utf8').split('\n'));
-  return lines.filter(Boolean).map((line) => JSON.parse(line));
-}
+const eventsOf = ({ root }) => readEvents(root);
 
 /** Nothing that the hooks printed so far may let an edit through without a question. `least` guards against an empty look. */
 function assertNothingAllowed(least) {

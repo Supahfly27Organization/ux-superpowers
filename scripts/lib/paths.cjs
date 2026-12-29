@@ -85,17 +85,39 @@ function fileKeys(root, rel) {
 }
 
 /**
+ * The folders that a glob starts with, when they lead through a link: `typed` as the glob names them,
+ * `real` for the place behind the link and `rest` for the rest of the glob. Null when there is no link.
+ */
+function linkIn(root, glob) {
+  const text = glob.replace(/^\.\//, '');
+  const [fixed] = text.split(/[*?]/, 1);
+  const end = fixed === text && !text.endsWith('/') ? text.length : fixed.lastIndexOf('/');
+  if (end <= 0) return null;
+  const typed = text.slice(0, end);
+  const real = toRel(realPath(path.resolve(root)), realPath(path.resolve(root, typed)));
+  return fold(real) === fold(typed) ? null : { typed, real, rest: text.slice(end) };
+}
+
+/**
  * The glob and, when the folders that it starts with lead through a link, the glob for the place behind
  * it. Git knows a file only by that place.
  */
 function globsBehind(root, glob) {
-  const text = glob.replace(/^\.\//, '');
-  const [fixed] = text.split(/[*?]/, 1);
-  const end = fixed === text && !text.endsWith('/') ? text.length : fixed.lastIndexOf('/');
-  if (end <= 0) return [glob];
-  const start = text.slice(0, end);
-  const real = toRel(realPath(path.resolve(root)), realPath(path.resolve(root, start)));
-  return fold(real) === fold(start) ? [glob] : [glob, (real + text.slice(end)).replace(/^\//, '')];
+  const link = linkIn(root, glob);
+  return link ? [glob, (link.real + link.rest).replace(/^\//, '')] : [glob];
+}
+
+/**
+ * A function that gives all names of a project-relative path behind links: the path itself, and the names
+ * that it has when it is reached through the links that these globs start with.
+ */
+function namesThrough(root, globs) {
+  const links = globs.flatMap((glob) => linkIn(root, glob) ?? []);
+  return (rel) => [rel, ...links.flatMap(({ typed, real }) => {
+    if (fold(rel) !== fold(real) && real && !fold(rel).startsWith(`${fold(real)}/`)) return [];
+    const below = rel.split('/').slice(real ? real.split('/').length : 0);
+    return [[typed, ...below].join('/')];
+  })];
 }
 
 /**
@@ -275,5 +297,5 @@ const REVIEW_ROUNDS = inPlugin('skills/orchestration/using-ux-superpowers/refere
 
 module.exports = {
   CI_GUIDE, REVIEW_ROUNDS, describeUnmatched, explainPattern, fileKeys, fileMatcher, findFiles, findRoot, globsBehind, layout, matchGlob,
-  pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
+  namesThrough, pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
 };

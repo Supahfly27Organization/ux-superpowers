@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { decideByHuman } = require('../scripts/lib/requests.cjs');
 const { uxCommand } = require('../scripts/lib/paths.cjs');
-const { makeFeature, makeApprovedFeature } = require('./helpers.cjs');
+const { makeFeature, makeApprovedFeature, makeNode } = require('./helpers.cjs');
 const { UX, contextOf, hook, start } = require('./hooks-helpers.cjs');
 
 const CONFIG = 'docs/ux-superpowers/config.json';
@@ -40,6 +40,33 @@ const major = (feature, extra) => feature.find({
 });
 
 describe('overview', { concurrency: 8 }, () => {
+  it('shows many nodes of one kind with the same state in one line, and --json keeps all of them', async (t) => {
+    const feature = setup(t);
+    const tokens = Array.from({ length: 12 }, (_, i) => makeNode(`TOK-c${i}-aaaa`));
+    feature.addNodes('tokens.json', tokens.slice(0, 2), 'project');
+    const open = async (...args) => (await ux(feature, 'status', 'project', ...args));
+    const lines = async () => (await open()).split('\n').filter((line) => line.startsWith('    - '));
+    // The first token of the example and two more: few enough to name each.
+    assert.equal((await lines()).filter((line) => /^ {4}- TOK-/.test(line)).length, 3);
+
+    feature.addNodes('tokens.json', tokens.slice(2), 'project');
+    const found = await lines();
+    assert.equal(found.length, 3, found.join('\n'));
+    assert.match(found[0], /^ {4}- TOK-color-aaaa in .*tokens\.json has no approval yet: request approval for foundation\. The same goes for 12 more TOK, such as TOK-c0-aaaa, TOK-c1-aaaa$/);
+    assert.match(found[1], /^ {4}- CMP-button-aaaa in .*components\.json has no approval yet/);
+
+    // Another state of the same kind keeps a line of its own.
+    feature.decide('project', 'foundation');
+    feature.editNode('tokens.json', 'TOK-c3-aaaa', { title: 'Changed' }, 'project');
+    feature.addNodes('tokens.json', ['x', 'y', 'z', 'w'].map((name) => makeNode(`TOK-${name}-aaaa`)), 'project');
+    const mixed = await lines();
+    assert.equal(mixed.filter((line) => /changed since/.test(line)).length, 1);
+    assert.match(mixed.find((line) => /no approval yet/.test(line)), /TOK-x-aaaa .* 3 more TOK/);
+    const { needs } = JSON.parse(await open('--json')).checkpoints.foundation;
+    assert.deepEqual(needs.map(({ id }) => id).filter((id) => id !== 'CMP-button-aaaa'),
+      ['TOK-c3-aaaa', 'TOK-x-aaaa', 'TOK-y-aaaa', 'TOK-z-aaaa', 'TOK-w-aaaa']);
+  });
+
   // ---- Broken files
 
   it('a config that cannot be read comes first, and nobody is sent for a signature', async (t) => {
