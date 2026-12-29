@@ -234,6 +234,14 @@ test('fields that a request does not know stay in the project', (t) => {
   assert.match(out, /not in the request[^\n]*REQ-pay-aaaa: source/i);
 });
 
+test('where the code has a token or a component stays in the project, and nobody hears of it', (t) => {
+  const f = setup(t);
+  f.editNode('design.json', 'CMP-payform-aaaa', { exists: 'src/ui/Pay.tsx', places: ['src/theme.css:3'], callers: 6 });
+  const { out } = f.request();
+  assert.doesNotMatch(f.prompt() + f.read(`${f.folder()}/request.json`), /theme\.css|Pay\.tsx/);
+  assert.doesNotMatch(out, /not in the request/);
+});
+
 test('a document that is cut is named on the page and in the output', (t) => {
   const f = setup(t);
   f.write(`${f.dir}/brief.md`, `# Brief\n\n${'word '.repeat(9000)}\nTHE LAST RULE`);

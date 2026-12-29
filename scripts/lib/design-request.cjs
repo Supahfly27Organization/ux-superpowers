@@ -29,7 +29,7 @@ const FIELDS = {
 const PARTS = { items: ['label', 'target', 'roles', 'group'], steps: ['id', 'kind', 'text', 'screen', 'next'], pairs: ['on', 'use'] };
 const BEHAVIOR = ['focus', 'keyboard', 'feedback', 'undo', 'responsive'];
 /** Fields that say nothing outside the project. Nobody has to hear that they stay there. */
-const INTERNAL = ['id', 'kind', 'title', 'deps', 'notes', 'rationale', 'comment', 'files', 'outOfScope'];
+const INTERNAL = ['id', 'kind', 'title', 'deps', 'notes', 'rationale', 'comment', 'files', 'outOfScope', 'places', 'exists', 'callers'];
 /** A finding about these alone is about the code. */
 const CODE_KINDS = ['AC', 'PCMP', 'API'];
 const MAX_ATTACHMENT = 5 * 1024 * 1024;
