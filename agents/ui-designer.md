@@ -54,4 +54,4 @@ Only your final report reaches the main session: your last message or, if you ha
 4. What you assumed, and what you would change in something approved.
 5. For the main session: the pages, window sizes and states to photograph, `ux render project` if tokens changed, `ux lint <feature>` or
    `ux lint project`, and for directions
-   also the contrast to calculate and the pictures to show to an agent that knows nothing. Give it no names and no traits.
+   also the contrast to calculate and the pictures to show to an agent that knows nothing. Say who uses the screen. Give it no names and no traits.

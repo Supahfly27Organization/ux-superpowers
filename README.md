@@ -146,8 +146,9 @@ None of these is needed.
   18 near misses. The description of the skill that was wrongly taken, `api-integration`, was made clearer afterwards. This was not
   measured again.
 - **No test with real users has taken place.** The usability tests in our trials were simulated, and nobody used a screen reader.
-- **The look may miss the character that you asked for.** In our trials, agents that saw only the pictures told the designs from an ordinary page, but
-  mostly did not see the traits that were wanted. No person was asked. Look at the pictures yourself before you choose.
+- **The look is not proven better than plain Claude's.** One person compared three pairs of screens without knowing which side had made which: ours
+  won one, lost one, and one pair was the same. The skill for the look was changed afterwards. One trial of the change had a mixed result. Look at the
+  pictures yourself before you choose.
 - **Layouts for wide windows** were weak in our first example. It is not proven that they are good now.
 - **Frameworks:** only React with Vite has a [profile](profiles/react-vite/README.md) of its own rules. In other projects Claude goes by your code. The checks
   in a browser are for the web. There are none for native apps.
