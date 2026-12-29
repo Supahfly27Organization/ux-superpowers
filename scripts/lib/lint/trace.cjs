@@ -9,15 +9,13 @@
 
 const { featureSlugs, loadFeature } = require('../artifacts.cjs');
 const { DESIGNED, checkRule } = require('../gates.cjs');
-const { findFiles, matchGlob } = require('../paths.cjs');
+const { matchGlob } = require('../paths.cjs');
 const { isObject, isOutOfScope, isText } = require('../screen-states.cjs');
 const { readCode } = require('../test-code.cjs');
 const { lineFinder } = require('../text.cjs');
 
 const MAX_NAMES = 4;
 const TEST_FILE = /\.(?:test|spec|cy)\.[cm]?[jt]sx?$|(?:^|\/)__tests__\/.*\.[cm]?[jt]sx?$/i;
-/** Folders such as .claude and dist hold copies of the project. */
-const NOT_SEARCHED = /(?:^|\/)(?:\.|(?:dist|build|coverage)\/)|^docs\/ux-superpowers\//;
 const TAG = /@(AC-[a-z0-9-]+-[a-z2-7]{4})(?![\w-])/g;
 
 const listNames = (nodes) => nodes.slice(0, MAX_NAMES).map(({ id }) => id).join(', ')
@@ -183,27 +181,17 @@ function allCriteria(root) {
   return new Set(loaded.flatMap(({ nodes }) => [...nodes.keys()]));
 }
 
-/** The files with tests, as far as the folders can be read: one that is locked holds back no other rule. */
-function testFiles(root) {
-  const files = [];
-  try {
-    for (const file of findFiles(root, '**')) if (TEST_FILE.test(file) && !NOT_SEARCHED.test(file)) files.push(file);
-  } catch (error) {
-    if (!error.code) throw error;
-  }
-  return files;
-}
-
 /**
  * Tests that prove a criterion which is not there any more. Only files that belong to the feature count: they have the tag of one
  * of its criteria, or its sources name them.
  */
-function checkTests({ root, nodes, feature, readText }) {
+function checkTests({ root, nodes, feature, readText, listFiles }) {
   const isOwn = (id) => nodes.get(id)?.scope === 'feature';
   const sources = feature?.sources ?? [];
   let known;
   const found = [];
-  for (const file of testFiles(root)) {
+  for (const { file, reason } of listFiles()) {
+    if (reason || !TEST_FILE.test(file)) continue;
     const text = readText(file) ?? '';
     const tags = [...text.matchAll(TAG)];
     const lost = tags.filter(([, id]) => !nodes.has(id));

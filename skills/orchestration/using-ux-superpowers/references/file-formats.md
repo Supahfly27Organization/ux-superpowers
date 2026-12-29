@@ -146,6 +146,8 @@ use, not the whole library. Get the IDs with `ux id TOK action` and `ux id CMP b
 - `pairs`: what a color stands on, with its `use`. `text` needs a contrast of 4.5, `large-text` (from 24 pixels, or bold from 18.66) and
   `ui` (icons, edges of fields, focus) need 3. `ux lint` calculates it, and a pair below is an error. It calculates with hex, `rgb()`,
   `hsl()` and `oklch()`. All else, such as `color-mix()`, a gradient or a transparent ground, is a note: check it in a picture.
+- Type and corners need nodes too. `ux lint` compares the code with them as soon as there is one of a kind. It knows the kind by the `$type`
+  `fontFamily`, `fontWeight` or `typography`, and for all else by the words in `name` or `title`: "text size", "line height", "radius".
 - Older tokens have only `value`. They stay valid, and without `pairs` nobody checks their contrast.
 
 A `CMP` that exists in the code names its file in `exists`. `ux tokens` lists the variables and token files that the code has,
@@ -690,7 +692,35 @@ where the color may be right, as in an icon. It is no problem as the value of a 
 that is there for the tokens, in tests and in logos. Spacing that no token
 has is one note for each file.
 
-The rule `trace` follows the chain from a requirement to its test, by the `deps` of the [table below](#kinds-and-dependencies). It names both
+**Type and corners** in the same files:
+
+| Found | Result |
+|---|---|
+| A text size or a typeface that no token has, such as `font-size: 23px`, `fontSize: 23` or `text-[23px]` | Error, if a `TOK` node or `@theme` has values of that kind, or a variable that the styles use. With other variables a note. Without any token of that kind one note for the whole project |
+| A size or typeface that is the value of a token, but not its name. Without `TOK` nodes for it also one that only a variable of another place has, such as one in `.card` | Note |
+| A weight, a line height or a corner that no token has | One note for each kind and file |
+| Where it may be right: `0.9em`, `clamp()`, `system-ui`, the element of an icon, print, an email, the options of a chart | Note |
+| `text-lg` or `font-serif`, when nodes give the sizes or typefaces and none has this value | Note. In `@theme` it is a name of the project |
+| A CSS module that is imported and that no component lists | Note |
+| `inherit`, `1em`, `100%`, `50%` for a circle, `0`, an icon font, `@font-face` | Nothing |
+
+A stack counts by its first typeface. A size in `rem` is compared with one in pixels by the text size of `html`, which is 16 if no style says otherwise.
+Nobody notices a size in a constant (`style={{ fontSize: size }}`), `<style>{css}</style>` with the text in a constant, a typeface of `next/font`, and a
+style sheet that a component imports as `import './Pay.css'` and does not list.
+In a monorepo the variables of all packages count together.
+Pages that are pictures of the app, banners and parodies have type of their own on purpose: name their files in `ui.exclude`.
+
+**Two components for the same job** are a note of the rule `same-job`, which asks which one stays:
+
+- **Tables by what they write.** If the project has a component such as `Table` or `DataTable`, every listed file with a `<table>` of its own gets a
+  note, a page too. Without a shared one, it is one note for the feature when two other files of the project have a `<table>` too, also if no
+  feature lists them. Calendars, Markdown and `role="presentation"` do not count.
+- **Dialogs, choices, tabs, switches and checkboxes by name**, when each builds its own element: `Modal` and `DeleteDialog`. Buttons and fields only
+  without a purpose in their name. A second one under quite another name it misses.
+
+It is quiet when one uses the other, or names it in `reuses`.
+
+**The chain** from a requirement to its test: the rule `trace` follows it by the `deps` of the [table below](#kinds-and-dependencies). It names both
 ends of a gap that no checkpoint sees:
 
 - Errors: a story, flow or screen that serves no requirement, a component on no screen, one that no `PCMP` builds, a `PCMP` that names nothing it is for,
