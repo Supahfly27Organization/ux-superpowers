@@ -51,8 +51,8 @@
   },
   {
     "name": "visual-design", "module": "ux", "agent": "ui-designer",
-    "reads": ["brief.md", "SCR"], "optional": ["WIRE"],
-    "writes": ["personality.md"], "records": []
+    "reads": ["brief.md", "SCR"], "optional": [],
+    "writes": ["personality.md", "SCR"], "records": []
   },
   {
     "name": "prototype-design", "module": "ux", "agent": "ui-designer",

@@ -7,8 +7,9 @@ const { usableSkill } = require('./next-skill.cjs');
 const SYSTEM_PAGE = 'docs/ux-superpowers/project/system.html';
 
 /**
- * What a new product needs before its structure is signed, as {text, skill}, or null. The look is tried on the drafted screens, and
- * `foundation` with the look, the system and the architecture is signed first, because the screens use its components.
+ * What a new product needs before its structure is signed, as {text, skill}, or null. The look is tried on the drafted screens, before
+ * their wireframes fix an arrangement, and `foundation` with the look, the system and the architecture is signed first, because the
+ * screens use its components.
  * A foundation that was signed without the page of its system stays signed, so nobody is asked for the page then.
  */
 function beforeStructure({ root, project, config: { modules } }) {

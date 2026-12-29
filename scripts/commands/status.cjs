@@ -113,7 +113,7 @@ function nextStep(status, view) {
   }
   if (!rest.length) return { text: isOpenToAgents(root, open) ? uxCommand(`approve ${owner} ${open} --by <role>`) : ask };
 
-  // The look of a new product is tried on its drafted screens, so there the draft is completed first.
+  // The look of a new product is tried on what its drafted screens show and do, so there the draft is completed first.
   if (own.length < rest.length && !isNewProduct) return nextStep(project, view);
   if (rest[0].kind === 'check') {
     const retire = state === 'stale' && REPAIRS.includes(status.changeType)
