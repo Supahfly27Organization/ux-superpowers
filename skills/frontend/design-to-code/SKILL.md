@@ -23,7 +23,7 @@ Build the approved design with the parts and rules of the project, and say where
    the same, by role and look and not only by name. Use it with the look that it has here: no style of the page changes it. Or extend
    it without changing it for others. Put what you found, or where you looked in vain, in the `notes` of the `PCMP`.
 2. **Tokens before components.** Each `TOK` value stands in one place, as the project does it. Components use the name. A value
-   that no token names is a difference: step 6. A person decides about new tokens.
+   that no token names is a difference: step 6. Only people add tokens.
 3. **Tests before code.** Write a browser test for each `AC`, with the tag `@<AC ID>` and the data of its `given`. See it fail for
    the right reason, then build. Start with the hardest state. One test names every control and group by role and name, as with
    `toMatchAriaSnapshot`: axe-core does not report a group without a name.
