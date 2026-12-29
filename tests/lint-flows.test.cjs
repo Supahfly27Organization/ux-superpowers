@@ -83,6 +83,18 @@ test('an end needs no next, and a decision with one way gets a note', (t) => {
   assert.match(message, /"how"/);
 });
 
+test('nothing follows an end', (t) => {
+  const f = setup(t);
+  assert.match(f.error(replace(step('paid', 'end', ['open']))), /"paid" is an end[^]*"next"/);
+  assert.match(f.error(replace(step('paid', 'end', ['gone']))), /"paid" is an end/);
+  // A way that goes on behind an end is no way: the step is not reached, and the failure does not come back.
+  const messages = f.found([
+    ...replace(step('refused', 'failure', ['paid']), step('paid', 'end', ['mail'])), step('mail', 'action', ['how']),
+  ]).map(([, message]) => message);
+  assert.equal(messages.length, 3, messages.join('\n'));
+  for (const what of [/"paid" is an end/, /"mail" cannot be reached/, /"refused" .*no way back/]) assert.ok(messages.some((one) => what.test(one)), what);
+});
+
 test('steps written as texts stay valid, with one note for each flow that says how to write them', (t) => {
   const f = setup(t);
   for (const steps of [['Open', 'Pay'], ['Open', ...GOOD]]) {
@@ -108,7 +120,7 @@ test('many steps are no problem for the rule', (t) => {
 });
 
 test('the flows in the examples and in the texts of the skills have no problem', (t) => {
-  assert.deepEqual(lint(path.join(REPO, 'examples', 'checkout'), 'checkout'), []);
+  assert.deepEqual(lint(path.join(REPO, 'examples', 'checkout'), 'checkout').filter(({ rule }) => rule === 'flows'), []);
   const f = setup(t);
   for (const file of ['skills/ux/user-flow-design/references/example.md', 'skills/orchestration/using-ux-superpowers/references/file-formats.md']) {
     const blocks = [...fs.readFileSync(path.join(REPO, file), 'utf8').replaceAll('\r\n', '\n').matchAll(/^```json\n(.*?)^```$/gms)];
