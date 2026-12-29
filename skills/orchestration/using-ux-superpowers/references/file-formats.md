@@ -347,6 +347,7 @@ included: only listed files are part of the approval.
 A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
 In `strings`, each text has a key of your choice, the `text` itself and, if you like, a `note` for translators and `max`, the most
 characters that fit. A change of one text reopens this node and what depends on it. The texts of the other screens stay approved.
+A text with a placeholder such as `{count}` needs a `note` that explains it, and a key is there only once for each screen.
 
 **Reviews.** Finish the design first, because an edit makes the reviews out of date. Then start a new agent for each review, one
 that wrote none of the design and changes nothing:

@@ -27,6 +27,7 @@ differs from them here:
 - Early findings on the design are marked `fixed` when only the app had solved them. Today they stay open until the design shows the
   answer. Most of those answers were brought into the prototype later.
 - Reasons say "the person" where a name should stand.
+- 22 texts with a placeholder such as `{room}` have no note that explains it, so `ux lint book-now` reports them as errors.
 - The technical setup names the browsers of the people, but not the one that the tests run in.
 - The test that names every group and control for screen readers came last. Until then no test noticed when the name of the minutes was gone.
 
