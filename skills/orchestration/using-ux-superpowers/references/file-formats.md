@@ -398,6 +398,8 @@ Give a reviewer what it cannot find out itself:
 - `frontend-review`: the list of changed files
 - `ux-verification`: the address of the running app, or the command that starts it, and the changed files
 - for a bug fix, a refactor or an emergency: the behavior that is expected, and the feature that owns the component, if there is one
+- in a later round: that it is one, the findings of the last review, also those recorded as `fixed`, what changed since, and what it
+  did not cover. See [when to stop reviewing](review-rounds.md)
 
 Reviewers can work at the same time as long as nobody edits the files. Two that both start the app or its browser tests go one after the
 other, because they use the same ports and the same build.
@@ -422,6 +424,8 @@ ux evidence reorder accessibility-design --verdict pass --by ux-qa:<agent-id>
   If it says `unverified` because the ID is missing or unknown, correct the ID and record the check again. Any other reason needs
   no action. An `unverified` review still counts.
 - `--report <path>` adds a written report.
+- After the third `fail` of a review in a row the output says so. Then ask the person before another round, as
+  [when to stop reviewing](review-rounds.md) says.
 
 **Findings.** Record each problem. An open critical one stops the design checkpoint:
 
@@ -441,7 +445,8 @@ Use `wont-fix` only when a person decided it, and say who: a role or a name, not
 ux finding reorder --id <finding-id> --status wont-fix --reason "The product owner: it is rare, and the next version replaces it"
 ```
 
-Fixing a finding changes the design, so both reviews have to be done and recorded again.
+Fixing a finding changes the design, so both reviews have to be done and recorded again. Fix each finding that means `fail` first,
+then review once. Without a `fail`, a `minor` one starts no new round.
 
 A finding on the design is `fixed` only when the design shows the answer. One that is settled only in the code stays open, also when the
 person agreed to that, and goes into the design with its next change. Otherwise the signed prototype and the app differ, and nobody sees it.
