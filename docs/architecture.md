@@ -221,10 +221,10 @@ missing.
 | information-architecture | Blueprint | `navigation.json`: menus and ways to each screen, by role, and whether there is a search |
 | user-flow-design | Stories, screens | `flows.json`. `ux render` writes `flows.md` with Mermaid from it |
 | interaction-design | Flows, screens | Ten states and the `behavior` of every screen in `screens.json`: focus, keyboard, feedback, undo, and what a narrow, a medium and a wide window are for |
-| wireframe-design | Screens with states and behavior | A grey HTML page for each screen, in a narrow and a wide window, and `wireframes.json` |
+| wireframe-design | Screens with states and behavior. In a new product, the chosen direction | A grey HTML page for each screen, in a narrow and a wide window, and `wireframes.json` |
 | ux-writing | Screens, states, personality | `copy.json` with string IDs, voice rules |
 | design-system | Existing code or approved direction | `tokens.json`, `components.json`, and `system.html`, the page that shows both |
-| visual-design | Brief, wireframes, taste brief | `personality.md`, compared directions and a recorded choice |
+| visual-design | Brief, screens with states and behavior, taste brief | `personality.md`, compared directions, a recorded choice, and its arrangement in `behavior.responsive` of the screens |
 | prototype-design | Wireframes, copy, tokens, the page `system.html`, the existing interface | The prototype in `prototype/`, and `prototype.json` |
 | ux-critique | Frozen design version | Findings with severity and evidence |
 | accessibility-review | Design or running app | Status for each WCAG 2.2 AA criterion |
@@ -250,7 +250,7 @@ signs. The entry skill links to all four, and Claude reads the one it needs.
 
 | Playbook | Type | In short |
 |---|---|---|
-| [New product](../playbooks/greenfield.md) | `greenfield` | Cut into parts. The first part is drafted, the look is chosen on its hardest screen, then `foundation` and `structure` are signed |
+| [New product](../playbooks/greenfield.md) | `greenfield` | Cut into parts. The first part is drafted, the look is chosen on its hardest screen, the wireframes draw the chosen arrangement, then `foundation` and `structure` are signed |
 | [Feature](../playbooks/new-feature.md) | `feature` | Also each later part of a new product. The look is not chosen again. A small one is done in three blocks of work, with new agents for the reviews |
 | [Redesign](../playbooks/redesign.md) | `redesign` | Starts with an audit |
 | [Audit](../playbooks/audit.md) | `audit` | Findings only. It changes nothing |
@@ -272,9 +272,14 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
    transition. One is enough.
 4. **Volume by moment.** Personality is louder in onboarding, empty states and success. It is quiet in errors, payments, dense
    tables and destructive actions. It never reduces accessibility, and motion respects the reduced-motion setting.
-5. **Three directions.** They express the same personality through different typography, density and layout, not only color.
-   Each is shown on the hardest real screen. The person chooses or combines.
-6. **Lock.** The choice becomes tokens, components and voice rules. An existing approved brand or design system always wins.
+5. **Three directions, before any wireframe.** Each arranges the hardest real screen in its own way, within the same limit of what
+   is in sight. Two come from the skill. One is drawn freely, by a new agent that gets the brief, the taste and the facts, and no
+   traits, skill or rule about looks. Color has a job from the start: the colors of the subject lead, and kinds differ in color.
+   The three are shown in an order drawn by lot, as 1, 2 and 3. The person chooses, and hears afterwards which one was drawn freely.
+   Without a person the choice stays open, or is marked as made by an agent.
+6. **Then the arrangement.** The choice writes where things stand into `behavior.responsive`, and the wireframes draw it. A feature
+   inside an existing look keeps the old order: behavior with its arrangement, then wireframes.
+7. **Lock.** The choice becomes tokens, components and voice rules. An existing approved brand or design system always wins.
 
 **Checks**
 
@@ -283,7 +288,7 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
 | Default fonts and palettes, values outside the system, too many text sizes, poor contrast | Script | Finding |
 | Logo swap: with the logo hidden, could this be any other product? | Independent critic, from screenshots | A generic result returns the design |
 | Blind trait match: which traits do these screens express? The critic answers before seeing `personality.md` | Independent critic | A mismatch returns the design |
-| Blind look at the three directions: what would you do first, what did you have to work out, which would you rather work with? | A new agent that knows nothing, in `visual-design` | One correction, then the person chooses |
+| Blind look at the three directions, before the person sees them: what would you do first, what did you have to work out, which would you rather work with? | A new agent that knows nothing, in `visual-design` | One correction, then the person chooses |
 | Does it look good, and does it feel like us? | The person, at checkpoint 2 | Signature |
 | Our screens against plain Claude's, unlabeled | People, before a release | If ours do not clearly win, the skill is changed or cut |
 
