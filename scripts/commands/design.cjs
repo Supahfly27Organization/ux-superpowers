@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { quoteName } = require('../lib/design-names.cjs');
 const { changedSince, requestDesign } = require('../lib/design-request.cjs');
-const { readReturn, storeReturn } = require('../lib/design-return.cjs');
+const { changedSinceRevision, readReturn, storeReturn } = require('../lib/design-return.cjs');
 const { FIDELITIES, readRequest, readRevision, requestDir, revisionsDir } = require('../lib/design-store.cjs');
 const { MAX_TEXT_BYTES } = require('../lib/lint.cjs');
 const { findIgnored } = require('../lib/git-ignored.cjs');
@@ -118,6 +118,17 @@ function describeGaps({ outside, absent, leftOut }) {
   ];
 }
 
+/** A design can change at one place only, so what a person decided would differ between two artboards. */
+function describeSince(since) {
+  if (!since) return [];
+  const { revision, artboards, files } = since;
+  if (!artboards.length && !files.length) return [`Since revision ${revision} no artboard has changed`];
+  const named = (names) => `${names.slice(0, MAX_LISTED).join(', ')}${names.length > MAX_LISTED ? ` and ${names.length - MAX_LISTED} more` : ''}`;
+  const others = files.length ? `${named(files.map((name) => quoteName(name)))}, which ${files.length === 1 ? 'belongs' : 'belong'} to no single artboard` : '';
+  return [`Changed since revision ${revision}: ${[named(artboards), others].filter(Boolean).join('; ')}. A text that was decided goes into the COPY node, or `
+    + 'back to the designer, before anybody signs'];
+}
+
 function readLink(link) {
   if (link === undefined) return undefined;
   const url = URL.canParse(link) ? new URL(link) : null;
@@ -151,16 +162,18 @@ function takeIn(root, cwd, slug, source, options) {
   const dir = `${toRel(root, revisionsDir(root, slug, asked.number))}/${number}`;
   const where = `${dir}/revision.json`;
   const changed = changedSince(root, slug, asked.data);
+  const since = changedSinceRevision(root, slug, asked.number, { number, data });
   const { paths } = readRevision(root, slug, asked.number, number);
   const home = requestDir(root, slug, asked.number);
   const ignored = findIgnored(root, filesOf(root, home, number));
-  if (options.json) return [JSON.stringify({ request: asked.number, revision: number, isNew, folder: dir, prototypeFiles: paths, changed, ignored, ...data }, null, 2)];
+  if (options.json) return [JSON.stringify({ request: asked.number, revision: number, isNew, folder: dir, prototypeFiles: paths, since, changed, ignored, ...data }, null, 2)];
   const large = paths.filter((rel) => TEXT_FILE.test(rel) && fs.statSync(path.join(root, rel)).size > MAX_TEXT_BYTES);
   return [
     isNew ? `Stored revision ${number} of design request ${asked.number}: ${dir}/ (${count(data.files.length, 'file')})`
       : `These files are revision ${number} already, nothing was stored: ${dir}/`,
     ...damaged.map((one) => `Revision ${one.number} was changed since it was stored: ${one.problems[0]}`),
     ...describeArtboards(data.artboards, where),
+    ...describeSince(since),
     ...describeFidelity(data),
     ...(isCorrected ? [`Corrected: nothing in revision ${number} counts for more than ${options.fidelity} any more`] : []),
     ...(options.fidelity && !isNew && !isCorrected && options.fidelity !== data.fidelity ? ['The fidelity is the one that was recorded with these files. Only a lower one can be recorded later'] : []),

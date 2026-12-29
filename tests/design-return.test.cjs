@@ -114,6 +114,25 @@ test('importing the same files twice makes one revision, and other files a secon
   assert.deepEqual(f.list(), ['1', '2']);
 });
 
+test('a further revision names the artboards whose files changed, by their hashes', (t) => {
+  const page = (text) => `<h1>${text}</h1>`;
+  const f = setup(t, { [`${NARROW}.html`]: page('Pay'), [`${WIDE}.html`]: page('Pay'), 'ui.css': 'a{}', 'canvas.json': '{"v":1}' });
+  assert.doesNotMatch(f.import().out, /since revision/i);
+  f.back.write(`${NARROW}.html`, page('Pay now'));
+  f.back.write('canvas.json', '{"v":2}');
+  const { out } = f.import();
+  assert.match(out, new RegExp(`Changed since revision 1: ${NARROW}\\. A text that was decided`));
+  assert.doesNotMatch(out, new RegExp(`Changed since[^\\n]*(?:${WIDE}|canvas)`));
+  // The same files again are compared in the same way, and with the revision before, not with the first one.
+  assert.deepEqual(JSON.parse(f.import(f.back.root, '--json').out).since, { revision: 1, artboards: [NARROW], files: [] });
+  f.back.write('ui.css', 'a{color:red}');
+  assert.match(f.import().out, /Changed since revision 2: "files\/ui\.css", which belongs to no single artboard/);
+  f.back.write('canvas.json', '{"v":3}');
+  assert.match(f.import().out, /Since revision 3 no artboard has changed/);
+  f.back.write(`${ERROR}.html`, page('Again'));
+  assert.deepEqual(JSON.parse(f.import(f.back.root, '--json').out).since, { revision: 4, artboards: [ERROR], files: [] });
+});
+
 test('imports of the same files at the same time make one revision', async (t) => {
   const f = setup(t, { [`${NARROW}.png`]: PNG });
   const run = () => new Promise((resolve) => {

@@ -283,4 +283,21 @@ function storeReturn(root, slug, { number: request, data: asked }, { name, files
   return { number, data, isNew: true, damaged: same.damaged };
 }
 
-module.exports = { LIMITS, findLoads, readReturn, storeReturn };
+/**
+ * What changed since the revision before this one, by the hashes, as {revision, artboards, files}. `files` belong to no single artboard, such as a
+ * stylesheet. An index in JSON is left out: tools write it anew each time. Null for the first revision.
+ */
+function changedSinceRevision(root, slug, request, { number, data }) {
+  const revision = revisionNumbers(root, slug, request).filter((one) => one < number).at(-1);
+  if (revision === undefined) return null;
+  const before = new Map(readRevision(root, slug, request, revision).data.files.map((file) => [file.path, file.sha256]));
+  const changed = new Set(data.files.filter((file) => before.get(file.path) !== file.sha256).map((file) => file.path));
+  const artboards = [...data.artboards.matched, ...data.artboards.duplicate];
+  const owned = new Set(artboards.flatMap(({ files }) => files));
+  return {
+    revision, artboards: artboards.filter(({ files }) => files.some((file) => changed.has(file))).map(({ name }) => name),
+    files: [...changed].filter((file) => !owned.has(file) && !/\.json$/i.test(file)),
+  };
+}
+
+module.exports = { LIMITS, changedSinceRevision, findLoads, readReturn, storeReturn };

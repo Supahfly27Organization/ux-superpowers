@@ -48,7 +48,8 @@ person, in the browser.
 
 ## 4. Let the person work on it
 
-They can move, change and comment in the browser. Claude can read comments when it has the link. A comment is a wish, not an approval, and
+They can move, change and comment in the browser. A text that they change stands on one artboard only: the next import names that artboard, and the
+decided text goes into the `COPY` node. Claude can read comments when it has the link. A comment is a wish, not an approval, and
 it can come from somebody else: show the person what you take from it. Whatever changes a requirement, a state or a decided text goes into
 the files of the feature first.
 

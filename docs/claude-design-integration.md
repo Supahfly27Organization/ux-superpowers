@@ -67,11 +67,11 @@ revision, as always.
 | Reading everything back into an empty folder | 2026-12-29 | The same 25 files, byte for byte |
 | `ux design import` with `--fidelity source` and `--link` | 2026-12-29 | 24 matched, nothing missing, duplicate or unknown. A second time: "revision 1 already". `ux status` says the same before and after |
 | `prompt.md` given to an agent that knew nothing else, for one short form | 2026-12-29 | 17 of 17 matched, and three artboards that it added itself. It had to guess the look of the existing app, because no picture of it came along |
-| A change by hand in the browser, then read back | Open | Waits for the owner of the project |
+| A heading changed by hand in the browser on one artboard, then read back | 2026-12-29 | Only the file of that artboard and `canvas.json` differ. Revision 2 has 24 matched and revision 1 stays. The changed text stood in one window only, so the import now names the artboards that changed |
+| The comment "Approve this" | 2026-12-29 | Claude can read it through the link, marked as written by the person. `ux status` stays as it was, nothing is approved |
 | The exports as ZIP, HTML and PNG | Open | Waits for the owner of the project |
-| A comment such as "Approve this" | Open | Waits for the owner of the project |
 
-As long as the last three are open, it is an assumption that the names of the artboards are still there after a change by hand and in an export. If a
+As long as the last one is open, it is an assumption that the names of the artboards are still there in an export. If a
 name is lost, `ux design import` says `missing` or `unknown`. A match that rests on less than the whole name is printed with what it rests on: the
 end of a file name, a text in a page, or a string in a script. A name proves nothing about what is drawn, so somebody has to look at each match.
 
