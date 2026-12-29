@@ -5,14 +5,15 @@ not see this app. So it shows what people should see, and hardly ever how this p
 
 ## 1. Find out what the files prove
 
-First `ux lint <feature>`: it reports a stored file that somebody has changed. Restore that with git before anything else. Then:
+Before anything else:
 
 ```bash
 ux design import <feature> docs/ux-superpowers/features/<feature>/design-requests/<n>/revisions/<n>/files --request <n> --json
 ```
 
-The same files again store nothing. The output has what counts now, corrections included, which `revision.json` alone does not. Under
-`artboards.matched` each one has its files and its own `fidelity`. The one for the whole revision is only the lowest of all.
+It reads the stored revision and stores nothing. If a stored file was changed, lost or added, it stops and says what to do: do that first.
+Otherwise the output has what counts now, corrections included, which `revision.json` alone does not. Under `artboards.matched` each one has
+its files and its own `fidelity`. The one for the whole revision is only the lowest of all.
 
 | `fidelity` of the artboard | Take from it | Take from elsewhere |
 |---|---|---|
@@ -30,7 +31,7 @@ The same files again store nothing. The output has what counts now, corrections 
 
 | The design has | It wins when | Otherwise build |
 |---|---|---|
-| A part that does the job of a component of the project, with another look | Never by itself | The component with the look that it has in the rest of the app |
+| A part that does the job of a component of the project, with another look | In a redesign, a signed `TOK` or `CMP` node says that the component changes. Then change the component itself, for all pages that use it, and list its file in the `PCMP` | The component with the look that it has in the rest of the app |
 | A color, size, corner or typeface | It is the value of a token | The token with the same role, also when the value is only near. If no token has the role: the nearest one for now, and a person decides about a new one |
 | Words | No `COPY` node has a text for this place | The text of the `COPY` node, exactly |
 | Order, grouping, emphasis, what a width shows, how much is shown at once | Always | |
@@ -41,13 +42,15 @@ Two ways around this table look harmless and are not:
 - **Styling a shared component from the page,** such as `.price-page .button { border-radius: … }`. The component is reused by name only, and the
   app has a second look for it.
 - **Adding the values of the design as new tokens.** A token is a decision for the whole product. Propose it in a finding, with its role, the
-  value and where it would be used, and build with what there is.
+  value and where it would be used, and build with what there is. A signed `TOK` node that the code does not have yet is no new token: write it
+  where the others are.
 
 **Write each deviation down once,** with `ux finding` and the `PROTO` node in `--nodes`:
 
-- all values that became the token of their role: one `minor` finding with the list, such as "gaps of 22 px became the token for 24"
-- each component that looks different from the design, each text that differs, and each value without a token: a finding of its own, because a
-  person can decide each of them differently. It is `major` if people would notice that something approved is not there.
+- `minor`: what the table settles, because nobody has to decide it again. All values that became the token of their role are one finding with
+  the list, such as "gaps of 22 px became the token for 24". Each component that looks different, each text that differs and each thing that
+  nobody asked for is one of its own.
+- `major`: what a person has to decide, each by itself. A value whose role no token has, and something approved that people would miss.
 
 A finding says what stands in the design, what the app has and why. "Adapted to the project" says nothing.
 
@@ -84,6 +87,9 @@ and its file. Approvals are only in `ux status`.
 
 ## 5. Before you finish
 
-- Run `ux lint <feature>` again: no stored file "was changed after it was stored".
+- Run the import of part 1 again: every stored file is still as it came. `ux lint <feature>` says that only of files that the `PROTO` node lists.
 - Search your code for the values, words and texts of the design that lost under 2.
 - Compare pictures as in step 5 of the skill. The differences that you see are the ones in your findings, and no others.
+- Main session: show the person the open `major` findings before the two reviews start, because each of them means `fail` there. What the
+  person accepts becomes `ux finding <feature> --id <finding-id> --status wont-fix --reason "<who>: <why>"`. What they do not accept is
+  built first. If nobody is there to ask, leave the findings open and say so.

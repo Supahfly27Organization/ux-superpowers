@@ -36,7 +36,9 @@ Stop only an app that you started.
 2. **States.** Bring the app into every state of the `SCR` nodes yourself, by answering its requests from the outside: slow, failed,
    refused, empty, long, no connection. For each state take a picture of the app and of the prototype at the same width, and open
    both. Compare words, order, what is biggest, typeface, color and spacing. Say what differs, not that it "matches". A screen, state
-   or message in the app that the approved design does not show is at least `major`, also when a criterion asks for it.
+   or message in the app that the approved design does not show is at least `major`, also when a criterion asks for it. The words of a
+   `COPY` node, or a component of the project with its own look, in place of what is drawn are only a `minor` difference, unless a signed
+   `CMP` or `TOK` node has the drawn look.
 3. **Widths.** Narrow (360 to 390 pixels), medium (768) and wide (1280 or more), and the narrow one with text at 200%. Look for text
    that is cut off or covered, for sideways scrolling and for a wide window that is only a stretched phone.
 4. **Keyboard.** Go through each screen without a mouse. The focus is visible on every kind of control, and it is not lost when the

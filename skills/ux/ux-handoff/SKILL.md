@@ -55,7 +55,7 @@ approval is missing, compare the handoff with the prototype once more and run `u
 
 - Each `then` can be answered with yes or no by a test, and quotes the design word for word.
 - Every requirement in scope and every state with a way to lose something has an `AC`.
-- Every new or changed `CMP` is built by a `PCMP` that lists its files. Every other `CMP` is named as existing.
+- Every new or changed `CMP` is built by a `PCMP` that lists its files. Every other `CMP` is named as existing, with its file.
   A project without the module `frontend` needs no `PCMP`.
 - Every failure in an `API` node leads to a state that the prototype shows.
 
