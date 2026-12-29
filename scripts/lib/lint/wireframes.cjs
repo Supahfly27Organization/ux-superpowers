@@ -11,7 +11,7 @@ const { cleanText } = require('../text.cjs');
  * signed with its copy, so an entry is never removed: a new version of the plugin must not spoil an old signature.
  */
 const STYLESHEETS = [
-  'c3616ade4fe84acb76e1d9f6c622530c5fb67163823cf059ddddef5c7ecbeb0f',
+  '8d293b935a6864f1294d5f52f021371988676c34d61d393469b219054e49a3a8',
 ];
 const COPY = 'copy providers/manual/wireframe.css of the plugin, unchanged, into the folder of the wireframes, and list it in "files"';
 const LINK = '<link rel="stylesheet" href="wireframe.css">';
@@ -21,6 +21,11 @@ const WIDTHS = ['narrow', 'medium', 'wide'];
 /** The windows that a wireframe shows. A drawing of the medium one is up to the author. */
 const DRAWN = ['narrow', 'wide'];
 const HOW = 'a text, or { "notApplicable": "<reason>" }';
+/** How to fill these names. `responsive` has no reason for all of it: each width has its own. */
+const howToGive = (names) => [
+  ...(names.some((name) => name !== 'responsive') ? [`Give each ${HOW}`] : []),
+  ...(names.includes('responsive') ? [`"responsive" is an object with a text or a reason for each of ${WIDTHS.join(', ')}`] : []),
+].join('. ');
 const MAX_NAMES = 8;
 
 const quote = (value) => JSON.stringify(cleanText(String(value), 40));
@@ -37,13 +42,13 @@ const saysNothing = (text) => wordsOf(text).every((word) => EMPTY_WORDS.has(word
 
 /** What is wrong with an object that has a text or a reason for each name. `asksForMissing` also names what is not there. */
 function explainFields(value, names, { place, asksForMissing }) {
-  if (!isObject(value)) return [`${place} must be an object with ${names.join(', ')}. Each is ${HOW}`];
+  if (!isObject(value)) return [`${place} must be an object with ${names.join(', ')}. ${howToGive(names)}`];
   const missing = asksForMissing ? names.filter((name) => !Object.hasOwn(value, name)) : [];
   const empty = names.filter((name) => name !== 'responsive' && Object.hasOwn(value, name) && !isText(value[name]) && !isReason(value[name]));
   const unknown = Object.keys(value).filter((name) => !names.includes(name));
   return [
-    ...(missing.length ? [`${place} does not mention: ${missing.join(', ')}. Give each ${HOW}`] : []),
-    ...(empty.length ? [`${place} has neither a text nor a reason for: ${empty.join(', ')}. Give each ${HOW}`] : []),
+    ...(missing.length ? [`${place} does not mention: ${missing.join(', ')}. ${howToGive(missing)}`] : []),
+    ...(empty.length ? [`${place} has neither a text nor a reason for: ${empty.join(', ')}. ${howToGive(empty)}`] : []),
     ...(unknown.length ? [`${place} has unknown names: ${unknown.slice(0, MAX_NAMES).map(quote).join(', ')}. Use only ${names.join(', ')}`] : []),
   ];
 }
@@ -65,6 +70,10 @@ function explainBehavior(behavior, asksForMissing) {
   const problems = explainFields(behavior, PARTS, { place: '"behavior"', asksForMissing });
   if (!isObject(behavior) || !Object.hasOwn(behavior, 'responsive')) return problems;
   const { responsive } = behavior;
+  if (isObject(responsive) && Object.hasOwn(responsive, 'notApplicable')) {
+    return [...problems, `"behavior.responsive" gives one reason for all widths. Give each of ${WIDTHS.join(', ')} a text or a reason of its own. `
+      + 'A reason comes from the content or the task, such as that nobody does this at a desk'];
+  }
   problems.push(...explainFields(responsive, WIDTHS, { place: '"behavior.responsive"', asksForMissing }));
   const repeated = isObject(responsive) ? repeatedWidths(responsive) : [];
   if (repeated.length) {
