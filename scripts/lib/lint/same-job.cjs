@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { sourceFiles } = require('../existing-tokens.cjs');
+const { listFiles } = require('../existing-tokens.cjs');
 const { DESIGNED } = require('../gates.cjs');
 const { matchGlob } = require('../paths.cjs');
 const { isOffPage, isTestFile, maskCode } = require('../style-source.cjs');
@@ -11,14 +11,16 @@ const { cleanText } = require('../text.cjs');
 const ASKED = [...DESIGNED, 'unknown', 'project'];
 const UI_FILE = /\.(?:tsx|jsx|js|vue|svelte|astro)$/i;
 const MAX_NAMED = 3;
+/** So many files that each write a table are worth a shared one. */
+const MANY = 3;
 
 /**
  * What a component can be: the last word of its name, and the element or role that one has that builds it itself. Without such an element it
- * is made of another component, or it only has the name. With `isPlain`, only names without a purpose count: a SearchInput and a PhoneInput,
+ * is made of another component, or it only has the name. With `isElement`, the element is enough, whatever the name says. With `isPlain`, only names without a purpose count: a SearchInput and a PhoneInput,
  * or a BackButton and a SendButton, are different things for good reasons, two files with a Button are not.
  */
 const JOBS = [
-  { job: 'table', name: /^(?:table|datatable|(?:data )grid)$/, tag: 'table', role: /^(?:grid|table|treegrid)$/ },
+  { job: 'table', isElement: true, name: /^(?:table|datatable|(?:data )grid)$/, tag: 'table', role: /^(?:grid|table|treegrid)$/ },
   { job: 'dialog', name: /^(?:dialog|modal)$/, tag: 'dialog', role: /^(?:alert)?dialog$/ },
   { job: 'button', name: /^button$/, tag: 'button', role: /^button$/, isPlain: true },
   { job: 'select', name: /^(?:select|dropdown|combobox)$/, tag: 'select', role: /^(?:listbox|combobox)$/ },
@@ -30,13 +32,27 @@ const JOBS = [
 /** Words at the end that say nothing about the job. */
 const EMPTY_WORD = /^(?:view|component|base|new|v?\d+)$/;
 /** Words before the job that only say how it looks, or that all can use it. */
-const PLAIN_WORD = /^(?:data|base|common|shared|app|ui|simple|generic|custom|main|primary|filled|styled|basic|form)$/;
+const PLAIN_WORD = /^(?:v|data|base|common|shared|app|ui|simple|generic|custom|main|primary|filled|styled|basic|form)$/;
 /** Words for a choice of several things, or with a search. Beside a plain choice that is another job. */
 const RICHER = /^(?:multi|combo)/;
 /** Something else than the component that people work with. */
-const OTHER_WORD = /^(?:skeleton|loading|loader|placeholder|page|screen|story|stories|test|mock|fixture|example|demo|sample|preview|print|pdf|email|mail|legacy|deprecated|old|icon|native|context|provider)$/;
+const OTHER_WORD = /^(?:skeleton|loading|loader|placeholder|story|stories|test|mock|fixture|example|demo|sample|preview|print|pdf|legacy|deprecated|old|icon|native|context|provider)$/;
+/** The same, only as the last word: a page holds components, an OrderEmail is no part of the app, and an EmailList is one. */
+const OTHER_END = /^(?:page|screen|email|mail)$/;
+const isOther = (words) => words.some((word) => OTHER_WORD.test(word)) || OTHER_END.test(words.at(-1));
+/** What a table is made of. */
+const TABLE_PART = /^(?:row|cell)s?$/;
+/** What has to write a table of its own: a calendar, and what shows the text of somebody else. */
+const OTHER_TABLE = /\b(?:calendar|date ?picker|day ?picker|markdown|mdx)\b/;
+/** A component that nobody should use any more, by a comment before it or at the start of the file. Not a property of it. */
+const DEPRECATED = /@deprecated\b(?:(?!\*\/)[^]){0,1000}?\*\/\s*(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|const|class)\b/;
+const isDeprecated = (text) => /@deprecated\b/.test(text.slice(0, 300).split(/\b(?:interface|type|props|const|function)\b/)[0]) || DEPRECATED.test(text);
+/** Files that can hold a shared table without its name. */
+const MIXED_FILE = /(?:^|\/)(?:index|ui|components?|shared|common|elements|primitives|tables?)\.\w+$/i;
 /** How far a role can be from the start of its element. */
 const MAX_ELEMENT = 2000;
+/** How far its role can be. */
+const MAX_TAG = 300;
 const ROLE = /\brole\s*=\s*(?:\{\s*)?["']([\w-]+)["']/g;
 
 const normalize = (file) => path.posix.normalize(file.trim().replaceAll('\\', '/'));
@@ -54,54 +70,112 @@ function nameOf(file) {
 function jobOf(name) {
   // A LabelWithTooltip is a label.
   const words = wordsOf(name).join(' ').split(' with ')[0].split(' ');
-  if (words.some((word) => OTHER_WORD.test(word))) return null;
+  if (isOther(words)) return null;
   while (words.length > 1 && EMPTY_WORD.test(words.at(-1))) words.pop();
   const [last, two] = [words.at(-1) ?? '', words.slice(-2).join(' ')];
   return JOBS.find((one) => one.name.test(last) || one.name.test(two)) ?? null;
 }
 
 /** Whether the name says only the job, as DataTable and Button do. */
-const isPlain = (file, job) => wordsOf(nameOf(file)).filter((word) => !job.name.test(word) && !EMPTY_WORD.test(word)).every((word) => PLAIN_WORD.test(word));
+const isPlain = (name, job) => jobOf(name) === job && wordsOf(name).filter((word) => !job.name.test(word) && !EMPTY_WORD.test(word)).every((word) => PLAIN_WORD.test(word));
 const richnessOf = (file) => [...new Set(wordsOf(nameOf(file)).flatMap((word) => RICHER.exec(word) ?? []))].sort().join();
 
-/** The job in the title of a design component: "Orders table: what was bought" and "Table with sorting" are tables. */
-const jobOfTitle = (title) => jobOf(title.split(/[:(,.;]|\s(?:with|of|for|in|on|by|from|to|and|that)\s/i)[0]);
+/** The title of a design component without what follows: "Orders table: what was bought" and "Table with sorting" are tables. */
+const titleOf = ({ data }) => data.title.split(/[:(,.;]|\s(?:with|of|for|in|on|by|from|to|and|that)\s/i)[0];
 
 // ---- What a component is
 
 /** Whether the code builds the thing itself, with its own element or role. A role that goes to another component builds nothing. */
-function builds({ tag, role }, text) {
-  const masked = maskCode(text);
-  if (tag && new RegExp(`(?:<|\\bstyled\\.)${tag}(?![\\w-])`).test(masked)) return true;
+function builds({ tag, role }, text, masked = maskCode(text)) {
+  // A table that only puts things beside each other is none.
+  if (tag && [...masked.matchAll(new RegExp(`<${tag}(?=[\\s/>]|$)|\\bstyled\\.${tag}(?![\\w-])`, 'g'))]
+    .some(({ index }) => !/^[^<]*\brole\s*=\s*(?:\{\s*)?["'](?:presentation|none)["']/.test(text.slice(index + 1, index + MAX_TAG)))) return true;
   return [...text.matchAll(ROLE)].some(({ 1: name, index }) => role.test(name)
     && /^[a-z]/.test([...masked.slice(Math.max(0, index - MAX_ELEMENT), index).matchAll(/<([A-Za-z][\w.-]*)/g)].at(-1)?.[1] ?? ''));
 }
 
-/** Whether the code uses this component: it imports its file or has it as an element. */
-function uses(text, file) {
-  const name = nameOf(file);
-  const words = wordsOf(name);
-  const tags = [name, words.map((word) => word[0].toUpperCase() + word.slice(1)).join(''), words.join('-')].filter((tag) => tag.includes('-') || /^[A-Z]/.test(tag));
-  if (tags.some((tag) => new RegExp(`<${tag.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`).test(text))) return true;
-  return [...text.matchAll(/(?:\bfrom|\bimport|\brequire\(|\bimport\()\s*["']([^"'\n]{1,300})["']/g)]
-    .some(([, from]) => nameOf(from.replace(/\.(?:tsx?|jsx?|vue|svelte|astro)$/i, '.x').replace(/(?<!\.x)$/, '.x')) === name);
+const withoutKind = (from) => from.replace(/\.(?:tsx?|jsx?|vue|svelte|astro)$/i, '');
+/** What a file imports, as [{names, from}]. A type is nothing that people see. */
+function importsOf(text) {
+  const found = [...text.matchAll(/(?:\b(?:import|export)\s+(?!type\b)([^;"'`]{0,1000}?)\bfrom|\bimport|\b(?:require|import)\()\s*["']([^"'\n]{1,300})["']/g)]
+    .map(([, names = '', from]) => ({ names, from: nameOf(`${withoutKind(from)}.x`) }));
+  return found.filter(({ names }) => !/^\s*\{\s*type\s[^,{}]*(?:,\s*type\s[^,{}]*)*,?\s*\}\s*$/.test(names));
 }
 
-/** A component in this file, or null when its name says no job, or when it builds nothing itself. Without code yet, the name counts. */
-function componentIn(file, readText, node = null) {
-  const job = UI_FILE.test(file) && !isTestFile(file) ? jobOf(nameOf(file)) : null;
-  if (!job || (job.isPlain && !isPlain(file, job))) return null;
+/** Whether a component uses another: it has it as an element, or its file imports it. */
+function uses(one, other) {
+  const names = [other.name, other.isFile ? nameOf(other.file) : other.name];
+  const tags = names.flatMap((name) => {
+    const words = wordsOf(name);
+    return [name, words.map((word) => word[0].toUpperCase() + word.slice(1)).join(''), words.join('-')];
+  }).filter((tag) => tag.includes('-') || /^[A-Z]/.test(tag));
+  if (tags.some((tag) => new RegExp(`(?<![\\w$])<${tag.replace(/[^\w-]/g, '\\$&')}(?![\\w-])`).test(one.text))) return true;
+  if (one.file === other.file) return false;
+  one.imports ??= importsOf(one.fileText);
+  return one.imports.some(({ names: list, from }) => (from === nameOf(other.file) && (other.isFile || new RegExp(`\\b${other.name}\\b`).test(list)))
+    || tags.some((tag) => new RegExp(`(?<![\\w-])${tag}\\s+as\\b`).test(list)));
+}
+
+/** The components that a file declares, as [{name, text, masked}]. */
+function partsOf(text, masked) {
+  const starts = [...masked.matchAll(/^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:(?:function|const|let|var|class)\s+([\w$]+)|(?:export|import|type|interface)\b)/gm)];
+  return starts.flatMap(({ 1: name, index }, i) => {
+    const end = starts[i + 1]?.index ?? text.length;
+    return /^[A-Z]/.test(name ?? '') ? [{ name, text: text.slice(index, end), masked: masked.slice(index, end) }] : [];
+  });
+}
+
+/** Whether other files can use a component that this one declares. */
+const isExported = (name, text) => new RegExp(`\\bexport\\s+(?:default\\s+)?(?:(?:async\\s+)?(?:function|const|let|var|class)\\s+)?(?:${name}\\b|\\{[^{}]*\\b${name}\\b)`).test(text);
+
+/** A table that is made with that of a library or of another file. */
+const HAS_TABLE = /<(?:\w+\.)*\w*(?:Table|Grid)\b/;
+
+/**
+ * The tables in a file: each component that writes one, and a shared one that is made with another. When the only one has a name such as
+ * "Frame", that of the file counts.
+ */
+function tablesIn(file, text, node, job) {
+  const words = wordsOf(nameOf(file));
+  const isNoTable = (list) => list.some((word) => OTHER_WORD.test(word)) || TABLE_PART.test(list.at(-1)) || /^e?mail$/.test(list.at(-1)) || OTHER_TABLE.test(list.join(' '));
+  if (isNoTable(words) || !/table|grid/i.test(text)) return [];
+  const masked = maskCode(text);
+  const parts = partsOf(text, masked);
+  const make = ({ name, text: own, isFile = false }, isBuilt) => ({ node, file, fileText: text, text: own, job, name, isFile, isBuilt, isNamed: jobOf(name) === job, isPlain: isPlain(name, job) && (isFile || isExported(name, text)) });
+  const whole = { name: nameOf(file), text, masked, isFile: true };
+  // A calendar or a picker can be a grid too, so that a role counts only with the name.
+  const isOwn = (part) => builds(jobOf(part.name) === job || jobOf(whole.name) === job ? job : { tag: job.tag, role: /^table$/ }, part.text, part.masked);
+  if (isOwn(whole)) {
+    const own = parts.filter(isOwn);
+    const [first, second] = own;
+    // One component is the file, unless only its name says what it is.
+    if (!first || (!second && (jobOf(first.name) !== job || jobOf(whole.name) === job))) return [make(whole, true)];
+    return own.filter(({ name }) => !isNoTable(wordsOf(name))).map((part) => make(part, true));
+  }
+  if (isPlain(whole.name, job) && HAS_TABLE.test(masked)) return [make(whole, false)];
+  return parts.filter((part) => isPlain(part.name, job) && HAS_TABLE.test(part.masked)).map((part) => make(part, false));
+}
+
+/** The components in this file that have a job, by its name or by what it writes. Without code yet, the name counts. */
+function componentsIn(file, readText, node = null) {
+  if (!UI_FILE.test(file) || isTestFile(file)) return [];
+  const name = nameOf(file);
+  const job = jobOf(name);
   const text = readText(file) ?? '';
-  if (text.trim() && (isOffPage(file, text) || /@deprecated\b/.test(text) || !builds(job, text))) return null;
-  return { node, file, text, job };
+  const one = { node, file, fileText: text, text, job, name, isFile: true, isBuilt: true, isNamed: true, isPlain: Boolean(job) && isPlain(name, job) };
+  if (!text.trim()) return job && !(job.isPlain && !one.isPlain) ? [one] : [];
+  if (isOffPage(file, text) || isDeprecated(text)) return [];
+  const tables = JOBS.filter(({ isElement }) => isElement).flatMap((element) => tablesIn(file, text, node, element));
+  return job && !job.isElement && !(job.isPlain && !one.isPlain) && builds(job, text) ? [...tables, one] : tables;
 }
 
 /** The components of a node. A design component can name its file in `exists`. */
 function componentsOf(node, readText) {
   const files = node.kind === 'PCMP' ? textsOf(node.data.files) : textsOf([node.data.exists]);
-  if (files.length) return files.flatMap((file) => componentIn(normalize(file), readText, node) ?? []);
-  const job = node.kind === 'CMP' ? jobOfTitle(node.data.title) : null;
-  return job ? [{ node, file: null, text: '', job }] : [];
+  if (files.length) return files.flatMap((file) => componentsIn(normalize(file), readText, node));
+  const title = titleOf(node);
+  const job = node.kind === 'CMP' ? jobOf(title) : null;
+  return job ? [{ node, file: null, fileText: '', text: '', job, name: title, isFile: true, isBuilt: true, isNamed: true, isPlain: isPlain(title, job) }] : [];
 }
 
 // ---- Two components
@@ -140,52 +214,108 @@ function packageReader(readText) {
   };
 }
 
-const label = ({ node, file }) => (file ? `${node?.kind === 'CMP' ? `${node.id} in ` : ''}${cleanText(file, 200)}` : node.id);
-/** The plain ones first: they are there to be used by all. */
-const rank = ({ file, job }) => (file && isPlain(file, job) ? 0 : 1);
+/** A name for messages. A file with several components says which one. */
+function label({ node, file, name, isFile }) {
+  if (!file) return node.id;
+  const place = `${node?.kind === 'CMP' ? `${node.id} in ` : ''}${cleanText(file, 200)}`;
+  return isFile ? place : `${name} in ${place}`;
+}
+const listOf = (texts, limit = MAX_NAMED) => `${texts.slice(0, limit).join(', ')}${texts.length > limit ? ` and ${texts.length - limit} more` : ''}`;
+const unique = (list) => [...new Set(list)];
 
-/**
- * Two components that seem to do the same job: their names say so, each builds the thing itself, and none uses the other. It is always a note,
- * because only a person knows whether there is a reason for two.
- */
-function check({ root, slug, changeType, nodes, config, readText }) {
-  if (!ASKED.includes(changeType)) return [];
-  const scope = slug === 'project' ? 'project' : 'feature';
-  const all = [...nodes.values()].filter(({ kind }) => ['CMP', 'PCMP'].includes(kind));
-  // The design of a component is no second one.
-  const built = new Set(all.filter(({ kind }) => kind === 'PCMP').flatMap(({ deps }) => deps));
-  const listed = all.filter(({ id }) => !built.has(id)).flatMap((node) => componentsOf(node, readText));
-  const own = listed.filter(({ node }) => node.scope === scope);
-  if (!own.length) return [];
+const ADVICE = 'If both have a reason, ask a person and name it there too';
+const note = ({ node, file }, message) => ({ id: node.id, file: file ?? node.file, severity: 'note', message });
 
-  const isExcluded = (file) => config.ui.exclude.some((glob) => matchGlob(file, glob));
-  const jobs = new Set(own.map(({ job }) => job));
-  const files = [...sourceFiles(root, () => {}, (file) => UI_FILE.test(file) && jobs.has(jobOf(nameOf(file))))].filter((file) => !isExcluded(file));
-  const seen = new Set(listed.map(({ file }) => file));
-  const inCode = files.filter((file) => !seen.has(file)).flatMap((file) => componentIn(file, readText) ?? []).filter(({ text }) => text.trim());
-  const others = [...listed, ...inCode].sort((a, b) => rank(a) - rank(b));
-  const canUse = packageReader(readText);
-
-  const isRelated = (a, b) => {
-    if (a.node && a.node === b.node) return true;
-    if (a.file && b.file && (a.file === b.file || !canUse(a.file, b.file) || uses(a.text, b.file) || uses(b.text, a.file)
-      || richnessOf(a.file) !== richnessOf(b.file))) return true;
-    if (names(a, b) || names(b, a)) return true;
-    return Boolean(a.node && b.node) && (depsOf(a.node, nodes).has(b.node.id) || depsOf(b.node, nodes).has(a.node.id));
-  };
+/** One note for components of the same job: their names say so, each builds the thing itself, and none uses the other. */
+function pairProblems(own, others, isRelated) {
   const done = new Set();
   return own.flatMap((one) => {
     done.add(one);
     const same = others.filter((other) => other.job === one.job && !done.has(other) && !isRelated(one, other));
     if (!same.length) return [];
     same.forEach((other) => done.add(other));
-    const more = same.length > MAX_NAMED ? ` and ${same.length - MAX_NAMED} more` : '';
-    return [{
-      id: one.node.id, file: one.file ?? one.node.file, severity: 'note',
-      message: `seems to do the same job as ${same.slice(0, MAX_NAMED).map(label).join(', ')}${more}: each builds a ${one.job.job} of its own. `
-        + 'Which one stays? Build one from the other, and name its file in "reuses" of the contract. If both have a reason, ask a person and name it there too',
-    }];
+    return [note(one, `seems to do the same job as ${listOf(same.map(label))}: each builds a ${one.job.job} of its own. `
+      + `Which one stays? Build one from the other, and name its file in "reuses" of the contract. ${ADVICE}`)];
   });
+}
+
+/** A note for each file that writes the element itself, although the project has a component for it, whatever the name of the file is. */
+function elementProblems(own, shared, isRelated) {
+  const files = Map.groupBy(own, ({ node, file }) => file ?? node.id);
+  return [...files.values()].flatMap((list) => {
+    // Who uses one of several shared ones has chosen.
+    const alone = list.filter((one) => !shared.some((other) => isRelated(one, other)));
+    if (!alone.length) return [];
+    const [{ job, fileText }] = alone;
+    const names = alone.filter(({ isFile }) => !isFile).map(({ name }) => name);
+    return [note(alone[0], `${fileText ? 'writes' : 'plans'} a ${job.job} of its own${names.length ? ` (${listOf(names)})` : ''}, and the project has ${listOf(shared.map(label))}. `
+      + `Which one stays? Extend the shared one and use it here, and name its file in "reuses" of the contract. ${ADVICE}`)];
+  });
+}
+
+/** The parts of a table that a file uses, such as `<SortableHead>`. */
+const tableParts = ({ fileText }) => new Set([...fileText.matchAll(/<([A-Z][\w.]*)/g)].map(([, name]) => name)
+  .filter((name) => wordsOf(name).some((word) => /^(?:table|rows?|cells?|columns?|head|header)$/.test(word))));
+
+/** One note for many files that each write the element, when the project has no shared component for it. */
+function manyProblem(list) {
+  const files = unique(list.map(({ file }) => file));
+  if (files.length < MANY) return [];
+  const [first, ...others] = list.map(tableParts);
+  if ([...first].some((name) => others.every((parts) => parts.has(name)))) return [];
+  return [{
+    id: null, file: null, severity: 'note',
+    message: `${files.length} files each write a ${list[0].job.job} of their own: ${listOf(files.map((file) => cleanText(file, 200)), 6)}. `
+      + 'Build one shared component from them, so that the next one looks and works like the first, and name its file in "reuses" of each contract',
+  }];
+}
+
+/**
+ * Two components that seem to do the same job. It is always a note, because only a person knows whether there is a reason for two.
+ */
+function check({ root, slug, changeType, nodes, config, readText, listFiles: list = () => listFiles(root) }) {
+  if (!ASKED.includes(changeType)) return [];
+  const scope = slug === 'project' ? 'project' : 'feature';
+  const all = [...nodes.values()].filter(({ kind }) => ['CMP', 'PCMP'].includes(kind));
+  // The design of a component is no second one.
+  const built = new Set(all.filter(({ kind }) => kind === 'PCMP').flatMap(({ deps }) => deps));
+  const isExcluded = (file) => config.ui.exclude.some((glob) => matchGlob(file, glob));
+  const listed = all.filter(({ id }) => !built.has(id)).flatMap((node) => componentsOf(node, readText)).filter(({ file }) => !file || !isExcluded(file));
+  const own = listed.filter(({ node, isBuilt }) => node.scope === scope && isBuilt);
+  if (!own.length) return [];
+
+  const jobs = new Set(own.map(({ job }) => job));
+  const seen = new Set(listed.map(({ file }) => file));
+  const inCode = list().filter(({ file, reason }) => !reason && UI_FILE.test(file) && !seen.has(file) && !isExcluded(file)
+    && (jobs.has(jobOf(nameOf(file))) || (MIXED_FILE.test(file) && [...jobs].some(({ isElement }) => isElement))))
+    .flatMap(({ file }) => componentsIn(file, readText)).filter(({ text, job }) => text.trim() && jobs.has(job));
+  // The plain ones first: they are there to be used by all.
+  const everything = [...listed, ...inCode].sort((a, b) => (a.file && a.isPlain ? 0 : 1) - (b.file && b.isPlain ? 0 : 1));
+  const canUse = packageReader(readText);
+
+  const isRelated = (a, b) => {
+    if (a === b || (a.file && a.file === b.file && (a.name === b.name || !a.job.isElement))) return true;
+    if (a.node && a.node === b.node && !(a.fileText && b.fileText && a.job.isElement)) return true;
+    if (a.file && b.file && (!canUse(a.file, b.file) || uses(a, b) || uses(b, a) || (!a.job.isElement && richnessOf(a.file) !== richnessOf(b.file)))) return true;
+    if (names(a, b) || names(b, a)) return true;
+    return Boolean(a.node && b.node) && !(a.fileText && b.fileText) && (depsOf(a.node, nodes).has(b.node.id) || depsOf(b.node, nodes).has(a.node.id));
+  };
+
+  const problems = pairProblems(own.filter(({ job }) => !job.isElement), everything, isRelated);
+  for (const job of JOBS.filter((one) => one.isElement && jobs.has(one))) {
+    const [mine, others] = [own, everything].map((group) => group.filter((one) => one.job === job));
+    const shared = others.filter(({ isPlain: isShared }) => isShared);
+    const canReach = (one) => shared.filter((other) => !one.file || !other.file || canUse(one.file, other.file));
+    const [beside, alone] = [mine.filter((one) => !one.isPlain && canReach(one).length), mine.filter((one) => one.isPlain || !canReach(one).length)];
+    problems.push(...[...Map.groupBy(beside, (one) => canReach(one).map(({ file, name }) => `${file} ${name}`).join())].flatMap(([, group]) => elementProblems(group, canReach(group[0]), isRelated)));
+    // Many of them, and no shared one.
+    const writing = others.filter((one) => one.node && one.fileText && one.isBuilt && !canReach(one).length);
+    const many = manyProblem(writing.filter((one) => !writing.some((other) => other.file !== one.file && isRelated(one, other))));
+    problems.push(...many);
+    const rest = alone.filter((one) => one.isNamed && !(many.length && one.fileText && !one.isPlain));
+    problems.push(...pairProblems(rest, others.filter((one) => one.isNamed && one.isBuilt && !beside.includes(one)), isRelated));
+  }
+  return problems;
 }
 
 module.exports = { rule: 'same-job', check };

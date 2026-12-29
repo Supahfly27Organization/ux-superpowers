@@ -672,17 +672,25 @@ has is one note for each file.
 
 | Found | Result |
 |---|---|
-| A text size or a typeface that no token has, such as `font-size: 13px`, `fontSize: 13` or `text-[13px]` | Error. Without any token of that kind it is one note for the whole project |
+| A text size or a typeface that no token has, such as `font-size: 23px`, `fontSize: 23` or `text-[23px]` | Error, if a `TOK` node or `@theme` has values of that kind, or a variable that the styles use. With other variables a note. Without any token of that kind one note for the whole project |
 | A size or typeface that is the value of a token, but not its name | Note |
 | A weight, a line height or a corner that no token has | One note for each kind and file |
-| Where it may be right: `0.9em`, `clamp()`, `system-ui`, an icon, print, an email, the options of a chart | Note |
-| `inherit`, `1em`, `100%`, `50%` for a circle, `0`, an icon font, `@font-face`, `text-sm` | Nothing |
+| Where it may be right: `0.9em`, `clamp()`, `system-ui`, the element of an icon, print, an email, the options of a chart | Note |
+| `text-lg` or `font-serif`, when nodes give the sizes or typefaces and none has this value | Note. In `@theme` it is a name of the project |
+| A CSS module that is imported and that no component lists | Note |
+| `inherit`, `1em`, `100%`, `50%` for a circle, `0`, an icon font, `@font-face` | Nothing |
 
 A stack counts by its first typeface. A size in `rem` is compared with one in pixels by the text size of `html`, which is 16 if no style says otherwise.
+Nobody notices a size in a constant (`style={{ fontSize: size }}`), `<style>{css}</style>` with the text in a constant, and a typeface of `next/font`.
 
-**Two components for the same job** are a note of the rule `same-job`: the names say the same, such as `Modal` and `DeleteDialog`, and each
-builds its own `<dialog>`. It asks which one stays. It is quiet when one uses the other, or names it in `reuses`. It knows tables, dialogs,
-choices, tabs, switches and checkboxes, and buttons and fields without a purpose in their name. A second one under quite another name it misses.
+**Two components for the same job** are a note of the rule `same-job`, which asks which one stays:
+
+- **Tables by what they write.** If the project has a component such as `Table` or `DataTable`, every listed file with a `<table>` of its own gets a
+  note, a page too. Without a shared one, three such files are one note together. Calendars, Markdown and `role="presentation"` do not count.
+- **Dialogs, choices, tabs, switches and checkboxes by name**, when each builds its own element: `Modal` and `DeleteDialog`. Buttons and fields only
+  without a purpose in their name. A second one under quite another name it misses.
+
+It is quiet when one uses the other, or names it in `reuses`.
 
 Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from
 passing. The states are also a rule of `structure`, which does.

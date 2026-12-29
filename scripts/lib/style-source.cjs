@@ -38,8 +38,14 @@ const cssName = (key) => key.split(/[.:]/).at(-1).replace(/[A-Z]/g, (letter) => 
 const LOGO = /(?:(?<![A-Za-z])logo|Logo)(?:s|type|mark)?(?![a-z])|LOGO|[Ww]ordmark/;
 /** Elements that show the sign of another company, whose colors are its own. */
 const BRAND = /(?:^|-)(?:apple|google|facebook|instagram|whats-?app|git-?hub|git-?lab|twitter|linked-?in|you-?tube|microsoft|pay-?pal|stripe|klarna|visa|master-?card|slack|discord|spotify)-(?:[\w-]*-)?(?:icon|logo|mark|sign-in-button)$/;
-/** The name of an icon, whose size is no size of a text. */
-const IS_ICON = /icon|emoji|glyph/i;
+/** What is an icon, or only its frame, by the end of its name: "pay__icon" and "icon-wrap", not "icon-row" or "btn-with-icon". */
+const ICON_NAME = /(?<!(?:^|[-_])(?:with|without|has|no|and))(?:^|[-_])(?:icons?|emoji|glyph)(?:[-_]+(?:wrap|wrapper|box|holder|circle))?$/;
+const isIconName = (name) => ICON_NAME.test(cssName(name).toLowerCase());
+/** The same for an element: `<SearchIcon>`, `<Icon.Home>` and `<IconHome>`, not `<IconButton>`. */
+const isIconTag = (tag) => isIconName(tag) || isIconName(tag.split('.')[0]) || (/^Icon[A-Z]/.test(tag)
+  && !/(?:Button|Row|Link|Label|Text|Title|Group|List|Item|Bar|Cell|Card|Input|Menu)$/.test(tag));
+/** The same for a list of classes. A variant such as `[&>.icon]:mr-2` is about another element. */
+const hasIconClass = (classes) => classes.split(/\s+/).some((name) => /^[\w-]+$/.test(name) && isIconName(name));
 /** Attributes for a part of a drawing. A part can stand in a component of its own, without its `<svg>`. */
 const DRAWING_NAME = /^(?:fill|stroke|(?:stop|flood|lighting)-color)$/;
 
@@ -139,7 +145,7 @@ function classProperty(utility, value) {
 
 /**
  * Adds the values that Tailwind classes hold in brackets, such as `bg-[#123456]`. Names such as `bg-red-600` come from its theme. Only
- * those of text sizes are added, as they are, because a theme can have cleared them.
+ * those of text sizes and typefaces are added, as they are, because the theme can have others.
  */
 function addClasses(add, text, at) {
   for (const { 1: before, 2: utility, 3: value, index } of text.matchAll(/(^|[\s:!"'`])-?([a-z][a-z-]{0,20})-\[([^\]\s]{1,200})\]/g)) {
@@ -149,8 +155,8 @@ function addClasses(add, text, at) {
       add({ at: at + index + before.length, name, value: plain, place: 'style', names: false, isClass: true });
     }
   }
-  for (const { 0: name, index } of text.matchAll(/(?<=^|[\s:!"'`])text-(?:xs|sm|base|lg|[2-9]?xl)(?![\w-])/g)) {
-    add({ at: at + index, name: 'font-size', value: name, place: 'style', names: false, isClass: true });
+  for (const { 0: name, index } of text.matchAll(/(?<=^|[\s:!"'`])(?:text-(?:xs|sm|base|lg|[2-9]?xl)|font-(?:sans|serif|mono))(?![\w-])/g)) {
+    add({ at: at + index, name: name.startsWith('text') ? 'font-size' : 'font-family', value: name, place: 'style', names: false, isClass: true });
   }
   for (const { 1: name, 2: value, index } of text.matchAll(/(?<=^|[\s:!])\[([a-z-]{1,40}):([^\]\s]{1,200})\]/g)) {
     add({ at: at + index, name, value: value.replaceAll('_', ' '), place: name.startsWith('--') ? 'unsure' : 'style', names: false });
@@ -286,7 +292,7 @@ function tagBefore(masked) {
 function readElement(masked) {
   if (!/<[^]*(?:logo|wordmark|icon|mark|button|emoji)/i.test(masked)) return { isOwn: false, isIcon: false };
   const tag = tagBefore(masked);
-  return { isOwn: LOGO.test(tag) || BRAND.test(cssName(tag)), isIcon: IS_ICON.test(tag) };
+  return { isOwn: LOGO.test(tag) || BRAND.test(cssName(tag)), isIcon: isIconTag(tag) };
 }
 
 /** The whole text as one color, where the name does not say that it is a style. A number or an address can look the same. */
@@ -342,7 +348,7 @@ function addText(add, content, { at, key, isAttribute, style, isUsed, isClass, i
   }
   // Elsewhere it can be a text about classes.
   const isClasses = isClass || CLASS_NAME.test(cssName(key.replace(/:list$/, '')));
-  addClasses(isClasses ? markIcons(addHere, isIcon || IS_ICON.test(content)) : asUnsure(add), content, at);
+  addClasses(isClasses ? markIcons(addHere, isIcon || hasIconClass(content)) : asUnsure(add), content, at);
   if (isType && drawing) return; // The size of a letter in a drawing is a part of the drawing.
   if (name === 'style' || name === 'css-text') {
     const addStyle = markIcons(addHere, isIcon);
@@ -509,9 +515,21 @@ function isTokenFile(file, text) {
     && /\b(?:createTheme|extendTheme|createGlobalTheme|createTokens|defineTokens|createSystem|definePreset)\s*\(/.test(text));
 }
 
-/** True for code that makes an email, a PDF or a picture. No variable of the page works there. */
-const isOffPage = (file, text) => /(?:^|\/)(?:emails|e?mail-templates?|mailers?|packages\/e?mails?)\//i.test(file)
-  || /(?:\bfrom|\brequire\(|\bimport)\s*["'](?:@react-pdf\/|@react-email\/|react-email|jsx-email|mjml|nodemailer|@vercel\/og|next\/og|satori|pdfmake|jspdf)/.test(text);
+/** Folders that hold only emails. "emails" alone can be the part of an app that shows them. */
+const EMAIL_FOLDER = /(?:^|\/)(?:packages\/emails?|emails\/templates|email-templates|server\/(?:[^/]+\/)*emails)\//i;
+/** What is imported from packages that make an email, a picture or a PDF of the elements in the file. */
+const OFF_PAGE_IMPORT = /\bimport\s+(?!type\b)([^;"']{0,1000}?)\bfrom\s*["'](?:(@react-email\/[^"']+|next\/og|@vercel\/og|satori)|@react-pdf\/renderer)["']/g;
+
+/**
+ * True for code that makes an email, a PDF or a picture. No variable of the page works there. A page that only offers one for download is
+ * a page.
+ */
+function isOffPage(file, text) {
+  if (EMAIL_FOLDER.test(file)) return true;
+  if ([...text.matchAll(OFF_PAGE_IMPORT)].some(([, names, always]) => always || /(?<!\btype\s+)\b(?:Document|Page|StyleSheet)\b/.test(names))) return true;
+  return [...text.matchAll(/\brenderToStaticMarkup\(\s*<([A-Z]\w*)/g)]
+    .some(([, name]) => new RegExp(`\\b(?:function|const|let|var|class)\\s+${name}\\b`).test(text));
+}
 
 /** True for tests, stories and sample data: nobody uses them. */
 const isTestFile = (file) => /\.(?:test|spec|stories|story|cy)\.[^/]+$|(?:^|\/)(?:__\w+__|tests?|e2e|cypress|fixtures|\.storybook)\//i.test(file);
@@ -545,4 +563,4 @@ function findStyles(file, text, { isShown = false } = {}) {
   return styles.sort((a, b) => a.at - b.at);
 }
 
-module.exports = { findStyles, isOffPage, isTestFile, isTokenFile, maskCode };
+module.exports = { findStyles, isIconName, isOffPage, isTestFile, isTokenFile, maskCode };

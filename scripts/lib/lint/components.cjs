@@ -144,9 +144,21 @@ function readFiles(components, { config, readText }, tokenFiles) {
     const text = readText(file);
     if (!text) return [];
     return [{
-      id, file, styles: findStyles(file, text), holdsTokens: tokenFiles.has(file) || isTokenFile(file, text), lineOf: lineFinder(text),
+      id, file, text, styles: findStyles(file, text), holdsTokens: tokenFiles.has(file) || isTokenFile(file, text), lineOf: lineFinder(text),
     }];
   }));
+}
+
+/** One note for each file that takes its look from a style file beside it that nobody reads, because no component lists it. */
+function moduleProblems(files, listed, readText) {
+  return files.flatMap(({ id, file, text, lineOf }) => {
+    const found = [...text.matchAll(/(?:\bfrom|\bimport|\brequire\()\s*["'](\.{1,2}\/[^"'\n]{1,300}\.module\.(?:css|pcss|scss|less))["']/g)]
+      .map(({ 1: name, index }) => ({ at: index, name: path.posix.join(path.posix.dirname(file), name) }))
+      .filter(({ name }) => !listed.has(name) && readText(name));
+    if (!found.length) return [];
+    const names = quoteList([...new Set(found.map(({ name }) => name))]);
+    return [{ id, file, line: lineOf(found[0].at), severity: 'note', message: `imports ${names}, which no component lists, so nobody checks what it says. Add it to "files"` }];
+  });
 }
 
 /**
@@ -166,8 +178,9 @@ function check(context) {
   const known = knownColors(nodes);
   const allowed = spacingValues(tokens, files);
   const inCode = files.filter(({ holdsTokens }) => !holdsTokens);
+  const listed = new Set(all.filter(({ kind }) => kind === 'PCMP').flatMap(({ data }) => data.files ?? []).map(normalize));
   return [
-    ...(isStrict ? contractProblems(components) : []),
+    ...(isStrict ? [...contractProblems(components), ...moduleProblems(files, listed, context.readText)] : []),
     ...inCode.flatMap((file) => [...colorProblems(file, { isStrict, known }), ...(allowed.size ? spacingProblem(file, allowed) : [])]),
     ...typeProblems(files, inCode, { ...context, isStrict }),
   ];

@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const { DESIGNED } = require('../scripts/lib/gates.cjs');
 const { lint } = require('../scripts/lib/lint.cjs');
@@ -478,6 +480,49 @@ test('components without a contract are one note, because they can be older than
   assert.match(message, /PCMP-payform-aaaa, PCMP-second-aaaa/);
 });
 
+test('a page that offers a download, or that shows emails, is a page', (t) => {
+  const f = setup(t);
+  for (const [file, text] of [
+    ['src/OrdersPage.tsx', 'import jsPDF from "jspdf";\n<p style={{ color: "#123456" }} />'],
+    ['src/OrdersPage.tsx', 'import { PDFDownloadLink } from "@react-pdf/renderer";\n<p style={{ color: "#123456" }} />'],
+    ['src/OrdersPage.tsx', 'import type { Document } from "@react-pdf/renderer";\n<p style={{ color: "#123456" }} />'],
+    ['src/OrdersPage.tsx', 'import { renderToStaticMarkup } from "react-dom/server";\nimport { Paid } from "./Paid";\nrenderToStaticMarkup(<Paid />);\n<p style={{ color: "#123456" }} />'],
+    ['src/emails/EmailList.tsx', '<p style={{ color: "#123456" }} />'],
+    ['src/features/emails/page.css', '.a { color: #123456 }'],
+    ['src/app/mailer/Compose.tsx', '<p style={{ color: "#123456" }} />'],
+  ]) assert.deepEqual(f.found(file, text).map(([severity]) => severity), ['error'], `${file}: ${text}`);
+  for (const [file, text] of [
+    ['src/Paper.tsx', 'import { Document, Page } from "@react-pdf/renderer";\n<Page style={{ color: "#123456" }} />'],
+    ['src/PaidEmail.tsx', 'import { renderToStaticMarkup } from "react-dom/server";\nfunction Paid() { return <p style={{ color: "#123456" }} />; }\nrenderToStaticMarkup(<Paid />);'],
+    ['src/email-templates/Paid.tsx', '<p style={{ color: "#123456" }} />'],
+  ]) assert.deepEqual(f.found(file, text).map(([severity]) => severity), ['note'], `${file}: ${text}`);
+});
+
+test('a module of styles that no component lists is a note', (t) => {
+  const f = setup(t);
+  f.write('src/Pay.module.css', '.a { color: #123456 }');
+  const text = "import styles from './Pay.module.css';\nexport const Pay = () => <p className={styles.a} />;";
+  const [[severity, line, message], ...others] = f.found('src/Pay.tsx', text);
+  assert.deepEqual([severity, line, others], ['note', 1, []]);
+  assert.match(message, /src\/Pay\.module\.css.*no component lists/);
+  assert.deepEqual(f.found('src/Pay.tsx', text.replace('Pay.module', 'Gone.module')), []);
+  f.addNodes('handoff.json', [makeNode('PCMP-second-aaaa', [], { files: ['src/Pay.module.css'], contract: CONTRACT })]);
+  assert.deepEqual(f.found('src/Pay.tsx', text).map(([one]) => one), ['error']);
+});
+
+test('one run of lint lists the folders of the project once', (t) => {
+  const f = setup(t);
+  f.write('src/deep/a.css', ':root { --text-a: 14px }');
+  f.write('src/deep/DataTable.tsx', '<table />');
+  f.editNode('handoff.json', PCMP, { files: ['src/deep/a.css', 'src/OrdersTable.tsx'] });
+  f.write('src/OrdersTable.tsx', '<table className="text-[13px]" />');
+  const real = fs.readdirSync;
+  let count = 0;
+  t.mock.method(fs, 'readdirSync', (folder, ...rest) => { if (path.basename(String(folder)) === 'deep') count += 1; return real(folder, ...rest); });
+  lint(f.root, f.slug);
+  assert.equal(count, 1);
+});
+
 // ---- Type and corners
 
 /** A project with tokens for type and corners. `other` gives the problems that are not about spacing or a raw color. */
@@ -549,7 +594,7 @@ test('type and corners that say nothing of their own, or use a name, are no prob
     'src/theme.css': ':root { --text-large: 27px; --radius-large: 13px }',
     'src/root.css': 'html { font-size: 100%; }\nhtml { font-size: 18px }',
     'src/body.css': 'body { font: 1rem/1.5 var(--font-body) }',
-    'src/Names.tsx': '<p className="text-sm text-small font-sans rounded-md rounded-[50%] text-[var(--text-small)] text-[length:var(--x)] font-[family-name:var(--font-body)]" />',
+    'src/Names.tsx': '<p className="text-sm text-small rounded-md rounded-[50%] text-[var(--text-small)] text-[length:var(--x)] font-[family-name:var(--font-body)]" />',
     'src/Same.tsx': '<p style={{ fontSize: "inherit", fontWeight: 600, lineHeight: 1.5, borderRadius: 6 }} className="rounded-[6px] font-[600] leading-[1.5]" />',
     'src/Props.tsx': '<Text fontSize="small" font="Open Sans" /> ; <Box sx={{ fontSize: "body2", fontFamily: "heading" }} />',
     'src/Drawing.tsx': '<svg viewBox="0 0 90 90"><text fontSize={13} style={{ fontSize: 7 }}>A</text></svg>',
@@ -588,8 +633,11 @@ test('type that may be right where it stands is a note', (t) => {
     'src/pdf.ts': `await page.pdf({ footerTemplate: '<div style="font-size:8px">Page</div>' });`,
     'src/Mail.tsx': 'import { Text } from "@react-email/components";\nexport const Mail = () => <Text style={{ fontSize: "13px" }}>Paid</Text>;',
     'src/Paper.tsx': "import { StyleSheet } from '@react-pdf/renderer';\nconst s = StyleSheet.create({ a: { fontSize: 13 } });",
-    'src/emails/Paid.tsx': '<p style={{ fontSize: "13px" }} />',
-    'src/Default.tsx': '<p className="text-[1.25rem]" />',
+    'src/PaidEmail.tsx': 'import { renderToStaticMarkup } from "react-dom/server";\nconst Paid = () => <p style={{ fontSize: "13px" }} />;\nexport const html = renderToStaticMarkup(<Paid />);',
+    'src/emails/templates/Paid.tsx': '<p style={{ fontSize: "13px" }} />',
+    'src/server/mail/emails/Paid.tsx': '<p style={{ fontSize: "13px" }} />',
+    'packages/email/src/Paid.tsx': '<p style={{ fontSize: "13px" }} />',
+    'src/Share.tsx': 'import { ImageResponse } from "next/og";\nexport default () => new ImageResponse(<p style={{ fontSize: 64 }} />);',
   };
   for (const [file, text] of Object.entries(cases)) {
     const list = f.found(file, text);
@@ -597,7 +645,6 @@ test('type that may be right where it stands is a note', (t) => {
     assert.deepEqual([...new Set(severities(list))], ['note'], `${file}: ${JSON.stringify(list)}`);
   }
   assert.match(f.found('src/same.css', cases['src/same.css'])[0][2], /14px is TOK-small-aaaa \(--text-small\)/);
-  assert.match(f.found('src/Default.tsx', cases['src/Default.tsx'])[0][2], /1\.25rem is text-xl/);
 });
 
 test('a weight, a line height and corners that no token has are one note for each kind and file', (t) => {
@@ -676,6 +723,75 @@ test('composite tokens and references count, and a part of a token is not named'
   assert.deepEqual(severities(f.found('src/a.css', '.a { font-weight: 550 } .b { line-height: 1.7 } .c { font-size: 14px }')), ['error', 'note', 'note']);
 });
 
+test('a value under a condition is a value of the token too', (t) => {
+  const f = setup(t);
+  for (const more of ['@media (width > 50rem) { :root { --text-body: 16px } }', '[data-density=roomy] { --text-body: 16px }', '.dark { --text-body: 16px }']) {
+    f.write('src/styles/base.css', `:root { --text-body: 14px; --text-title: 20px; --text-lead: var(--text-body) }\n${more}`);
+    const names = '.a { font-size: var(--text-body) } .b { font-size: var(--text-title) }\n';
+    const list = f.found('src/Pay.css', `${names}.c { font-size: 16px }\n.d { font-size: 17px }`);
+    assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 3], ['note', 2]], more);
+    assert.match(list[1][2], /16px is --text-(?:body|lead)/);
+  }
+});
+
+test('variables that the styles of the project do not use make no error', (t) => {
+  const f = setup(t);
+  f.write('src/styles/base.css', ':root { --toastify-font-size: 14px; --editor-font-size: 12px; --toastify-font-family: sans-serif; --editor-font-family: Lora }');
+  const css = '.a { font-size: 16px; font-family: "Open Sans" }';
+  assert.deepEqual([...new Set(severities(f.found('src/Pay.css', css)))], ['note']);
+  // Any style file of the project can use them.
+  f.write('src/styles/type.css', '.b { font-size: var(--editor-font-size) } .c { font: 700 var(--toastify-font-size)/1 var(--editor-font-family) }');
+  assert.deepEqual(severities(f.found('src/Pay.css', css)), ['error', 'error']);
+});
+
+test('a variable for a whole font has a size and a typeface', (t) => {
+  const f = setup(t);
+  f.write('src/styles/base.css', ':root { --font-title: 600 27px/1.2 Lora, serif; --heading: 700 31px Figtree; --text-a: 14px }');
+  const list = f.found('src/Pay.css', '.a { font: var(--font-title) } .b { font: var(--heading) } .c { font-size: var(--text-a) }\n.d { font-size: 27px; font-family: Lora }\n.e { font-size: 31px }\n.f { font-size: 26px }');
+  assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 4], ['note', 2], ['note', 2]]);
+});
+
+test('a name of Tailwind itself, whose value no token has, is a note, and nobody advises it', (t) => {
+  const f = setupType(t);
+  const only = (text) => f.found('src/Pay.tsx', text).map(([severity, , message]) => [severity, message]);
+  const [[severity, message], ...others] = only('<p className="text-lg text-sm" />');
+  assert.deepEqual([severity, others], ['note', []]);
+  assert.match(message, /text-lg \(18px\)/);
+  assert.doesNotMatch(message, /text-sm/);
+  assert.match(only('<p className="font-serif font-mono" />')[0][1], /font-serif, font-mono/);
+  const list = only('<p className="text-[18px]" style={{ fontSize: 18 }} />');
+  assert.deepEqual(list.map(([one]) => one), ['error']);
+  assert.doesNotMatch(list[0][1], /text-lg/);
+  // The project says what they are.
+  f.write('src/styles/theme.css', '@theme { --text-lg: 14px; --font-serif: Lora; --font-mono: "Fira Code" }');
+  assert.deepEqual(only('<p className="text-lg font-serif font-mono" />'), []);
+  f.write('src/styles/theme.css', '');
+  f.write('tailwind.config.js', "module.exports = { theme: { extend: { fontSize: { lg: '14px' }, fontFamily: { serif: ['Lora'] } } } };");
+  assert.deepEqual(only('<p className="text-lg font-serif" />'), []);
+});
+
+test('without nodes, the sizes that Tailwind has are those of the project, however they are written', (t) => {
+  const f = setup(t);
+  f.write('src/styles/base.css', '@theme { --text-tiny: 11px; --text-huge: 90px }');
+  assert.deepEqual(f.found('src/Pay.tsx', '<p className="text-lg font-serif" />'), []);
+  const list = f.found('src/Pay.tsx', '<p className="text-[18px]" />\n<p style={{ fontSize: 18 }} />\n<p style={{ fontSize: 19 }} />');
+  assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 3], ['note', 1]]);
+  assert.match(list[1][2], /18px is text-lg/);
+});
+
+test('only the size of the icon itself is that of an icon', (t) => {
+  const f = setupType(t);
+  for (const [file, text] of Object.entries({
+    'src/Row.tsx': '<p className="flex icon-row text-[13px]">Text</p>', 'src/Variant.tsx': '<td className="[&>.icon]:mr-2 text-[13px]" />',
+    'src/Button.tsx': '<IconButton style={{ fontSize: 13 }}>Save</IconButton>', 'src/with.css': '.btn-with-icon { font-size: 13px }',
+    'src/inside.css': '.icon-row td { font-size: 13px }', 'src/both.css': '.icon, .label { font-size: 13px }',
+  })) assert.deepEqual(severities(f.found(file, text)), ['error'], file);
+  for (const [file, text] of Object.entries({
+    'src/A.tsx': '<span className="pay__icon text-[22px]" />', 'src/B.tsx': '<IconHome style={{ fontSize: 22 }} />', 'src/a.css': '.row .icon { font-size: 22px }',
+    'src/b.scss': '.icon { &:hover { font-size: 22px } }', 'src/c.css': '.row svg { font-size: 22px }',
+  })) assert.deepEqual(severities(f.found(file, text)), ['note'], file);
+});
+
 test('1rem is what the project says', (t) => {
   const f = setupType(t);
   assert.deepEqual(severities(f.found('src/Pay.css', '.pay { font-size: 10px }')), ['error']);
@@ -689,7 +805,7 @@ test('1rem is what the project says', (t) => {
 
 test('a class of Tailwind that the theme cleared is a note', (t) => {
   const f = setupType(t);
-  assert.deepEqual(f.found('src/Pay.tsx', '<p className="text-sm md:text-2xl" />'), []);
+  assert.deepEqual(f.found('src/Pay.tsx', '<p className="text-sm md:text-base" />'), []);
   f.write('src/styles/base.css', '@theme { --text-*: initial; --text-sm: 14px; }');
   const [[severity, , message], ...others] = f.found('src/Pay.tsx', '<p className="text-sm md:text-2xl" />');
   assert.deepEqual([severity, others], ['note', []]);

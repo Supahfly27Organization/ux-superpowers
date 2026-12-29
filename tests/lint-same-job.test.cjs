@@ -2,6 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const { lint } = require('../scripts/lib/lint.cjs');
 const { makeFeature, makeNode } = require('./helpers.cjs');
@@ -66,17 +67,99 @@ test('names that say the same count, however they are written', (t) => {
   }
 });
 
-test('a page, a part, a test, a sample, a placeholder and another job are no second one', (t) => {
+test('a part, a test, a sample, a placeholder and what is not on the page are no second one', (t) => {
   const f = setup(t);
-  for (const file of ['src/orders/OrdersPage.tsx', 'src/orders/OrdersTableRow.tsx', 'src/orders/TableCell.tsx', 'src/orders/OrdersTableSkeleton.tsx',
+  for (const file of ['src/orders/OrdersTableRow.tsx', 'src/orders/TableCell.tsx', 'src/orders/OrdersTableSkeleton.tsx', 'src/orders/table.ts',
     'src/orders/SkeletonTable.tsx', 'src/orders/OrdersTable.stories.tsx', 'src/orders/OrdersTable.test.tsx', 'src/__tests__/OrdersTable.tsx',
-    'src/orders/OrdersTablePage.tsx', 'src/orders/PrintTable.tsx', 'src/emails/OrdersTable.tsx', 'src/orders/Timetable.tsx', 'src/orders/OrdersList.tsx',
-    'src/orders/OrdersTableToolbar.tsx', 'src/orders/HeadingWithTable.tsx', 'src/orders/table.ts', 'src/ui/DataTable.native.tsx']) {
+    'src/orders/PrintTable.tsx', 'src/emails/templates/OrdersTable.tsx', 'src/orders/OrderEmail.tsx', 'src/ui/DataTable.native.tsx']) {
     assert.deepEqual(f.found(file, ORDERS), [], file);
   }
   assert.equal(f.found('src/orders/OrdersTable.tsx', 'const Frame = styled.table`width: 100%;`;\nexport const OrdersTable = () => <Frame />;').length, 1);
   // The name alone says too little: this one draws no table.
   assert.deepEqual(f.found('src/orders/OrdersTable.tsx', '// <table>\nexport const OrdersTable = () => <ul>{"<table>"}</ul>;'), []);
+});
+
+test('whoever writes a table of its own beside the shared one gets a note, whatever its name', (t) => {
+  const f = setup(t);
+  for (const [file, text = ORDERS] of [['src/customers/CustomerList.tsx'], ['src/customers/Customers.tsx'], ['src/orders/OrdersOverview.tsx'],
+    ['src/returns/ReturnsPage.tsx'], ['src/app/returns/page.tsx'], ['src/mail/EmailList.tsx'], ['src/routes/returns/+page.svelte', '<table><tr /></table>'],
+    ['src/app/bills/page.tsx', `function BillsTable() { return <table />; }\nexport default function Page() { return <BillsTable />; }`],
+    ['src/components.tsx', 'export function OrdersTable() { return <table />; }\nexport function ReturnsTable() { return <table />; }\n'],
+    ['src/orders/List.tsx', `import type { Column } from '../ui/DataTable';\n${ORDERS}`],
+    ['src/orders/List2.tsx', `import { type Column, type Row } from '../ui/DataTable';\n${ORDERS}`]]) {
+    const list = f.found(file, text);
+    assert.deepEqual(list.map(({ severity, file: at }) => [severity, at]), [['note', file]], file);
+    assert.match(list[0].message, /src\/ui\/DataTable\.tsx/);
+  }
+  assert.match(f.found('src/components.tsx', 'export const A = () => <table />;\nexport const B = () => <table />;')[0].message, /A, B/);
+  for (const [file, text] of [
+    ['src/customers/CustomerList.tsx', "import { DataTable } from '@/ui';\nexport const CustomerList = () => <><DataTable /><table /></>;"],
+    ['src/customers/CustomerList.tsx', "import { DataTable as Base } from '@/ui';\nexport const CustomerList = () => <><Base /><table /></>;"],
+    ['src/customers/CustomerList.tsx', 'export const CustomerList = () => <ul />;'],
+    ['src/customers/Frame.tsx', 'export const Frame = () => <table role="presentation"><tr /></table>;'],
+  ]) assert.deepEqual(f.found(file, text), [], text);
+});
+
+test('each file with a table of its own gets its note, and a file can hold the shared one and a second one', (t) => {
+  const f = setup(t);
+  f.write('src/a/List.tsx', ORDERS);
+  f.write('src/b/Page.tsx', ORDERS);
+  f.editNode('handoff.json', PCMP, { files: ['src/a/List.tsx', 'src/b/Page.tsx', 'src/orders/OrdersTable.tsx', 'src/ui/DataTable.tsx'] });
+  assert.deepEqual(f.problems().map(({ file }) => file), ['src/a/List.tsx', 'src/b/Page.tsx', 'src/orders/OrdersTable.tsx']);
+  f.write('src/ui/DataTable.tsx', '');
+  f.write('src/orders/OrdersTable.tsx', '');
+  const [{ message, file }, ...others] = f.found('src/tables.tsx', `${TABLE}${ORDERS}`);
+  assert.deepEqual([file, others], ['src/tables.tsx', []]);
+  assert.match(message, /OrdersTable.*DataTable/);
+  assert.deepEqual(f.found('src/tables.tsx', 'const Frame = () => <table />;\nexport const DataTable = () => <Frame />;'), []);
+});
+
+test('a shared table that is made with a library counts, and one of several is enough', (t) => {
+  const f = setup(t);
+  f.write('src/ui/DataTable.tsx', "import { Table } from 'a-library';\nexport const DataTable = (props) => <Table {...props} />;");
+  assert.equal(f.found('src/customers/CustomerList.tsx', ORDERS).length, 1);
+  f.write('src/ui/Table.tsx', 'export const Table = () => <table />;');
+  assert.deepEqual(f.found('src/customers/CustomerList.tsx', "import { Table } from '../ui/Table';\nexport const CustomerList = () => <><Table /><table /></>;"), []);
+});
+
+test('what is only written like a table, or is another thing, is none', (t) => {
+  const f = setup(t);
+  for (const [file, text] of [
+    ['src/mail/clean.tsx', 'export const Clean = ({ text }) => <p>{text.replace(/<table[^>]*>/g, "")}</p>;'],
+    ['src/editor/SizePicker.tsx', 'export const SizePicker = () => <div role="grid" />;'],
+    ['src/ui/CalendarMonth.tsx', 'export const CalendarMonth = () => <table><thead /></table>;'],
+    ['src/chat/MarkdownText.tsx', 'const parts = { table: (props) => <table {...props} /> };'],
+  ]) assert.deepEqual(f.found(file, text), [], file);
+  // A styled part inside another file is not there for all.
+  f.write('src/ui/DataTable.tsx', '');
+  f.write('src/report/Table/parts/index.tsx', 'const StyledTable = styled.table`color: red;`;\nexport const Report = () => <StyledTable />;');
+  assert.deepEqual(f.found('src/customers/CustomerList.tsx', '<table />'), []);
+  for (const [file, text] of [
+    ['src/ui/v-table/v-table.vue', '<template><table /></template>'],
+    ['src/ui/Table/index.tsx', 'interface Props {\n  /** @deprecated Use rows. */\n  data: Row[];\n}\nexport const Table = () => <table />;'],
+    ['src/ui/index.tsx', 'const Table = () => <table />;\nexport { Table, Button };'],
+  ]) {
+    f.write(file, text);
+    assert.equal(f.found('src/customers/CustomerList.tsx', '<table />').length, 1, file);
+    f.write(file, '');
+  }
+});
+
+test('three files that each write a table, without a shared one, are one note that asks for it', (t) => {
+  const f = setup(t);
+  f.write('src/ui/DataTable.tsx', '');
+  const files = ['src/a/CustomerList.tsx', 'src/b/ReturnsPage.tsx', 'src/orders/OrdersTable.tsx'];
+  for (const file of files) f.write(file, `export const ${path.basename(file, '.tsx')} = () => <table><tbody /></table>;`);
+  f.editNode('handoff.json', PCMP, { files: files.slice(0, 2) });
+  assert.deepEqual(f.problems(), []);
+  f.addNodes('handoff.json', [makeNode('PCMP-orders-aaaa', [], { files: files.slice(2), contract: contract() })]);
+  const [{ message, severity }, ...others] = f.problems();
+  assert.deepEqual([severity, others], ['note', []]);
+  for (const file of files) assert.ok(message.includes(file), file);
+  assert.match(message, /one shared/);
+  // They share the parts of a table.
+  for (const file of files) f.write(file, 'export const List = () => <table><SortableHead /><tbody /></table>;');
+  assert.deepEqual(f.problems(), []);
 });
 
 test('buttons and fields with a purpose, and a choice of several, are different jobs', (t) => {
@@ -117,12 +200,12 @@ test('an old component that nobody should use any more, and one of another app, 
   assert.match(f.problems()[0].message, /packages\/ui\/src\/DataTable\.tsx/);
 });
 
-test('several others are one note, and two new ones are one note for both', (t) => {
+test('a second one that nobody lists is not named, and two new ones are one note for both', (t) => {
   const f = setup(t);
   f.write('src/bills/BillsTable.tsx', ORDERS);
   const [{ message }, ...others] = f.problems();
   assert.deepEqual(others, []);
-  assert.match(message, /src\/ui\/DataTable\.tsx.*src\/bills\/BillsTable\.tsx/);
+  assert.match(message, /src\/ui\/DataTable\.tsx/);
   f.write('src/ui/DataTable.tsx', '');
   f.addNodes('handoff.json', [makeNode('PCMP-bills-aaaa', [], { files: ['src/bills/BillsTable.tsx'], contract: contract() })]);
   assert.equal(f.problems().length, 1);

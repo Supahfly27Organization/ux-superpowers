@@ -79,14 +79,14 @@ const namesFont = (text, font) => new RegExp(`(?<![\\w-])${escaped(font)}(?![\\w
 const givesReason = (text, font) => namesFont(text, font) || (SYSTEM_FONTS.has(font) && /\b(?:system|device|platform)\b/i.test(text));
 const namesColor = (text, color) => findColors(text.replace(/["']/g, ' ')).some((one) => isSameColor(one.text, color));
 
-function checkPrototype(node, { root, nodes, readText }, personality) {
+function checkPrototype(node, { root, nodes, readText, listFiles }, personality) {
   const { hasStyles, sizes, fonts, colors } = readLook(node, readText);
   if (!hasStyles) return [];
   const note = (message, { file = (node.data.files ?? [])[0], line = null } = {}) => ({ id: node.id, file, line, message, severity: 'note' });
   const reasons = `${reasonsIn(personality)}\n${reasonsIn(flatten(node.data.direction ?? ''))}`;
   const why = 'say in personality.md why it fits this product, or choose one that does';
   const prototypes = [...nodes.values()].filter(({ kind }) => kind === 'PROTO').flatMap(({ data }) => data.files ?? []);
-  const isInCode = (isWanted) => isInStyles(root, isWanted, prototypes);
+  const isInCode = (isWanted) => isInStyles(root, isWanted, { except: prototypes, files: listFiles?.() });
   const problems = [];
   if (sizes.length > MAX_SIZES) {
     problems.push(note(`has ${sizes.length} text sizes: ${cleanText(sizes.join(', '), 200)}. ${MAX_SIZES} are usually enough: merge those that are close`));

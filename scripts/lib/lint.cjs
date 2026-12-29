@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PROJECT, limitErrors, loadFeature, loadProject, resolveProjectFile } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
+const { listFiles } = require('./existing-tokens.cjs');
 const { explainUncovered } = require('./gates.cjs');
 const { BINARY_SNIFF_BYTES, isBinary } = require('./hash.cjs');
 const { layout, toRel } = require('./paths.cjs');
@@ -177,7 +178,12 @@ function lint(root, slug, { folder = RULES } = {}) {
   const { feature, changeType, nodes } = loaded;
   const { config, errors } = loadConfig(root);
   const read = createReader(root);
-  const context = { root, slug, changeType, feature, nodes, config, readText: (rel) => read(rel).text };
+  let files;
+  const context = {
+    root, slug, changeType, feature, nodes, config,
+    readText: (rel) => read(rel).text,
+    listFiles: () => { files ??= listFiles(root); return files; },
+  };
   let names;
   try {
     names = fs.readdirSync(folder).filter((name) => name.endsWith('.cjs')).sort();

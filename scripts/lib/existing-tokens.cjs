@@ -22,11 +22,11 @@ const MAX_BYTES = 1024 * 1024;
 const mayHoldTokens = (rel) => STYLES.test(rel) || TOKEN_FILE.test(rel);
 
 /**
- * The files below the root that a person may have written and that are wanted, in the order of their names: those that can hold tokens, if
- * nobody says otherwise. `leaveOut` hears of what is skipped, apart from node_modules, folders that start with a dot and the documents of
- * this plugin.
+ * Everything below the root that a person may have written, in the order of the names, as [{file, reason}]. The reason says why something is
+ * left out, such as a folder with built files. node_modules, folders that start with a dot and the documents of this plugin are not there.
  */
-function* sourceFiles(root, leaveOut = () => {}, isWanted = mayHoldTokens) {
+function listFiles(root) {
+  const found = [];
   const open = [''];
   while (open.length) {
     const folder = open.pop();
@@ -38,21 +38,18 @@ function* sourceFiles(root, leaveOut = () => {}, isWanted = mayHoldTokens) {
     }
     const folders = [];
     for (const entry of entries.sort((a, b) => (a.name < b.name ? -1 : 1))) {
-      const rel = folder ? `${folder}/${entry.name}` : entry.name;
-      if (entry.isFile()) {
-        if (STYLES.test(rel) && MINIFIED.test(rel)) leaveOut(rel, 'it is minified');
-        else if (isWanted(rel)) yield rel;
-      } else if (entry.name.startsWith('.') || entry.name === 'node_modules' || rel === OWN) {
-        continue;
-      } else if (entry.isSymbolicLink()) {
-        leaveOut(rel, 'it is a link, and links are not followed');
-      } else if (entry.isDirectory()) {
-        if (SKIPPED.has(entry.name.toLowerCase())) leaveOut(`${rel}/`, 'folders with this name hold installed or built files');
-        else folders.push(rel);
+      const file = folder ? `${folder}/${entry.name}` : entry.name;
+      if (entry.isFile()) found.push({ file, reason: STYLES.test(file) && MINIFIED.test(file) ? 'it is minified' : null });
+      else if (entry.name.startsWith('.') || entry.name === 'node_modules' || file === OWN) continue;
+      else if (entry.isSymbolicLink()) found.push({ file, reason: 'it is a link, and links are not followed' });
+      else if (entry.isDirectory()) {
+        if (SKIPPED.has(entry.name.toLowerCase())) found.push({ file: `${file}/`, reason: 'folders with this name hold installed or built files' });
+        else folders.push(file);
       }
     }
     open.push(...folders.reverse());
   }
+  return found;
 }
 
 /** The text of a file that a person wrote as {text}, or as {reason} when it is not read. */
@@ -75,12 +72,18 @@ function whereOf(inside) {
   return places.length ? places.join(' ') : null;
 }
 
-/** The variables of a style file. `hearRootSize` hears of each text size of the root element, which says how long 1rem is. */
-function variablesIn(rel, text, hearRootSize) {
+const USES_VARIABLE = /^(?:font(?:-size|-family|-weight)?|line-height|border-[a-z-]*radius)$/i;
+
+/**
+ * The variables of a style file. `hearRootSize` hears of each text size of the root element, which says how long 1rem is, and `hearUse` of
+ * each declaration for type and corners that takes a variable.
+ */
+function variablesIn(rel, text, { hearRootSize, hearUse }) {
   const found = [];
   for (const { name, value, line, inside } of declarationsOf(rel, text)) {
     if (name.startsWith('--')) found.push({ name, value, line, where: whereOf(inside) });
     else if (name === 'font-size' && /^(?::root|html)$/i.test(inside.at(-1)) && !inside.some((place) => /^@media\b[^,]*\bprint\b/i.test(place))) hearRootSize(value);
+    if (USES_VARIABLE.test(name) && value.includes('var(')) hearUse({ name: name.toLowerCase(), value });
   }
   return found;
 }
@@ -131,39 +134,42 @@ function tokensInJson(text) {
  * and JSON token files. A name with several values, as for a dark theme, is there several times, and `where` says where each holds:
  * the media query or selector, or null for the whole page. Reads only. Installed, built and generated files are left out.
  */
-const readExistingTokens = (root) => scanTokens(root).tokens;
+const readExistingTokens = (root, files) => scanTokens(root, { files }).tokens;
 
 /**
  * The same as `tokens`, with `leftOut`: every file and folder that was not read, as [{file, reason}]. A folder ends with a slash.
- * `rootSizes` holds each text size that a style file gives to the root element, as it is written. Files in `except` do not count.
+ * `rootSizes` holds each text size that a style file gives to the root element, as it is written, and `uses` every declaration for type and
+ * corners that takes a variable, as [{name, value}]. Files in `except` do not count. `files` is what listFiles gives, if somebody has it.
  */
-function scanTokens(root, { except = [] } = {}) {
+function scanTokens(root, { except = [], files = listFiles(root) } = {}) {
   const tokens = [];
+  const uses = [];
   const rootSizes = new Set();
   const leftOut = [];
   const leaveOut = (file, reason) => leftOut.push({ file, reason });
-  for (const file of sourceFiles(root, leaveOut)) {
-    if (except.includes(file)) continue;
+  for (const { file, reason: skipped } of files) {
+    if (skipped) leaveOut(file, skipped);
+    if (skipped || !mayHoldTokens(file) || except.includes(file)) continue;
     const { text, reason } = readSource(root, file);
     if (reason) leaveOut(file, reason);
     if (!text) continue;
     try {
-      const found = TOKEN_FILE.test(file) ? tokensInJson(text) : variablesIn(file, text, (size) => rootSizes.add(size));
+      const found = TOKEN_FILE.test(file) ? tokensInJson(text) : variablesIn(file, text, { hearRootSize: (size) => rootSizes.add(size), hearUse: (use) => uses.push(use) });
       for (const { name, value, line, where } of found) tokens.push({ name, value, file, line, where });
     } catch {
       leaveOut(file, 'it is no valid JSON');
     }
   }
-  return { tokens, leftOut, rootSizes: [...rootSizes] };
+  return { tokens, leftOut, rootSizes: [...rootSizes], uses };
 }
 
 /** Whether `isWanted` is true for the text of a style file of the code. `except` lists files that do not count, such as prototypes. */
-function isInStyles(root, isWanted, except = []) {
-  for (const file of sourceFiles(root)) {
-    if (TOKEN_FILE.test(file) || except.includes(file)) continue;
+function isInStyles(root, isWanted, { except = [], files = listFiles(root) } = {}) {
+  for (const { file, reason } of files) {
+    if (reason || !STYLES.test(file) || TOKEN_FILE.test(file) || except.includes(file)) continue;
     if (isWanted(readSource(root, file).text ?? '')) return true;
   }
   return false;
 }
 
-module.exports = { isInStyles, readExistingTokens, scanTokens, sourceFiles };
+module.exports = { isInStyles, listFiles, readExistingTokens, scanTokens };

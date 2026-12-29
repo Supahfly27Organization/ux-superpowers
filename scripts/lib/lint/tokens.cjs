@@ -136,11 +136,11 @@ function areDifferent(a, b) {
 }
 
 /** Tokens with the name of one in the code and another value. */
-function checkCode(own, { root, nodes }) {
+function checkCode(own, { root, nodes, listFiles }) {
   const named = own.filter(({ data }) => typeof data.name === 'string' && data.name);
   if (!named.length) return [];
   const prototypes = new Set([...nodes.values()].filter(({ kind }) => kind === 'PROTO').flatMap(({ data }) => data.files ?? []));
-  const existing = Map.groupBy(readExistingTokens(root).filter(({ file }) => !prototypes.has(file)), ({ name }) => name);
+  const existing = Map.groupBy(readExistingTokens(root, listFiles?.()).filter(({ file }) => !prototypes.has(file)), ({ name }) => name);
   const isWholePage = ({ where }) => where === null || where.startsWith('@theme');
   return named.flatMap((node) => {
     const inCode = existing.get(node.data.name) ?? [];

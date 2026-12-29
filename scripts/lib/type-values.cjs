@@ -117,6 +117,13 @@ const PROPERTIES = { 'font-size': 'size', 'font-family': 'family', 'font-weight'
 /** The kind of a CSS property that has only one: "size", "family", "weight", "height" or "corner". */
 const kindOfProperty = (name) => PROPERTIES[name] ?? (/^(?:-webkit-|-moz-)?border-[a-z-]*radius$/.test(name) ? 'corner' : null);
 
+/** The parts of a value that is a whole `font`, such as "600 27px/1.2 Lora", as [[kind, text]]. Empty for any other. */
+function shorthandParts(value) {
+  const { weight, size = '', height, families } = readFont(value.trim());
+  if (!/^(?:\d|\.\d)[\d.]*(?:px|rem|em|pt|%)$|^(?:clamp|calc|min|max)\(/i.test(size) || !/^["'a-z-]/i.test(families)) return [];
+  return Object.entries({ size, family: families, weight, height }).filter(([, one]) => one);
+}
+
 /** What a value of this kind sets, as [{kind, key, text, isRough}]. */
 function readKind(kind, value, rem = REM) {
   const text = value.replace(/\s*!\w+\s*$/, '').trim();
@@ -140,4 +147,4 @@ function partsOf(name, value) {
  */
 const readType = (name, value, rem) => partsOf(name, value.length > MAX_VALUE ? '' : value).flatMap(([kind, one]) => readKind(kind, one, rem));
 
-module.exports = { ICON_FONT, REM, USES_NAME, fillIn, firstFamily, isCodeFont, partsOf, readFont, readKind, readSize, readType };
+module.exports = { ICON_FONT, REM, USES_NAME, fillIn, firstFamily, isCodeFont, partsOf, readFont, readKind, readSize, readType, shorthandParts };

@@ -1,7 +1,7 @@
 'use strict';
 
 const { isObject, referenceIn, resolveToken, rawOf, valueText } = require('./token-values.cjs');
-const { REM, USES_NAME, fillIn, isCodeFont, partsOf, readKind } = require('./type-values.cjs');
+const { REM, USES_NAME, fillIn, isCodeFont, partsOf, readKind, shorthandParts } = require('./type-values.cjs');
 
 // Finds out which of a project's tokens are for type and corners, and what they are worth.
 
@@ -35,12 +35,12 @@ function kindsByWords({ name = '', words }) {
   ].filter(Boolean);
 }
 
-/** The variables that a style uses, as a Map from name to the kinds for which it is used. */
+/** The variables that a style uses, as a Map from name to the kinds for which it is used. "font" stands for all kinds in one. */
 function usesIn(styles) {
   const uses = new Map();
   for (const { name, value } of styles) {
     if (!name || value.length > 500 || !value.includes('var(')) continue;
-    for (const [kind, part] of partsOf(name, value)) {
+    for (const [kind, part] of [...partsOf(name, value), ...(name === 'font' ? [['font', /^\s*var\([^()]*\)\s*$/.test(value) ? value : '']] : [])]) {
       for (const [, variable] of part.matchAll(/var\(\s*(--[\w-]+)/g)) {
         if (!uses.has(variable)) uses.set(variable, new Set());
         uses.get(variable).add(kind);
@@ -78,44 +78,60 @@ function readJson(text) {
   }
 }
 
+/** How many values of one variable count. Nobody has more themes. */
+const MAX_VALUES = 8;
+
 /**
  * What the project has a name for, as {rem, names, <kind>: {values, isKnown, isOpen}}. `values` is a Map from the key of type-values.cjs to
- * {label, text}. The label is null when the value is only a part of a token. `isKnown` says that the project has tokens of this kind, and
- * `isOpen` that one of them has a value that cannot be read here.
+ * {label, text}. The label is null when the value is only a part of a token. `isKnown` says that the project has tokens of this kind,
+ * `isSure` that it is the project itself that has them, and not only a library that it sets variables for, and `isOpen` that one of them has a
+ * value that cannot be read here. `inNodes` counts the values from nodes. `names` are the names of all variables, in the code and in nodes.
  *
- * `nodes` are all nodes, `variables` the tokens in the code as [{name, value}], `styles` those of the components, whose use of a variable
- * says what it is for, and `rootSizes` the text sizes of the root element.
+ * `nodes` are all nodes, `variables` the tokens in the code as [{name, value, isTheme}], with one entry for each value of a name, `styles`
+ * those of the project, whose use of a variable says what it is for, and `rootSizes` the text sizes of the root element.
  */
 function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
   const rem = readRem(rootSizes);
-  const uses = usesIn(styles);
+  const usesOf = usesIn(styles);
   // Tailwind's `--font-sans: var(--font-sans)` only passes on what another file says.
   const variables = all.filter(({ name, value }) => value && !/^(?:initial|inherit|unset)$/.test(value) && !value.includes(`var(${name})`));
-  const inCode = new Map(variables.map(({ name, value }) => [name, value]));
-  const kinds = Object.fromEntries(KINDS.map((kind) => [kind, { values: new Map(), inNodes: 0, isOpen: false }]));
+  const valuesOf = Map.groupBy(variables, ({ name }) => name);
+  // One Map for the first value of each name, one for the second, and so on: a theme or a wide window has others.
+  const most = Math.min(MAX_VALUES, Math.max(1, ...[...valuesOf.values()].map((list) => list.length)));
+  const inCode = Array.from({ length: most }, (_, i) => new Map([...valuesOf].map(([name, list]) => [name, (list[i] ?? list[0]).value])));
+  const kinds = Object.fromEntries(KINDS.map((kind) => [kind, { values: new Map(), inNodes: 0, inUse: new Set(), isOpen: false }]));
 
+  /** Every value that a text can have. Null stands for one that nobody can read here. */
   const resolve = (text) => {
     const id = referenceIn(text);
-    if (!id) return fillIn(text, inCode);
-    const { text: found, reason } = nodes.has(id) ? resolveToken(nodes.get(id), nodes) : { text: inCode.get(id) ?? '' };
-    return reason ? null : fillIn(found, inCode);
+    const { text: found, reason } = id && nodes.has(id) ? resolveToken(nodes.get(id), nodes) : { text: id ? inCode[0].get(id) ?? '' : text };
+    if (reason) return [null];
+    return found.includes('var(') ? [...new Set(inCode.map((values) => fillIn(found, values)))] : [fillIn(found, inCode[0])];
   };
-  const add = (source, label, isNode) => {
-    const own = TYPES[source.type] ? [TYPES[source.type]] : [...new Set([...kindsByWords(source), ...uses.get(source.name) ?? []])];
+  const addValue = (source, label, { kind: one, text }) => {
+    const { isNode, isTrusted } = source;
+    const found = text && !(one === 'family' && NO_TYPEFACE.test(text)) ? readKind(one, text, rem) : [];
+    for (const { kind, key } of found) {
+      if (isNode) kinds[kind].inNodes += 1;
+      if (isTrusted) kinds[kind].inUse.add(key);
+      if (!kinds[kind].values.get(key)?.label) kinds[kind].values.set(key, { label, text });
+    }
+    if (text === null || text === '' || (!found.length && USES_NAME.test(text))) {
+      const kind = one === 'family' && isCodeFont(source.name?.replaceAll('-', ' ') ?? '') ? 'code' : one;
+      // Where nodes say what there is, a variable that nobody can read here changes nothing.
+      if (isNode || !kinds[kind].inNodes) kinds[kind].isOpen = true;
+    }
+  };
+  const add = (source, label) => {
+    const uses = usesOf.get(source.name) ?? [];
+    const own = TYPES[source.type] ? [TYPES[source.type]] : [...new Set([...kindsByWords(source), ...uses])];
     const { isWhole, parts } = splitValue(source.raw, own);
     for (const [wanted, written] of parts) {
-      const text = resolve(written);
-      for (const one of wanted) {
-        const found = text && !(one === 'family' && NO_TYPEFACE.test(text)) ? readKind(one, text, rem) : [];
-        for (const { kind, key } of found) {
-          if (isNode) kinds[kind].inNodes += 1;
-          if (!kinds[kind].values.get(key)?.label) kinds[kind].values.set(key, { label: isWhole ? label : null, text });
-        }
-        if (text === null || text === '' || (!found.length && USES_NAME.test(text))) {
-          const kind = one === 'family' && isCodeFont(source.name?.replaceAll('-', ' ') ?? '') ? 'code' : one;
-          // Where nodes say what there is, a variable that nobody can read here changes nothing.
-          if (isNode || !kinds[kind].inNodes) kinds[kind].isOpen = true;
-        }
+      for (const text of wanted.length ? resolve(written) : []) {
+        // A name such as "--font-title" can stand for a whole `font`.
+        const all = text && ['family', 'size', 'font'].some((kind) => wanted.includes(kind)) ? shorthandParts(text) : [];
+        if (all.length) all.forEach(([kind, part]) => addValue(source, null, { kind, text: part }));
+        else wanted.filter((kind) => kind !== 'font').forEach((kind) => addValue(source, isWhole ? label : null, { kind, text }));
       }
     }
   };
@@ -126,16 +142,19 @@ function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
     const css = typeof name === 'string' ? name : undefined;
     // The four letters at the end of an ID say nothing.
     const words = `${title} ${node.id.replace(/^TOK-|-[a-z2-7]{4}$/g, '')}`;
-    add({ name: css, words, type, raw: rawOf(node) ?? values ?? null }, `${node.id}${css ? ` (${css})` : ''}`, true);
+    add({ name: css, words, type, raw: rawOf(node) ?? values ?? null, isNode: true, isTrusted: true }, `${node.id}${css ? ` (${css})` : ''}`);
   }
-  for (const { name, value } of variables) {
-    add({ name, words: '', raw: value.startsWith('{"') ? readJson(value) : value }, name, false);
+  for (const { name, value, isTheme } of variables) {
+    add({ name, words: '', raw: value.startsWith('{"') ? readJson(value) : value, isTrusted: isTheme || usesOf.has(name) }, name);
   }
   for (const [kind, one] of Object.entries(kinds)) {
     // A single size in the code can be that of one place. Two are a scale.
-    one.isKnown = one.inNodes > 0 || one.isOpen || one.values.size >= (kind === 'size' ? 2 : 1);
+    const enough = kind === 'size' ? 2 : 1;
+    one.isKnown = one.inNodes > 0 || one.isOpen || one.values.size >= enough;
+    one.isSure = one.inNodes > 0 || one.inUse.size >= enough;
   }
-  return { rem, names: new Set(all.map(({ name }) => name)), ...kinds };
+  const inNodes = [...nodes.values()].flatMap(({ kind, data }) => (kind === 'TOK' && typeof data.name === 'string' ? [data.name] : []));
+  return { rem, names: new Set([...all.map(({ name }) => name), ...inNodes]), ...kinds };
 }
 
 module.exports = { KINDS, collectTypeTokens, kindsByWords };
