@@ -26,8 +26,11 @@ function valueText(value) {
   return JSON.stringify(value) ?? '';
 }
 
-/** What a TOK node holds as CSS, from the new field `$value` or the older `value`. Empty when it holds nothing. */
-const textOf = ({ data: { $value, value } }) => (($value ?? value) == null ? '' : valueText($value ?? value));
+/** What a TOK node holds, from the new field `$value` or the older `value`. */
+const rawOf = ({ data: { $value, value } }) => $value ?? value ?? null;
+
+/** The same as CSS. Empty when it holds nothing. */
+const textOf = (node) => (rawOf(node) === null ? '' : valueText(rawOf(node)));
 
 /** The ID in "{TOK-ink-aaaa}", or null. */
 const referenceIn = (text) => /^\{\s*([^{}\s]+)\s*\}$/.exec(text)?.[1] ?? null;
@@ -56,7 +59,8 @@ function resolveToken(node, nodes) {
     if (seen.has(at)) return { text: textOf(node), reason: 'the tokens lead back to itself' };
     seen.add(at);
     const text = textOf(at);
-    const { next, reason } = follow(text, nodes);
+    // A value with parts can look like a reference as JSON.
+    const { next, reason } = typeof rawOf(at) === 'string' ? follow(text, nodes) : {};
     if (!next) return reason ? { text, reason } : { text };
     at = next;
   }
@@ -83,21 +87,31 @@ const colorKey = (text) => {
   return color ? [color.r, color.g, color.b, color.alpha].map((part) => Math.round(part * 255)).join() : text.toLowerCase().replace(/\s+/g, ' ');
 };
 
-/** The texts in the value of a TOK node: one, or several when it has a value for each theme. */
-function textsOf({ data: { $value, value } }) {
+/** The texts in the value of a TOK node: one, or several when it has parts or a value for each theme. */
+function textsOf(node) {
   const flat = (one) => (one !== null && typeof one === 'object' && typeof one.colorSpace !== 'string' ? Object.values(one).flatMap(flat) : [valueText(one)]);
-  return ($value ?? value) == null ? [] : flat($value ?? value);
+  return rawOf(node) === null ? [] : flat(rawOf(node));
 }
 
-/** Every color in the values of the tokens, as a Map from colorKey() to the first node with it. A token that is only this color comes first. */
+/** True for a token that stands for a color, also with one for each theme. Its name can be used as a color, that of a shadow cannot. */
+function isColorToken(node) {
+  const { $type = 'color' } = node.data;
+  return $type === 'color' && !Array.isArray(rawOf(node)) && textsOf(node).every((text) => parseColor(text) || referenceIn(text));
+}
+
+/**
+ * Every color in the values of the tokens, as a Map from colorKey() to the first token that stands for it, or to null when it is only
+ * a part of others, such as a shadow.
+ */
 function knownColors(nodes) {
   const known = new Map();
-  const tokens = [...nodes.values()].filter(({ kind }) => kind === 'TOK').flatMap((node) => textsOf(node).map((text) => ({ node, text })));
-  const isPlain = ({ text }) => parseColor(text) !== null;
-  for (const { node, text } of [...tokens.filter(isPlain), ...tokens.filter((one) => !isPlain(one))]) {
-    for (const { text: color } of findColors(text, { names: true })) if (!known.has(colorKey(color))) known.set(colorKey(color), node);
+  for (const node of [...nodes.values()].filter(({ kind }) => kind === 'TOK')) {
+    const token = isColorToken(node) ? node : null;
+    for (const { text } of textsOf(node).flatMap((one) => findColors(one, { names: true }))) {
+      known.set(colorKey(text), known.get(colorKey(text)) ?? token);
+    }
   }
   return known;
 }
 
-module.exports = { LIMITS, colorKey, colorOf, isObject, knownColors, referenceIn, resolveToken, textOf, valueText };
+module.exports = { LIMITS, colorKey, colorOf, isObject, knownColors, referenceIn, resolveToken, textOf, textsOf, valueText };

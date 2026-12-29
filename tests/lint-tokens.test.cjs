@@ -135,6 +135,21 @@ test('a token that contradicts itself or leads nowhere is an error', (t) => {
   }
 });
 
+test('a value with parts is no reference, and each part that is one is followed', (t) => {
+  const found = ($type, $value) => brief(feature(t, [INK, makeNode('TOK-a-aaaa', [], { $type, $value })]).found('tokens'));
+  for (const [type, value] of [
+    ['typography', { fontFamily: 'Inter', fontSize: '16px' }],
+    ['typography', { fontFamily: ['Inter'], fontSize: '{TOK-ink-aaaa}' }],
+    ['shadow', { color: '#123456', offsetX: '0px' }],
+    ['shadow', [{ color: '{TOK-ink-aaaa}', offsetX: '0px' }]],
+  ]) assert.deepEqual(found(type, value), [], JSON.stringify(value));
+  for (const value of [{ color: '{TOK-gone-aaaa}', blur: '2px' }, [{ color: '{TOK-gone-aaaa}' }, { color: '{TOK-gone-aaaa}' }], ['{TOK-gone-aaaa}']]) {
+    const [message, ...others] = found('shadow', value);
+    assert.match(message, /^error.*TOK-gone-aaaa is no token/, JSON.stringify(value));
+    assert.deepEqual(others, []);
+  }
+});
+
 test('a color that this rule cannot turn into numbers is no error', (t) => {
   const found = (value) => brief(feature(t, [makeNode('TOK-a-aaaa', [], { $type: 'color', $value: value })]).found('tokens'));
   for (const value of ['CanvasText', 'linktext', 'AccentColor', 'currentColor', 'light-dark(#000, #fff)', 'color(display-p3 1 0 0)']) {
@@ -193,6 +208,15 @@ b { background: url("#456.png"); grid-area: red; animation: tan 1s; font-family:
   assert.deepEqual(f.found('tokens'), []);
 });
 
+test('a prototype counts also in a folder that is called like tests', (t) => {
+  const f = feature(t, [INK], { page: '' });
+  for (const folder of ['test', 'tests', 'e2e', 'fixtures']) {
+    f.editNode('design.json', 'PROTO-pay-aaaa', { files: [`${folder}/pay.html`] });
+    f.write(`${folder}/pay.html`, page('p { color: #f00; }'));
+    assert.deepEqual(f.found('tokens').map(({ severity }) => severity), ['error'], folder);
+  }
+});
+
 test('a color that nobody sees is nothing', (t) => {
   const css = 'a { background: rgb(0 0 0 / 0); color: #0000; } b { background: linear-gradient(hsl(0 0% 0% / 0%), var(--ink)); }';
   assert.deepEqual(feature(t, [INK], { page: page(css) }).found('tokens'), []);
@@ -226,8 +250,21 @@ test('a token with a value for each theme knows both colors', (t) => {
   for (const message of found) assert.match(message, /^error.*var\(--both\)/);
 });
 
+test('a token is named only where its whole value is the color', (t) => {
+  for (const [value, type] of [['0 1px 2px #123456'], [{ color: '#123456', offsetX: '0px' }], ['linear-gradient(#123456, #fff)', 'gradient'], [{ color: '#123456' }, 'shadow']]) {
+    const token = makeNode('TOK-shadow-aaaa', [], { name: '--shadow', ...(type ? { $type: type, $value: value } : { value }) });
+    const [message, ...others] = brief(feature(t, [token], { page: page('p { color: #123456; }') }).found('tokens'));
+    assert.match(message, /^error.*no token has this value/, JSON.stringify(value));
+    assert.deepEqual(others, []);
+    // A variable with a part of it is no new color.
+    assert.deepEqual(feature(t, [token], { page: page(':root { --tint: #123456; }') }).found('tokens'), []);
+  }
+});
+
 test('raw colors in scripts, classes and templates of a prototype are found', (t) => {
-  for (const body of ["<script>document.body.style.color = '#f00';</script>", '<p class="bg-[#f00] p-2">x</p>', '<script>el.innerHTML = `<b style="color: #f00">x</b>`;</script>']) {
+  for (const body of ["<script>document.body.style.color = '#f00';</script>", '<p class="bg-[#f00] p-2">x</p>', '<script>el.innerHTML = `<b style="color: #f00">x</b>`;</script>',
+    `<script>el.innerHTML = '<b style="color: #f00">x</b>';</script>`, `<script>el.innerHTML = "<b style='color: #f00'>x</b>";</script>`,
+    '<script>el.innerHTML = "<b style=\\"color: #f00\\">x</b>";</script>', `<script>el.innerHTML = '<style>b { color: #f00 }</style>';</script>`]) {
     const found = feature(t, [INK], { page: page('', body) }).found('tokens');
     assert.deepEqual(found.map(({ line, severity }) => [line, severity]), [[5, 'error']], body);
   }

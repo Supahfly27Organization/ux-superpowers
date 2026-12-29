@@ -6,7 +6,7 @@ const { readExistingTokens } = require('../existing-tokens.cjs');
 const { DESIGNED } = require('../gates.cjs');
 const { findStyles } = require('../style-source.cjs');
 const { cleanText, lineFinder } = require('../text.cjs');
-const { LIMITS, colorKey, colorOf, isObject, knownColors, referenceIn, resolveToken } = require('../token-values.cjs');
+const { LIMITS, colorKey, colorOf, isObject, knownColors, referenceIn, resolveToken, textsOf } = require('../token-values.cjs');
 
 /** The types of the format of the Design Tokens Community Group. */
 const TYPES = ['color', 'dimension', 'fontFamily', 'fontWeight', 'duration', 'cubicBezier', 'number', 'strokeStyle', 'border', 'transition',
@@ -45,6 +45,8 @@ function explainValue(node, nodes) {
   if (reason && (referenceIn(text) || /itself/.test(reason))) {
     return { severity: 'error', message: `leads nowhere: ${cleanText(reason)}. Name a token that exists` };
   }
+  const lost = isObject($value) || Array.isArray($value) ? textsOf(node).map(referenceIn).find((id) => id && nodes.get(id)?.kind !== 'TOK') : null;
+  if (lost) return { severity: 'error', message: `has a part that leads nowhere: ${cleanText(lost)} is no token. Name a token that exists` };
   if ($type !== 'color' || parseColor(text) || SYSTEM.has(text.toLowerCase())) return null;
   if (text.startsWith('#')) return { severity: 'error', message: `${quote(text)} is no color: after # there are 3, 4, 6 or 8 digits from 0 to f` };
   if (/^[\w-]+$/.test(text)) return { severity: 'note', message: `${quote(text)} is no color that is known here: check the spelling, or name a token as {<ID>}` };
@@ -84,7 +86,7 @@ function checkFile({ id }, file, text, { known, named }) {
   /** Every raw color once for each reason, with its lines. */
   const raw = new Map();
   const notes = [];
-  for (const style of findStyles(file, text)) {
+  for (const style of findStyles(file, text, { isShown: true })) {
     const { at, name, value, place, names, inside = [] } = style;
     if (isToolBar({ inside })) continue;
     if (name?.startsWith('--') || ['definition', 'variable'].includes(place)) {

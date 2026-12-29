@@ -252,6 +252,9 @@ function isLikelyColor(text, name) {
   return trimmed.length > 5 && !/^#(?:\d+|facade|decade|deface|efface|accede|beaded)$/i.test(trimmed);
 }
 
+/** A text with an element in it. */
+const MARKUP = /<[a-z][\w-]*[\s>]/i;
+
 /** Adds what a text in the code sets. */
 function addText(add, content, { at, key, isAttribute, style, isUsed, isClass, isOwn, drawing, depth }) {
   if (drawing?.isLogo) return;
@@ -261,6 +264,11 @@ function addText(add, content, { at, key, isAttribute, style, isUsed, isClass, i
   // A constant can hold other things too, such as a label.
   const isStyleField = style && (!isUsed || COLOR_PROPERTY.test(name) || SPACE_PROPERTY.test(name));
   const addHere = (one) => add(one.place === 'style' ? { ...one, place } : one);
+  if (MARKUP.test(content)) {
+    // The quotes of the text itself have a backslash.
+    readCode(addHere, content.replace(/\\(?=["'])/g, ' '), { at, isMarkup: true, depth: depth + 1 });
+    return;
+  }
   // Elsewhere it can be a text about classes.
   addClasses(isClass || CLASS_NAME.test(cssName(key.replace(/:list$/, ''))) ? addHere : (one) => add({ ...one, place: 'unsure' }), content, at);
   if (name === 'style' || name === 'css-text') {
@@ -289,7 +297,7 @@ function addTemplate(add, code, { start, end, holes }, { before, at, depth, ...c
   }
   const place = at + start + 1;
   if (CSS_TAG.test(before)) readCss(add, content, place, isPrintTag(code.slice(Math.max(0, start - LOOK_BACK), start)));
-  else if (/<[a-z][\w-]*[\s>]/i.test(content)) readCode(add, content, { at: place, isMarkup: true, depth: depth + 1 });
+  else if (MARKUP.test(content)) readCode(add, content, { at: place, isMarkup: true, depth: depth + 1 });
   else addText(add, content, { ...context, at: place, depth });
   // A text in a hole belongs to the same property.
   const { key: opener, style, isUsed, isClass, isOwn } = context;
@@ -422,12 +430,13 @@ const isTestFile = (file) => /\.(?:test|spec|stories|story|cy)\.[^/]+$|(?:^|\/)(
  *   Sass or Less at the top of a file, and `definition` for the value of a token
  * - `inside`: what stands before the blocks around a declaration of CSS, from the outside in. Elsewhere it is not there
  *
+ * `isShown` says that people see the file, also where its name or folder looks like a test: a prototype.
  * Empty for a test, a drawing (`.svg`), a kind of file that it does not know, and Sass without braces.
  */
-function findStyles(file, text) {
+function findStyles(file, text, { isShown = false } = {}) {
   const kind = path.posix.extname(file).toLowerCase();
   const styles = [];
-  if (isTestFile(file)) return styles;
+  if (!isShown && isTestFile(file)) return styles;
   const add = (style) => { if (!IS_MASK.test(style.name ?? '')) styles.push(style); };
   const isLogo = LOGO.test(path.posix.basename(file));
   if (STYLE_FILES.includes(kind)) readCss(add, text, 0, /(?:^|[/._-])print\.\w+$/i.test(file));

@@ -56,6 +56,16 @@ test('the message names the token that has this value, however it is written', (
   assert.match(f.found('src/Pay.css', '.pay { color: #fff; }')[0][2], /TOK-color-aaaa/);
 });
 
+test('a token that only uses the color in its value is not named', (t) => {
+  const f = setup(t);
+  for (const value of ['0 1px 2px #123456', { color: '#123456', blur: '2px' }]) {
+    f.editNode('tokens.json', 'TOK-color-aaaa', { name: '--shadow', value }, 'project');
+    const [[severity, , message]] = f.found('src/Pay.css', '.pay { color: #123456; }');
+    assert.equal(severity, 'error');
+    assert.doesNotMatch(message, /TOK-|--shadow/);
+  }
+});
+
 test('one color in one file is one problem that names the other lines', (t) => {
   const f = setup(t);
   const [[severity, line, message], [, otherLine], ...others] = f.found('src/Pay.css',
