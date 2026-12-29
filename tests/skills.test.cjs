@@ -388,6 +388,11 @@ describe('what the second walk through the booking example taught', () => {
   it('the handoff also asks what an answer means that fits none of the cases', () => {
     assert.match(textOf('skills/ux/ux-handoff/SKILL.md'), /a successful answer that fits none of your cases/);
   });
+
+  it('an open question is settled before the signature that its answer would end, and two codes in one message have an order', () => {
+    assert.match(textOf('skills/orchestration/using-ux-superpowers/references/file-formats.md'), /Settle first every open question whose answer would change a state or a text/);
+    assert.match(textOf('skills/orchestration/using-ux-superpowers/references/file-formats.md'), /the code for `structure` before the one for `foundation`/);
+  });
 });
 
 describe('the skill standard', () => {
