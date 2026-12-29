@@ -9,8 +9,8 @@ Build the approved design with the parts and rules of the project.
 
 ## Needs
 
-- **`project/frontend-architecture.md`:** required for a new product, a feature and a redesign. Without it, stop: main session writes it
-  with the person first. Other work goes by it, or by the existing code.
+- **`project/frontend-architecture.md`:** required for a new product, a feature and a redesign. Without it, stop and name the skill
+  `frontend-architecture`. Other work goes by it, or by the existing code.
 - **A passed `handoff`:** with the module `ux` on, these three start only when `ux status <feature>` shows `handoff` as `passed` or
   `waived`. Otherwise stop and give its `Next:` line.
 - `AC`, `PCMP`, `CMP`, `TOK`, `COPY`, `SCR` and `PROTO` nodes, and `project/system.html`: optional. Name what is missing.

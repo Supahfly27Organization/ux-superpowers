@@ -362,10 +362,23 @@ describe('what is special about one kind of work', () => {
     assert.match(gone, /does not solve a critical one.*in the redesign instead/);
   });
 
-  it('the pictures for the reviews are asked for in the widths that the critique needs', () => {
-    assert.match(flat(read('skills/ux/ux-critique/SKILL.md')), /each state at a narrow .* a medium .* and a wide width/);
-    for (const name of BUILDING) assert.match(partOf(name, 'From the texts to the running app'), /pictures of each state in three widths/, name);
-    assert.match(partOf('audit', 'The steps'), /pictures in three widths of every state/);
+  // The critique once asked for more than the prototype skill makes and a designer is asked for, so it could only say `not-verified`.
+  it('the critique asks for the pictures that the prototype skill makes, and every text names the same ones', () => {
+    const SET = 'the default and the hardest one also at 768';
+    const formats = 'skills/orchestration/using-ux-superpowers/references/file-formats.md';
+    for (const text of [read(formats), ...NAMES.map((name) => read(fileOf(name)))]) {
+      assert.match(flat(text), new RegExp(`pictures of each state (?:that can be reached, )?narrow and wide, ${SET}`));
+    }
+    assert.match(flat(read('skills/ux/ux-critique/SKILL.md')), new RegExp(`each state narrow \\([^)]*\\) and wide \\([^)]*\\), ${SET}`));
+    assert.match(flat(read('skills/ux/prototype-design/SKILL.md')), /every state, narrow and wide, and of the default and the hardest one at 768/);
+    // `ux design request` asks for the medium window in the default state only.
+    assert.match(flat(read('skills/ux/ux-critique/SKILL.md')), /design from outside, the default state is enough at 768/);
+  });
+
+  it('a design that came back as a picture has a way on, in the skill and in the route', () => {
+    for (const file of ['skills/ux/prototype-design/references/outside.md', 'providers/manual/README.md']) {
+      assert.match(flat(read(file)), /`accessibility-design` stays `not-verified`.*`design` does not pass.*for pages.*`prototype\/`.*`ux waive`/, file);
+    }
   });
 
   it('an audit changes nothing: its skills write no design and no code, and nobody signs', () => {

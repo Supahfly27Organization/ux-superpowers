@@ -46,7 +46,7 @@ Name the screens that have to be looked at again when the flow changes: the main
 
 ## Done when
 
-- `ux lint` has no error and no note about the flow.
+- `ux lint` has no error but the missing states and wireframes, and no note about the flow.
 - Each requirement in scope that a person acts on is served by a flow.
 - Each step that asks the server has its failures, and each failure says what counts now.
 - Each failure is shown by a state of its screen, or is in your list of gaps.

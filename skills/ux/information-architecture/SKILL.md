@@ -11,6 +11,8 @@ Decide where each screen is found, by whom, and under which name, before anybody
 
 - **`blueprint.md` and `SCR` nodes:** required. Without them, stop and name the skill `ux-blueprint`. Each screen needs `roles`.
 - The navigation that the app already has: extend it. A new structure for it is work of its own that the person has to want.
+  The main menu is the `NAV` node of the feature that made it: add a missing entry there, with an address as `target`, never a second
+  menu. A person then signs `structure` of that feature again.
 
 ## Do
 
@@ -57,7 +59,7 @@ Main session: `ux lint <feature>`, then `ux status <feature>`.
 - No entry has a role that its target does not have.
 - What is needed daily is one press away in a narrow window too, and every longer path has a reason.
 - `search` says yes or no, and why, with the numbers of this product.
-- `ux lint` has no error.
+- `ux lint` has no error but the missing states and wireframes.
 
 ## Stop when
 
