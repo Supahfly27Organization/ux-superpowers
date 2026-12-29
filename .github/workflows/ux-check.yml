@@ -2,6 +2,9 @@ name: UX check of the example
 
 # The workflow of docs/ci.md, on a real project: examples/checkout. To save minutes it runs only when a pull request
 # changes that example, and not on reviews, whose event cannot be limited to files.
+#
+# It shows that the check works on GitHub, and protects nothing: a pull request that also changes scripts/ is judged by its
+# own scripts, so green says nothing there. In your project the plugin comes from a commit that somebody reviewed.
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
@@ -67,4 +70,5 @@ jobs:
               admin | write) approvers="$approvers$user," ;;
             esac
           done <<< "$reviewers"
-          node "$GITHUB_WORKSPACE/.ux-superpowers-plugin/scripts/ux.cjs" check --base "origin/$BASE_REF" --approvers "$approvers"
+          # The scripts come from the pull request, so they do not get the token.
+          env -u GH_TOKEN node "$GITHUB_WORKSPACE/.ux-superpowers-plugin/scripts/ux.cjs" check --base "origin/$BASE_REF" --approvers "$approvers"

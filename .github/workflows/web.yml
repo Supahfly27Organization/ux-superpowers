@@ -5,6 +5,7 @@ name: Web example
 on:
   push:
     branches-ignore: ['trial/**']
+    tags: ['**'] # Without this line, tags would not start it any more.
 
 permissions:
   contents: read

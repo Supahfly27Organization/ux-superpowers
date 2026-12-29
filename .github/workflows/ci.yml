@@ -4,6 +4,7 @@ name: CI
 on:
   push:
     branches-ignore: ['trial/**']
+    tags: ['**'] # Without this line, tags would not start it any more.
   pull_request:
     branches-ignore: ['trial/**']
 
