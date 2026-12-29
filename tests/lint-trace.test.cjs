@@ -45,31 +45,44 @@ test('the complete chain and both examples have no problem', (t) => {
 
 // ---- Each link of the chain, removed by itself
 
-/** Who names the gap: the status, or the rule. Never both, so that nobody is told twice. */
+/** The file and the node that loses its link, what is left of its `deps`, and the IDs at both ends of the gap. */
 const LINKS = [
-  ['requirement and story', 'requirements.json', 'US-pay-aaaa', [], 'status', /REQ-pay-aaaa/, /SCR or FLOW/],
-  ['story and flow', 'screens.json', 'FLOW-pay-aaaa', [], 'status', /REQ-pay-aaaa/, /SCR or FLOW/],
-  ['flow and screen', 'screens.json', 'SCR-pay-aaaa', ['CMP-button-aaaa'], 'error', /SCR-pay-aaaa/, /FLOW-pay-aaaa/],
-  ['screen and component', 'design.json', 'CMP-payform-aaaa', ['CMP-button-aaaa'], 'error', /CMP-payform-aaaa/, /SCR-pay-aaaa/],
-  ['component and code', 'handoff.json', 'PCMP-payform-aaaa', [], 'error', /CMP-payform-aaaa/, /PCMP-payform-aaaa/],
-  ['requirement and criterion', 'handoff.json', 'AC-pay-aaaa', ['SCR-pay-aaaa'], 'error', /AC-pay-aaaa/, /REQ-pay-aaaa/],
-  ['screen and criterion', 'handoff.json', 'AC-pay-aaaa', ['REQ-pay-aaaa'], 'note', /AC-pay-aaaa/, /SCR-pay-aaaa/],
+  ['requirement and story', 'requirements.json', 'US-pay-aaaa', [], 'error', ['US-pay-aaaa', 'REQ-pay-aaaa']],
+  ['story and flow', 'screens.json', 'FLOW-pay-aaaa', [], 'error', ['FLOW-pay-aaaa', 'US-pay-aaaa']],
+  ['flow and screen', 'screens.json', 'SCR-pay-aaaa', ['CMP-button-aaaa'], 'error', ['SCR-pay-aaaa', 'FLOW-pay-aaaa']],
+  ['screen and component', 'design.json', 'CMP-payform-aaaa', ['CMP-button-aaaa'], 'error', ['CMP-payform-aaaa', 'SCR-pay-aaaa']],
+  ['component and code', 'handoff.json', 'PCMP-payform-aaaa', [], 'error', ['CMP-payform-aaaa', 'PCMP-payform-aaaa']],
+  ['requirement and criterion', 'handoff.json', 'AC-pay-aaaa', ['SCR-pay-aaaa'], 'error', ['AC-pay-aaaa', 'REQ-pay-aaaa']],
+  ['screen and criterion', 'handoff.json', 'AC-pay-aaaa', ['REQ-pay-aaaa'], 'note', ['AC-pay-aaaa', 'SCR-pay-aaaa']],
 ];
 
-for (const [name, file, id, deps, by, ...ends] of LINKS) {
+for (const [name, file, id, deps, severity, ends] of LINKS) {
   test(`without the link between ${name}, one message names both ends`, (t) => {
     const f = setup(t);
-    const before = f.inStatus();
     f.deps(file, id, deps);
-    const status = f.inStatus().filter((message) => !before.includes(message));
-    const rule = f.found().map((problem) => problem.join(' '));
-    const all = [...status, ...rule];
-    assert.equal(all.length, 1, all.join('\n'));
-    assert.equal(rule.length, by === 'status' ? 0 : 1);
-    if (rule.length) assert.ok(rule[0].startsWith(by), rule[0]);
-    for (const end of ends) assert.match(all[0], end);
+    const message = f.only();
+    assert.ok(message.startsWith(`${severity} `), message);
+    // CMP-payform-aaaa is a part of PCMP-payform-aaaa.
+    for (const end of ends) assert.match(message, new RegExp(`(?<![\\w-])${end}`));
   });
 }
+
+test('a requirement that nobody has taken up yet hides no screen that serves nothing', (t) => {
+  const f = setup(t);
+  f.addNodes('requirements.json', [makeNode('REQ-new-aaaa')]);
+  assert.deepEqual(f.found().filter(([, id]) => id !== 'REQ-new-aaaa'), [], 'the status names the requirement');
+  f.addNodes('screens.json', [makeNode('SCR-stray-aaaa', ['CMP-button-aaaa'])]);
+  const [[severity, , message]] = f.found().filter(([, id]) => id === 'SCR-stray-aaaa');
+  assert.equal(severity, 'error');
+  assert.match(message, /serves no requirement.*REQ-new-aaaa/);
+});
+
+test('before the first flow or screen, a story without a requirement is named alone', (t) => {
+  const f = setup(t);
+  for (const name of ['screens.json', 'design.json', 'handoff.json']) f.edit(name, (data) => { data.nodes = []; });
+  f.deps('requirements.json', 'US-pay-aaaa', []);
+  assert.doesNotMatch(f.only(), /REQ-pay-aaaa/);
+});
 
 test('a component without a file, a file that is gone and a criterion without a test are named elsewhere, and not again', (t) => {
   const f = setup(t);
@@ -120,7 +133,18 @@ test('a designed component that no code builds is an error, unless it exists alr
   assert.match(f.only(), /CMP-sum-aaaa/);
   f.write(`${f.dir}/handoff-notes.md`, 'CMP-sum exists in src/ui/Sum.tsx.\n');
   assert.deepEqual(f.found(), []);
+  // A mention without a file says nothing about what exists. The skill asks for the IDs of all that was decided.
+  for (const text of ['## Decided\n- The words on the sum (CMP-sum, PROTO-pay)', 'CMP-sum still has to be built, nobody has planned it yet',
+    'CMP-sum is new. The styles are in src/ui/base.css', 'The gap between CMP-sum and CMP-button: src/ui/Button.tsx has it', 'CMP-sum\nsrc/ui/Sum.tsx']) {
+    f.write(`${f.dir}/handoff-notes.md`, `${text}\n`);
+    assert.match(f.only(), /^error CMP-sum-aaaa: .*handoff-notes\.md.*"CMP-sum: /, text);
+  }
   f.write(`${f.dir}/handoff-notes.md`, '');
+  settle('it stands in a list of fields', { uses: [{ component: 'CMP-sum-aaaa', file: 'src/ui/Sum.tsx' }] });
+  f.editNode('handoff.json', 'PCMP-payform-aaaa', { uses: 'CMP-sum', notes: 'src/ui/Sum.tsx' });
+  assert.match(f.only(), /CMP-sum-aaaa/, 'two fields');
+  f.editNode('handoff.json', 'PCMP-payform-aaaa', { deps: ['CMP-payform-aaaa', 'SCR-pay-aaaa'], uses: '', notes: '' });
+  assert.match(f.only(), /CMP-sum-aaaa.*screen.*not enough/, 'the code names the screen');
   f.editNode('design.json', 'CMP-sum-aaaa', { exists: 'src/ui/Sum.tsx' });
   assert.deepEqual(f.found(), []);
 });
@@ -257,4 +281,56 @@ test('a tag of another feature, in a comment or in a file of nobody is no proble
   // A feature that cannot be read may have the criterion.
   fs.writeFileSync(path.join(f.root, 'docs/ux-superpowers/features/refund/handoff.json'), '{');
   assert.deepEqual(f.found(), []);
+});
+
+// ---- A handoff that was signed with a gap
+
+/** A feature with a requirement that has no criterion of its own. */
+function withGap(t) {
+  const f = setup(t);
+  f.addNodes('requirements.json', [makeNode('REQ-tip-aaaa')]);
+  f.deps('screens.json', 'SCR-pay-aaaa', ['FLOW-pay-aaaa', 'REQ-tip-aaaa', 'CMP-button-aaaa']);
+  const expect = (status, severity, name) => {
+    assert.equal(deriveFeature(f.root, f.slug).checkpoints.handoff.status, status, name);
+    const message = f.only();
+    assert.ok(message.startsWith(`${severity} REQ-tip-aaaa: `), `${name}: ${message}`);
+    assert.equal(/signed like this/.test(message), severity === 'note', name);
+  };
+  return { ...f, expect };
+}
+
+test('while the handoff is signed as it stands, a gap in its nodes is a note', (t) => {
+  const f = withGap(t);
+  f.expect('blocked', 'error', 'nothing is signed');
+  f.passUpTo('design');
+  f.expect('awaiting-approval', 'error', 'the design is signed');
+  f.passUpTo('verified');
+  f.expect('passed', 'note', 'all is signed');
+  f.write(`${f.dir}/brief.md`, '# Another brief\n');
+  f.expect('blocked', 'note', 'the brief changed, the handoff did not');
+  f.write(`${f.dir}/brief.md`, '# Brief\n');
+  f.write('src/PayForm.tsx', 'changed');
+  f.expect('passed', 'note', 'the code changed');
+  f.editNode('handoff.json', 'PCMP-payform-aaaa', { files: ['src/PayForm.tsx', 'src/more.ts'] });
+  f.expect('stale', 'error', 'the handoff has to be signed again in any case');
+});
+
+test('a gap is a note under a waiver, and an error after something signed was removed', (t) => {
+  const f = withGap(t);
+  f.passUpTo('design');
+  f.decide(f.slug, 'handoff', { decision: 'waive', reason: 'x', expires: '2999-01-01T00:00:00Z' });
+  f.expect('waived', 'note', 'waived');
+  const g = withGap(t);
+  g.addNodes('handoff.json', [makeNode('AC-tip-aaaa', ['REQ-tip-aaaa', 'SCR-pay-aaaa'])]);
+  g.passUpTo('verified');
+  assert.deepEqual(g.found(), []);
+  g.removeNode('handoff.json', 'AC-tip-aaaa');
+  g.expect('stale', 'error', 'a criterion was removed');
+});
+
+test('a test with an old tag stays an error under a signed handoff: correcting it changes nothing that is signed', (t) => {
+  const f = setup(t);
+  f.write('e2e/pay.spec.ts', testOf('@AC-pay-aaaa') + testOf('@AC-old-bbbb'));
+  f.passUpTo('verified');
+  assert.match(f.only(), /^error null: .*@AC-old-bbbb/);
 });

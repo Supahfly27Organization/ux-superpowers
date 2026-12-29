@@ -9,6 +9,7 @@ const { listFiles } = require('./existing-tokens.cjs');
 const { explainUncovered } = require('./gates.cjs');
 const { BINARY_SNIFF_BYTES, isBinary } = require('./hash.cjs');
 const { layout, toRel } = require('./paths.cjs');
+const { bullets } = require('./support.cjs');
 const { cleanText } = require('./text.cjs');
 
 /** Every .cjs file here is a rule. */
@@ -228,4 +229,23 @@ function describeProblem({ rule, id, file, line, message }) {
   return `${cleanText(rule)}: ${place ? `${place}: ` : ''}${cleanText(message, 600)}`;
 }
 
-module.exports = { MAX_TEXT_BYTES, describeProblem, isError, lint };
+/**
+ * Looks for errors now, and gives a function that describes them for whoever signs: the errors that these needs, which are shown as
+ * well, do not say already, or why lint could not run. They stop nothing. An approval looks before it is recorded, because some errors
+ * are only notes once something is signed.
+ */
+function findErrors(root, slug) {
+  let [errors, failed] = [[], null];
+  try {
+    errors = lint(root, slug).filter(isError);
+  } catch (error) {
+    failed = `The check could not run: ${cleanText(error.message)}`;
+  }
+  return (needs) => {
+    const isSaid = ({ id, file, message }) => needs.some((need) => need.id === (id ?? file) && need.message.endsWith(message));
+    const lines = failed ? [failed] : limitErrors(errors.filter((problem) => !isSaid(problem)).map(describeProblem));
+    return lines.length ? [`From "ux lint ${slug}", for information:`, ...bullets(lines)] : [];
+  };
+}
+
+module.exports = { MAX_TEXT_BYTES, describeProblem, findErrors, isError, lint };

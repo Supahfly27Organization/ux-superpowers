@@ -8,6 +8,7 @@
 // Here are the links that both take for granted, because something else on the same screen has them.
 
 const { featureSlugs, loadFeature } = require('../artifacts.cjs');
+const { deriveFeature } = require('../derive.cjs');
 const { DESIGNED, checkRule } = require('../gates.cjs');
 const { matchGlob } = require('../paths.cjs');
 const { isObject, isOutOfScope, isText } = require('../screen-states.cjs');
@@ -73,8 +74,7 @@ function pair({ orphans, loose, isUnclear }, explainOrphan, explainLoose) {
 
 function checkScreens(chain) {
   const { ofKind, up, down, isUnclear, named, nodes } = chain;
-  // The status asks for the first requirement, and names one that is the other end of such a gap.
-  if (!ofKind('REQ').length || named('requirementsReached', ['SCR', 'FLOW']).size) return [];
+  if (!ofKind('REQ').length) return []; // The status asks for the first one.
   const planned = ofKind('US', 'FLOW', 'SCR').filter((node) => !isDropped(node));
   const screens = planned.filter(isKind('SCR'));
   const isAbove = { US: isKind('REQ'), FLOW: isKind('US', 'REQ'), SCR: isKind('FLOW', 'US', 'REQ') };
@@ -86,21 +86,33 @@ function checkScreens(chain) {
   const loose = !screens.length || planned.some(isUnclear) ? []
     : planned.filter((node) => node.kind !== 'SCR' && isWanted(node) && !hasStep(node) && !down(node).some(isKind('US', 'FLOW', 'SCR')));
 
+  // The status names these too, but not the node that lost its link to them. Before the first flow or screen, nothing reaches any.
+  const lost = named('requirementsReached', ['SCR', 'FLOW']);
+  const unreached = planned.some(isKind('FLOW', 'SCR')) ? ofKind('REQ').filter(({ id }) => lost.has(id)) : [];
+  if (!orphans.length && lost.size) return [];
+
   const wanted = { US: 'its requirement (REQ)', FLOW: 'its story (US) or requirement (REQ)', SCR: 'its flow (FLOW), story (US) or requirement (REQ)' };
   return pair({ orphans, loose, isUnclear }, (node, others) => problem('error', node,
-    `serves no requirement: add the ID of ${wanted[node.kind]} to "deps"${others.length ? `. No screen takes up ${listNames(others)}` : ''}`),
+    `serves no requirement: add the ID of ${wanted[node.kind]} to "deps"${others.length ? `. No screen takes up ${listNames(others)}` : ''}`
+    + `${unreached.length ? `. No screen or flow reaches ${listNames(unreached)}` : ''}`),
   (node) => problem('note', node, `is taken up by no screen (SCR): ${node.kind === 'FLOW' ? 'name the screen in "screen" of its steps, or add this ID to the "deps" of the screen'
     : 'add this ID to the "deps" of its flow or screen'}. If all of it happens on no screen, leave it`));
 }
 
 // ---- Screen, component, code
 
-/** Whether the handoff says in words that a component is used and not built, such as "CMP-button: src/ui/Button.tsx". */
+/** Between the name of a component and its file stand no other ID and no end of a sentence. */
+const THEN_ITS_FILE = String.raw`(?:(?![.!?]\s|\b[A-Z]{2,5}-[a-z]).)*?[^\s"'\`(,;:]+/[^\s"'\`,;:]*\.[a-z]`;
+
+/** Whether the handoff names a component with the file that has it already, such as "CMP-button: src/ui/Button.tsx", in one line or field. */
 function isNamedAsExisting({ id, data }, { ofKind, readText, slug }) {
   if (isText(data.exists)) return true;
-  const name = new RegExp(`(?<![\\w-])${id.replace(/-[^-]+$/, '')}(?:${id.slice(id.lastIndexOf('-'))})?(?![\\w-])`);
-  const texts = ofKind('PCMP').map(({ data: { deps, ...rest } }) => JSON.stringify(rest));
-  return [...texts, readText(`docs/ux-superpowers/features/${slug}/handoff-notes.md`) ?? ''].some((text) => name.test(text));
+  const end = id.lastIndexOf('-');
+  const name = new RegExp(`(?<![\\w-])${id.slice(0, end)}(?:${id.slice(end)})?(?![\\w-])${THEN_ITS_FILE}`);
+  const fields = ofKind('PCMP').flatMap(({ data: { deps, ...rest } }) => Object.values(rest))
+    .map((value) => (typeof value === 'string' ? value : JSON.stringify(value)));
+  const notes = readText(`docs/ux-superpowers/features/${slug}/handoff-notes.md`) ?? '';
+  return [...fields, notes].some((text) => text.split('\n').some((line) => name.test(line)));
 }
 
 function checkComponents(chain) {
@@ -134,7 +146,8 @@ function checkComponents(chain) {
 
   const [first] = orphans;
   return [...found, ...(loose.length ? loose.map((node) => problem('error', node, 'is designed, and no component in the code (PCMP) builds it: add this ID to the '
-    + `"deps" of the one that does${first ? `. ${listNames(orphans)} ${orphans.length > 1 ? 'name' : 'names'} no design` : ''}. If the code has it already, write its ID and its file into "uses" of the one that uses it`))
+    + `"deps" of the one that does. The ID of its screen is not enough${first ? `. ${listNames(orphans)} ${orphans.length > 1 ? 'name' : 'names'} no design` : ''}. `
+    + `If the code has it already, name it with its file in handoff-notes.md, such as "${node.id.slice(0, node.id.lastIndexOf('-'))}: src/ui/…"`))
     : orphans.map((node) => problem('error', node, 'names nothing that it is for: add the ID of the component (CMP) that it builds, or of its request (API), to "deps"')))];
 }
 
@@ -214,6 +227,23 @@ function checkTests({ root, nodes, feature, readText, listFiles }) {
   return found;
 }
 
+// ---- A handoff that is signed already
+
+/** What is left to do when the signatures of the handoff itself still hold: only something before it is open. */
+const WAITING = ['blocked', 'held'];
+
+/**
+ * Closing a gap in the nodes would end the signature of the handoff. While that holds, a gap is a note. As soon as somebody has to sign
+ * again for another reason, it is an error, because then it costs no more to close it.
+ */
+function easeSigned(found, { root, slug }) {
+  if (!found.some(({ severity }) => severity === 'error')) return found;
+  const { status, needs } = deriveFeature(root, slug).checkpoints.handoff;
+  if (status !== 'waived' && !needs.every(({ kind }) => WAITING.includes(kind))) return found;
+  return found.map((one) => (one.severity === 'note' ? one
+    : { ...one, severity: 'note', message: `${one.message}. The handoff is signed like this, so close the gap when it changes next` }));
+}
+
 /**
  * Each part of a feature names what it is for, from the test back to the requirement. A link is only missing when its step has begun:
  * the first node of the next kind is there. Work that signs no design has only the last link.
@@ -223,7 +253,7 @@ function check(context) {
   const tests = checkTests(context);
   if (![...DESIGNED, 'unknown'].includes(context.changeType)) return tests;
   const chain = createChain(context);
-  return [...checkScreens(chain), ...checkComponents(chain), ...checkCriteria(chain), ...tests];
+  return [...easeSigned([...checkScreens(chain), ...checkComponents(chain), ...checkCriteria(chain)], context), ...tests];
 }
 
 module.exports = { rule: 'trace', check };
