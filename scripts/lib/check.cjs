@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PROJECT, featureDir, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
+const { checkBaselines } = require('./check-baselines.cjs');
 const { uiChanges } = require('./check-claims.cjs');
 const { checkRepairs, statusCommand } = require('./check-repairs.cjs');
 const { checkUi, uncheckedWarnings } = require('./check-ui.cjs');
@@ -166,7 +167,7 @@ function runCheck(root, { base, approvers }) {
     warnings.push(...unmatchedEntries(root, config.ui.include, () => change.files)
       .map((entry) => `${CONFIG_FILE}: ${describeUnmatched(entry)}`));
     warnings.push(...uncheckedWarnings(root, change, head, isUi));
-    errors.push(...checkRepairs(change, ui, head, retired));
+    errors.push(...checkRepairs(change, ui, head, retired), ...checkBaselines(root, change, head));
   }
   return {
     ok: !errors.length, errors: [...new Set(errors)], warnings: [...new Set(warnings)], project: change.prefix,
