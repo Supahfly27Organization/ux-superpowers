@@ -12,7 +12,7 @@ then "everything". A `critical` or `major` problem seen elsewhere still counts.
 
 ## Read
 
-The feature is in `docs/ux-superpowers/features/<feature>/`, shared files are in `docs/ux-superpowers/project/`.
+The feature is in `docs/ux-superpowers/features/<feature>/`, shared files are in `docs/ux-superpowers/project/`. In `findings/`, the newest file with an `id` counts.
 
 1. Read in the `*.json` files the code components (`PCMP`) with their `files`, acceptance criteria (`AC`), contracts (`API`),
    designed components, tokens, texts, and the states of the screens (`SCR`).
