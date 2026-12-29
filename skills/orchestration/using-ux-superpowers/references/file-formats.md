@@ -386,7 +386,8 @@ A finding on the design is `fixed` only when the design shows the answer. One th
 person agreed to that, and goes into the design with its next change. Otherwise the signed prototype and the app differ, and nobody sees it.
 
 In the tool, `major` and `minor` findings stop nothing, but a review with an open `major` one says `fail`, and that does.
-`ux status <feature>` lists all open ones, and the person who signs sees them in the request, with the latest result of each review. A code stays valid when a review or a finding that is not critical is recorded later.
+`ux status <feature>` lists all open ones, and the person who signs sees them in the request, with the latest result of each review.
+A code stays valid when a review or a finding that is not critical is recorded later.
 
 When both reviews have passed, ask for the approval:
 
@@ -458,7 +459,7 @@ refused without `--verdict`, and for a `pass` without a report while the feature
 as a bug fix, can pass with `--verdict` alone, when `ux-qa` checked it by its own steps with screenshots.
 
 Before you tell the person that a feature is verified, tell them the open findings, and critical and major ones left as they are.
-`ux status <feature>` lists both. `major` ones stop no checkpoint.
+`ux status <feature>` lists both. An open `major` one stops the checkpoint only through the review that says `fail` because of it.
 
 The files of the `PCMP` nodes are included automatically and must exist. Changing one of them makes the evidence out of date.
 Add other files with `--source`, for example `--source "src/orders/**"`. A feature without `PCMP` nodes needs `--source` in all three

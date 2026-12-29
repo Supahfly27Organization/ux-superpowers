@@ -42,8 +42,8 @@ Build the approved design with the parts and rules of the project, and say where
 
    A finding says what the design shows, what the code does and why. One finding for each decision, so that each can be closed by
    itself. Never edit the design to match the code.
-7. **A second finding in the same place** means that the part is built wrong. Look for the cause and rebuild it, with tests for each
-   order in which its events can come. Do not patch it again.
+7. **A second finding with the same cause** means that the part is built wrong. Rebuild it, with tests for each order in which its
+   events can come. Do not patch it again.
 
 ## Write
 
