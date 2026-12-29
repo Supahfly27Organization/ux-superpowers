@@ -34,11 +34,12 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Track | Tasks | State |
 |---|---|---|
 | First | 25 stop rule and early trials | Done and reviewed. The design reviewer now finds an empty wide window and a broken order, in one trial. Tasks 13 and 26 try it again |
-| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts, 12 look and design system, 13 Claude Design and wide prototypes (tried with the owner in their Claude account on 2026-12-29: 24 of 24 pictures came back, a comment approves nothing). In progress: 14 reviews and usability |
-| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests, 18 tests. In review: 20 performance and hooks. In progress: 19 from design to code |
+| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts, 12 look and design system, 13 Claude Design and wide prototypes (tried with the owner in their Claude account on 2026-12-29: 24 of 24 pictures came back, a comment approves nothing). 14 reviews and usability: reviewed, being corrected |
+| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests, 18 tests, 20 performance and hooks. 19 from design to code: reviewed, being corrected |
 | Core | 21 | Done and reviewed. The CI check ran on GitHub: an approved change passed, an unapproved one was stopped |
-| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 done and reviewed, 28 waits for 14 and 19 |
+| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 done and reviewed. 28: the page is built and reviewed, being corrected; its trial with a shop in three sessions follows |
 | Last | 26 the example with a wide layout | Waits for the tracks |
+| Part 4, started early | 22 playbooks, 23 evaluation, 24 release and final review | 22 and the free part of 23 are reviewed and being corrected. The free part of 24 has started. No evaluation run yet; the owner is asked before the larger ones |
 
 Progress, review results and rulings are in the local ledger
 `.superpowers/sdd/2026-12-28-milestones-2-3-ux-and-frontend/progress.md`, which is not committed.

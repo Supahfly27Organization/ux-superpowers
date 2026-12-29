@@ -1,7 +1,8 @@
 # Rules for `ux lint`
 
 Each `.cjs` file in `scripts/lib/lint/` is one rule and found by itself. It exports `rule`, its name, and `check(context)`,
-which returns a list of problems. It writes nothing, starts nothing and does not change the context.
+which returns a list of problems. It writes, starts and changes nothing. `afterEdit(context)`, if exported, runs after each edit of a
+component: its quick errors, with only the `PCMP` nodes that list the file.
 
 ## A problem
 
@@ -13,7 +14,7 @@ which returns a list of problems. It writes nothing, starts nothing and does not
 | `message` | What is wrong and what to do |
 | `severity` | `error` or `note`. Only errors give exit code 1 and appear in `ux request` |
 
-Lint adds the name of the rule. A problem in another form and a rule that throws become errors of the rule.
+Lint adds the name of the rule. Another form, or a rule that throws, is an error of the rule.
 
 ## The context
 
@@ -25,16 +26,16 @@ Lint adds the name of the rule. A problem in another form and a rule that throws
 | `nodes` | A Map from ID to node, with the nodes of the project too |
 | `config` | The configuration with its defaults |
 | `readText(path)` | A file's text, see below |
-| `listFiles()` | The project's files as `[{ file, reason }]`. Skip one with a `reason` |
-| `root` | The project folder. Never put it in a message |
+| `listFiles()` | The project's files as `[{ file, reason }]`. Skip those with a `reason`. Not in `afterEdit` |
+| `root` | The project folder. Never in a message |
 
 **A node** has `id`, `kind`, `deps`, `file` (where it is defined), `scope` (`feature` or `project`) and `data`. `data` holds the
 fields as written, such as `data.files` or `data.strings`. Only fields in `schemas/nodes.schema.json` have a known form: check
 any other before you use it. `deps` names other nodes, such as the screen of a `WIRE`: see the [table of
 kinds](../skills/orchestration/using-ux-superpowers/references/file-formats.md#kinds-and-dependencies).
 
-A document has the kind `DOC`, its type in `data.kind`, such as `brief`, and its own path in `file`. The personality is the node
-`DOC-personality-root`, if there is one.
+A document has the kind `DOC`, its type in `data.kind`, such as `brief`, and its own path in `file`. The personality is
+`DOC-personality-root`.
 
 **Report only what the run is about.** For a feature, that is the nodes with the scope `feature` and the files they list; project
 nodes are context. For `project`, it is the project's nodes.
@@ -54,13 +55,13 @@ wrong place, missing documents, prototypes and wireframes, and listed files that
 the project. A run for a feature also reports a broken configuration or project file.
 
 **Not reported:** a missing file of a `PCMP`, whose code may not be written yet, and a dependency on a node that does not exist.
-Leave that one to `ux status`.
+Leave it to `ux status`.
 
 ## Tests
 
-A new rule changes no other rule's tests, so look only at yours.
+Look only at the problems of your own rule.
 `tests/helpers.cjs` has `makeFeature`, a complete feature with `addNodes` and `editNode`, and `makeNode`. `examples/checkout` stays
-without errors: if your rule finds one there, extend the example.
+without errors: extend it if needed.
 
 ## Example
 

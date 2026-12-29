@@ -161,23 +161,25 @@ function moduleProblems(files, listed, readText) {
   });
 }
 
-/**
- * The code of a component uses the names of tokens, and its contract says where an existing component was looked for.
- * Only what is certainly shown is an error: a raw color, a foreign text size and a foreign typeface.
- */
-function check(context) {
+/** The components that the run is about, their files, and those of the files that hold no tokens themselves. */
+function readCode(context) {
   const { slug, changeType, nodes } = context;
   const scope = slug === 'project' ? 'project' : 'feature';
   const all = [...nodes.values()];
   const components = all.filter((node) => node.scope === scope && node.kind === 'PCMP');
   const tokens = all.filter(({ kind }) => kind === 'TOK');
   const tokenFiles = new Set(tokens.flatMap(({ data }) => data.files ?? []).map(normalize));
-  const isStrict = COMPLETE.includes(changeType);
-
   const files = readFiles(components, context, tokenFiles);
-  const known = knownColors(nodes);
+  return { all, components, tokens, files, inCode: files.filter(({ holdsTokens }) => !holdsTokens), isStrict: COMPLETE.includes(changeType), known: knownColors(nodes) };
+}
+
+/**
+ * The code of a component uses the names of tokens, and its contract says where an existing component was looked for.
+ * Only what is certainly shown is an error: a raw color, a foreign text size and a foreign typeface.
+ */
+function check(context) {
+  const { all, components, tokens, files, inCode, isStrict, known } = readCode(context);
   const allowed = spacingValues(tokens, files);
-  const inCode = files.filter(({ holdsTokens }) => !holdsTokens);
   const listed = new Set(all.filter(({ kind }) => kind === 'PCMP').flatMap(({ data }) => data.files ?? []).map(normalize));
   return [
     ...(isStrict ? [...contractProblems(components), ...moduleProblems(files, listed, context.readText)] : []),
@@ -186,4 +188,4 @@ function check(context) {
   ];
 }
 
-module.exports = { rule: 'components', check, colorProblems, spacingProblem, spacingValues };
+module.exports = { rule: 'components', check, afterEdit, colorProblems, spacingProblem, spacingValues };
