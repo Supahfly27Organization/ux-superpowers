@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { findUnknownColors } = require('../scripts/lib/browser-colors.cjs');
 const { makeFeature, makeNode } = require('./helpers.cjs');
 
@@ -57,4 +59,10 @@ test('without color tokens there is nothing to compare with, which is no pass', 
   feature.edit('tokens.json', (data) => { data.nodes = data.nodes.filter(({ kind }) => kind !== 'TOK'); }, 'project');
   await assert.rejects(findUnknownColors(pageWith([]), { root: feature.root, feature: 'checkout' }), /no color among its TOK nodes/);
   await assert.rejects(findUnknownColors(pageWith([]), { root: feature.root, feature: 'other' }), /other/);
+});
+
+test('the skill that uses the script names it where it is', () => {
+  const skill = fs.readFileSync(path.join(__dirname, '../skills/ux/ux-verification/SKILL.md'), 'utf8');
+  const [, file] = /\$\{CLAUDE_PLUGIN_ROOT\}\/(\S+browser-colors\.cjs)/.exec(skill) ?? assert.fail('it is not named');
+  assert.equal(path.resolve(__dirname, '..', file), require.resolve('../scripts/lib/browser-colors.cjs'));
 });
