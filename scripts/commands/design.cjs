@@ -6,7 +6,7 @@ const { quoteName } = require('../lib/design-names.cjs');
 const { changedSince, requestDesign } = require('../lib/design-request.cjs');
 const { changedSinceRevision, readReturn, storeReturn } = require('../lib/design-return.cjs');
 const { featureDir } = require('../lib/artifacts.cjs');
-const { FIDELITIES, readRequest, readRevision, requestDir, revisionsDir } = require('../lib/design-store.cjs');
+const { FIDELITIES, readRequest, readRevision, requestDir, requestsDir, revisionsDir } = require('../lib/design-store.cjs');
 const { MAX_TEXT_BYTES } = require('../lib/lint.cjs');
 const { findIgnored } = require('../lib/git-ignored.cjs');
 const { pathKey, realPath, toRel, uxCommand } = require('../lib/paths.cjs');
@@ -153,7 +153,7 @@ function readLink(link) {
 
 /**
  * Taking in a folder that the requests are in would store them inside themselves. And a page of the project would become a design from
- * outside, in which ux lint asks nobody to correct anything.
+ * outside, in which ux lint asks nobody to correct anything. The files of a revision are one already: whoever has only these can lower a claim.
  */
 function assertElsewhere(root, slug, source, folder) {
   const inside = (folder, file) => `${pathKey(realPath(file))}/`.startsWith(`${pathKey(realPath(folder))}/`);
@@ -161,7 +161,8 @@ function assertElsewhere(root, slug, source, folder) {
   if (inside(source, folder)) {
     throw misuse(`${quoteName(path.basename(source))} holds a design request. Put the design into a folder of its own`);
   }
-  if (inside(featureDir(root, slug), source)) {
+  const isRevision = /^\d+\/revisions\/\d+\/files$/.test(path.relative(realPath(requestsDir(root, slug)), realPath(source)).split(path.sep).join('/'));
+  if (!isRevision && inside(featureDir(root, slug), source)) {
     throw misuse(`${quoteName(path.basename(source))} is in the folder of this feature, so it is the project's own work, and ux lint would stop asking for `
       + 'corrections in it. Only a design that came from outside can be imported');
   }

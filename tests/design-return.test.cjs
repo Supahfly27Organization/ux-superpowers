@@ -520,6 +520,20 @@ test('a design in the folder of the feature itself is refused', (t) => {
   }
 });
 
+test('the stored files of a revision can be imported again, to see the fidelity that counts or to lower it', (t) => {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'ui.css': 'a{}' });
+  f.import(f.back.root, '--fidelity', 'source');
+  const files = path.join(f.revisions, '1/files');
+  const again = f.import(files);
+  assert.equal(again.exit, 0, again.out);
+  assert.match(again.out, /These files are revision 1 already, nothing was stored[^]*Fidelity: source\n/);
+  const lowered = f.import(files, '--fidelity', 'image');
+  assert.equal(lowered.exit, 0, lowered.out);
+  assert.match(lowered.out, /Corrected: nothing in revision 1 counts for more than image any more/);
+  assert.equal(readRevision(f.root, 'checkout', 1, 1).data.fidelity, 'image');
+  assert.deepEqual(f.list(), ['1']);
+});
+
 test('a packed file beside its files is refused with what to do', (t) => {
   const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'source.zip': 'x' });
   assertExitOne(f.import(), /"source\.zip" is a packed file\. Unpack it, take it out of the folder, then import the folder/);
