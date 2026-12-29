@@ -77,7 +77,7 @@
   {
     "name": "ux-handoff", "module": "ux", "agent": "ux-architect",
     "reads": ["REQ", "SCR", "CMP", "PROTO"], "optional": ["TOK", "COPY", "frontend-architecture.md"],
-    "writes": ["handoff.md", "AC", "API", "PCMP"], "records": []
+    "writes": ["handoff-notes.md", "AC", "API", "PCMP"], "records": []
   },
   {
     "name": "ux-verification", "module": "ux", "agent": "ux-qa",

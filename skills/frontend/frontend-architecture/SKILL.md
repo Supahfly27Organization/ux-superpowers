@@ -20,7 +20,8 @@ You decide only what nobody has decided yet.
 ## Do
 
 1. **Start with the profile** that `ux stack` names: its README, `structure.md`, and another topic only where something has to be decided.
-   Rules for a version that is not installed do not count. Without a profile, go by the code.
+   In a new product it names none: read `${CLAUDE_PLUGIN_ROOT}/profiles/<framework>/README.md` as soon as that framework is prescribed or
+   considered. So far there is `react-vite`. Rules for a version that is not installed do not count. Without a profile, go by the code.
 2. **Describe the code, not what is written about it.** For folders, state, data, styling and tests, open two or more places each. What most
    of the code does is the rule. What differs is an exception: note its file, so that nobody copies it.
 3. **Sort each statement** into one of three:
@@ -57,7 +58,8 @@ You decide only what nobody has decided yet.
 7. **Exceptions:** files that differ and are no model
 8. **Open:** question, who decides, what holds until then
 
-With several clients, one file has a part for each client. Change no code and no other document, and install nothing.
+With several clients, describe all of them, each in its own part. If nobody said which ones count, ask that under Open.
+Change no code and no other document, and install nothing.
 
 In your reply: what you found for the next feature, faults in the code, and which commands you ran with what result.
 
@@ -75,4 +77,3 @@ Main session: `ux lint project`, then `ux request project foundation`. The perso
 
 - A requirement does not fit the stack, such as pages that a server has to draw. Name both.
 - The person wants to upgrade, or to replace a part. That is a task of its own, with its own tests. Describe what is there today.
-- The project has several clients, and nobody said which ones count.
