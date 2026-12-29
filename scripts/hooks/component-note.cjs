@@ -1,7 +1,7 @@
 'use strict';
 
 const { PROJECT } = require('../lib/artifacts.cjs');
-const { isError, lint } = require('../lib/lint.cjs');
+const { describeProblem, isError, lint } = require('../lib/lint.cjs');
 const { fileMatcher, uxCommand } = require('../lib/paths.cjs');
 const { isFirstForFile } = require('../lib/session.cjs');
 const { listOf, nameOf, placeOf, quote, safeOwner } = require('./shared.cjs');
@@ -17,17 +17,20 @@ function listingOwners(root, nodes, isFile) {
   return [...new Set(listing.map(({ scope, file }) => (scope === 'project' ? PROJECT : placeOf(root, file)?.owner)).filter(Boolean))];
 }
 
-/** The errors of the quick rules in this file, each once, and the owners that have them. */
+/** The errors of the quick rules in this file, each once, and the owners that have them. A rule that fails gets one line on stderr. */
 function findErrors(root, owners, isFile) {
   const end = Date.now() + MAX_MS;
   const found = new Map();
   const having = [];
+  const failed = new Set();
+  const onFailure = (problem) => failed.add(describeProblem(problem));
   for (const owner of owners) {
     if (Date.now() >= end) break;
-    const errors = lint(root, owner, { isFile }).filter((problem) => isError(problem) && problem.file && isFile(problem.file));
+    const errors = lint(root, owner, { isFile, onFailure }).filter((problem) => isError(problem) && problem.file && isFile(problem.file));
     if (errors.length) having.push(owner);
     for (const { rule, line, message } of errors) found.set(JSON.stringify([rule, line, message]), { line, message });
   }
+  for (const text of failed) process.stderr.write(`ux-superpowers post-tool-use: ${text}\n`);
   return { errors: [...found.values()].sort((a, b) => (a.line ?? 0) - (b.line ?? 0)), having };
 }
 

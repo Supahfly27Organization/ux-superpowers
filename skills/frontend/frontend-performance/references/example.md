@@ -12,8 +12,8 @@ to a quarter and a slow network.
 ## The measurement
 
 `node tools/measure.mjs http://localhost:4173`. It opens each page seven times with an empty cache and reads LCP. For a click it reads the
-`duration` of its `event` entry (`PerformanceObserver`), and then waits until the new content is there. Production build, Chromium, laptop with
-8 cores, the club's 140 tours, nothing else running.
+longest `duration` of its `event` entries (`PerformanceObserver` with `durationThreshold: 16`), and then waits until the new content is
+there. Production build, Chromium, laptop with 8 cores, the club's 140 tours, nothing else running.
 
 | Action | Limit | Before: median, slowest | After: median, slowest |
 |---|---|---|---|
@@ -22,7 +22,8 @@ to a quarter and a slow network.
 | Change the day, slowed: the page reacts | 200 ms | 620 ms, 700 ms | 80 ms, 110 ms |
 | Change the day, slowed: all stages are there | none | 640 ms, 720 ms | 480 ms, 560 ms |
 | Open the huts, slowed | 2.5 s | 1.2 s, 1.3 s | not changed |
-| Filter the huts, slowed | 200 ms | 40 ms, 60 ms | not changed |
+| Filter the huts, slowed: the page reacts | 200 ms | 40 ms, 60 ms | not changed |
+| Filter the huts, slowed: the list is there | none | 40 ms, 60 ms | not changed |
 
 ## The cause
 

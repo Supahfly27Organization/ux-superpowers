@@ -139,6 +139,7 @@ many more there are:
 - Doubtful results, the notes of `ux lint`, are left out. A component that only a bug fix lists has no errors about colors. When a
   finished feature lists it too, they come, and the note says that only the own change is meant. It never asks for a design.
 - With the mode `off` there are no errors.
+- A rule whose quick check fails writes one line to stderr. The rest of the note comes all the same.
 - When many features list the same file, the hook starts on no further one after 2 seconds. `ux lint <feature>` always checks everything.
 
 ### SubagentStart

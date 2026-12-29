@@ -4,6 +4,7 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { describeStacks } = require('../scripts/hooks/session-start.cjs');
 const { scanStacks } = require('../scripts/lib/stack.cjs');
@@ -223,6 +224,28 @@ describe('hooks for frontend work', { concurrency: 8 }, () => {
     const text = contextOf(await edit(project, FORM, formWith('#ff0000')));
     assert.match(text, /has 1 error\b/);
     assert.doesNotMatch(text, /screens\.json/);
+  });
+
+  it('each rule whose afterEdit fails gives one line on stderr, and the rest of the note is still there', (t) => {
+    const project = setup(t, { make: makeApprovedFeature });
+    project.addFeature('refund');
+    project.editNode('handoff.json', 'PCMP-payform-aaaa', { contract: { searched: ['src/'] } }, 'refund');
+    const plugin = fs.mkdtempSync(path.join(os.tmpdir(), 'ux-plugin-'));
+    t.after(() => fs.rmSync(plugin, { recursive: true, force: true }));
+    for (const name of ['scripts', 'schemas', 'references']) fs.cpSync(path.join(__dirname, '..', name), path.join(plugin, name), { recursive: true });
+    fs.writeFileSync(path.join(plugin, 'scripts/lib/lint/zz.cjs'),
+      "module.exports = { rule: 'broken', check: () => [], afterEdit: () => { throw new Error('boom\\nmore'); } };\n");
+    fs.writeFileSync(path.join(plugin, 'scripts/lib/lint/zy.cjs'), "module.exports = { rule: 'empty', check: () => [], afterEdit: () => [null] };\n");
+    project.write(FORM, formWith('#ff0000'));
+    const input = { session_id: 's-1', cwd: project.root, tool_name: 'Edit', tool_input: { file_path: at(project, FORM) } };
+    const { status, stdout, stderr } = spawnSync(process.execPath, [path.join(plugin, 'scripts/hook.cjs'), 'post-tool-use'],
+      { cwd: project.root, input: JSON.stringify(input), encoding: 'utf8' });
+    assert.equal(status, 0);
+    assert.equal(stderr, 'ux-superpowers post-tool-use: empty: The rule returned a problem that cannot be used: it is not an object\n'
+      + 'ux-superpowers post-tool-use: broken: The rule could not run: boom\n');
+    const text = contextOf(JSON.parse(stdout));
+    assert.match(text, /has 1 error\b[^]*raw color #ff0000/);
+    assert.match(text, /out of date/);
   });
 
   it('a shared component keeps its errors when the features cannot be read', async (t) => {

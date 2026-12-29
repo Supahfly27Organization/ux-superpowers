@@ -127,19 +127,23 @@ function toProblem(rule, problem) {
 
 /**
  * The problems that one rule finds. A rule that fails is a problem itself, so that the others still run. After an edit only its
- * quick part runs, if it has one.
+ * quick part runs, if it has one. A failure has no file, so the note after an edit would drop it: `onFailure` gets it then.
  */
-function runRule(file, context, isAfterEdit) {
+function runRule(file, context, { isAfterEdit, onFailure }) {
   let name = path.basename(file, '.cjs');
+  const report = (problem) => {
+    if (isAfterEdit) onFailure?.(problem);
+    return problem;
+  };
   try {
     const { rule, check, afterEdit } = require(file);
     if (isAfterEdit && !afterEdit) return [];
     if (isText(rule)) name = rule;
     const found = isAfterEdit ? afterEdit(context) : check(context);
     if (!Array.isArray(found)) throw new Error('check must return a list of problems');
-    return Array.from(found, (problem) => toProblem(name, problem));
+    return Array.from(found, (problem) => (explainUnusable(problem) ? report(toProblem(name, problem)) : toProblem(name, problem)));
   } catch (error) {
-    return [failure(name, `The rule could not run: ${explainFailure(error, context.root)}`)];
+    return [report(failure(name, `The rule could not run: ${explainFailure(error, context.root)}`))];
   }
 }
 
@@ -201,11 +205,12 @@ function easeImported(problem, { nodes, imported }) {
  * Problems of the files themselves have the rule "files".
  *
  * `isFile` is for the hook after an edit: a function that knows the edited file by its path. Because a person waits for it, each
- * rule then runs only its `afterEdit`, without `listFiles`, and components that do not list the file are left out.
+ * rule then runs only its `afterEdit`, without `listFiles`, and components that do not list the file are left out. `onFailure`
+ * gets the problem of each rule that fails in such a run.
  *
  * To add a rule, add a file to the folder `lint`. docs/lint-rules.md says what it gets and returns.
  */
-function lint(root, slug, { folder = RULES, isFile = null } = {}) {
+function lint(root, slug, { folder = RULES, isFile = null, onFailure } = {}) {
   const loaded = slug === PROJECT ? loadProject(root) : loadFeature(root, slug);
   const isOther = ({ kind, data }) => kind === 'PCMP' && !(data.files ?? []).some(isFile);
   if (isFile) loaded.nodes = new Map([...loaded.nodes].filter(([, node]) => !isOther(node)));
@@ -227,7 +232,7 @@ function lint(root, slug, { folder = RULES, isFile = null } = {}) {
   const { imported, broken } = readImported(root, slug, nodes);
   return [
     ...fileProblems(root, loaded, { configErrors: errors, scope: slug === PROJECT ? 'project' : 'feature', read, broken }),
-    ...names.flatMap((name) => runRule(path.join(folder, name), context, isFile !== null)),
+    ...names.flatMap((name) => runRule(path.join(folder, name), context, { isAfterEdit: isFile !== null, onFailure })),
   ].map((problem) => easeImported(problem, { nodes, imported }));
 }
 

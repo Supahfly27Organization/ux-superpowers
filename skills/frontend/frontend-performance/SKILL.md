@@ -35,7 +35,7 @@ design change: see "Stop when".
    Note median, slowest run, computer, browser, size of the data, network, and whether the cache was empty.
    Every wait has an end. For slower computers, repeat the main actions with a slowed processor.
    If the runs differ by more than what you gained, you know nothing yet.
-4. **Inside the limit? Leave that page alone.** Give the numbers, and what else could make it feel slow.
+4. **Inside the limit, and the finished result quick? Leave that page alone.** Give the numbers, and what else could make it feel slow.
 5. **Before the first change, record what the slow part does today:**
    - the keys, and where the focus is after an action
    - what a screen reader gets: the number and order of the roles in the accessibility tree
@@ -75,7 +75,7 @@ Then `ux status <feature>`.
 
 ## Done when
 
-- Each action has both numbers, before and after, from the same script.
+- Each action has both numbers, before and after.
 - Each action is inside its limit, or the report says who decides.
 - Nothing of step 5 is worse, or a person agreed to it.
 - No file of a fast page changed.
