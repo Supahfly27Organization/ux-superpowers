@@ -161,7 +161,10 @@ describe('each playbook', () => {
         ['rows 14 and 15', hasSkill('ux-critique'), hasSkill('accessibility-review')], ['rows 16, 17 and 19', handoff, code, tests],
         ['row 19', tests], ['row 19', tests], ['rows 20 and 21', isReviewed, hasSkill('ux-verification')],
       ],
-      redesign: [['row 25', hasSkill('ux-verification')], ['rows 11 and 12', look, hasSkill('design-system')]],
+      redesign: [
+        ['row 25', hasSkill('ux-verification')], ['rows 11 and 12', look, hasSkill('design-system')],
+        ['row 20', handoff], ['row 21', code], ['row 25', hasSkill('ux-verification')],
+      ],
       audit: [['Rows 3 to 5', hasSkill('ux-critique'), hasSkill('usability-testing')]],
     };
     for (const name of NAMES) {
@@ -331,6 +334,13 @@ describe('what is special about one kind of work', () => {
   it('a redesign starts with an audit', () => {
     const line = read(fileOf('redesign')).split('\n').find((text) => text.startsWith('| 1 |'));
     assert.match(line, /\]\(audit\.md\)/);
+  });
+
+  // check-takeover.test.cjs does what it says.
+  it('a redesign takes the code over from the old feature, after its handoff and before the code', () => {
+    const part = partOf('redesign', 'The feature that these screens come from');
+    assert.match(part, /after its handoff has passed \(row 20\) and before the code \(row 21\)/i);
+    for (const word of ['`PCMP`', '`AC`', '`sources`', '`"outOfScope": true`', '`structure`', '`handoff`']) assert.ok(part.includes(word), word);
   });
 
   it('an audit changes nothing: its skills write no design and no code, and nobody signs', () => {

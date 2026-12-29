@@ -2,9 +2,8 @@
 
 ## When
 
-Screens that exist get a better structure, a better way through, or another look. The audit comes first, so that the work starts from what
-is wrong and not from taste. Then create the work with `--type redesign`. The person signs twice, or three times if something shared
-changes.
+Screens that exist get a better structure, a better way through, or another look. The audit comes first. Then create the
+work with `--type redesign`. The person signs twice, or three times if something shared changes, and once more for an old feature that keeps some of its screens.
 
 A skill that ends with a review or a request that has a row of its own here waits for that row.
 
@@ -37,13 +36,24 @@ there that it is solved. Do that after row 25: `ux finding <audit> --id <finding
 | 13 | Signature, if something shared is new or changed | all | Main session | What all features share | Signs `foundation` |
 | 14 | Signature | all | Main session | The changed screens | Signs `structure`, with the brief in it |
 
-- **Go by these rows, not by `ux status`,** as long as rows 11 and 12 are open. It does not know that the look may change, and can ask for a
-  signature too early.
-- **Large redesigns go in parts,** such as one area of the app after the other, each as a feature of its own. The look is chosen
+- **Until rows 11 and 12 are done, go by the rows.** `ux status` does not know that the look may change, and can ask too early.
+- **Large redesigns go in parts,** each as a feature of its own. The look is chosen
   once, with the first part.
 - **A changed token or component also changes screens that nobody redesigns.** Name them to the person before they sign `foundation`.
 - **If somebody outside draws,** the request carries nothing of the app by itself. Tell the person to add pictures of two or three existing
   screens and of `project/system.html`, and to say what may change in them.
+
+## The feature that these screens come from
+
+The old feature still claims the code, so in `block` `ux check` refuses the redesign. It takes the code over after its handoff has passed (row
+20) and before the code (row 21). Only the files in its `PCMP` nodes can be taken over.
+
+- **Nothing of the old feature is left:** delete its folder.
+- **Some of its screens stay:** in the old folder,
+  - take the files out of the `PCMP` nodes, and remove empty ones and the `AC` nodes of the redesigned screens;
+  - let `sources` match only the code that stays;
+  - mark each requirement without an `AC` as `"outOfScope": true`. The person signs `structure` again;
+  - have an agent sign `handoff` again, and after row 25 run the checks again.
 
 ## From the texts to the running app
 
