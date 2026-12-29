@@ -34,17 +34,33 @@ over its look:** it comes from this one shop, and yours comes from the interface
         "destructive-action": "A no ends the extra work. It can be changed until the mechanic starts, so there is no extra question"
       }
     },
-    { "id": "TOK-shop-aaaa", "kind": "TOK", "title": "Shop green: the ground behind the tag. Exists in src/styles/tokens.css", "deps": [], "name": "--color-shop", "value": "#12402f" },
-    { "id": "TOK-tag-aaaa", "kind": "TOK", "title": "New. Brown card: the tag", "deps": [], "name": "--color-tag", "value": "#e9d9a6" },
-    { "id": "TOK-ink-aaaa", "kind": "TOK", "title": "Near-black: text and main button. Exists in src/styles/tokens.css", "deps": [], "name": "--color-ink", "value": "#1d1a12" },
+    { "id": "TOK-shop-aaaa", "kind": "TOK", "title": "Shop green: the ground behind the tag", "deps": [],
+      "name": "--color-shop", "$type": "color", "$value": "#12402f", "places": ["src/styles/tokens.css:3"] },
+    { "id": "TOK-onshop-aaaa", "kind": "TOK", "title": "Text, lines and focus on the green", "deps": [],
+      "name": "--color-on-shop", "$type": "color", "$value": "#fff", "places": ["src/styles/tokens.css:4"], "pairs": [{ "on": "TOK-shop-aaaa", "use": "text" }] },
+    { "id": "TOK-ink-aaaa", "kind": "TOK", "title": "Near-black: text, main button and focus on the tag", "deps": [],
+      "name": "--color-ink", "$type": "color", "$value": "#1d1a12", "places": ["src/styles/tokens.css:5"],
+      "pairs": [{ "on": "TOK-tag-aaaa", "use": "text" }, { "on": "TOK-card-aaaa", "use": "text" }] },
+    { "id": "TOK-tag-aaaa", "kind": "TOK", "title": "New. Brown card: the tag, and text on the main button", "deps": [],
+      "name": "--color-tag", "$type": "color", "$value": "#e9d9a6", "pairs": [{ "on": "TOK-ink-aaaa", "use": "text" }] },
+    { "id": "TOK-card-aaaa", "kind": "TOK", "title": "New. White card: the tag of a bike that is ready, and the field", "deps": [],
+      "name": "--color-card", "$type": "color", "$value": "#f7f3e6" },
+    { "id": "TOK-inksoft-aaaa", "kind": "TOK", "title": "New. Which bike it is", "deps": [], "name": "--color-ink-soft", "$type": "color", "$value": "#57503a",
+      "pairs": [{ "on": "TOK-tag-aaaa", "use": "text" }, { "on": "TOK-card-aaaa", "use": "text" }] },
+    { "id": "TOK-string-aaaa", "kind": "TOK", "title": "New. The ring around the hole of the tag, only decoration", "deps": [],
+      "name": "--color-string", "$type": "color", "$value": "#c79a52" },
     {
-      "id": "TOK-marker-aaaa", "kind": "TOK", "title": "Typeface of the site, narrow and bold. Exists in src/styles/tokens.css", "deps": [],
-      "name": "--type-marker", "value": "Avenir Next Condensed, Roboto Condensed, Bahnschrift, Arial Narrow, sans-serif"
+      "id": "TOK-marker-aaaa", "kind": "TOK", "title": "Typeface of the site, narrow and bold", "deps": [], "name": "--type-marker", "$type": "fontFamily",
+      "$value": ["Avenir Next Condensed", "Roboto Condensed", "Bahnschrift", "Arial Narrow", "sans-serif"], "places": ["src/styles/tokens.css:9"]
     },
     {
       "id": "CMP-tag-aaaa", "kind": "CMP", "title": "Repair tag with the answer",
-      "deps": ["SCR-repair-aaaa", "TOK-tag-aaaa", "TOK-ink-aaaa", "TOK-marker-aaaa"],
+      "deps": ["SCR-repair-aaaa", "TOK-tag-aaaa", "TOK-card-aaaa", "TOK-string-aaaa", "TOK-ink-aaaa", "TOK-inksoft-aaaa", "TOK-marker-aaaa"],
       "variants": ["day", "question", "ready", "no day"], "rules": "The answer has at most four words. Ready turns the tag white"
+    },
+    {
+      "id": "CMP-past-aaaa", "kind": "CMP", "title": "List of what was done so far", "deps": ["SCR-repair-aaaa", "TOK-onshop-aaaa"],
+      "variants": ["behind a press", "open below", "open beside"], "rules": "The oldest line first. A state without a ticket has no list"
     },
     {
       "id": "CMP-button-aaaa", "kind": "CMP", "title": "Button", "deps": ["SCR-repair-aaaa", "TOK-ink-aaaa"],
@@ -52,11 +68,12 @@ over its look:** it comes from this one shop, and yours comes from the interface
     },
     {
       "id": "PROTO-repair-aaaa", "kind": "PROTO", "title": "Prototype of the repair screen",
-      "deps": ["SCR-repair-aaaa", "CMP-tag-aaaa", "CMP-button-aaaa", "TOK-shop-aaaa"],
+      "deps": ["SCR-repair-aaaa", "CMP-tag-aaaa", "CMP-past-aaaa", "CMP-button-aaaa", "TOK-shop-aaaa"],
       "files": ["docs/ux-superpowers/features/repair-status/prototype/repair.html"],
       "direction": {
         "inherits": "Header, green ground, near-black and the narrow bold typeface from src/styles/tokens.css. Buttons from src/ui/Button.tsx, square with a thick edge",
-        "new": "One part, the repair tag. Nothing on the site shows one large answer. It is the tag of brown card that hangs on the handlebar of each bike in the shop, and it says one thing as large as it fits: Thursday, Ready, We need your OK. It is made of the typeface and the near-black of the site, with one new color, the card",
+        "new": "Two parts. The first is the repair tag. Nothing on the site shows one large answer. It is the tag of brown card that hangs on the handlebar of each bike in the shop, and it says one thing as large as it fits: Thursday, Ready, We need your OK. It is made of the typeface and the near-black of the site, with four new colors: brown card, white card, the ring and a softer ink. The second is the list of what was done so far, in the white of the site",
+        "wide": "Answer and list side by side, because who calls from a desk asks what was done and what it costs. The layout changes at 62rem, where the longest line of the list fits beside the tag. Without a ticket there is one field and nothing to list, so the rest stays empty",
         "why": "People look for ten seconds. Everything hangs on the left edge in the order in which they ask: when, why, what now. No progress bar: nobody asked how far, only when. Not green for ready, because the ground is green and people who confuse colors would miss it: the word changes and the tag turns white",
         "volume": "Loud in the one word. Quiet in the question about the price: same tag, plain sentence, two buttons"
       }
@@ -67,13 +84,18 @@ over its look:** it comes from this one shop, and yours comes from the interface
 
 The `SCR` node is shown only to make the example complete. It stays in `screens.json`. The smaller tokens of the file are left out.
 
-Three of the four tokens and the button exist. The person sees in `new` what they agree to: one part and one color.
+Four of the eight tokens and the button exist. The person sees in `new` what they agree to: two parts and four colors. The first look was
+at the tokens of the site: white text and near-black already did every job that is not card.
 
 ## Screenshots
 
-`screenshots/default-390.png` and one for each other address at 390 pixels, then `default` and `question` at 768 and 1280. The file
-has thirteen addresses: the nine states that apply, and `question`, `answering`, `not-sent` and `thanks` around the question of the
-shop. `question` was drawn first, because it has the longest text and two buttons.
+`screenshots/default-390.png` and `default-1280.png`, and the same two for each other address, then `default` and `question` at 768. The
+file has thirteen addresses: the nine states that apply, and `question`, `answering`, `not-sent` and `thanks` around the question of the
+shop. `question` was drawn first, narrow and wide, because it has the longest text and two buttons. The other twelve came when both stood.
 
-What the first round of pictures showed, and what was changed: "Thursday" broke into two lines on the phone, so the size now follows
-the width of the screen. Next to the contact page, the buttons were rounder than those of the site: they are square now.
+What the first round of pictures showed, and what was changed:
+
+- The wide window was the phone, stretched: a tag of 960 pixels, a third of it empty, and the list behind a press. Now the list stands open
+  beside it.
+- "Thursday" broke into two lines on the phone, so the size now follows the width of the tag.
+- Next to the contact page, the buttons were rounder than those of the site: they are square now.
