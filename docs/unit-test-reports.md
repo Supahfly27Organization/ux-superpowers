@@ -19,7 +19,8 @@ The tag says what a test is for. It does not prove the criterion: that takes a [
 
 ## Run them and record the result
 
-Each line runs the tests, writes a report and prints the exit code. For Jest, the command is
+Each line runs the tests, writes a report and prints the exit code. Start it in the project folder, the one that holds
+`docs/ux-superpowers`: the path of a report counts from there, also in a project with several packages. For Jest, the command is
 `npx --no-install jest --ci --json --outputFile=unit-report-1.json`.
 
 ```bash
@@ -37,7 +38,8 @@ node <plugin>/scripts/ux.cjs evidence <feature> engineering-tests --tool <vitest
 ```
 
 - **Take a number that is not there yet,** for the report and the output. A run that breaks off writes no report, and an old one would be
-  judged in its place. After a result that is no pass, `ux` names the next free number. Add `unit-report-*` to the `.gitignore` of the project.
+  judged in its place. After a result that is no pass, `ux` names the next free number. Add `unit-report-*` to the
+  `.gitignore` of the project.
 - **Send the output to a file, not through a pipe.** After `| tail` or `| Select-Object -First 1` it is another number,
   mostly 0, whatever the tests did.
 - **Read the number in the same call.** In the next one it is lost. In PowerShell `$?` is only True or False: use `$LASTEXITCODE`.
@@ -71,10 +73,13 @@ A run does not count, whatever its tests say, when one of these is true:
 
 - It started before the last change of a covered file or of a test file in the report, or it lies in the future. A report that joins
   several runs is as old as the oldest of them.
-- A test file of the feature is not in the report. Tests for a browser are left out here. A file counts as one when it has the
-  default name of Cypress, `*.cy.js`, `.jsx`, `.ts` or `.tsx`, when it imports `@playwright/…`, `playwright` or `cypress`, or when it imports
-  by a relative path a file that does, at most two files away. Names that need the configuration, such as `@/fixtures`, are not followed. A file that itself imports Vitest, `@jest/globals` or Testing Library never counts
-  as one.
+- A test file of the feature is not in the report. Tests for a browser are left out here. A file counts as one when it
+  - has the default name of Cypress (`*.cy.js`, `.jsx`, `.ts`, `.tsx`) or lies below a folder `cypress`,
+  - imports `@playwright/…`, `playwright` or `cypress`,
+  - or imports by a relative path, over at most two files, a helper that imports `@playwright/…` or `cypress`.
+
+  A test that imports Vitest, `@jest/globals` or Testing Library never counts as one, and neither does one whose helper does, unless the
+  test itself shows that it is one. Names that need the configuration, such as `@/fixtures`, are not followed.
 - Snapshots were new or replaced. They were compared with nothing. Read them and run again.
 - The report names no test file of this project, or one that is gone.
 - Vitest is older than 2.1. Its report does not say anything about snapshots.
@@ -103,6 +108,8 @@ These rules apply to every report:
 - **Files that were left out and do not show that they belong to the feature,** also when their tag is put together from parts.
 - **Some changes after the run:** of code that neither a `PCMP` node nor `--source` names, of the configuration of the tests, or with a
   file time that was set back.
+- **Left-out unit tests that look like tests for a browser.** A test without an import of its tool is taken for one when it lies below a
+  folder `cypress`, or when it or its helper imports `@playwright/…` for another reason, such as a type.
 - **Whether a test checks anything.** An empty test passes. A reviewer has to read it.
 
 Whoever can write the report can also change it. The computed verdict prevents mistakes and hasty claims; it is not proof against a

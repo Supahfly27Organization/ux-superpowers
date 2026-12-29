@@ -434,6 +434,16 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
     assert.equal(await next('out/result-99999999999999999999.json'), 'out/result-99999999999999999999-1.json');
   });
 
+  it('says in which folder to run the tests again, because the report paths count from there', async (t) => {
+    const feature = setup(t);
+    feature.write('packages/app/unit-report-1.json', fixture('vitest-no-tests'));
+    const { out } = await ux(path.join(feature.root, 'packages/app'), 'evidence', 'checkout', 'engineering-tests', '--tool', 'vitest',
+      '--report', 'packages/app/unit-report-1.json', '--exit-code=0', '--by', 'developer');
+    const [, folder] = out.match(/^Next: solve this and run all tests again in "([^"]+)"/m) ?? [];
+    assert.equal(folder && fs.realpathSync.native(folder), fs.realpathSync.native(feature.root), out);
+    assert.match(out, /> "packages\/app\/unit-report-2\.txt"/);
+  });
+
   it('a verdict that is better than the computed one is refused, a worse one is recorded', async (t) => {
     const feature = setup(t);
     for (const [name, given] of [['vitest-failed', 'pass'], ['jest-flaky', 'pass'], ['jest-failed', 'blocked'], ['vitest-no-tests', 'pass']]) {
@@ -500,7 +510,23 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
       ['tests/pay.spec.tsx', "const Pay = ({ page }) => page;\ntest('pays @AC-pay-aaaa', () => { show(Pay); });", true],
       ['tests/pay.spec.tsx', "// Not with cypress\ntest('pays @AC-pay-aaaa', () => {});", true],
       ['e2e/pay.cy.spec.ts', "import '@testing-library/cypress/add-commands';\nit('pays @AC-pay-aaaa', () => { cy.visit('/'); });", false],
-      // Cypress tests normally import nothing. Only the default name of Cypress shows what they are.
+      // The name of a package in a text is no import.
+      ['tests/pay.spec.js', "test('pays @AC-pay-aaaa', () => { show(\"import { test } from '@playwright/test'\"); });", true],
+      ['tests/pay.spec.js', "const code = `\nimport { test } from '@playwright/test';\n`;\ntest('pays @AC-pay-aaaa', () => { show(code); });", true],
+      ['tests/pay.spec.js', "// import { test } from '@playwright/test';\ntest('pays @AC-pay-aaaa', () => {});", true],
+      ['e2e/pay.spec.ts', "import {\n  test,\n} from\n  \"@playwright/test\";\ntest('pays @AC-pay-aaaa', async () => {});", false],
+      ['e2e/pay.spec.js', "const { test } = require( '@playwright/test' );\ntest('pays @AC-pay-aaaa', async () => {});", false],
+      // A helper that only drives a browser says nothing about its test, and one with Vitest shows a unit test.
+      ['tests/pay.spec.js', `import './support';\n${PAYS}`, true, { 'tests/support.js': "import { chromium } from 'playwright';" }],
+      ['tests/pay.spec.js', `import './support';\n${PAYS}`, true, { 'tests/support.js': `import { vi } from 'vitest';\n${PLAYWRIGHT}` }],
+      ['tests/pay.spec.js', `import './support';\nimport './render';\n${PAYS}`, true,
+        { 'tests/support.js': PLAYWRIGHT, 'tests/render.js': "export * from '@testing-library/react';" }],
+      ['e2e/pay.spec.js', `import './support';\n${PAYS}`, false, { 'e2e/support.js': "import '@testing-library/cypress/add-commands';" }],
+      ['cypress/e2e/pay.spec.js', "it('pays @AC-pay-aaaa', () => { cy.visit('/'); });", false],
+      ['packages/app/cypress/e2e/pay.spec.js', "it('pays @AC-pay-aaaa', () => { cy.visit('/'); });", false],
+      ['cypress/unit/pay.spec.js', "import { it } from 'vitest';\nit('pays @AC-pay-aaaa', () => {});", true],
+      ['tests/not-cypress/pay.spec.js', "it('pays @AC-pay-aaaa', () => {});", true],
+      // Cypress tests normally import nothing. Only the default name or folder of Cypress shows what they are.
       ['src/__tests__/pay.cy.tsx', "it('pays @AC-pay-aaaa', () => { cy.visit('/'); });", false],
       ['src/__tests__/pay.cy.js', "it('pays @AC-pay-aaaa', () => { cy.visit('/'); });", false],
       ['src/__tests__/pay.cy.tsx', "import { it } from 'vitest';\nit('pays @AC-pay-aaaa', () => {});", true],

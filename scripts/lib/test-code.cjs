@@ -7,17 +7,21 @@ const path = require('node:path');
 
 /** Files above this size are generated, and nobody marked a test in them by hand. */
 const MAX_TEST_BYTES = 1024 * 1024;
+/** How long the word before the name in an import can be, with its spaces. */
+const MAX_IMPORT_WORD = 100;
 /** How many files a test may be away from the one that imports Playwright: fixtures often build on other fixtures. */
 const MAX_STEPS = 2;
 
 /** A string, a comment to the end of the line, or the start of another comment. A string also matches without its end. */
 const STRING_OR_COMMENT = /'(?:\\.|[^'\\\n])*'?|"(?:\\.|[^"\\\n])*"?|`(?:\\.|[^`\\])*`?|\/\/[^\n]*|\/\*/g;
-/** The package or file of an import, export or require. */
-const IMPORT = /\b(?:from|import|require)\s*(?:\(\s*)?['"`]([^'"`\n]+)['"`]/g;
+/** What stands before the name of the package or file in an import, an export or a require. */
+const BEFORE_IMPORT = /\b(?:from|import|(?:import|require)\s*\()\s*$/;
 const BROWSER_TOOL = /^(?:@playwright\/|(?:playwright|cypress|@testing-library\/cypress)(?:\/|$))/;
-/** The default name of a Cypress test. Such a test normally imports nothing. */
-const CYPRESS_FILE = /\.cy\.[jt]sx?$/i;
-/** A test with one of these packages runs in Vitest or Jest, whatever its helpers import. */
+/** In a helper, `playwright` alone only drives a browser, for whatever purpose. */
+const BROWSER_TOOL_OF_HELPER = /^(?:@playwright\/|(?:cypress|@testing-library\/cypress)(?:\/|$))/;
+/** The default name or folder of a Cypress test. Such a test normally imports nothing. */
+const CYPRESS_FILE = /\.cy\.[jt]sx?$|(?:^|\/)cypress\//i;
+/** A test that imports one of these packages, itself or in a helper, runs in Vitest or Jest. */
 const UNIT_TOOL = /^(?:(?:vitest|@jest\/globals)(?:\/|$)|@testing-library\/(?!cypress(?:\/|$)))/;
 const ENDINGS = ['', '.ts', '.tsx', '.js', '.jsx', '.mts', '.mjs', '.cts', '.cjs'];
 
@@ -37,31 +41,38 @@ function readTest(file) {
   }
 }
 
-/** The code without its comments. A start of a comment without an end is none: it is part of a regular expression. */
-function withoutComments(code) {
+/**
+ * The code without its comments, and the names that it imports. An import is only one outside of strings and comments.
+ * A start of a comment without an end is none: it is part of a regular expression.
+ */
+function readCode(text) {
   const kept = [];
-  const lastEnd = code.lastIndexOf('*/');
+  const imports = new Set();
+  const lastEnd = text.lastIndexOf('*/');
   let from = 0;
+  let before = 0;
   const tokens = new RegExp(STRING_OR_COMMENT);
-  for (let match = tokens.exec(code); match; match = tokens.exec(code)) {
+  for (let match = tokens.exec(text); match; match = tokens.exec(text)) {
+    const [token] = match;
     let end = tokens.lastIndex;
-    if (match[0] === '/*') {
-      if (lastEnd < end) continue;
-      end = code.indexOf('*/', end) + 2;
-    } else if (!match[0].startsWith('//')) continue;
-    kept.push(code.slice(from, match.index));
-    from = end;
-    tokens.lastIndex = end;
+    if (token === '/*' && lastEnd < end) continue;
+    if (token.startsWith('/')) {
+      if (token === '/*') end = text.indexOf('*/', end) + 2;
+      kept.push(text.slice(from, match.index));
+      from = end;
+      tokens.lastIndex = end;
+    } else if (BEFORE_IMPORT.test(text.slice(Math.max(before, match.index - MAX_IMPORT_WORD), match.index))) {
+      imports.add(token.slice(1, -1));
+    }
+    before = end;
   }
-  return [...kept, code.slice(from)].join(' ');
+  return { code: [...kept, text.slice(from)].join(' '), imports: [...imports] };
 }
 
 function hasExpectedToFail(text) {
-  const code = withoutComments(text);
+  const { code } = readCode(text);
   return EXPECTED_TO_FAIL.some((pattern) => pattern.test(code));
 }
-
-const importsOf = (text) => [...new Set([...withoutComments(text).matchAll(IMPORT)].map(([, name]) => name))];
 
 /** The file of the project that a relative path in an import means, or null. TypeScript also writes .js for a .ts file. */
 function resolveImport(root, from, name) {
@@ -73,32 +84,38 @@ function resolveImport(root, from, name) {
     .find((file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile()) ?? null;
 }
 
-/**
- * Whether a test is one for a browser: it has the name of a Cypress test, or its file, or a file of the project that
- * it imports, imports Playwright or Cypress. Names that only the configuration can resolve, such as `@/fixtures`, are
- * not followed.
- */
-function isBrowserTest(root, file, text) {
-  const project = path.resolve(root);
-  let level = [{ file: path.resolve(project, file), imports: importsOf(text) }];
-  if (level[0].imports.some((name) => UNIT_TOOL.test(name))) return false;
-  if (CYPRESS_FILE.test(file)) return true;
-  const seen = new Set([level[0].file]);
-  for (let step = 0; level.length; step += 1) {
-    if (level.some(({ imports }) => imports.some((name) => BROWSER_TOOL.test(name)))) return true;
-    if (step === MAX_STEPS) return false;
+/** The names that the helpers of a test import: the files of the project that it imports, and those that they import. */
+function importsOfHelpers(root, file, imports) {
+  const seen = new Set([file]);
+  const found = [];
+  let level = [{ from: file, imports }];
+  for (let step = 0; step < MAX_STEPS; step += 1) {
     const next = [];
-    for (const { file: from, imports } of level) {
-      for (const name of imports.filter((one) => /^\.{1,2}(?:\/|$)/.test(one))) {
-        const found = resolveImport(project, from, name);
-        if (!found || seen.has(found)) continue;
-        seen.add(found);
-        next.push({ file: found, imports: importsOf(readTest(found)) });
+    for (const one of level) {
+      for (const name of one.imports.filter((other) => /^\.{1,2}(?:\/|$)/.test(other))) {
+        const helper = resolveImport(root, one.from, name);
+        if (!helper || seen.has(helper)) continue;
+        seen.add(helper);
+        next.push({ from: helper, imports: readCode(readTest(helper)).imports });
       }
     }
+    found.push(...next.flatMap((helper) => helper.imports));
     level = next;
   }
-  return false;
+  return found;
+}
+
+/**
+ * Whether a test is one for a browser. What the test itself imports decides first, then its name and folder, then
+ * what its helpers import. Names that only the configuration can resolve, such as `@/fixtures`, are not followed.
+ */
+function isBrowserTest(root, rel, text) {
+  const { imports } = readCode(text);
+  if (imports.some((name) => UNIT_TOOL.test(name))) return false;
+  if (CYPRESS_FILE.test(rel) || imports.some((name) => BROWSER_TOOL.test(name))) return true;
+  const project = path.resolve(root);
+  const others = importsOfHelpers(project, path.join(project, rel), imports);
+  return !others.some((name) => UNIT_TOOL.test(name)) && others.some((name) => BROWSER_TOOL_OF_HELPER.test(name));
 }
 
 module.exports = { hasExpectedToFail, isBrowserTest, readTest };

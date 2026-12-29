@@ -216,7 +216,7 @@ function judgeUnitReportFile(root, rel, { tool, criteria, sources, given, exitCo
   assertSources(sources);
   const { report, sha256 } = readReport(root, rel, {
     isReport: isUnitReport,
-    hint: `is not a JSON report of ${TOOLS[tool].name}, or it is damaged. Write a new one with: ${TOOLS[tool].run}${quotedPath(`${nameNextReport(root, rel)}.json`)}`,
+    hint: `is not a JSON report of ${TOOLS[tool].name}, or it is damaged. Write a new one, in the project folder, with: ${TOOLS[tool].run}${quotedPath(`${nameNextReport(root, rel)}.json`)}`,
   });
   const other = toolOf(report);
   if (other !== tool) throw refuseReport(rel, `is a report of ${TOOLS[other].name}. Use --tool ${other}`);
@@ -270,7 +270,8 @@ function describeUnitRerun(root, { tool, slug, check, report, source }) {
   const file = quotedPath(`${name}.json`);
   const run = `${TOOLS[tool].run}${file} > ${quotedPath(`${name}.txt`)} 2>&1`;
   const lines = [
-    'Next: solve this and run all tests again. Use one of these lines as it is: after a pipe, or in the next call, the exit code is lost',
+    `Next: solve this and run all tests again in ${quotedPath(path.resolve(root).split(path.sep).join('/'))}, because the paths count from there. `
+      + 'Use one of these lines as it is: after a pipe, or in the next call, the exit code is lost',
     `Bash: ${run}; echo "exit code $?"`,
     `PowerShell: ${run}; "exit code $LASTEXITCODE"`,
     `Then, with that number: ${uxCommand(`evidence ${slug} ${check} --tool ${tool} --report ${file}${globs} --exit-code=<n> --by <role>`)}`,
