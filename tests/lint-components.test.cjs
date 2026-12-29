@@ -783,6 +783,12 @@ test('a variable of the page is known, however its selector says it, and one of 
     assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 2], ['note', 1]], more);
     assert.match(list[1][2], /16px is --text-body\b/, more);
   }
+  // Who reads the name has to know where it has this value. A variable that has it on the whole page is the better one.
+  for (const [more, name] of [['.dark { --text-body: 16px }', '--text-body in .dark'], ['@media (width > 50rem) { :root { --text-body: 16px } }', '--text-body in @media (width > 50rem)'],
+    ['.dark { --text-body: 16px } :root { --text-lead: 16px }', '--text-lead'], [':root, [data-theme=light] { --text-body: 16px }', '--text-body'],
+    [':root { --text-lead: var(--text-body); --text-body: 14px } .dark { --text-body: 16px }', '--text-body in .dark']]) {
+    assert.ok(read(more)[1][2].includes(`16px is ${name}. Use the name`), `${more}: ${read(more)[1][2]}`);
+  }
   for (const more of ['[data-d=a] { --text-body: 14px } [data-d=b] { --text-body: 16px }', '.card { --text-body: 16px }', '.card { --card-size: 16px; font-size: var(--card-size) }']) {
     const list = read(more);
     assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 2], ['note', 1]], more);
@@ -799,6 +805,26 @@ test('a variable of the page is known, however its selector says it, and one of 
   // Variables of another place alone are no scale of the project.
   f.write('src/styles/base.css', '.card { --text-a: 12px; --text-h: 20px }');
   assert.deepEqual([...new Set(severities(f.found('src/Pay.css', css)))], ['note']);
+});
+
+test('a size that only Sass or the configuration of Tailwind has a name for is a note with that name', (t) => {
+  const f = setup(t);
+  f.write('src/styles/base.css', ':root { --text-a: 12px; --text-h: 20px }\n.c { font-size: var(--text-a) } .d { font-size: var(--text-h) }');
+  const css = '.a { font-size: 18px }\n.b { font-size: 17px }';
+  assert.deepEqual(severities(f.found('src/Pay.css', css)), ['error', 'error']);
+  const named = (name) => {
+    const list = f.found('src/Pay.css', css);
+    assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 2], ['note', 1]], name);
+    assert.ok(list[1][2].includes(`18px is ${name}. `), list[1][2]);
+  };
+  f.write('src/styles/_type.scss', '// $text-old: 17px;\n$text-lead: 18px !default;\n$icon-size: 17px;\n');
+  named('$text-lead in src/styles/_type.scss');
+  f.write('src/styles/_type.scss', '');
+  f.write('src/styles/type.less', '@font-size-lead: 18px;\n@media (width > 17px) { }\n');
+  named('@font-size-lead in src/styles/type.less');
+  f.write('src/styles/type.less', '');
+  f.write('tailwind.config.js', "module.exports = { theme: { extend: { fontSize: { lead: ['18px', { lineHeight: '17px' }], 'fine-print': '11px' }, spacing: { gap: '17px' } } } };");
+  named('text-lead in tailwind.config.js');
 });
 
 test('one variable with two values is no scale, and the size of an icon is no text size', (t) => {
@@ -869,7 +895,10 @@ test('the usual names for the icon itself, and those of icon libraries, are the 
     }
   }
   for (const css of ['.icon span', '.icon > *', '.pay-icon span', '.bi', '.ti', '.codicon']) assert.deepEqual(severities(f.found('src/a.css', `${css} { font-size: 22px }`)), ['note'], css);
-  assert.deepEqual(severities(f.found('src/a.scss', '.icon { span { font-size: 22px } }')), ['note']);
+  for (const inner of ['span', '> span', '& > span', '& span', '&:hover > span', '> *']) {
+    assert.deepEqual(severities(f.found('src/a.scss', `.icon { ${inner} { font-size: 22px } }`)), ['note'], inner);
+    assert.deepEqual(severities(f.found('src/a.scss', `.pay { ${inner} { font-size: 22px } }`)), ['error'], inner);
+  }
   for (const code of ['<i className="close text-[22px]" />', '<i className="close" style={{ fontSize: 22 }} />', '<FaTimes style={{ fontSize: 22 }} />', '<FaTimes className="text-[22px]" />']) {
     assert.deepEqual(severities(f.found('src/A.tsx', code)), ['note'], code);
   }
@@ -878,7 +907,7 @@ test('the usual names for the icon itself, and those of icon libraries, are the 
 
 test('what stands beside an icon, or only starts like one, is text', (t) => {
   const f = setupType(t);
-  for (const name of ['icon-row', 'icon-button', 'icon-btn', 'icon-label', 'icon-text', 'icon-list', 'icon-list-item', 'icon-group', 'icon__label', 'iconic', 'tool-icon__keybinding',
+  for (const name of ['icon-row', 'icon-button', 'icon-btn', 'icon-label', 'icon-text', 'icon-list', 'icon-list-item', 'icon-group', 'icon__label', 'icon-nav', 'icon-header', 'iconic', 'tool-icon__keybinding',
     'fade-in', 'fancy', 'fa-ul', 'bit', 'tile', 'material']) {
     assert.deepEqual(severities(f.found('src/a.css', `.${name} { font-size: 22px }`)), ['error'], name);
     assert.deepEqual(severities(f.found('src/A.tsx', `<p className="${name} text-[22px]" />`)), ['error'], name);
