@@ -5,7 +5,7 @@ const path = require('node:path');
 const { MAX_LISTED, MAX_NAME, matchArtboards, stored } = require('./design-match.cjs');
 const { explainClash, explainName, findClashes, quoteName, storedName } = require('./design-names.cjs');
 const { resolveAddress } = require('./design-pictures.cjs');
-const { CHECKS, FIDELITIES, addNumbered, correctRevision, lowerFidelity, readRevision, revisionNumbers, revisionsDir } = require('./design-store.cjs');
+const { CHECKS, FIDELITIES, addNumbered, correctRevision, lowerFidelity, readRevision, revisionNumbers, revisionsDir, withFidelity } = require('./design-store.cjs');
 const { canonicalJson, hashBuffer } = require('./hash.cjs');
 const { decodeEntities, readMarkup } = require('./html.cjs');
 const { misuse, now, refusal } = require('./support.cjs');
@@ -213,20 +213,22 @@ function findLoads(files) {
 // ---- Storing it
 
 /**
- * The fidelity of each artboard and of the whole, and the checks that stay open. Nobody can see from the files whether they are the source,
- * so the caller says it.
+ * The fidelity of each artboard and the lowest one of all, and the checks that stay open for the whole revision. For an artboard that is a
+ * picture they stay open in any case. Nobody can see from the files whether they are the source, so the caller says it.
  */
 function judgeFidelity(artboards, files, claimed) {
   const best = files.some(({ kind }) => kind === 'page') ? 'html' : 'image';
   if (claimed && claimed !== 'image' && best === 'image') throw nothingStored(`There are only pictures, so the fidelity cannot be ${claimed}. Leave out --fidelity`);
   const raise = (one) => (claimed === 'source' && one === 'html' ? 'source' : one);
-  const [matched, duplicate] = [artboards.matched, artboards.duplicate].map((list) => list.map((one) => ({ ...one, fidelity: raise(one.fidelity) })));
-  const found = [...matched, ...duplicate].map(({ fidelity }) => fidelity);
+  const raised = withFidelity(artboards, raise);
+  const found = [...raised.matched, ...raised.duplicate].map(({ fidelity }) => fidelity);
   // A picture that nobody can tell the place of can be the design itself.
   const pictures = new Set(files.filter(({ kind }) => kind === 'picture').map(stored));
-  if (artboards.unknown.some(({ file }) => pictures.has(file))) found.push('image');
+  const isUnclear = artboards.unknown.some(({ file }) => pictures.has(file));
+  const open = isUnclear || !found.length ? CHECKS : [];
+  if (isUnclear) found.push('image');
   const fidelity = FIDELITIES.findLast((one) => found.includes(one)) ?? raise(best);
-  const judged = { artboards: { ...artboards, matched, duplicate }, fidelity, open: matched.length + duplicate.length && fidelity !== 'image' ? [] : CHECKS };
+  const judged = { artboards: raised, fidelity, open };
   return claimed ? lowerFidelity(judged, claimed) : judged;
 }
 

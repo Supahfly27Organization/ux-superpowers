@@ -110,7 +110,28 @@ function addTo(map, key, value) {
 
 const SCRIPT_FILE = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 const NAMES_PICTURE = /\.(?:png|jpe?g|gif|webp|avif|svg)\b/i;
+const PICTURE_ADDRESS = /^[^?#]{1,2000}\.(?:png|jpe?g|gif|webp|avif|svg)(?:[?#]|\s*$)/i;
 const ESCAPED = 0xe000;
+
+/** A selector without what stands in its brackets, or null when a bracket never ends. */
+function withoutBrackets(selector) {
+  const parts = [];
+  let [depth, start, isInSquare] = [0, 0, false];
+  for (let i = 0; i < selector.length; i += 1) {
+    const one = selector[i];
+    if (isInSquare) {
+      isInSquare = one !== ']';
+      if (!isInSquare && !depth) start = i + 1;
+      continue;
+    }
+    if (one !== '[' && one !== '(' && !(one === ')' && depth)) continue;
+    if (one !== ')' && !depth) parts.push(selector.slice(start, i));
+    if (one === '[') isInSquare = true;
+    else depth += one === '(' ? 1 : -1;
+    if (one === ')' && !depth) start = i + 1;
+  }
+  return depth || isInSquare ? null : parts.join('') + selector.slice(start);
+}
 
 /**
  * What the last part of each selector asks for, as {classes, ids, tags}: one class, else one ID, else the tag. It asks for less than the
@@ -119,8 +140,8 @@ const ESCAPED = 0xe000;
 function targetsOf(selector) {
   const found = { classes: [], ids: [], tags: [] };
   // An escaped character is part of a name, also a comma or a bracket.
-  let text = selector.replace(/\\([\x20-\x7e])/g, (_, one) => String.fromCharCode(ESCAPED + one.charCodeAt(0))).replace(/\[[^\]]*\]/g, '');
-  for (let before = ''; before !== text;) [before, text] = [text, text.replace(/\([^()]*\)/g, '')];
+  const text = withoutBrackets(selector.replace(/\\([\x20-\x7e])/g, (_, one) => String.fromCharCode(ESCAPED + one.charCodeAt(0))));
+  if (text === null) return { ...found, tags: ['*'] };
   const plain = (name) => name.replace(/[\ue000-\ue0ff]/g, (one) => String.fromCharCode(one.charCodeAt(0) - ESCAPED));
   for (const one of text.split(',')) {
     const last = one.trim().split(/[\s>+~]+/).at(-1).replace(/::?[\w-]+/g, '');
@@ -136,6 +157,7 @@ function targetsOf(selector) {
  * Answers for all files of a design:
  * - isSmall(rel, address): whether a picture named in the file `rel` is known to be small. One that is not there, or not known, is none.
  * - stylesOf(rel, blocks, links): which elements of a page get a picture that is not small, from its style blocks and stylesheets
+ * - leadsToLarge(rel, address): whether a link leads to a picture that is not small
  * - shows(rel, address): notes that a page shows this picture
  * - isShown(rel): whether a page or style shows this picture file
  * - mayDraw(rel, scripts, links): whether a script of the page can show a picture that nothing else shows
@@ -156,6 +178,11 @@ function createPictures(files) {
     if (file) return isSmallFile(file);
     const size = sizeOf(readEmbedded(address.trim()) ?? Buffer.alloc(0));
     return size !== null && size <= SMALL;
+  };
+  const leadsToLarge = (rel, address) => {
+    const file = fileAt(rel, address);
+    const isPicture = file ? file.kind === 'picture' : /^\s*data:image\//i.test(address) || PICTURE_ADDRESS.test(address);
+    return isPicture && !isSmall(rel, address);
   };
   const shows = (rel, address) => {
     const file = fileAt(rel, address);
@@ -224,7 +251,7 @@ function createPictures(files) {
     isNamedInFile ??= scriptFiles.some(({ bytes }) => NAMES_PICTURE.test(bytes.toString('utf8')));
     return isNamedInFile && links.some((address) => fileAt(rel, address));
   };
-  return { isSmall, shows, isShown: (file) => shown.has(file), stylesOf, mayDraw };
+  return { isSmall, leadsToLarge, shows, isShown: (file) => shown.has(file), stylesOf, mayDraw };
 }
 
 module.exports = { addressesIn, createPictures, decodeAddress, resolveAddress, sizeOf };

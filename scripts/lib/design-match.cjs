@@ -93,6 +93,7 @@ const SEVERAL = Symbol('several names');
  */
 const makeElement = (tag, parent, index) => ({
   tag, parent, index, end: index, before: null, next: null, last: null, top: null, isIn: Boolean(parent?.isIn),
+  leadsToLarge: Boolean(parent?.leadsToLarge),
   label: null, inside: null, labelled: 0, text: 0, controls: 0, pictures: 0, large: 0,
 });
 const PARTS = ['text', 'controls', 'pictures', 'large'];
@@ -160,11 +161,16 @@ function readElements({ rel, bytes }, names, pictures, budget) {
   const countPictures = (element, tag, attributes) => {
     const addresses = addressesOf(tag, attributes);
     for (const address of [...addresses, ...addressesIn(decodeEntities(attributes.get('style') ?? ''))]) pictures.shows(rel, address);
-    if (tag === 'a') pictures.shows(rel, decodeEntities(attributes.get('href') ?? ''));
+    if (tag === 'a' && attributes.has('href')) {
+      const address = decodeEntities(attributes.get('href'));
+      pictures.shows(rel, address);
+      element.leadsToLarge = pictures.leadsToLarge(rel, address);
+    }
     const isBehind = styles.isBehind(tag, attributes);
     const isShown = Object.hasOwn(PICTURES, tag) && (tag !== 'source' || addresses.length > 0);
     if (isBehind || isShown || attributes.get('style')?.includes('url(')) element.pictures = 1;
-    if (isBehind || (isShown && (!addresses.length || addresses.some((address) => !pictures.isSmall(rel, address))))) element.large = 1;
+    // A small picture that leads to a large one stands for it.
+    if (isBehind || (element.pictures && element.leadsToLarge) || (isShown && (!addresses.length || addresses.some((address) => !pictures.isSmall(rel, address))))) element.large = 1;
   };
   const start = ({ name: tag, attributes }) => {
     if (['html', 'body', 'head'].includes(tag)) {

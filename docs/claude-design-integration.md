@@ -63,7 +63,10 @@ revision, as always.
 | `ux design request` and `ux design import` with files made by hand | 2026-12-29 | Covered by `tests/design-request.test.cjs` and `tests/design-return.test.cjs` |
 | A design made in Claude Design from `prompt.md`, read back and imported | Not yet | It publishes a private artifact, so it is done together with the owner of the project |
 
-Until the last one is done, these are assumptions: that artboards keep the names from the prompt, that the names are in the file names or in
+For the last one, also write down whether the artboards stand in the HTML or are drawn by a script. Drawn by a script, they count only as
+pictures.
+
+Until it is done, these are assumptions: that artboards keep the names from the prompt, that the names are in the file names or in
 the pages of an export, and that Claude can read all files through the link. If a name is lost, `ux design import` says `missing` or
 `unknown`. A match that rests on less than the whole name is printed with what it rests on: the end of a file name, a text in a page, or a
 string in a script. A name proves nothing about what is drawn, so somebody has to look at each match.
@@ -83,7 +86,8 @@ string in a script. A name proves nothing about what is drawn, so somebody has t
   manifests such as `package.json`, and lockfiles. A page that loads one of them may look different.
 - In doubt, an artboard counts as a picture: when it shows one that is larger than 320 pixels or of unknown size, unless it also has three
   controls and 200 characters of text outside them, or when only a script draws it.
-- When nothing was matched, or a picture is unknown, tokens, semantics and interaction stay open. A claim that was too high can be lowered
+- Tokens, semantics and interaction stay open for each artboard that is a picture. They stay open for the whole revision when nothing was
+  matched, or a picture is unknown. A claim that was too high can be lowered
   later with `--fidelity`, and never raised. The lowest value in `corrections/` counts, not `revision.json` alone.
 - Files that git ignores are named, with the command that adds them. Otherwise they would be missing for everybody else.
 - **Not promised:** that a page is harmless. An imported page can hold scripts, and they run when somebody opens it in a browser. The

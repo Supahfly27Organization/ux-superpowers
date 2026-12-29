@@ -71,13 +71,17 @@ install or run something.
 |---|---|---|
 | `source` | The source files of the design. Only said by you, with `--fidelity source`, when that is what they are | Nothing |
 | `html` | Pages that were built as pages | Nothing, but the components of the design are not separate |
-| `image` | At least one artboard only as a picture, or a picture that matches nothing. In any doubt it is a picture, see below | Tokens, semantics and interaction of those: write "not checked", never "passed" |
+| `image` | Only a picture. In any doubt it is one, see below | Tokens, semantics and interaction: write "not checked", never "passed" |
+
+This counts for each artboard: the checks stay open for those with `image` and can be done on the others. They stay open for the whole
+revision only when nothing was matched, or when a picture has no place and can be the design itself. The `fidelity` of the revision is the lowest
+value of all, for information.
 
 An artboard in a page counts as a picture when it shows one that is larger than 320 pixels on its longer side, or of unknown size, unless it
-also has three controls and 200 characters of text outside them. It also counts as one when only a script draws it. That can be too
+also has three controls and 200 characters of text outside them. A small picture that leads to a large one counts as large. An artboard also counts as a picture when only a script draws it. That can be too
 careful. It costs little, because the built screens are checked later in any case.
 
-The same three stay open when nothing was matched. If the files prove less than was said, import them again with the lower one, such as
+If the files prove less than was said, import them again with the lower one, such as
 `--fidelity image`. That is recorded in `corrections/` beside `revision.json`, which stays as it is. The lowest value counts, and a higher
 one is not taken. To see what counts, import the same files with `--json`.
 

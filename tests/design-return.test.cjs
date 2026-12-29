@@ -12,11 +12,11 @@ const { matchArtboards } = require('../scripts/lib/design-match.cjs');
 const { explainName, storedName } = require('../scripts/lib/design-names.cjs');
 const { sizeOf } = require('../scripts/lib/design-pictures.cjs');
 const { readReturn, storeReturn } = require('../scripts/lib/design-return.cjs');
-const { readRevision } = require('../scripts/lib/design-store.cjs');
+const { CHECKS, readRevision } = require('../scripts/lib/design-store.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { validate } = require('../scripts/lib/schema.cjs');
 const schema = require('../schemas/design-revision.schema.json');
-const { makeFeature, makeProject } = require('./helpers.cjs');
+const { assertGrowsInProportion, makeFeature, makeProject } = require('./helpers.cjs');
 
 const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 1]);
@@ -333,22 +333,42 @@ test('pictures alone leave tokens, semantics and interaction open', (t) => {
   const f = setup(t, { [`${NARROW}.png`]: PNG });
   const { out } = f.import();
   assert.equal(f.revision().fidelity, 'image');
-  assert.deepEqual(f.revision().open, ['tokens', 'semantics', 'interaction']);
+  assert.deepEqual(f.revision().artboards.matched[0].open, CHECKS);
   assert.match(out, /tokens, semantics and interaction[^]*open/i);
   assertExitOne(f.import(f.back.root, '--fidelity', 'source'), /only pictures/);
   assertExitOne(f.import(f.back.root, '--fidelity', 'perfect'), /source, html, image/);
+});
+
+test('the checks stay open for each artboard that is a picture, and not for the others', (t) => {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', [`${WIDE}.png`]: PNG });
+  const { out } = f.import();
+  const { fidelity, open, artboards } = f.revision();
+  assert.deepEqual([fidelity, open, artboards.matched.map((one) => one.open)], ['image', [], [undefined, CHECKS]]);
+  assert.match(out, new RegExp(`stay open for 1 of 2 artboards: ${WIDE}\\n`));
+  // A lower claim says it of all of them.
+  f.import(f.back.root, '--fidelity', 'image');
+  const { data } = readRevision(f.root, 'checkout', 1, 1);
+  assert.deepEqual([data.open, data.artboards.matched.map((one) => one.open)], [[], [CHECKS, CHECKS]]);
+});
+
+test('the checks stay open for all of it when a picture has no place, because it can be the design itself', (t) => {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'Frame 1.png': PNG });
+  const { out } = f.import();
+  const { fidelity, open, artboards } = f.revision();
+  assert.deepEqual([fidelity, open, artboards.matched[0].fidelity], ['image', CHECKS, 'html']);
+  assert.match(out, /Fidelity: image\. .*stay open for the whole revision/);
 });
 const assertExitOne = ({ exit, out }, pattern) => {
   assert.notEqual(exit, 0);
   assert.match(out, pattern);
 };
 
-test('one artboard that came only as a picture keeps the whole revision at image', (t) => {
+test('one artboard that came only as a picture makes image the lowest value of the revision', (t) => {
   const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', [`${WIDE}.png`]: PNG });
   const { out } = f.import(f.back.root, '--fidelity', 'source');
   assert.equal(f.revision().fidelity, 'image');
   assert.deepEqual(f.revision().artboards.matched.map(({ fidelity }) => fidelity), ['source', 'image']);
-  assert.match(out, new RegExp(`only as a picture[^\\n]*${WIDE}`));
+  assert.match(out, new RegExp(`stay open for 1 of 2 artboards: ${WIDE}`));
 });
 
 test('source is recorded only when the caller says so', (t) => {
@@ -494,7 +514,7 @@ test('a page that only shows pictures proves no more than the pictures', (t) => 
   const f = setup(t, { [`${NARROW}.png`]: PNG, [`${WIDE}.png`]: PNG, 'index.html': `<h1>The design</h1>${GALLERY}<p>${'Made by hand. '.repeat(20)}</p>` });
   const { out } = f.import(f.back.root, '--fidelity', 'source');
   const { fidelity, open, artboards } = f.revision();
-  assert.deepEqual([fidelity, open.length, artboards.matched.map((one) => one.fidelity), artboards.duplicate], ['image', 3, ['image', 'image'], []], out);
+  assert.deepEqual([fidelity, open, artboards.matched.map((one) => one.open), artboards.duplicate], ['image', [], [CHECKS, CHECKS], []], out);
 });
 
 test('pictures that match nothing keep a revision at image, and with nothing matched the checks stay open', (t) => {
@@ -516,7 +536,7 @@ test('a lower claim for the same files corrects the revision, and a higher one c
   assert.deepEqual(f.list(), ['1']);
   assert.equal(JSON.stringify(f.revision()), before);
   const read = () => readRevision(f.root, 'checkout', 1, 1).data;
-  assert.deepEqual([read().fidelity, read().open.length, read().artboards.matched[0].fidelity], ['image', 3, 'image']);
+  assert.deepEqual([read().fidelity, read().artboards.matched[0].open, read().artboards.matched[0].fidelity], ['image', CHECKS, 'image']);
   assert.match(f.import(f.back.root, '--fidelity', 'source').out, /Fidelity: image[^]*only a lower/i);
   assert.equal(read().fidelity, 'image');
   assert.match(f.import(f.back.root).out, /Fidelity: image/);
@@ -640,6 +660,8 @@ test('an artboard that shows a picture is a picture, whatever stands around it',
     'a large picture behind a small one': [all4('<p>State</p><img src="dot.png" data-src="f.png">'), photo('dot.png', 1, 1), photo('f.png')],
     'a picture around or beside the element with the name': [page('all.html', `<style>.shot { background: url(f.png) }</style>
       ${STATES4.map((name, i) => (i % 2 ? `<div class="shot">${board(name, 'Error state')}</div>` : `<figure><img src="f.png">${board(name, 'State')}</figure>`)).join('')}`), photo('f.png')],
+    'a small picture that leads to the large one': [all4('<p>Error state</p><a href="f.png"><span><img src="dot.png"></span></a>'), photo('dot.png', 200, 125), photo('f.png')],
+    'a small picture that leads to a large one that did not come': [all4('<p>State</p><a href="big/f.jpg?a=1"><img src="dot.png"></a>'), photo('dot.png', 200, 125)],
     'a canvas': [all4('<p>Error state</p><canvas></canvas>')],
   };
   for (const [what, files] of Object.entries(cases)) assert.equal(fidelitiesOf(...files), 'image', what);
@@ -649,10 +671,25 @@ test('small pictures, and a photo in a screen that people can use, leave a page 
   assert.equal(fidelitiesOf(all4('<img src="/img/logo.png"><p>Looking</p>'), photo('img/logo.png', 320, 80)), 'html');
   assert.equal(fidelitiesOf(all4('<img src="logo.svg"><p>Looking</p>'), { rel: 'logo.svg', kind: 'picture', bytes: Buffer.from('<svg viewBox="0 0 120 40"></svg>') }), 'html');
   assert.equal(fidelitiesOf(all4(`<p>Paid</p><img src="data:image/png;base64,${pngOf(24, 24).toString('base64')}">`)), 'html');
+  for (const href of ['#top', 'cart.html', 'logo.png', 'https://example.com/']) {
+    assert.equal(fidelitiesOf(all4(`<a href="${href}"><img src="logo.png"></a><p>Looking</p>`), photo('logo.png', 120, 40)), 'html', href);
+  }
   assert.equal(fidelitiesOf(all4(PRODUCT), photo('photo.png')), 'html');
   assert.equal(fidelitiesOf(all4('<svg><text>Pay</text></svg>')), 'html');
   const css = '<style>.hero { background: url(f.png) } .icon { background: url(i.png) }</style>';
   assert.equal(fidelitiesOf(page('all.html', css + STATES4.map((name) => board(name, '<i class="icon"></i>Pay')).join('')), photo('i.png', 16, 16)), 'html');
+});
+
+test('brackets in a selector are read in proportion to its length, and one that never ends counts for every element', async (t) => {
+  const read = (selector) => fidelitiesOf(page('all.html', `<style>${selector} { background: url(f.png) }</style>${STATES4.map((name) => board(name, '<i class="a"></i>State')).join('')}`), photo('f.png'));
+  assert.equal(read('.x:not(.a, .b:is(.c, [title="(,"]))'), 'html');
+  assert.equal(read('.x:not(.b:is(.c)), .a:not(:has(.d, .e))'), 'image');
+  for (const selector of ['.x:not(.b', '.x[title', `.x${':not('.repeat(50)}`]) assert.equal(read(selector), 'image', selector);
+  const nested = (count, close = ')') => () => read(`.x${':not('.repeat(count)}.b${close.repeat(count)}`);
+  await assertGrowsInProportion(t, 'nested brackets', nested(20_000), nested(40_000), 2000);
+  await assertGrowsInProportion(t, 'brackets that never end', nested(20_000, ''), nested(40_000, ''), 2000);
+  const open = (count) => () => read(`.x${'['.repeat(count)}`);
+  await assertGrowsInProportion(t, 'square brackets that never end', open(50_000), open(100_000), 2000);
 });
 
 test('a page and a PNG of each artboard, as the prompt asks for, is a page', () => {
@@ -667,7 +704,7 @@ test('what a script draws or names proves nothing', (t) => {
   assert.deepEqual([...new Set(matched.map(({ fidelity }) => fidelity))], ['image']);
   const f = setup(t, { 'a.html': `<script>x = [{ name: "${NARROW}", html: "<p>Pay" }]</script>` });
   f.import(f.back.root, '--fidelity', 'source');
-  assert.deepEqual([f.revision().artboards.matched.length, f.revision().open.length], [1, 3]);
+  assert.deepEqual(f.revision().artboards.matched.map((one) => [one.fidelity, one.open]), [['image', CHECKS]]);
 });
 
 test('the size of a picture is read from each usual format', () => {

@@ -121,11 +121,19 @@ const FIDELITIES = ['source', 'html', 'image'];
 /** What nobody can check in a picture. */
 const CHECKS = ['tokens', 'semantics', 'interaction'];
 
+/** The artboards with the fidelity that `change` gives them. Those that are a picture get `open`, the checks that nobody can do on them. */
+function withFidelity(artboards, change) {
+  const [matched, duplicate] = [artboards.matched, artboards.duplicate].map((list) => list.map((one) => {
+    const fidelity = change(one.fidelity);
+    return { ...one, fidelity, ...(fidelity === 'image' && { open: CHECKS }) };
+  }));
+  return { ...artboards, matched, duplicate };
+}
+
 /** A revision that proves no more than `fidelity`. */
 function lowerFidelity(data, fidelity) {
   const lower = (one) => (FIDELITIES.indexOf(fidelity) > FIDELITIES.indexOf(one) ? fidelity : one);
-  const [matched, duplicate] = [data.artboards.matched, data.artboards.duplicate].map((list) => list.map((one) => ({ ...one, fidelity: lower(one.fidelity) })));
-  return { ...data, fidelity: lower(data.fidelity), open: fidelity === 'image' ? CHECKS : data.open, artboards: { ...data.artboards, matched, duplicate } };
+  return { ...data, fidelity: lower(data.fidelity), artboards: withFidelity(data.artboards, lower) };
 }
 
 const correctionFile = (root, slug, request, number, fidelity) =>
@@ -203,5 +211,5 @@ function findImported(root, slug, files) {
 
 module.exports = {
   CHECKS, FIDELITIES, addNumbered, correctRevision, findImported, lowerFidelity, readRequest, readRevision, requestDir, requestsDir, revisionNumbers,
-  revisionsDir,
+  revisionsDir, withFidelity,
 };

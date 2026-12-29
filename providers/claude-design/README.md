@@ -64,6 +64,8 @@ the present state as a revision.
    ux design import <feature> <folder> --request <n> --fidelity source --link <address of the design>
    ```
 
+A design that a script draws stays `image`, also with `--fidelity source`: nobody can see in its files what stands on the screen.
+
 If the files cannot be read, the person exports them, and it goes on as in
 [step 3 of the manual route](../manual/README.md#3-take-it-back), without `--fidelity source`.
 

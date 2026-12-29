@@ -84,12 +84,16 @@ function describeArtboards({ matched, missing, duplicate, unknown }, where) {
 function describeFidelity({ fidelity, open, artboards: { matched, duplicate } }) {
   const found = [...matched, ...duplicate];
   const pictures = found.filter((one) => one.fidelity === 'image').map(({ name }) => name);
-  if (!open.length) return [`Fidelity: ${fidelity}`];
   if (!found.length) return [`Fidelity: ${fidelity}. No artboard was matched, so the checks of tokens, semantics and interaction stay open`];
-  const isMixed = pictures.length > 0 && pictures.length < found.length;
+  if (open.length) {
+    return [`Fidelity: ${fidelity}. A picture has no place and can be the design itself, so the checks of tokens, semantics and interaction `
+      + 'stay open for the whole revision'];
+  }
+  if (!pictures.length) return [`Fidelity: ${fidelity}`];
+  const more = pictures.length > MAX_LISTED ? ` and ${pictures.length - MAX_LISTED} more` : '';
   return [
-    `Fidelity: ${fidelity}. A picture proves nothing about tokens, semantics and interaction, so those checks stay open${isMixed
-      ? `. These count only as a picture, because they show one or a script draws them: ${pictures.slice(0, MAX_LISTED).join(', ')}` : ''}`,
+    `Fidelity: ${fidelity}, the lowest one. A picture, or what a script draws, proves nothing about tokens, semantics and interaction. These checks stay `
+      + `open for ${pictures.length} of ${count(found.length, 'artboard')}: ${pictures.slice(0, MAX_LISTED).join(', ')}${more}`,
   ];
 }
 

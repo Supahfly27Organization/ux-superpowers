@@ -462,8 +462,9 @@ Do not change the stored files. What `ux lint` says about them, such as a color 
 back. The code takes the tokens, and a person decides about a color that no token has. A copy in `prototype/` is a prototype of your
 own, so it gets errors again. This is intended.
 
-`fidelity` says what the files can prove: with `image`, the checks of tokens, semantics and interaction stay open. Import the same files
-again with `ux design import reorder <folder> --json` to see the value that counts. Do not read it from `revision.json` alone: a file in
+`fidelity` says what the files can prove, and it counts for each artboard: with `image`, the checks of tokens, semantics and interaction stay
+open for that one, as its field `open` says. They stay open for the whole revision only when nothing was matched or a picture has no place.
+The `fidelity` of the revision is the lowest value of all, for information. Import the same files again with `ux design import reorder <folder> --json` to see the value that counts. Do not read it from `revision.json` alone: a file in
 `corrections/` beside it can lower it, and then the lowest value counts. The steps are in `providers/manual/README.md` and
 `providers/claude-design/README.md` of the plugin.
 
