@@ -1,45 +1,66 @@
 'use strict';
 
 const fs = require('node:fs');
+const path = require('node:path');
 const { resolveProjectFile } = require('../artifacts.cjs');
 const { DESIGNED } = require('../gates.cjs');
 
 /** The classes of a finding. Only an assumption can stand without a source. */
 const CLASSES = ['observed', 'supplied', 'assumed', 'simulated'];
 const SOURCE = '(source: <file or link>)';
+/** Where a person signs the research. "unknown" is a feature.json that cannot be used. */
+const NEEDS_HEADING = [...DESIGNED, 'unknown'];
 
 const ITEM = /^\s*(?:[-*+]|\d{1,9}[.)])(?:\s+(.*))?$/;
 const MARK = new RegExp(`^\\[(${CLASSES.join('|')})\\](?=\\s|$)`);
 
-/** The lines of a document, with those in code blocks and comments empty, so that the numbers stay right. */
-function proseLines(text) {
+/** A line across the page, such as "- - -", which looks like a list item. */
+const BREAK = /^ {0,3}([-*_])(?:\s*\1){2,}\s*$/;
+
+/**
+ * The lines of a document, with those in code blocks and comments empty, so that the numbers stay right.
+ * `openFence` is the number of the line that starts a code block without an end, or null.
+ */
+function readProse(text) {
   let fence = null;
-  const lines = text.split('\n').map((line) => {
-    const [, mark] = /^\s*(`{3,}|~{3,})/.exec(line) ?? [];
+  const kept = text.split('\n').map((line, i) => {
     if (fence) {
-      if (mark?.startsWith(fence)) fence = null;
+      const [, end] = /^\s*(`{3,}|~{3,})\s*$/.exec(line) ?? [];
+      if (end?.startsWith(fence.mark)) fence = null;
       return '';
     }
-    if (mark) fence = mark;
+    // A line with more backticks further on, as in ```x```, holds inline code.
+    const [, mark] = /^\s*(`{3,}(?!.*`)|~{3,})/.exec(line) ?? [];
+    if (mark) fence = { mark, line: i + 1 };
     return mark ? '' : line;
   });
-  return lines.join('\n').replace(/<!--[^]*?-->/g, (comment) => comment.replace(/[^\n]/g, '')).split('\n');
+  const lines = kept.join('\n').replace(/<!--[^]*?-->/g, (comment) => comment.replace(/[^\n]/g, '')).split('\n');
+  return { lines, openFence: fence?.line ?? null };
+}
+
+/** Whether the text of a heading is "Findings", also in the form "## Findings ##". */
+function isFindings(title) {
+  const words = title.trim().split(/\s+/);
+  if (/^#+$/.test(words.at(-1))) words.pop();
+  return words.join(' ').toLowerCase() === 'findings';
 }
 
 /**
- * The list items as {line, text, isFinding}, and whether there is a section "Findings". Every item in that
+ * The findings among the list items as {line, text}, and whether there is a section "Findings". Every item in that
  * section and below its subheadings is a finding, also an indented one. An item elsewhere is one if it has a class.
  */
-function readItems(text) {
+function readFindings(lines) {
   const items = [];
   let [hasSection, inSection, item, isAfterGap] = [false, false, null, false];
-  proseLines(text).forEach((line, i) => {
+  lines.forEach((line, i) => {
     const heading = /^ {0,3}(#{1,6})\s+(.*)$/.exec(line);
-    const found = heading ? null : ITEM.exec(line);
+    const found = ITEM.exec(line);
     if (heading) {
       item = null;
-      if (heading[1].length <= 2) inSection = heading[1].length === 2 && heading[2].trim().toLowerCase() === 'findings';
+      if (heading[1].length <= 2) inSection = heading[1].length === 2 && isFindings(heading[2]);
       hasSection ||= inSection;
+    } else if (BREAK.test(line)) {
+      item = null;
     } else if (found) {
       const start = (found[1] ?? '').trim();
       item = { line: i + 1, text: start, isFinding: inSection || MARK.test(start) };
@@ -95,28 +116,37 @@ function judge({ text }, root) {
     + 'Correct the path from the project folder. If the file is kept elsewhere, make sure that it exists'];
 }
 
-function checkDocument({ id, file }, { root, readText }) {
+function checkDocument({ id, file }, { root, changeType, readText }) {
   const text = readText(file);
   if (text === null) return [];
   const problem = (severity, message, line = null) => ({ id, file, line, message, severity });
-  const { hasSection, findings } = readItems(text);
+  const { lines, openFence } = readProse(text);
+  const { hasSection, findings } = readFindings(lines);
   const found = findings.flatMap((item) => {
     const [severity, message] = judge(item, root) ?? [];
     return severity ? [problem(severity, message, item.line)] : [];
   });
-  if (!hasSection) return [problem('error', 'has no heading "## Findings": put what was found there, one list item for each finding'), ...found];
-  if (findings.length) return found;
-  return [problem('note', 'has no list item under "## Findings". That is right if nothing is known yet. '
-    + 'Findings in text or tables are not checked: write each one as a list item')];
+  if (openFence) {
+    found.push(problem('error', 'starts a code block that is never closed, so nothing after this line was checked: close it', openFence));
+  } else if (!hasSection && NEEDS_HEADING.includes(changeType)) {
+    found.push(problem('error', 'has no heading "## Findings": put what was found there, one list item for each finding'));
+  } else if (hasSection && !findings.length) {
+    found.push(problem('note', 'has no list item under "## Findings". That is right if nothing is known yet. '
+      + 'Findings in text or tables are not checked: write each one as a list item'));
+  }
+  return found;
 }
 
-/** Every finding says how it is known and where it comes from. Without research there is nothing to check. */
+/**
+ * Every finding says how it is known and where it comes from, in every type of work. Without research there
+ * is nothing to check.
+ */
 function check(context) {
   const { slug, changeType, feature, nodes, readText } = context;
   const documents = [...nodes.values()].filter(({ kind, scope, data }) => kind === 'DOC' && scope === 'feature' && data.kind === 'research');
   const usual = `docs/ux-superpowers/features/${slug}/research.md`;
-  const isUnlisted = feature && DESIGNED.includes(changeType)
-    && ![...nodes.values()].some(({ file }) => file === usual) && readText(usual) !== null;
+  const isListed = [...nodes.values()].some(({ kind, file }) => kind === 'DOC' && path.posix.normalize(file) === usual);
+  const isUnlisted = feature && DESIGNED.includes(changeType) && !isListed && readText(usual) !== null;
   return [
     ...(isUnlisted ? [{
       id: null, file: usual, severity: 'error',

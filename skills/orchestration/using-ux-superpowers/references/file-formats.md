@@ -203,10 +203,10 @@ a class. A finding starts with its class and, unless it is assumed, ends with it
 ```md
 ## Findings
 
-- [observed] 4 of 12 messages ask whether a piece is fired (source: feedback/messages.md, messages 2, 3, 9 and 12)
-- [supplied] The owner says that most members use a phone (source: feedback/call-with-owner.md)
-- [assumed] Members look up their bookings on the way to the studio
-- [simulated] A walk through the prototype found no way back from the kiln page (source: prototype/kiln.html)
+- [observed] 11 of 60 reviews complain that a repeated order arrived without some of its items (source: reviews/october.csv, rows 4 to 58)
+- [supplied] The shop manager says that offices order the same every week (source: https://example.com/notes/shop-manager)
+- [assumed] Customers repeat an order while they do something else
+- [simulated] A walk through the prototype found no word about sold-out items before the cart (source: prototype/order.html)
 ```
 
 | Class | Means |
@@ -216,7 +216,9 @@ a class. A finding starts with its class and, unless it is assumed, ends with it
 | `[assumed]` | Nobody said it. It has to be checked |
 | `[simulated]` | A model played it through. No real person took part |
 
-A source is a link or a path from the project folder. Say after a comma where in the file, and put `;` between two sources.
+A source is a link or a path from the project folder. Say after a comma where in the file, and put `;` between two sources. A finding
+without its class or source is an error in every type of work, also in a bug fix or an audit. The heading `## Findings` has to be there
+only in a new product, a feature or a redesign.
 
 `blueprint.md`: the screens, and how people get from one to the next.
 
@@ -380,6 +382,7 @@ included: only listed files are part of the approval.
 A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
 In `strings`, each text has a key of your choice, the `text` itself and, if you like, a `note` for translators and `max`, the most
 characters that fit. A change of one text reopens this node and what depends on it. The texts of the other screens stay approved.
+A text with a placeholder such as `{count}` needs a `note` that explains it, and a key is there only once for each screen.
 
 **Reviews.** Finish the design first, because an edit makes the reviews out of date. Then start a new agent for each review, one
 that wrote none of the design and changes nothing:

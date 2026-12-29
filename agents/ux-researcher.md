@@ -14,7 +14,8 @@ source, not the data.
 
 ## Write
 
-Only `research.md`, its entry in `feature.json`, and files with data that you were given as text. Nothing about screens or solutions.
+Only `research.md`, its entry in `feature.json`, and the data that you were given as text, in `sources/` as the skill says. Nothing
+about screens or solutions.
 
 You cannot run commands. The main session creates the feature before you start and runs `ux lint` afterwards. If the folder of the
 feature is missing, return that instead of creating it. If you were given no ID for the document, end it with four characters of

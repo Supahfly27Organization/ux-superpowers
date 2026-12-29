@@ -41,7 +41,7 @@ const errorsOf = (f, item) => f.found(findings(item)).filter(([severity]) => sev
 
 test('a finding of each class with what it needs is fine', (t) => {
   assert.deepEqual(listed(t).found(findings(
-    `- [observed] 4 of 12 messages ask when a piece is fired ${SOURCE}`,
+    `- [observed] 5 of 20 messages ask when a parcel comes ${SOURCE}`,
     '- [supplied] The owner says that most members use a phone (source: https://example.com/notes)',
     '- [assumed] Members book on the way home',
     `- [simulated] The date of the firing was not found (source: ${MESSAGES}).`,
@@ -94,8 +94,8 @@ test('the source has to say something and to stand at the end', (t) => {
 test('a finding can go over several lines and paragraphs', (t) => {
   const f = listed(t);
   assert.deepEqual(f.found(findings(
-    '- [observed] 4 of 12 messages ask when', `  a piece is fired ${SOURCE}`,
-    '- [observed] "Is it fired?"', '', `  asks one member twice ${SOURCE}`, '',
+    '- [observed] 5 of 20 messages ask when', `  a parcel comes ${SOURCE}`,
+    '- [observed] "Where is it?"', '', `  asks one member twice ${SOURCE}`, '',
     'A sentence between two findings.',
   )), []);
   // The sentence is not part of the finding, so its source does not help.
@@ -105,11 +105,25 @@ test('a finding can go over several lines and paragraphs', (t) => {
 test('only the section "Findings" and what is below it is a list of findings', (t) => {
   const f = listed(t);
   assert.deepEqual(f.found([
-    '# Research', '', '- Not a finding', '', '## Findings', '', '### Kiln', '', `- [observed] Fine ${SOURCE}`, '',
+    '# Research', '', '- Not a finding', '', '## Findings', '', '### Parcels', '', `- [observed] Fine ${SOURCE}`, '',
     '```md', '- Not a finding', '```', '<!--', '- Not a finding', '-->', '',
     '## Not known', '', '- How many members use a phone?', '- [Notes](https://example.com)', '',
   ].join('\n')), []);
-  assert.deepEqual(errorsOf(f, '### Kiln\n\n- Members are annoyed').map(([, line]) => line), [7]);
+  assert.deepEqual(errorsOf(f, '### Parcels\n\n- Members are annoyed').map(([, line]) => line), [7]);
+});
+
+test('a line or a heading of another form is read as Markdown reads it', (t) => {
+  const f = listed(t);
+  assert.deepEqual(f.found(`# Research\n\n## Findings ##\n\n- [assumed] Fine\n\n- - -\n* * *\n\n- [observed] Fine ${SOURCE}\n`), []);
+  // Three backticks within a line are inline code, and a block ends only with a line that has nothing else.
+  assert.deepEqual(errorsOf(f, '```x``` is a code\n\n- Members are annoyed').map(([, line]) => line), [7]);
+  assert.deepEqual(errorsOf(f, '```md\n- Not a finding\n```x\n- Not a finding\n```\n\n- Members are annoyed').map(([, line]) => line), [11]);
+});
+
+test('a code block that is never closed is an error, because it hides what follows', (t) => {
+  const [[severity, line, message], ...others] = listed(t).found(findings('- [assumed] Fine', '```md', '- Members are annoyed'));
+  assert.deepEqual([severity, line, others], ['error', 6, []]);
+  assert.match(message, /never closed/);
 });
 
 test('an item with a class needs its source in every section', (t) => {
@@ -149,6 +163,23 @@ test('a missing document is no problem of this rule in any type of work', (t) =>
   }
 });
 
+test('a finding without class or source is an error in every type of work, a missing heading only where a design is signed', (t) => {
+  const isDesigned = { greenfield: true, feature: true, redesign: true, bugfix: false, refactor: false, emergency: false, audit: false };
+  for (const [changeType, needsHeading] of Object.entries(isDesigned)) {
+    const f = listed(t, { changeType });
+    assert.deepEqual(errorsOf(f, '- Members are annoyed\n- [observed] They wait').map(([, line]) => line), [5, 6], changeType);
+    assert.equal(f.found('# Research\n\n- Members are annoyed\n').length, needsHeading ? 1 : 0, changeType);
+  }
+});
+
+test('a document that is listed with another spelling of its path is listed', (t) => {
+  const f = setup(t);
+  f.edit('feature.json', (data) => {
+    data.documents.push({ id: 'DOC-research-aaaa', kind: 'research', path: `./${f.file}`, deps: [] });
+  });
+  assert.deepEqual(f.found(findings('- [assumed] Fine')), []);
+});
+
 test('a research.md that feature.json does not list is an error where a person signs it', (t) => {
   const [[severity, , message]] = setup(t).found(findings('- [assumed] Fine'));
   assert.equal(severity, 'error');
@@ -171,7 +202,7 @@ test('a run for the shared files says nothing about a feature, and the examples 
   f.write(f.file, '- Members are annoyed\n');
   assert.deepEqual(ofRule(lint(f.root, 'project')), []);
   for (const [folder, slug] of [['checkout', 'checkout'], ['room-booking', 'book-now']]) {
-    const errors = lint(path.join(REPO, 'examples', folder), slug).filter(({ severity }) => severity === 'error');
+    const errors = ofRule(lint(path.join(REPO, 'examples', folder), slug)).filter(({ severity }) => severity === 'error');
     assert.deepEqual(errors, [], folder);
   }
 });

@@ -23,10 +23,10 @@ comes from it. Then a later change of the document shows which requirements to l
 | Discovery, research findings | A source for `research.md` with the class `[supplied]`, unless the data itself is there |
 | Metric with baseline, target and date | Success. An estimated baseline stays "estimated". A missing one is counted before the start |
 | Feature, "what it does" | One `REQ` for each ability, without its words about the interface |
-| Epic and story | The epic gives the `REQ`, each story a `US`. "Must have" is `must`, everything below it `should` |
+| Epic and story | The epic gives the `REQ`, each story a `US`. "Must have" is `must`, "should have" is `should`, "could have" is in the row "Out of scope" |
 | Acceptance criteria, edge cases | Nothing yet. They stay in the document, as input for the states (`ux-blueprint`) and the criteria (`ux-handoff`) |
 | A named button, page or layout | A proposal, not a requirement. Keep the ability behind it |
-| Out of scope, "could have", later version | A `REQ` with `"outOfScope": true`, and its reason under Scope |
+| Out of scope, "could have", "won't have", later version | A `REQ` with `"outOfScope": true`, and its reason under Scope |
 | Assumptions, open questions | Assumptions. Ask the ones that change the audience or the scope |
 
 ## Look for contradictions first
