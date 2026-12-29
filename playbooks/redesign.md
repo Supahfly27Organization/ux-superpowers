@@ -15,7 +15,8 @@ One small fault is a bug fix. Something that people could not do before is a [fe
 |---|---|---|---|---|---|
 | 1 | [Audit](audit.md) of the screens in question, as a feature of its own | all | Main session, with the reviewers | Findings, the worst first | Says which to solve, and what has to stay as it is |
 
-If the person has findings already, such as from an earlier audit, take those. A finding stays open in its audit until somebody records
+If the person has findings already, such as from an earlier audit, take those. Findings that the person tells you stand in `brief.md`,
+without an audit. A finding stays open in its audit until somebody records
 there that it is solved. Do that after row 25: `ux finding <audit> --id <finding-id> --status fixed`.
 
 ## The new structure

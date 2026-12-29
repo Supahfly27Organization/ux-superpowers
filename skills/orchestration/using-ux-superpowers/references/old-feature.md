@@ -3,6 +3,9 @@
 Open this when a redesign has a folder of its own and its screens belong to an older feature. The old feature claims their code by its
 contract and its `sources`, and its checks no longer hold once that code changes. In `block`, `ux check` then refuses the redesign.
 
+What the redesign keeps, such as requirements, texts, components and criteria, it copies into its own files, each with an ID of its own:
+an ID belongs to one feature. The tags of the tests change with them.
+
 Do it after the handoff of the redesign has passed and before the code. Only a passed handoff takes code over, and only the files that its
 `PCMP` nodes list. `<old>` is the old feature, `<audit>` the audit that the redesign started with. If there is none, create one
 when a finding needs it.

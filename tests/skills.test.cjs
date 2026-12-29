@@ -401,6 +401,11 @@ describe('what the second walk through the booking example taught', () => {
   it('a clock that the test moves waits for the answers that are on their way', () => {
     assert.match(textOf('profiles/react-vite/testing.md'), /before you move the clock/);
   });
+
+  it('a redesign says where findings stand without an audit, and what it takes over from the old feature gets new IDs', () => {
+    assert.match(textOf('playbooks/redesign.md'), /Findings that the person tells you stand in `brief\.md`/);
+    assert.match(textOf('skills/orchestration/using-ux-superpowers/references/old-feature.md'), /with an ID of its own/);
+  });
 });
 
 describe('the skill standard', () => {
