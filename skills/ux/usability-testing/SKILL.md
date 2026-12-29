@@ -24,8 +24,8 @@ Find out where people get stuck. Only people can show that. A walkthrough withou
    and nobody who worked on it. A few people show where it goes wrong. They give no percentages.
 3. **The tasks,** three to six, the most important one first. A task is a situation and a goal in the words of daily life:
    - Give the reason and everything that the person would know or hold: dates, names, a letter.
-   - Say no word that stands on the screen, name no place in it and no way through it. Compare each task with all texts of the
-     screens before you go on, also with those in `COPY`.
+   - Use no word of a button, label or message that shows the way, and name no place on the screen. Compare each task with all texts
+     of the screens. Everyday names of things may stay: a task has to sound as people talk.
    - Let one task go wrong, and one be about changing or undoing.
    - Write down how one sees that it is done, and which screen it starts on. The people do not hear that.
 4. **What is said.** The opening: the screen is tested, not they; think aloud; stop at any time; what is noted. While they work: wait,
@@ -78,7 +78,7 @@ ux finding <feature> --severity major --nodes <node-id> --evidence "Simulated: <
 
 ## Done when
 
-- No task holds a word of the screens or names a way, and each one can be done in the prototype.
+- No task gives the way away, and each one can be done in the prototype.
 - The plan says how names and recordings are kept.
 - `ux lint` has no error of the rule `reports`.
 - What you tell the person says "simulated" in its first sentence, or how many real people it was.
