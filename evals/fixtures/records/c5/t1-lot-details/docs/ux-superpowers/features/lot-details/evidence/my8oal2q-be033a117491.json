@@ -1,0 +1,22 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "ux-critique",
+  "feature": "lot-details",
+  "verdict": "pass",
+  "covers": {
+    "CMP-lot-details-aaa2": "9a451a7361306a8afe01b85d4fa9de44e48e14e6a80d977eee3111e302d0e664",
+    "PROTO-lot-details-aaa2": "83194cb776faa06de85db8d8a3b9aceed14d5a99c794de3faa3c1e9e15098489",
+    "SCR-details-m2pa": "ed32572069429ee934af33d9b07707f4b83bb18fe1e0fbd01fb53551c7913c12"
+  },
+  "sources": {},
+  "producer": {
+    "type": "agent",
+    "id": "",
+    "role": "sample-reviewer"
+  },
+  "at": "2026-12-29T12:19:03.587Z",
+  "details": {
+    "independence": "unverified",
+    "reason": "--by has no agent ID"
+  }
+}

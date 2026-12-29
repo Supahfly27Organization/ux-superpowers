@@ -1,0 +1,62 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "SCR-record-h7sn",
+      "kind": "SCR",
+      "title": "Record a germination test",
+      "deps": [
+        "REQ-record-test-aaa2",
+        "CMP-page-aaa2"
+      ],
+      "route": "/lots/L-104/record",
+      "states": {
+        "offline": "The same as an error: the message says that the server cannot be reached",
+        "partial-data": {
+          "notApplicable": "The server sends whole records or refuses"
+        },
+        "permission-denied": {
+          "notApplicable": "Everybody who can open the app may see this"
+        },
+        "default": "The lot by number and name, the fields \"Date\", \"Seeds sown\" and \"Seeds sprouted\", the last one with the hint \"Count them on the last day of the test.\", and \"Save the test\"",
+        "loading": "While it saves, the button says \"Saving\", keeps the focus and sends nothing twice",
+        "empty": "All fields are empty at first",
+        "error": "The server refuses or cannot be reached: \"The test was not saved\" with the reason, and everything that was typed stays",
+        "success": "In place of the form: \"The test was saved\" and the new viability in words, such as \"80%\", as in the list of lots. \"Back to the lot\" leads to #/lots/L-104",
+        "disabled": {
+          "notApplicable": "The button always answers, so that a person hears what is missing"
+        },
+        "destructive-action": {
+          "notApplicable": "A test is added, nothing is replaced"
+        }
+      },
+      "behavior": {
+        "focus": "After a refused form the focus is in the first field with an error",
+        "keyboard": {
+          "notApplicable": "Fields and a button, which the browser handles"
+        },
+        "feedback": "Each error stands at its field. No number of seeds sown, or 0: \"Give the number of seeds sown.\" More sprouted than sown: \"Not more than were sown.\" No date: \"Give the date.\"",
+        "undo": {
+          "notApplicable": "A test is added, nothing is replaced"
+        },
+        "responsive": {
+          "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+          "medium": "As the wide one",
+          "wide": "As in the design"
+        }
+      }
+    },
+    {
+      "id": "WIRE-record-test-aaa2",
+      "kind": "WIRE",
+      "title": "Wireframe: Record a germination test",
+      "deps": [
+        "SCR-record-h7sn"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/record-test/wireframes/screen.html",
+        "docs/ux-superpowers/features/record-test/wireframes/wireframe.css"
+      ]
+    }
+  ]
+}

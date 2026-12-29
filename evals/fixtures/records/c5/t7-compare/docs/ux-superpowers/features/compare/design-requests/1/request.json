@@ -1,0 +1,210 @@
+{
+  "schema": "ux/design-request@1",
+  "feature": "compare",
+  "title": "Compare two lots",
+  "at": "2026-12-29T12:20:08.027Z",
+  "windows": [
+    {
+      "name": "narrow",
+      "pixels": 360,
+      "first": 740
+    },
+    {
+      "name": "medium",
+      "pixels": 768,
+      "first": 1024
+    },
+    {
+      "name": "wide",
+      "pixels": 1280,
+      "first": 800
+    }
+  ],
+  "documents": [
+    {
+      "id": "DOC-brief-aaa2",
+      "kind": "brief",
+      "path": "docs/ux-superpowers/features/compare/brief.md",
+      "text": "# Compare two lots\n\n## Problem\n\nBefore two lots are put together, somebody compares two pages by eye and misses things.\n\n## For whom\n\nThe curator, at a desk.\n\n## Outcome\n\nWhat differs between two lots is seen without looking back and forth.\n\n## Not in it\n\nPutting the lots together, and comparing more than two.\n"
+    },
+    {
+      "id": "DOC-blueprint-aaa2",
+      "kind": "blueprint",
+      "path": "docs/ux-superpowers/features/compare/blueprint.md",
+      "text": "# Compare two lots\n\n## Way through\n\nThe person opens `#/compare/L-104/L-230`. A person can compare two lots fact by fact, and reads in words what differs. What each state shows stands in `screens.json`.\n\n## Screens\n\n| Screen | Address | For |\n|---|---|---|\n| Compare two lots | `#/compare/L-104/L-230` | The curator, at a desk. |\n\n## Data\n\n- `GET /api/lots/L-104`\n- `GET /api/lots/L-230`\n\n`docs/api.md` describes the answers.\n"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-compare-aaa2",
+      "kind": "REQ",
+      "title": "A person can compare two lots fact by fact, and reads in words what differs",
+      "text": "A person can compare two lots fact by fact, and reads in words what differs."
+    }
+  ],
+  "outOfScope": [],
+  "screens": [
+    {
+      "id": "SCR-compare-n6gf",
+      "title": "Compare two lots",
+      "states": {
+        "offline": "The same as an error: the message says that the server cannot be reached",
+        "partial-data": {
+          "notApplicable": "The server sends whole records or refuses"
+        },
+        "permission-denied": {
+          "notApplicable": "Everybody who can open the app may see this"
+        },
+        "default": "One row for each fact: Variety, Shelf, In store, Tests (how many), Viability. The last column says \"Same\" or \"Differs\" in words. The line below the title counts: \"4 of 5 facts differ\", \"1 of 5 facts differs\", \"All facts are the same\". The picture shows a wrong count; this text is right",
+        "loading": "\"Loading both lots\"",
+        "empty": "The same lot twice in the address: \"Choose two different lots\", with a link \"Back to all lots\" to #/lots, and nothing is loaded",
+        "error": "One of the lots does not exist (404): \"There is no lot L-230\", with the number that is missing. Any other failure: \"The lots could not be loaded\" with \"Try again\"",
+        "success": {
+          "notApplicable": "Nothing is changed here"
+        },
+        "disabled": {
+          "notApplicable": "There is nothing to press"
+        },
+        "destructive-action": {
+          "notApplicable": "Nothing is deleted here"
+        }
+      },
+      "behavior": {
+        "focus": {
+          "notApplicable": "No action opens, covers or closes anything"
+        },
+        "keyboard": {
+          "notApplicable": "Links and buttons, which the browser handles"
+        },
+        "feedback": "A lot that was never tested says \"Not tested\" as in the list of lots",
+        "undo": {
+          "notApplicable": "Nothing is changed here"
+        },
+        "responsive": {
+          "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+          "medium": "As the wide one",
+          "wide": "As in the design"
+        }
+      },
+      "copy": [],
+      "directions": [],
+      "wireframes": [
+        {
+          "id": "WIRE-compare-aaa2",
+          "files": [
+            "attachments/wireframes/screen.html",
+            "attachments/wireframes/wireframe.css"
+          ],
+          "views": [
+            {
+              "title": "Default",
+              "windows": [
+                {
+                  "width": "narrow",
+                  "order": "Fallow Seed Store Seed lots | Compare two lots | How many of the 5 facts differ | Facts | L-104 | L-230 | Same? | Variety | Crimson Runner Bean | Sutter Pea | Differs | Shelf | A2 | A2 | Same | In store | 340 g | 510 g | Differs | Tests | 2 | 1 | Differs | Viability | 74% | 88% | Differs"
+                },
+                {
+                  "width": "wide",
+                  "order": "Fallow Seed Store Seed lots | Compare two lots | How many of the 5 facts differ | Facts | L-104 | L-230 | Same? | Variety | Crimson Runner Bean | Sutter Pea | Differs | Shelf | A2 | A2 | Same | In store | 340 g | 510 g | Differs | Tests | 2 | 1 | Differs | Viability | 74% | 88% | Differs"
+                }
+              ],
+              "notes": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "navigation": [],
+  "flows": [],
+  "look": {
+    "tokens": [],
+    "components": [
+      {
+        "id": "CMP-page-aaa2",
+        "kind": "CMP",
+        "title": "Page: The frame of every screen: title, one line about it, actions",
+        "states": [
+          "default"
+        ]
+      }
+    ]
+  },
+  "artboards": [
+    {
+      "name": "SCR-compare-n6gf--default--narrow",
+      "screen": "SCR-compare-n6gf",
+      "state": "default",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-compare-n6gf--default--medium",
+      "screen": "SCR-compare-n6gf",
+      "state": "default",
+      "width": "medium"
+    },
+    {
+      "name": "SCR-compare-n6gf--default--wide",
+      "screen": "SCR-compare-n6gf",
+      "state": "default",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-compare-n6gf--loading--narrow",
+      "screen": "SCR-compare-n6gf",
+      "state": "loading",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-compare-n6gf--loading--wide",
+      "screen": "SCR-compare-n6gf",
+      "state": "loading",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-compare-n6gf--empty--narrow",
+      "screen": "SCR-compare-n6gf",
+      "state": "empty",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-compare-n6gf--empty--wide",
+      "screen": "SCR-compare-n6gf",
+      "state": "empty",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-compare-n6gf--error--narrow",
+      "screen": "SCR-compare-n6gf",
+      "state": "error",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-compare-n6gf--error--wide",
+      "screen": "SCR-compare-n6gf",
+      "state": "error",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-compare-n6gf--offline--narrow",
+      "screen": "SCR-compare-n6gf",
+      "state": "offline",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-compare-n6gf--offline--wide",
+      "screen": "SCR-compare-n6gf",
+      "state": "offline",
+      "width": "wide"
+    }
+  ],
+  "findings": [],
+  "basis": {
+    "SCR-compare-n6gf": "491dae3d11ab95805e41c70971ad83012f66723284a2050d71f4b5b0f50263cd",
+    "CMP-page-aaa2": "8f79e3e224e75773430c7b6f0e9086697d1648152fccbd10c6930368beba156a",
+    "REQ-compare-aaa2": "a0c12736542217fdc87c8b84dc79e590a0b11c7299f97b36aac1a2c50b70fc43",
+    "WIRE-compare-aaa2": "a04f7877f2606ac33c87db5d89e6e6d0ae0d4d7e1d5640715d21831bdc6ae562",
+    "DOC-brief-aaa2": "aa588b9de770d209a696f0ef2b14465cbb03cb10f829e738f81ecc612b9b504b",
+    "DOC-blueprint-aaa2": "ae3dea3d8d003ce3dd75708912c3ad801215b4e8a572c7e08b4a8a785d9c255a"
+  }
+}

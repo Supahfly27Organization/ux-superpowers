@@ -1,0 +1,42 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "discard",
+  "checkpoint": "structure",
+  "covers": {
+    "DOC-brief-aaa2": {
+      "own": "f3070287f4491767b89690f0bd8a4e329815545990a86db37a1c88b1e099bd2c",
+      "deps": {}
+    },
+    "DOC-blueprint-aaa2": {
+      "own": "5479d59b128fc75e4a6c8308a350baf227d0fab7e09013194ae1bbaa4d79dce6",
+      "deps": {
+        "DOC-brief-aaa2": "f3070287f4491767b89690f0bd8a4e329815545990a86db37a1c88b1e099bd2c"
+      }
+    },
+    "REQ-discard-aaa2": {
+      "own": "2dc113f37c5f17a392dc6f8c6c08174786e198ff8f5170384aa673bf5679e69b",
+      "deps": {}
+    },
+    "SCR-discard-k3wy": {
+      "own": "f4d8f5744754731f1e53b2e60a8016931d393a76373810ba8d63255d8abeebf5",
+      "deps": {
+        "REQ-discard-aaa2": "2dc113f37c5f17a392dc6f8c6c08174786e198ff8f5170384aa673bf5679e69b",
+        "CMP-page-aaa2": "8f79e3e224e75773430c7b6f0e9086697d1648152fccbd10c6930368beba156a"
+      }
+    },
+    "WIRE-discard-aaa2": {
+      "own": "f76790cc737fb50b20490b0dedc471403fa8fa7eaa3009ece0c3981875f2a6be",
+      "deps": {
+        "SCR-discard-k3wy": "f4d8f5744754731f1e53b2e60a8016931d393a76373810ba8d63255d8abeebf5"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T12:20:29.957Z",
+  "request": "34fvkk"
+}

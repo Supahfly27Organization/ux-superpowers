@@ -1,0 +1,29 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "CMP-seed-requests-aaa2",
+      "kind": "CMP",
+      "title": "The content of \"Requests for seeds\"",
+      "deps": [
+        "SCR-requests-c5vb"
+      ],
+      "variants": [],
+      "states": [
+        "default"
+      ]
+    },
+    {
+      "id": "PROTO-seed-requests-aaa2",
+      "kind": "PROTO",
+      "title": "Design of \"Requests for seeds\" in a wide window",
+      "deps": [
+        "SCR-requests-c5vb",
+        "CMP-seed-requests-aaa2"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/seed-requests/design-requests/1/revisions/1/files/SCR-requests-c5vb--default--wide.html"
+      ]
+    }
+  ]
+}

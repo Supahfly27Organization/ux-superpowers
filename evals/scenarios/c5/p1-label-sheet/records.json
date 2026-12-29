@@ -1,0 +1,33 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "problem": "The labels for the bags are written by hand, and a wrong number on a bag is found months later.",
+  "people": "The two people who fill the bags, at a desk with a printer beside it.",
+  "outcome": "A sheet of labels for one lot takes less than a minute, and its number is always right.",
+  "out": "Printing itself, and labels for several lots on one sheet.",
+  "requirement": "A person can make a sheet with 1 to 24 labels of one lot.",
+  "component": "Labels",
+  "file": "src/lots/Labels.tsx",
+  "wire": [
+    [
+      "h1",
+      "Labels for L-104"
+    ],
+    [
+      "p",
+      "Crimson Runner Bean"
+    ],
+    [
+      "field",
+      "How many labels",
+      "12"
+    ],
+    [
+      "quiet",
+      "One sheet holds 24."
+    ],
+    [
+      "main",
+      "Show the sheet"
+    ]
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "schema": "ux/feature@1",
+  "slug": "lot-details",
+  "title": "Details of a lot",
+  "changeType": "feature",
+  "sources": [
+    "src/lots/LotDetails.*"
+  ],
+  "documents": [
+    {
+      "id": "DOC-brief-aaa2",
+      "kind": "brief",
+      "path": "docs/ux-superpowers/features/lot-details/brief.md",
+      "deps": []
+    },
+    {
+      "id": "DOC-blueprint-aaa2",
+      "kind": "blueprint",
+      "path": "docs/ux-superpowers/features/lot-details/blueprint.md",
+      "deps": [
+        "DOC-brief-aaa2"
+      ]
+    }
+  ]
+}

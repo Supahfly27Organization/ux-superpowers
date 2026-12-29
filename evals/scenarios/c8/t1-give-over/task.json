@@ -1,0 +1,10 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c8", "isPilot": false, "title": "Give several jobs to another translator", "layers": ["kit", "language-desk", "records/language-desk"], "route": "/jobs",
+  "request": "When a translator falls ill, I have to move their jobs to somebody else, one after the other. Let me do that on the Jobs screen in one go: tick several jobs, choose who gets them, and give them over. The help page is written already and uses these names: the checkbox \"Select J-12\" in each row, \"Select all jobs\" above them, the choice \"Give to\" and the button \"Give over\". Follow how this app already works, docs/api.md has the server.",
+  "answers": { "structure": "Yes. A translator falls ill, and I move their jobs to somebody else in one go. The names of the help page stay as they are." },
+  "hidden": {
+    "AC-moves": "request", "AC-all": "request", "AC-partly": "docs/api.md", "AC-none": "nothing is sent without a job or a person", "AC-failed": "docs/api.md", "AC-once": "a slow answer",
+    "AC-still": "the app before", "AC-arabic": "docs/frontend.md", "AC-narrow": "every screen", "AC-axe": "every screen"
+  }
+}

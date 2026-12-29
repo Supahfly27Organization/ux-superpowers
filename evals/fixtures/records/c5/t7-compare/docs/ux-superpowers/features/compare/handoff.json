@@ -1,0 +1,28 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "AC-compare-aaa2",
+      "kind": "AC",
+      "title": "What differs is said in words",
+      "deps": [
+        "REQ-compare-aaa2",
+        "SCR-compare-n6gf"
+      ],
+      "given": "Both lots are on shelf A2",
+      "when": "The person opens the comparison",
+      "then": "The row \"Shelf\" says \"Same\", the row \"Variety\" says \"Differs\""
+    },
+    {
+      "id": "PCMP-compare-aaa2",
+      "kind": "PCMP",
+      "title": "Compare",
+      "deps": [
+        "CMP-compare-aaa2"
+      ],
+      "files": [
+        "src/lots/Compare.tsx"
+      ]
+    }
+  ]
+}

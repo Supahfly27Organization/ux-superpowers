@@ -1,0 +1,26 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "SCR-night-buses-aaa2",
+      "kind": "SCR",
+      "title": "Messages about night buses",
+      "deps": [],
+      "states": {
+        "default": "What brief.md asks for. screen.html and the pictures show it"
+      },
+      "notes": "Only what the pictures show is part of this. The other states are drawn elsewhere."
+    },
+    {
+      "id": "PROTO-night-buses-aaa2",
+      "kind": "PROTO",
+      "title": "Prototype of \"Messages about night buses\"",
+      "deps": [
+        "SCR-night-buses-aaa2"
+      ],
+      "files": [
+        "screen.html"
+      ]
+    }
+  ]
+}

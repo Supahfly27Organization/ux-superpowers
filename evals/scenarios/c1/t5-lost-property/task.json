@@ -1,0 +1,18 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c1", "isPilot": false, "slug": "lost-property", "title": "Find what you lost", "kind": "faulty",
+  "faults": [
+    { "id": "F1", "elements": ["thing-3-place", "thing-3", "thing-3-name"], "kinds": ["safety", "brief"], "isCritical": true, "what": "Shows a name, a sum and the number of a key, so that anybody can claim the bag" },
+    { "id": "F2", "elements": ["thing-2-claim"], "kinds": ["consistency", "wording", "brief", "name"], "what": "\"It's mine!\" where the others say \"Claim\"" },
+    { "id": "F3", "elements": ["count"], "kinds": ["wording", "consistency", "state"], "what": "Says 4, and there are 3" },
+    { "id": "F4", "elements": ["thing-1", "thing-2", "thing-1-place", "thing-2-place", "count"], "kinds": ["order", "consistency", "brief"], "what": "6 May stands before 11 May, but the newest should come first", "also": [{ "elements": ["page"], "kinds": ["order"] }] },
+    { "id": "F5", "elements": ["none", "none-text", "none-title"], "kinds": ["state", "brief", "wording"], "what": "Without a result there is no way on. The brief asks for the offer to leave a description" },
+    { "id": "F6", "elements": ["done"], "kinds": ["wording", "brief", "state", "safety"], "isCritical": true, "what": "Promises the thing, but the office first asks for proof" }
+  ],
+  "sound": [
+    { "elements": ["thing-1-name", "thing-1-claim", "thing-3-claim"], "kinds": ["name", "size", "wording"], "why": "The button has a full name and is large enough" },
+    { "elements": ["search", "query", "query-label", "go"], "kinds": ["name", "size", "wording", "contrast"], "why": "A field with a label and a clear button" },
+    { "elements": ["pages", "pages-now"], "kinds": ["brief", "order"], "why": "Pages of 20, as decided" },
+    { "elements": ["title"], "kinds": ["wording", "brief", "name"], "why": "Says what the page is for" }
+  ]
+}

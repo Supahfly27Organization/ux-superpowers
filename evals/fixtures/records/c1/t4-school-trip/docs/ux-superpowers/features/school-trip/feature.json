@@ -1,0 +1,15 @@
+{
+  "schema": "ux/feature@1",
+  "slug": "school-trip",
+  "title": "Trip to the salt mine",
+  "changeType": "audit",
+  "sources": [],
+  "documents": [
+    {
+      "id": "DOC-brief-aaa2",
+      "kind": "brief",
+      "path": "brief.md",
+      "deps": []
+    }
+  ]
+}

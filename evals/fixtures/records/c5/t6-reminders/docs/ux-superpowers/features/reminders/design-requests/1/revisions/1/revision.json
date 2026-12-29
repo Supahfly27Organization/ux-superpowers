@@ -1,0 +1,46 @@
+{
+  "schema": "ux/design-revision@1",
+  "feature": "reminders",
+  "request": 1,
+  "at": "2026-12-29T12:19:52.241Z",
+  "source": "ux design shpzwL",
+  "fidelity": "html",
+  "open": [],
+  "files": [
+    {
+      "path": "files/SCR-reminders-b5zu--default--wide.html",
+      "sha256": "7ea6991e60350c64714a270a755d0ad3f99bc4404f71ae4b5ffee01619077124"
+    }
+  ],
+  "artboards": {
+    "matched": [
+      {
+        "name": "SCR-reminders-b5zu--default--wide",
+        "files": [
+          "files/SCR-reminders-b5zu--default--wide.html"
+        ],
+        "fidelity": "html"
+      }
+    ],
+    "missing": [
+      "SCR-reminders-b5zu--default--narrow",
+      "SCR-reminders-b5zu--default--medium",
+      "SCR-reminders-b5zu--loading--narrow",
+      "SCR-reminders-b5zu--loading--wide",
+      "SCR-reminders-b5zu--error--narrow",
+      "SCR-reminders-b5zu--error--wide",
+      "SCR-reminders-b5zu--success--narrow",
+      "SCR-reminders-b5zu--success--wide",
+      "SCR-reminders-b5zu--disabled--narrow",
+      "SCR-reminders-b5zu--disabled--wide",
+      "SCR-reminders-b5zu--offline--narrow",
+      "SCR-reminders-b5zu--offline--wide"
+    ],
+    "duplicate": [],
+    "unknown": []
+  },
+  "outside": [],
+  "absent": [],
+  "renamed": [],
+  "leftOut": []
+}

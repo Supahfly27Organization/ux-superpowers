@@ -1,0 +1,27 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "lot-details",
+  "checkpoint": "handoff",
+  "covers": {
+    "AC-lot-aaa2": {
+      "own": "8f33708ded3ecfa39a8602965b6dcd2833704b8a53dbdb68c20236173da49281",
+      "deps": {
+        "REQ-lot-details-aaa2": "4e03f0cb976d24a81e8c95fd7360a28c5a23018becda94be4a499a07e5b307b1",
+        "SCR-details-m2pa": "ed32572069429ee934af33d9b07707f4b83bb18fe1e0fbd01fb53551c7913c12"
+      }
+    },
+    "PCMP-lot-details-aaa2": {
+      "own": "af80b1eb6bcc43e9baab6a3e5fbbe56449fd4f9c9c659f002144e5b8c64d8d50",
+      "deps": {
+        "CMP-lot-details-aaa2": "9a451a7361306a8afe01b85d4fa9de44e48e14e6a80d977eee3111e302d0e664"
+      }
+    }
+  },
+  "approver": {
+    "type": "agent",
+    "id": "agent:sample-lead",
+    "assurance": "none"
+  },
+  "at": "2026-12-29T12:19:06.337Z"
+}

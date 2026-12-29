@@ -1,0 +1,26 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "SCR-station-plan-aaa2",
+      "kind": "SCR",
+      "title": "Plan of the week",
+      "deps": [],
+      "states": {
+        "default": "What brief.md asks for. screen.html and the pictures show it"
+      },
+      "notes": "Only what the pictures show is part of this. The other states are drawn elsewhere."
+    },
+    {
+      "id": "PROTO-station-plan-aaa2",
+      "kind": "PROTO",
+      "title": "Prototype of \"Plan of the week\"",
+      "deps": [
+        "SCR-station-plan-aaa2"
+      ],
+      "files": [
+        "screen.html"
+      ]
+    }
+  ]
+}

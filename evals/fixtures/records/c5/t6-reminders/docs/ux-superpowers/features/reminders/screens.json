@@ -1,0 +1,60 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "SCR-reminders-b5zu",
+      "kind": "SCR",
+      "title": "Reminders for tests",
+      "deps": [
+        "REQ-reminders-aaa2",
+        "CMP-page-aaa2"
+      ],
+      "route": "/reminders",
+      "states": {
+        "offline": "The same as an error: the message says that the server cannot be reached",
+        "partial-data": {
+          "notApplicable": "The server sends whole records or refuses"
+        },
+        "permission-denied": {
+          "notApplicable": "Everybody who can open the app may see this"
+        },
+        "default": "The choices \"Test each lot every\" (6, 12 or 24 months) and \"Remind\" (The curator, The gardener), and the field \"Send it to\", with what the server has. \"Save\" and \"Undo changes\"",
+        "loading": "\"Loading the reminders\". While it saves, \"Save\" says \"Saving\"",
+        "empty": {
+          "notApplicable": "There is always a setting"
+        },
+        "error": "Not loaded: \"The reminders could not be loaded\" with \"Try again\", and no form. Not saved: \"Nothing was saved\" with the reason, and the choices stay. If the server names the field \"email\", its message stands at that field too",
+        "success": "\"Saved\" stands above the buttons until something is changed again",
+        "disabled": "\"Undo changes\" is there only while something differs from what is saved",
+        "destructive-action": {
+          "notApplicable": "A setting can be set back"
+        }
+      },
+      "behavior": {
+        "focus": "After \"Save\" it stays on the button",
+        "keyboard": {
+          "notApplicable": "Fields and buttons, which the browser handles"
+        },
+        "feedback": "\"Save\" without a change sends nothing and says \"Nothing has changed\"",
+        "undo": "\"Undo changes\" brings back what is saved",
+        "responsive": {
+          "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+          "medium": "As the wide one",
+          "wide": "As in the design"
+        }
+      }
+    },
+    {
+      "id": "WIRE-reminders-aaa2",
+      "kind": "WIRE",
+      "title": "Wireframe: Reminders for tests",
+      "deps": [
+        "SCR-reminders-b5zu"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/reminders/wireframes/screen.html",
+        "docs/ux-superpowers/features/reminders/wireframes/wireframe.css"
+      ]
+    }
+  ]
+}

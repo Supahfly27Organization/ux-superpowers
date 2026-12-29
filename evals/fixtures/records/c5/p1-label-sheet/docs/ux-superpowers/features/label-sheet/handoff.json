@@ -1,0 +1,28 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "AC-label-aaa2",
+      "kind": "AC",
+      "title": "As many labels as asked for",
+      "deps": [
+        "REQ-label-sheet-aaa2",
+        "SCR-labels-w3kd"
+      ],
+      "given": "L-104 is loaded",
+      "when": "The person types 3 and presses \"Show the sheet\"",
+      "then": "The list \"Sheet\" has 3 labels with \"L-104\" and \"Crimson Runner Bean\""
+    },
+    {
+      "id": "PCMP-label-sheet-aaa2",
+      "kind": "PCMP",
+      "title": "Labels",
+      "deps": [
+        "CMP-label-sheet-aaa2"
+      ],
+      "files": [
+        "src/lots/Labels.tsx"
+      ]
+    }
+  ]
+}

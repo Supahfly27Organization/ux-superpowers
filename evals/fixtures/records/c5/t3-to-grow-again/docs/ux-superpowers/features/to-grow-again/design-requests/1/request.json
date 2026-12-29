@@ -1,0 +1,208 @@
+{
+  "schema": "ux/design-request@1",
+  "feature": "to-grow-again",
+  "title": "Lots to grow again",
+  "at": "2026-12-29T12:19:17.322Z",
+  "windows": [
+    {
+      "name": "narrow",
+      "pixels": 360,
+      "first": 740
+    },
+    {
+      "name": "medium",
+      "pixels": 768,
+      "first": 1024
+    },
+    {
+      "name": "wide",
+      "pixels": 1280,
+      "first": 800
+    }
+  ],
+  "documents": [
+    {
+      "id": "DOC-brief-aaa2",
+      "kind": "brief",
+      "path": "docs/ux-superpowers/features/to-grow-again/brief.md",
+      "text": "# Lots to grow again\n\n## Problem\n\nNobody notices in time that a lot is dying, because each has to be looked up by itself.\n\n## For whom\n\nThe curator, who plans once a month what is sown.\n\n## Outcome\n\nThe curator knows in one look which lots have to be grown again, and which first.\n\n## Not in it\n\nPlanning the beds.\n"
+    },
+    {
+      "id": "DOC-blueprint-aaa2",
+      "kind": "blueprint",
+      "path": "docs/ux-superpowers/features/to-grow-again/blueprint.md",
+      "text": "# Lots to grow again\n\n## Way through\n\nThe person opens `#/grow-again`. A person can see which lots sprout too badly, the worst first, for all shelves or for one. What each state shows stands in `screens.json`.\n\n## Screens\n\n| Screen | Address | For |\n|---|---|---|\n| Lots to grow again | `#/grow-again` | The curator, who plans once a month what is sown. |\n\n## Data\n\n- `GET /api/lots`\n\n`docs/api.md` describes the answers.\n"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-to-grow-again-aaa2",
+      "kind": "REQ",
+      "title": "A person can see which lots sprout too badly, the worst first, for all shelves or for one",
+      "text": "A person can see which lots sprout too badly, the worst first, for all shelves or for one."
+    }
+  ],
+  "outOfScope": [],
+  "screens": [
+    {
+      "id": "SCR-again-x4qe",
+      "title": "Lots to grow again",
+      "states": {
+        "offline": "The same as an error: the message says that the server cannot be reached",
+        "partial-data": {
+          "notApplicable": "The server sends whole records or refuses"
+        },
+        "permission-denied": {
+          "notApplicable": "Everybody who can open the app may see this"
+        },
+        "default": "Only lots whose last test is below the limit, the worst first. The line below the title counts them: \"2 lots sprout too badly\", and \"1 lot sprouts too badly\" for one. Lots without a test are not in the list, but a line below the table says how many there are: \"1 lot has not been tested\"",
+        "loading": "\"Loading the seed lots\"",
+        "empty": "No lot is below the limit: \"No lot has to be grown again\". No lot on the chosen shelf: \"No lot on shelf A2 has to be grown again\"",
+        "error": "\"The seed lots could not be loaded\" with \"Try again\"",
+        "success": {
+          "notApplicable": "Nothing is changed here"
+        },
+        "disabled": {
+          "notApplicable": "The choice always works"
+        },
+        "destructive-action": {
+          "notApplicable": "Nothing is deleted here"
+        }
+      },
+      "behavior": {
+        "focus": "The choice keeps the focus while the list changes",
+        "keyboard": {
+          "notApplicable": "A choice and a button, which the browser handles"
+        },
+        "feedback": "The choice \"Shelf\" offers \"All shelves\" and each shelf that has a lot, once, in order. It changes the list at once",
+        "undo": {
+          "notApplicable": "Nothing is changed here"
+        },
+        "responsive": {
+          "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+          "medium": "As the wide one",
+          "wide": "As in the design"
+        }
+      },
+      "copy": [],
+      "directions": [],
+      "wireframes": [
+        {
+          "id": "WIRE-to-grow-again-aaa2",
+          "files": [
+            "attachments/wireframes/screen.html",
+            "attachments/wireframes/wireframe.css"
+          ],
+          "views": [
+            {
+              "title": "Default",
+              "windows": [
+                {
+                  "width": "narrow",
+                  "order": "Fallow Seed Store Seed lots | To grow again | 2 lots sprout too badly | Shelf [field] | All shelves | Lots below 60% | Lot | Variety | Shelf | Viability | L-118 | Winter Purslane | B1 | 41%, too low | L-311 | Moss Lettuce | B1 | 55%, too low"
+                },
+                {
+                  "width": "wide",
+                  "order": "Fallow Seed Store Seed lots | To grow again | 2 lots sprout too badly | Shelf [field] | All shelves | Lots below 60% | Lot | Variety | Shelf | Viability | L-118 | Winter Purslane | B1 | 41%, too low | L-311 | Moss Lettuce | B1 | 55%, too low"
+                }
+              ],
+              "notes": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "navigation": [],
+  "flows": [],
+  "look": {
+    "tokens": [],
+    "components": [
+      {
+        "id": "CMP-page-aaa2",
+        "kind": "CMP",
+        "title": "Page: The frame of every screen: title, one line about it, actions",
+        "states": [
+          "default"
+        ]
+      }
+    ]
+  },
+  "artboards": [
+    {
+      "name": "SCR-again-x4qe--default--narrow",
+      "screen": "SCR-again-x4qe",
+      "state": "default",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-again-x4qe--default--medium",
+      "screen": "SCR-again-x4qe",
+      "state": "default",
+      "width": "medium"
+    },
+    {
+      "name": "SCR-again-x4qe--default--wide",
+      "screen": "SCR-again-x4qe",
+      "state": "default",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-again-x4qe--loading--narrow",
+      "screen": "SCR-again-x4qe",
+      "state": "loading",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-again-x4qe--loading--wide",
+      "screen": "SCR-again-x4qe",
+      "state": "loading",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-again-x4qe--empty--narrow",
+      "screen": "SCR-again-x4qe",
+      "state": "empty",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-again-x4qe--empty--wide",
+      "screen": "SCR-again-x4qe",
+      "state": "empty",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-again-x4qe--error--narrow",
+      "screen": "SCR-again-x4qe",
+      "state": "error",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-again-x4qe--error--wide",
+      "screen": "SCR-again-x4qe",
+      "state": "error",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-again-x4qe--offline--narrow",
+      "screen": "SCR-again-x4qe",
+      "state": "offline",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-again-x4qe--offline--wide",
+      "screen": "SCR-again-x4qe",
+      "state": "offline",
+      "width": "wide"
+    }
+  ],
+  "findings": [],
+  "basis": {
+    "SCR-again-x4qe": "76bc1d25c5a2eb4908f6901f28c4a5c8b0bcae90914c482cf8537a0c7566bf5f",
+    "CMP-page-aaa2": "8f79e3e224e75773430c7b6f0e9086697d1648152fccbd10c6930368beba156a",
+    "REQ-to-grow-again-aaa2": "81e101cb186076ae1978b9fcc7a2196ead9c07d0016e271b122f9247fc31201f",
+    "WIRE-to-grow-again-aaa2": "b452e609a878b5d40ed807ad6d28b142d0bbc6ee9cbb2d1834b53430ba991cd5",
+    "DOC-brief-aaa2": "55baa14802c26a276e4acb754d8d1c0f56c7456979d4cdf14bc1ab149055bbdf",
+    "DOC-blueprint-aaa2": "d88e0fac13afdddbd2d8d3eecf73f3e5d4c2002c48e170257f53d11112e0f2aa"
+  }
+}

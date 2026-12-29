@@ -1,0 +1,44 @@
+{
+  "schema": "ux/design-revision@1",
+  "feature": "lot-details",
+  "request": 1,
+  "at": "2026-12-29T12:19:03.269Z",
+  "source": "ux design 3ilhFy",
+  "fidelity": "html",
+  "open": [],
+  "files": [
+    {
+      "path": "files/SCR-details-m2pa--default--wide.html",
+      "sha256": "1c6a722cabd0c22ccb5345878e3d635f03cc452c64c843ece2e234ff9c4de35c"
+    }
+  ],
+  "artboards": {
+    "matched": [
+      {
+        "name": "SCR-details-m2pa--default--wide",
+        "files": [
+          "files/SCR-details-m2pa--default--wide.html"
+        ],
+        "fidelity": "html"
+      }
+    ],
+    "missing": [
+      "SCR-details-m2pa--default--narrow",
+      "SCR-details-m2pa--default--medium",
+      "SCR-details-m2pa--loading--narrow",
+      "SCR-details-m2pa--loading--wide",
+      "SCR-details-m2pa--empty--narrow",
+      "SCR-details-m2pa--empty--wide",
+      "SCR-details-m2pa--error--narrow",
+      "SCR-details-m2pa--error--wide",
+      "SCR-details-m2pa--offline--narrow",
+      "SCR-details-m2pa--offline--wide"
+    ],
+    "duplicate": [],
+    "unknown": []
+  },
+  "outside": [],
+  "absent": [],
+  "renamed": [],
+  "leftOut": []
+}

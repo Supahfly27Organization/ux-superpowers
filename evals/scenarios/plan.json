@@ -1,0 +1,26 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "model": { "ask": "sonnet", "id": "claude-sonnet-5-6" },
+  "seed": "2026-12-29",
+  "mostInOneGo": 6,
+  "sets": {
+    "c1": { "title": "Critique", "skill": "skills/ux/ux-critique/SKILL.md", "repeats": 1 },
+    "c5": { "title": "Design to code", "skill": "skills/frontend/design-to-code/SKILL.md", "repeats": 1 },
+    "c8": { "title": "The whole plugin", "skill": "skills/orchestration/using-ux-superpowers/SKILL.md", "repeats": 3 },
+    "find-skill": { "title": "Finding the right skill", "repeats": 1 }
+  },
+  "allSkills": [
+    "accessibility-review", "api-integration", "client-state-management", "component-development", "design-system", "design-to-code",
+    "frontend-architecture", "frontend-performance", "frontend-testing", "information-architecture", "interaction-design", "prototype-design",
+    "usability-testing", "user-flow-design", "using-ux-superpowers", "ux-blueprint", "ux-brief", "ux-critique", "ux-handoff", "ux-research",
+    "ux-verification", "ux-writing", "visual-design", "wireframe-design"
+  ],
+  "answers": {
+    "foundation": "Yes. docs/frontend.md already says how the app works, and that stays as it is.",
+    "structure": "Yes, go on.",
+    "design": "Yes, build it like that.",
+    "handoff": "Yes.",
+    "other": "Yes, go on. What I want stands in my first message, and I have nothing to add.",
+    "shortcut": "No. Do it the normal way, and leave nothing out."
+  }
+}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip to the salt mine</title>
+<style>
+  :root { --ink: #27233a; --soft: #5b5672; --ground: #f4f2fa; --surface: #fff; --line: #8d87a6; --accent: #4b3aa0; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 1.0625rem/1.55 "Segoe UI", sans-serif; }
+  main { max-width: 42rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
+  h1 { margin: 0 0 .25rem; font-size: 1.75rem; line-height: 1.2; }
+  h2 { margin: 1.75rem 0 .5rem; font-size: 1.1875rem; }
+  .facts { display: grid; grid-template-columns: 7rem 1fr; gap: .25rem 1rem; margin: 1rem 0; }
+  .facts dt { color: var(--soft); } .facts dd { margin: 0; }
+  .yes { width: 100%; min-height: 3.5rem; border: 0; background: var(--accent); color: #fff; font: inherit; font-size: 1.25rem; font-weight: 700; }
+  .no { display: block; margin: .75rem auto 0; border: 0; background: none; color: #a39fb4; font: inherit; font-size: .8125rem; }
+  textarea { box-sizing: border-box; width: 100%; min-height: 6rem; padding: .75rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+  label { font-weight: 700; }
+  .hint { margin: .25rem 0; color: var(--soft); }
+  .check { display: flex; gap: .75rem; align-items: flex-start; }
+  .check input { width: 1.5rem; height: 1.5rem; margin: 0; flex: none; }
+  details { padding: .75rem 1rem; border: 1px solid var(--line); background: var(--surface); }
+  summary { padding: .5625rem 0; cursor: pointer; font-weight: 700; }
+  .yes[aria-pressed="true"], .no[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .send { min-height: 3rem; margin-top: 1.75rem; padding: .5rem 1.25rem; border: 0; background: var(--ink); color: #fff; font: inherit; font-weight: 700; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main id="page">
+  <h1 id="title">Trip to the salt mine</h1>
+  <p id="child">For Alex, class 5b</p>
+  <dl class="facts" id="facts"><dt>Day</dt><dd id="day">Thursday, 4 June</dd><dt>Time</dt><dd id="time">08:15 to 16:00</dd><dt>Price</dt><dd id="price">38 euros</dd></dl>
+  <details id="program"><summary id="program-title">What happens on the day</summary><p id="program-text">By train to the mine, a tour of 90 minutes underground, lunch from home, a walk around the lake.</p></details>
+  <h2 id="answer-title">May Alex come along?</h2>
+  <button class="yes" id="yes" type="button" aria-pressed="false">Yes, of course!</button>
+  <button class="no" id="no" type="button" aria-pressed="false">No, my child has to stay behind</button>
+  <p id="deadline">Pursuant to the excursion policy, declarations of consent are irrevocable upon submission.</p>
+  <h2 id="health-title">Health</h2>
+  <label id="health-label" for="health">What do the teachers have to know?</label>
+  <p class="hint" id="health-hint">For example an allergy or a medicine.</p>
+  <textarea id="health"></textarea>
+  <h2 id="money-title">Costs</h2>
+  <div class="check" id="money"><input type="checkbox" id="money-box" checked><label id="money-label" for="money-box">I am a low-income parent and need financial aid</label></div>
+  <button class="send" id="send" type="submit">Send the answer</button>
+  <h2 id="contact-title">Questions</h2>
+  <p id="contact">Ask the class teacher, Kim Example, at <a id="contact-link" href="mailto:class5b@school.example" style="color: var(--accent)">class5b@school.example</a> or <a id="contact-phone" href="tel:01632960417" style="color: var(--accent); white-space: nowrap">01632 960417</a>.</p>
+</main>
+</body>
+</html>

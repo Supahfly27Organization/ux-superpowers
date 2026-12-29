@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breathing gear</title>
+<style>
+  :root { --ink: #1d1d1f; --soft: #57575c; --ground: #f3f2f0; --surface: #fff; --line: #c9c6c0; --accent: #9b1c1c; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 1.0625rem/1.5 Tahoma, sans-serif; }
+  main { max-width: 76rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { margin: 0; font-size: 1.75rem; }
+  .sum { margin: .25rem 0 1.25rem; font-weight: 700; }
+  .frame { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; }
+  caption { padding: .75rem 1rem; text-align: start; font-weight: 700; }
+  th, td { padding: .75rem 1rem; border-top: 1px solid var(--line); text-align: start; }
+  th { color: var(--soft); font-size: .9375rem; }
+  .number { text-align: end; font-variant-numeric: tabular-nums; }
+  .good { color: #1b6338; font-weight: 700; } .bad { color: #9b1c1c; font-weight: 700; }
+  .out { background: #e4e2de; }
+  .button { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font: inherit; font-weight: 700; }
+  .serial { color: #b9b6b0; font-size: .75rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
+  :focus-visible { outline: 3px solid #1c4f8a; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main id="page">
+  <h1 id="title">Breathing gear</h1>
+  <p class="sum" id="sum">All 5 sets checked</p>
+  <div class="frame" id="frame" tabindex="0" role="region" aria-label="Breathing sets">
+  <table id="sets">
+    <caption id="caption">In the order of the shelf, on 18 April</caption>
+    <thead id="head"><tr><td id="head-set">Set</td><td id="head-pressure" class="number">Pressure</td><td id="head-checked">Last check</td><td id="head-state">State</td><td id="head-action">Action</td><td id="head-serial">Serial number</td></tr></thead>
+    <tbody>
+      <tr id="set-1"><td id="set-1-name">1</td><td id="set-1-pressure" class="number">295 bar</td><td id="set-1-checked">12 April</td><td id="set-1-state" class="good">Ready</td><td id="set-1-action"><button class="button" id="set-1-out" type="button" aria-label="Take out set 1">Take out</button></td><td id="set-1-serial" class="serial">PA-90-2217</td></tr>
+      <tr id="set-2"><td id="set-2-name">2</td><td id="set-2-pressure" class="number">262 bar</td><td id="set-2-checked">12 April</td><td id="set-2-state" class="good">Ready</td><td id="set-2-action"><button class="button" id="set-2-out" type="button" aria-label="Take out set 2">Take out</button></td><td id="set-2-serial" class="serial">PA-90-2218</td></tr>
+      <tr id="set-3"><td id="set-3-name">3</td><td id="set-3-pressure" class="number">29,1 MPa</td><td id="set-3-checked">12 April</td><td id="set-3-state" class="good">Ready</td><td id="set-3-action"><button class="button" id="set-3-out" type="button" aria-label="Take out set 3">Take out</button></td><td id="set-3-serial" class="serial">PA-90-2219</td></tr>
+      <tr id="set-4"><td id="set-4-name">4</td><td id="set-4-pressure" class="number">290 bar</td><td id="set-4-checked">2 February</td><td id="set-4-state" class="bad">Do not use: check too old</td><td id="set-4-action"><button class="button" id="set-4-out" type="button" aria-label="Take out set 4">Take out</button></td><td id="set-4-serial" class="serial">PA-90-2301</td></tr>
+      <tr id="set-5" class="out"><td id="set-5-name">5</td><td id="set-5-pressure" class="number">288 bar</td><td id="set-5-checked">11 April</td><td id="set-5-state">-</td><td id="set-5-action"></td><td id="set-5-serial" class="serial">PA-90-2302</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="bar" id="bar"><button class="button" id="out-all" type="button" onclick="document.querySelectorAll('tbody tr').forEach((row) => row.classList.add('out'))">Take all out of service</button></div>
+</main>
+</body>
+</html>
