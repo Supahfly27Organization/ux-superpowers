@@ -53,6 +53,40 @@ test('a color in a notation that cannot be read is named and not passed over', a
     [{ ...at('a', 'color', mixed), count: 1 }]);
 });
 
+/** Stands in for the browser itself: elements with only what the function that runs there reads, each with a red text color. */
+function pageOf(t, elements) {
+  const style = {
+    display: 'inline', textDecorationLine: 'none', outlineStyle: 'none', outlineWidth: '0px', content: 'none',
+    getPropertyValue: (property) => (property === 'color' ? 'rgb(255, 0, 0)' : ''),
+  };
+  const all = elements.map(([localName, text, fields = {}]) => ({
+    localName, id: '', classList: [], childNodes: text ? [{ nodeType: 3, data: text }] : [], checkVisibility: () => true, ...fields,
+  }));
+  const names = ['document', 'getComputedStyle', 'NodeFilter'];
+  const before = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
+  t.after(() => names.forEach((name, i) => (before[i] ? Object.defineProperty(globalThis, name, before[i]) : delete globalThis[name])));
+  const walk = () => {
+    const rest = [...all];
+    return { nextNode: () => rest.shift() ?? null };
+  };
+  Object.assign(globalThis, { document: { createTreeWalker: walk }, getComputedStyle: () => style, NodeFilter: { SHOW_ELEMENT: 1 } });
+  return { evaluate: async (run) => run() };
+}
+
+test('the text of every element counts, also where the element has a value of its own', async (t) => {
+  const { root } = setup(t);
+  const page = pageOf(t, [
+    ['a', 'Pay'], ['button', 'Pay', { value: '' }], ['li', 'One', { value: 0 }], ['output', '12', { value: '12' }], ['data', 'Twelve', { value: '' }],
+    ['input', '', { value: 'typed' }], ['textarea', '', { value: 'typed' }],
+    ['select', '', { value: '', selectedOptions: [{ text: 'Choose a size' }] }],
+    // Nothing to read in these.
+    ['button', '', { value: 'pay' }], ['progress', '', { value: 0.5 }], ['input', '', { value: '' }], ['select', '', { value: '', selectedOptions: [] }],
+  ]);
+  const found = await findUnknownColors(page, { root, feature: 'checkout' });
+  assert.deepEqual(found.map(({ element, property, count }) => [element, property, count]),
+    ['a', 'button', 'li', 'output', 'data', 'input', 'textarea', 'select'].map((name) => [name, 'color', 1]));
+});
+
 test('without color tokens there is nothing to compare with, which is no pass', async (t) => {
   const feature = makeFeature();
   t.after(feature.cleanup);

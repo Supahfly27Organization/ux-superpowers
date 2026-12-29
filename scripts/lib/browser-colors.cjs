@@ -20,7 +20,11 @@ function readColors() {
     const classes = [...element.classList].slice(0, 3).map((name) => `.${name}`).join('');
     return `${element.localName}${id}${classes}`;
   };
-  const hasText = (element) => ('value' in element && element.localName !== 'li' ? Boolean(element.value)
+  // Only these show their text as a value. A button has one too, and shows what is inside it.
+  const shownBy = {
+    input: ({ value }) => value, textarea: ({ value }) => value, select: ({ selectedOptions }) => selectedOptions[0]?.text.trim(),
+  };
+  const hasText = (element) => (Object.hasOwn(shownBy, element.localName) ? Boolean(shownBy[element.localName](element))
     : [...element.childNodes].some((node) => node.nodeType === 3 && node.data.trim()));
   const readStyle = (name, style, { text, isShape }) => {
     const add = (property, isSeen = true, label = property) => {
