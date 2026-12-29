@@ -185,6 +185,7 @@ was recorded.
 - [Configuration](docs/configuration.md): every setting
 - [CI check](docs/ci.md): setup and rules
 - [Checks in a browser](docs/browser-checks.md): verdicts computed from a Playwright report
+- [Verdicts from Vitest and Jest](docs/unit-test-reports.md): the same for unit and component tests
 - [File formats](skills/orchestration/using-ux-superpowers/references/file-formats.md): how to write requirements, screens and components
 - [The example project](examples/checkout/README.md): more to try
 - [The example app](examples/room-booking/README.md): one screen from the brief to checked React code. Agents did the work and the reviews; the approvals are samples

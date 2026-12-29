@@ -8,13 +8,14 @@ const { EVIDENCE_COVERS, VERIFIED_CHECKS, nodesForCheck } = require('../lib/gate
 const { findFiles, toRel, uxCommand } = require('../lib/paths.cjs');
 const { assertOneOf, bullets, isBlank, misuse, now, readFeature, refusal, saveRecord } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
+const { describeUnitRerun, judgeUnitReportFile } = require('../lib/unit-report.cjs');
 const { describeRerun, judgeReportFile } = require('../lib/web-report.cjs');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
 
 /** The one check that the author of the work may run. */
 const SELF_CHECK = 'engineering-tests';
 /** The tools whose report gives the verdict, and the check that each of them is for. */
-const TOOL_CHECKS = { playwright: 'ux-verification' };
+const TOOL_CHECKS = { playwright: 'ux-verification', vitest: SELF_CHECK, jest: SELF_CHECK };
 
 /** Project-relative with forward slashes, whichever way a path or glob was typed. */
 function toGlob(root, typed) {
@@ -86,13 +87,16 @@ function assertTool(tool, check) {
 
 /** Judges the report of a tool: the verdict, what the record keeps, and the lines for the user. */
 function judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report }) {
-  const { verdict, computed, problems, sha256, details } =
-    judgeReportFile(root, report, { criteria: criteriaOf(nodes), sources: Object.keys(sources), given });
-  const lines = bullets(problems);
+  const isUnit = TOOL_CHECKS[tool] === SELF_CHECK;
+  const covered = { criteria: criteriaOf(nodes), sources: Object.keys(sources), given };
+  const { verdict, computed, problems, notes = [], sha256, details } =
+    isUnit ? judgeUnitReportFile(root, report, { tool, ...covered }) : judgeReportFile(root, report, covered);
+  const lines = [...bullets(problems), ...notes];
   if (verdict !== computed) lines.unshift(`The report alone gives ${computed}. The worse verdict of --verdict counts`);
   return {
     verdict, details, lines, fields: { tool, report: { path: report, sha256 } },
-    next: computed === 'pass' ? null : describeRerun(root, { slug, check, report, source }),
+    next: computed === 'pass' ? null
+      : isUnit ? describeUnitRerun({ tool, slug, check, report, source }) : describeRerun(root, { slug, check, report, source }),
   };
 }
 
@@ -108,12 +112,12 @@ function recordEvidence({ root, args: [slug, check], options: { verdict: given, 
   assertOneOf('The check', check, Object.keys(EVIDENCE_COVERS));
   if (tool !== undefined) {
     assertTool(tool, check);
-    if (given === undefined) {
+    if (given === undefined && check !== SELF_CHECK) {
       throw misuse('--verdict is missing. Add the verdict of the reviewer: the report shows only what the tests check, and the worse '
         + 'of both counts');
     }
   }
-  assertOneOf('--verdict', given, evidenceSchema.properties.verdict.enum);
+  if (tool === undefined || given !== undefined) assertOneOf('--verdict', given, evidenceSchema.properties.verdict.enum);
   const [role, id = ''] = by.trim().split(/:(.*)/s).map((part) => part.trim());
   if (isBlank(role)) throw misuse('--by has no role. Use --by <role>:<agent-id>');
   readFeature(root, slug);
@@ -137,11 +141,12 @@ function recordEvidence({ root, args: [slug, check], options: { verdict: given, 
     schema: 'ux/evidence@1', check, feature: slug, verdict, covers, sources, producer: { type: 'agent', id, role }, at: now(),
     ...judged?.fields,
   };
+  if (judged) record.details = judged.details;
   if (!judged && report !== undefined) record.report = describeReport(root, report);
   const lines = [`Recorded ${check} for ${slug}: ${verdict}`, ...(judged?.lines ?? [])];
   if (check !== SELF_CHECK) {
     const { independence, reason } = checkIndependence(root, id, covers, sources);
-    record.details = { ...judged?.details, independence, ...(reason && { reason }) };
+    record.details = { ...record.details, independence, ...(reason && { reason }) };
     lines.push(`Independence of the reviewer: ${independence}${reason ? `, because ${reason}` : ''}`);
   }
   lines.push(`Covers: ${cleanText([...Object.keys(covers), ...Object.keys(sources)].join(', '), 2000)}`);
