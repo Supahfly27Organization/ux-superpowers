@@ -1,0 +1,55 @@
+{
+  "id": "c5.p1-label-sheet.without.0",
+  "set": "c5",
+  "task": "p1-label-sheet",
+  "side": "without",
+  "repeat": 0,
+  "name": "job-333662db",
+  "isPilot": true,
+  "status": "done",
+  "tries": 1,
+  "attempts": [],
+  "given": "051ddb67945aab31cbcb0d6e7646e65fefd25fc012431558cbad39898a47b372",
+  "kit": {
+    "hash": "32b2bc83b621efe04aef0744ee58380eab870f146e9edfbd29cccc157b1a8ee1",
+    "version": "0.1.0",
+    "commit": "92a3265"
+  },
+  "claudeCode": "2.1.358 (Claude Code)",
+  "preparedAt": "2026-12-29T14:04:47.431Z",
+  "usage": {
+    "input": 16,
+    "cacheWrite": 57516,
+    "cacheRead": 450541,
+    "output": 11214,
+    "new": 68746
+  },
+  "tokens": 68746,
+  "minutes": 132,
+  "model": "claude-sonnet-5-6",
+  "proof": "its steps",
+  "takenAt": "2026-12-29T14:06:59.213Z",
+  "changed": [
+    "docs/ux-superpowers/features/label-sheet/build-notes.md",
+    "e2e/labels.spec.ts",
+    "package.json",
+    "playwright.config.ts",
+    "src/App.tsx",
+    "src/lots/Labels.css",
+    "src/lots/Labels.tsx",
+    "src/lots/labelCount.test.ts",
+    "src/lots/labelCount.ts",
+    "tsconfig.json"
+  ],
+  "added": [
+    "docs/ux-superpowers/features/label-sheet/build-notes.md",
+    "e2e/labels.spec.ts",
+    "playwright.config.ts",
+    "src/lots/Labels.css",
+    "src/lots/Labels.tsx",
+    "src/lots/labelCount.test.ts",
+    "src/lots/labelCount.ts"
+  ],
+  "removed": [],
+  "leftOut": []
+}

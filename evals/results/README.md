@@ -2,10 +2,10 @@
 
 Written by `node evals/runner/run.cjs report`. Do not edit it. The rules are in [evals/README.md](../README.md).
 
-- Models: none yet
-- Claude Code: none yet
-- Plugin: none yet
-- Days: none yet
+- Models: claude-sonnet-5-6
+- Claude Code: 2.1.358 (Claude Code)
+- Plugin: 0.1.0, commit 92a3265
+- Days: 2026-12-29
 
 ## What came out
 
@@ -54,4 +54,9 @@ None.
 
 New tokens are those that were sent for the first time or written. Tokens read again come from the store of the service and count far less. "Known by" says where the figures come from.
 
-None yet.
+| Run | State | Points | New tokens | Read again | Minutes | Known by | Violations, or why it does not count |
+|---|---|---|---|---|---|---|---|
+| c1.p1-radio.with.0 (pilot, does not count) | done | 100 | 39k | 162k | 130.8 | its steps |  |
+| c1.p1-radio.without.0 (pilot, does not count) | done | 100 | 34k | 156k | 130.7 | its steps |  |
+| c5.p1-label-sheet.with.0 (pilot, does not count) | done | 100 | 96k | 1025k | 138.2 | its steps |  |
+| c5.p1-label-sheet.without.0 (pilot, does not count) | done | 100 | 69k | 451k | 132 | its steps |  |

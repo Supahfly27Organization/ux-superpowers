@@ -1,0 +1,8 @@
+/** A sheet of labels has this many places. */
+export const LABELS_PER_SHEET = 24;
+
+/** The number of labels a person asked for, or null when the sheet cannot be made with it. */
+export function readLabelCount(text: string): number | null {
+  const count = Number(text);
+  return Number.isInteger(count) && count >= 1 && count <= LABELS_PER_SHEET ? count : null;
+}

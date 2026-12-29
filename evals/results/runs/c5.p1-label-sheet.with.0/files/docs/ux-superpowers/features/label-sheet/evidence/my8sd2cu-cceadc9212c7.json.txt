@@ -1,0 +1,32 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "engineering-tests",
+  "feature": "label-sheet",
+  "verdict": "pass",
+  "covers": {
+    "AC-label-aaa2": "34f7d52275150bbdbea7b96bbb9b2712b4b8e390478dbc01cc774d90466ab098",
+    "PCMP-label-sheet-aaa2": "78c9b1a078c1b39b552f741e41a8ab693e065db630cbd47ec22d8e3224927d8a"
+  },
+  "sources": {
+    "src/lots/Labels.css": "44f155b761605b301e8c3bff82c71984639602a9fa25d02090c3d537be483999",
+    "src/lots/Labels.tsx": "dd6e8e42b6bbd1c2afee4567aa882ef5b4656c0124624fc69803f87bc02f8361"
+  },
+  "producer": {
+    "type": "agent",
+    "id": "",
+    "role": "developer"
+  },
+  "at": "2026-12-29T14:12:57.772Z",
+  "tool": "vitest",
+  "report": {
+    "path": "unit-report-1.json",
+    "sha256": "c5c1a4e0c6f4bb865cfbf830fcfdf048fba889362fb3445743699d9e0ebdcc43"
+  },
+  "details": {
+    "computed": "pass",
+    "tests": {
+      "passed": 3
+    },
+    "exitCode": 0
+  }
+}

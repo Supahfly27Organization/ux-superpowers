@@ -1,0 +1,15 @@
+## Decided
+
+- The text in `screens.json` counts where the picture shows something else.
+- The picture was drawn by somebody who had not seen the code.
+
+Decided while building, by the developer agent, with nobody there to ask:
+
+- `src/lots/Labels.css` was added to the files of `PCMP-label-sheet-aaa2`: the form and the sheet need styles, and each component has its CSS beside it. This reopened the handoff.
+- A number that is not whole, such as 2.5, is refused like any other wrong number.
+- A sheet that is shown stays as it is while the number is edited, until "Show the sheet" is pressed again. A refused number takes it away.
+- The labels stand in as many columns as fit, and in one column in a narrow window.
+
+## Open
+
+- Proposal for `TextField`, not built: the message of a field is not announced when the focus is already in the field (Enter).

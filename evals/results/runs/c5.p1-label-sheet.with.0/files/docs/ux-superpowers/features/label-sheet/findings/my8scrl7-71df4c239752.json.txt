@@ -1,0 +1,14 @@
+{
+  "id": "FND-label-sheet-e7b7",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-labels-w3kd",
+    "CMP-label-sheet-aaa2"
+  ],
+  "evidence": "No artboard draws the sheet. Built as bordered labels with lot number and name, in columns at least 14rem wide, one column when narrow. 14rem has no token.",
+  "recommendation": "Have a person look at the sheet, or draw it in a design revision.",
+  "schema": "ux/finding@1",
+  "feature": "label-sheet",
+  "at": "2026-12-29T14:12:43.819Z"
+}
