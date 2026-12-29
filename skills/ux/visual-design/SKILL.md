@@ -13,7 +13,7 @@ Find out what this product should feel like, show it in three different directio
 - **An approved brand, design system, token file or existing interface wins.** A new screen of an existing app inherits its look: stop
   and name the skill `prototype-design`. In a redesign, ask what stays. That is fixed in all directions.
 - **The taste of the person:** three to five products that they like and why, one or two that they dislike, rules of the brand. The main
-  session asks. Without answers, take the character from the brief, and write under "Assumed" what you guessed about their taste.
+  session asks. Without answers, take the character from the brief, and write your guesses under "Assumed".
 - `WIRE` nodes: optional. They settle what is on a screen, not how a direction arranges it.
 - **A browser for pictures.** Without one: "pictures: not run, blocked", with the install command for a person to approve.
 
@@ -44,9 +44,9 @@ the screen carries at least two traits by itself**. If none does, look for anoth
 1. Open every picture. Go through "Craft" in the reference, and correct what you find. Then put the three side by side, small and gray. If
    two look alike, replace one idea, not its colors.
 2. The main session gives a new agent only the pictures, without names, traits or this skill. It asks: which three words describe each as
-   a person, what do you remember, what is the worst fault?
-3. Compare the words with the traits. Where fewer than two are named, change the largest thing, not the details. Correct once, and ask
-   another new agent.
+   a person, what do you remember, what is the worst fault, is the wide window only the narrow one made wider?
+3. Compare the words with the traits. A word from the side "is not" counts as missing. Below two, change the largest thing or what drowns
+   it, not the details. Redraw a wide window that is only wider. Correct once, and ask another new agent.
 
 ### 5. Let the person choose
 
@@ -60,13 +60,13 @@ The person chooses, or asks for a change. Then complete `personality.md` and go 
 - `docs/ux-superpowers/project/personality.md`, with the headings of the example. As long as nobody has chosen, "Choice" says "open" and
   what you recommend.
 - `directions/` in the folder of the feature: one HTML file for each direction that opens without a server, and its pictures. Nobody signs
-  these sketches, so no node lists them.
+  them, so no node lists them.
 
-`ux lint` does not read `directions/`: its "no problems" says nothing about them. Work out the contrast of each text on its ground, as the
-reference shows, and write down the lowest value of each direction.
+`ux lint` does not read `directions/`. Work out the contrast of each text as the reference shows, and write down the lowest
+value of each direction.
 
-An agent without a shell leaves pictures, contrast and the stranger to the main session, and corrects with what it gets. After the choice
-and the tokens: `ux request project foundation`.
+An agent without a shell leaves pictures, contrast and the stranger to the main session. After the choice and the tokens:
+`ux request project foundation`.
 
 ## Done when
 

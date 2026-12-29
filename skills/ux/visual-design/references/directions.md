@@ -33,6 +33,10 @@ requirement gives the rule.
 product. Which of the traits would a stranger name? Take the idea with two or more. "Generous" is a thing that is larger than it has to be,
 not a soft background. "Exact" is a mark at one precise place, not a technical typeface.
 
+**Then ask what drowns it.** Shapes, ground and type speak too, and a stranger hears the loudest of them. Round drawings on a warm color say
+"friendly", whatever the trait was. Heavy white type on a strong color says "loud" sooner than "bold". Write down the word that a stranger
+would say by mistake, and change what causes it.
+
 ## The table, before any HTML
 
 | | 1 | 2 | 3 |
