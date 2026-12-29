@@ -50,6 +50,10 @@ Set aside: a list of beds with a check box, and the paper on the shed.
 | Beds in the first view | 12 | 2 | 7 |
 | A choice is | Touching the field | "I will do it" for all, or one by one | Moving the bed over the line |
 | Goes wrong | The field stays empty, with a sentence in it | "Nobody can today. Ask Hanna?" | The bed falls back to open |
+| Brief shows as | One word in each field | One sentence | Names only, no sentence |
+| Hearty shows as | Fields full of green | Letters as tall as a thumb | Yellow halves, black type |
+| Patient shows as | Nothing asks to be touched | One question, and a lot of ground | Finished beds stay on the board |
+| Only the wide window | The paths, and what the pointed bed needs | The week | Who took what, by name |
 | Typeface | Rockwell, fallback Roboto Slab, serif | Gill Sans, fallback Candara, Roboto | Franklin Gothic, fallback Arial Narrow |
 | Colors | Leaf green on earth brown | Beet red on white | Signal yellow, black |
 

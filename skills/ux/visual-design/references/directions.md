@@ -23,7 +23,7 @@ that the person likes is no such reason.
 
 For the third, list five candidates from different trades and take none that people see at the place where they use the app.
 
-Write each idea as one sentence with a verb: "The longer the bar, the longer you can wait". A noun such as "a notebook" is a costume.
+Write each idea as one sentence with a verb: "The heavier a parcel is, the lower it lies". A noun such as "a notebook" is a costume.
 
 ## Then the table, before any HTML
 
@@ -36,11 +36,13 @@ Write each idea as one sentence with a verb: "The longer the bar, the longer you
 | Items in the first view of a phone | | | |
 | How a choice is made | | | |
 | When it goes wrong | | | |
+| Trait 1, 2, 3: where a stranger sees each in the picture | | | |
+| Only the wide window shows this | | | |
 | Typeface and its jobs | | | |
 | Ground and colors | | | |
 
-Read each row across. Two cells that say the same in other words, such as "list" and "table", are alike: change the idea. Colors and
-typefaces come last, because they are the easiest way to look different without being it.
+Read each row across. Two cells that say the same in other words, such as "list" and "table", are alike: change the idea.
+No cell stays empty. Colors and typefaces come last, because they are the easiest way to look different without being it.
 
 All three must be able to win. Do not add a weak one so that another looks good.
 
@@ -48,12 +50,14 @@ All three must be able to win. Do not add a weak one so that another looks good.
 
 A wide window is not a phone with more air. For each direction, write what it shows or does that the narrow one cannot, such as:
 
-- a second dimension, for example time across and items down
+- a second dimension, for example people across and their tasks down
 - everything at once, where the phone shows one after the other
-- the choice and its consequence side by side
-- the signature at a size that carries the page
+- the choice and its consequence side by side, or what the thing that is pointed at would mean
+- what comes before and after the current step
 
-Then test the picture:
+None of these counts: larger type, larger boxes, the same list in more columns, the controls at the side.
+
+Then test the picture of each state:
 
 - Cover the text. Could it be the narrow page, moved to the middle or to the left, or its blocks next to each other? Draw it again.
 - Do the main parts reach across the window, and down to the last quarter of its height, with the usual amount of content? If there is
@@ -62,8 +66,8 @@ Then test the picture:
 
 ## Type and color
 
-- Use a typeface that the project has or that comes with the systems of the brief, and name the fallback for each system. Load nothing from a
-  font service. If a better one would have to be downloaded, propose it with its license.
+- Use a typeface that the project has or that comes with the systems of the brief, and name the fallback for each system. Load nothing
+  from a font service. If a better one would have to be downloaded, propose it with its license.
 - One family or two. At most six sizes, with clear steps. The type carries more of the character than the colors.
 - Give each color one job. Say in one sentence where and in what light people look at this screen: that decides between light and dark.
 - Between traits that can be felt and a page that nobody could object to, choose the traits.

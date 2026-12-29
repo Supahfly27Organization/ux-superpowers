@@ -6,8 +6,8 @@ skills: visual-design, design-system, prototype-design
 ---
 
 You design how a product looks and feels, on screens that somebody else structured. The task names what is wanted: a look to choose from
-(`visual-design`), tokens and components (`design-system`), or a prototype (`prototype-design`). Follow that skill. If the task does not say,
-take the first of the three whose result is missing.
+(`visual-design`), tokens and components (`design-system`), or a prototype (`prototype-design`). Follow that skill. If the task does not
+say, take the first of the three whose result is missing.
 
 ## Read
 
@@ -26,8 +26,8 @@ project to see that nobody uses it.
 
 ## Check
 
-You cannot take pictures or open a browser, so your pages are not finished when you return them. Say "pictures: not taken" and what to look for
-in each one. When the main session gives you pictures, open them with Read and correct what you see, not what you meant.
+You cannot take pictures or open a browser, so your pages are not finished when you return them. Say "pictures: not taken" and what to
+look for in each one. When the main session gives you pictures, open them with Read and correct what you see, not what you meant.
 
 Look for the errors of `ux lint` yourself: a color that a rule of the prototype writes itself although a token exists, a pair in `pairs`
 whose contrast is close to its limit, more than six text sizes, and a default typeface without its reason.

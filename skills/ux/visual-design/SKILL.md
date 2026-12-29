@@ -10,8 +10,8 @@ Find out what this product should feel like, show it in three different directio
 ## Needs
 
 - **`brief.md` and `SCR` nodes with their states:** required. Without them, stop and name the skill `ux-brief` or `ux-blueprint`.
-- **An approved brand, design system, token file or existing interface wins.** A new screen or part of an existing app inherits its look:
-  stop and name the skill `prototype-design`. In a redesign, ask what stays. That is fixed in all three directions.
+- **An approved brand, design system, token file or existing interface wins.** A new screen of an existing app inherits its look: stop and
+  name the skill `prototype-design`. In a redesign, ask what stays. That is fixed in all directions.
 - **The taste of the person:** three to five products that they like and why, one or two that they dislike, rules of the brand. The main
   session asks. Without answers, take the character from the brief, and write under "Assumed" what you guessed about their taste.
 - `WIRE` nodes: optional. They settle what is on a screen, not how a direction arranges it.
@@ -21,9 +21,9 @@ Find out what this product should feel like, show it in three different directio
 
 ### 1. Traits
 
-Write three traits, each as "is, is not". Take from the liked products what they do, never how they look. Each trait must show in at least
-three of these: type, color, shape, density, motion, imagery, wording, behavior. Two of them have to be visible in a still picture. Say
-exactly how: "the date is four times as large as the rest", not "clear hierarchy". A trait that changes nothing on the screen goes.
+Write three traits, each as "is, is not". Take from liked products what they do, never how they look. Each trait must show in at least
+three of these: type, color, shape, density, motion, imagery, wording, behavior. All three have to be visible in a still picture of each direction. Say
+how: "the date is four times as large as the rest", not "clear hierarchy". A trait that changes nothing on the screen goes.
 
 ### 2. Three ideas from three places
 
@@ -32,39 +32,40 @@ where each idea has to come from, and which table to fill in before any HTML.
 
 ### 3. Build each one
 
-1. Take the hardest real screen, with the amount of content that the brief expects, and the longest names. Show two states: the usual one,
+1. Take the hardest real screen, with as much content as the brief expects and the longest names. Show two states: the usual one,
    and the one in which the person cannot have what they came for.
 2. **Each direction is a page of its own, started from an empty file.** Three stylesheets for one HTML are one direction. Only the facts
    are the same in all three, not their order, arrangement or words.
 3. Draw it twice, narrow and wide. The wide window is a layout of its own: see the reference.
-4. One thing in each direction is what people remember, the signature. All else is quiet. It is loud when somebody starts, succeeds or finds
-   nothing, and quiet in errors, payments, dense tables and deleting.
+4. One thing in each direction is what people remember, the signature. It is loud when somebody starts, succeeds or finds nothing, and quiet
+   in errors, payments, dense tables and deleting.
 5. No look costs contrast, visible focus, targets of 44 pixels, or less motion for those who ask for it.
 
 ### 4. Look at the pictures
 
-Take both states narrow and wide, such as 390 and 1440 pixels, and open every picture. Put the three side by side, small and gray:
+Take both states at about 390 and 1440 pixels, and open every picture. Put the three side by side, small and gray:
 
 - Can you still tell them apart? If not, replace one idea, not its colors.
-- Is the idea in the picture, or only in your text?
-- Does each trait show? Would the page fit another product, once its name is gone?
-- Is something cut off, too small or lost in empty space? Correct it and look again.
+- Which three words would a stranger use? If two are not your traits, make the traits stronger.
+- Would the page fit another product, once its name is gone? Does everybody see what to press?
+- Is something cut off, squeezed, crossed by a line, smaller than 14 pixels or lost in empty space? Look at both states equally
+  strictly. Correct it and look again.
 
 ### 5. Let the person choose
 
 Show the pictures side by side. Say what each direction is best at, what it costs, and which one you recommend. The person chooses, or
-asks for a change. Never mix parts of all three by yourself. Then complete `personality.md` and go on with the skill `design-system`.
+asks for a change. Then complete `personality.md` and go on with the skill `design-system`.
 
 ## Write
 
 `ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`. A finished one: [example](references/example.md).
 
-- `docs/ux-superpowers/project/personality.md`, with the headings of the example. As long as nobody has chosen, "Choice" says "open" and what
-  you recommend.
+- `docs/ux-superpowers/project/personality.md`, with the headings of the example. As long as nobody has chosen, "Choice" says "open" and
+  what you recommend.
 - `directions/` in the folder of the feature: one HTML file for each direction that opens without a server, and its pictures. Nobody signs
   these sketches, so no node lists them.
 
-An agent without a shell leaves pictures and commands to the main session, and looks at the pictures when it gets them.
+An agent without a shell leaves pictures and commands to the main session, and looks at the pictures it gets.
 
 Main session, before the person chooses: give a new agent only the pictures, without names. Ask which three words describe each, and what it
 remembers. If it names fewer than two of your traits, correct the direction. After the choice and the tokens:

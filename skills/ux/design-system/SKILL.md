@@ -52,8 +52,8 @@ changes. Never leave out a pair to get rid of an error. Disabled controls need n
 
 ### 4. In a new product, make few
 
-Take the values from the chosen direction. Name them by their job, such as `var(--color-edge)`, not by how they look. Every token is used by a
-component or a screen. Six text sizes, one row of distances and two or three corners are usually enough. For each component write the
+Take the values from the chosen direction. Name them by their job, such as `var(--color-edge)`, not by how they look. Every token is used
+by a component or a screen. Six text sizes, one row of distances and two or three corners are usually enough. For each component write the
 states that the `SCR` nodes ask for, and focus.
 
 ## Write
