@@ -34,9 +34,9 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Track | Tasks | State |
 |---|---|---|
 | First | 25 stop rule and early trials | Done and reviewed. The design reviewer now finds an empty wide window and a broken order, in one trial. Tasks 13 and 26 try it again |
-| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 11 texts. In progress: 10 behavior and wireframes, 12 look and design system. 13 and 14 wait for them |
-| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React. In progress: 16 components, 17 state and API, 18 tests. 19 and 20 wait for them |
-| Core | 21 | Built, in review. Its trial on GitHub follows after the merge |
+| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts. In progress: 12 look and design system (being corrected after its review), 13 Claude Design and wide prototypes. 14 waits for 13 |
+| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests. In progress: 18 tests, 20 performance and hooks. 19 waits for 13 |
+| Core | 21 | Reviewed, last small correction. Its trial on GitHub follows after the merge |
 | Last | 26 the example with a wide layout | Waits for the tracks |
 
 Progress, review results and rulings are in the local ledger
