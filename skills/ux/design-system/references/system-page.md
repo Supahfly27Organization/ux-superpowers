@@ -41,7 +41,15 @@ that every screen shares, such as "Nothing here yet" or the form of a date, are 
 ## Add to it
 
 1. Try the parts that are there, also with other content and in another variant.
-2. If one nearly does, extend it with a variant or a state. It keeps its ID, and its entry gets one more example.
+2. If one nearly does, extend it with a variant or a state: other content in it, another arrangement. It keeps its ID, and its entry gets one more example.
+   What the variant does not need to change stays: type, distances, lines, corners, where a press leads.
+   - **The screens that use the part reopen, and that is meant:** somebody has to see that they still fit. Say so to the person: also if nothing changed
+     there, they sign the `structure` of each feature again, and its `design` if that was signed. An agent signs the `handoff`
+     again. It is no reason for a part of your own.
+   - A `CMP` node of a feature that names a shared part in its `deps` and gives the inside of it other distances or another arrangement is a second one of it. Only what
+     stands around or beside a shared part belongs to the feature.
+   - **What people do with it decides.** The same job is a variant, also with other content: a list of plays and one of actors. Another job is a new part, even if it looks
+     alike: choosing one evening, and comparing two.
 3. If none does, add a node to `components.json` and an entry **at the end of the page**. Its first paragraph says why the others do not do. The person
    who signs reads it there.
 4. Leave the other entries and the order alone. Then the diff shows the new block and nothing else.

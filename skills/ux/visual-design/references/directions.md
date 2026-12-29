@@ -6,14 +6,18 @@ Write down in a few lines, before anything else:
 
 - **The page that you would draw without thinking:** what stands on top, how the items are arranged, where the button is. For most apps that
   is a title, a filter, and a column of rows or cards with a button at the right.
-- **The first object that comes to mind:** what the app replaces, or what stands where people use it. Everybody has this idea.
+- **The tool that the app replaces, copied:** the paper, the board, the old program. Everybody has this idea. What the tool shows, such
+  as the seats in the room, is the thing itself and stays allowed.
 - **The usual looks:** equal white cards with round corners and soft shadows; a blue or violet button; cream paper with a serif and a
   rust-red accent; black with one neon color; small gray capitals above each heading; a large number with a small label.
 - **The usual three:** a chart of the list, one huge sentence on a colored ground, and a small picture for each item. Whoever hurries
-  through the table below gets these. At most one of them may stay, and only if it carries the traits better than anything else.
+  through the table below gets these. At most one of them may stay, and only if it passes both questions below.
 
-None of the directions may be one of the first two. A look from the third line needs a reason that only this product has. A product that
+None of the directions may be one of the first two. Rows may stand beside the main thing. They are not the idea. A look from the third line needs a reason that only this product has. A product that
 the person likes is no such reason.
+
+**The thing that the work is about is not usual.** It is what the person came for, or what they have in their head while they work: the
+thing itself, the place, the day. Drawn as it is, with its real sizes, places and order, it needs no key, and it is often the best idea.
 
 ## Ideas from three places
 
@@ -29,31 +33,39 @@ notebook" is a costume.
 A place says where an idea comes from, not what it looks like. The app may say what it knows. It may choose for the person only if a
 requirement gives the rule.
 
-**Then choose by the traits.** For each idea, imagine the largest thing on the screen, alone, without color and without the name of the
-product. Which of the traits would a stranger name? Take the idea with two or more. "Generous" is a thing that is larger than it has to be,
-not a soft background. "Exact" is a mark at one precise place, not a technical typeface.
+**First ask whether the person knows it.** Imagine the largest thing on the screen in front of somebody who does this work, or has
+this wish, and has never seen the app. Do they say what it is, and where they would begin, before anybody explains it? An idea that
+needs a key, a scale or a code of marks to be learned does not pass, however exact it is. It may help beside a thing that people know:
+it never stands in its place. Of the actions, one is the next step, and it stands where the eye already is.
+
+**Then choose by the traits.** Of the ideas that passed, take the one whose largest thing, alone and without color, shows most of the
+traits. If none passed, look for another in the same place. "Generous" is a thing that is larger than it has to be, not a soft
+background. A trait is a character. "Time first" is an order: it names a layout and proves nothing.
 
 **Then ask what drowns it.** Shapes, ground and type have a character of their own, and a stranger hears the strongest of them. Cover the
-largest thing: what does the rest say? Write down the word that a stranger would say by mistake, and change what causes it.
+largest thing: what does the rest say? If it could be the page of any other product, the look is not made yet. The main thing stands
+free on the ground, and a frame goes only around what is an object of its own.
 
 ## The table, before any HTML
 
 | | 1 | 2 | 3 |
 |---|---|---|---|
 | Idea, as a sentence | | | |
-| Largest thing, and the two traits that it carries | | | |
+| Largest thing, what the person takes it for at once, and the traits that it carries | | | |
 | Where the third trait shows | | | |
 | Arrangement, narrow | | | |
 | Arrangement, wide | | | |
 | Usual state: only the wide picture shows | | | |
 | Lost state: only the wide picture shows | | | |
 | Items in the first view of a phone | | | |
-| How a choice is made | | | |
+| The next step, and where it stands | | | |
 | Typeface on each system of the brief, and its reason from this product | | | |
 | Ground and colors | | | |
 
-Read each row across. Two cells that say the same in other words, such as "list" and "table", are alike: change the idea. No cell stays
-empty. Colors and typefaces come last, because they are the easiest way to look different without being it. All three must be able to win.
+Read the rows of the idea and the arrangement across. Two cells that say the same in other words, such as "list" and "table", are alike:
+change the idea. No cell stays empty. Colors and typefaces come last in the table, because they are the easiest way to look different
+without being it. They do not count least: see "Type and color". All three must be able to win, so all three are drawn with the same
+content and care.
 
 ## The wide window
 
@@ -77,7 +89,8 @@ content, it stays together in one group. Never pull its parts apart to fill the 
 ## Type and color
 
 - **Name the typeface for each system of the brief,** as in "Constantia on Windows, Charter on Apple, Noto Serif on Android", and why it
-  fits this product. The default font of a system needs a reason too, and "it is there" is none. No two directions share one on any system.
+  fits this product. The default font of a system needs a reason too. "It is there", "it reads well" and "the pictures carry the
+  character" fit every product and are none. No two directions share one on any system.
   Android has little more than Roboto, Roboto Condensed and Noto Serif, and many typefaces come with Office and not with Windows. If the
   systems have nothing that fits, propose a font file with an open license that ships with the app: name it, its license, and what the
   picture shows in its place. Load nothing from a font service, and download nothing without a yes.
@@ -93,7 +106,8 @@ An idea is not yet a good-looking page. Look at each picture only for this, befo
 1. **Lines.** Follow every left edge, right edge and baseline with a ruler. What belongs together starts on the same line, also across
    neighboring columns. Nothing breaks the grid without a reason, nothing crosses a text.
 2. **Order.** Squint. One thing comes first, one second, all else is quiet. What repeats on every item drowns the items: make the thing
-   itself the target, or the control quiet. An action stays next to what it acts on, and everybody sees that it can be pressed.
+   itself the target, or the control quiet. An action stays next to what it acts on, and everybody sees that it can be pressed. Only
+   the next step is strong. What the person needs for it is in the first view of the window that they use most.
 3. **Twice.** Cross out every word, line and mark that says what is said already, in the same row or in the heading above it.
 4. **Distance.** Things that belong together stand closer than things that do not. Use one row of distances, and no gap by accident.
 5. **Small things.** No text below 14 pixels, figures of equal width in columns, no single word on a last line, equal heights in a row.

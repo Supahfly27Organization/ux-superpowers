@@ -1,0 +1,32 @@
+{
+  "GET /api/lots": [
+    { "id": "L-104", "name": "Crimson Runner Bean", "shelf": "A2", "grams": 340, "viability": 74 },
+    { "id": "L-118", "name": "Winter Purslane", "shelf": "B1", "grams": 45, "viability": 41 },
+    { "id": "L-230", "name": "Sutter Pea", "shelf": "A2", "grams": 510, "viability": 88 },
+    { "id": "L-307", "name": "Amber Oat", "shelf": "C4", "grams": 1200, "viability": null },
+    { "id": "L-311", "name": "Moss Lettuce", "shelf": "B1", "grams": 18, "viability": 55 }
+  ],
+  "GET /api/lots/L-104": {
+    "id": "L-104", "name": "Crimson Runner Bean", "shelf": "A2", "grams": 340, "viability": 74, "origin": "Upper Thornfield", "harvested": "2023-09-18",
+    "tests": [{ "date": "2026-03-14", "sown": 50, "sprouted": 37 }, { "date": "2025-02-02", "sown": 50, "sprouted": 41 }]
+  },
+  "GET /api/lots/L-230": {
+    "id": "L-230", "name": "Sutter Pea", "shelf": "A2", "grams": 510, "viability": 88, "origin": "Low Meadow", "harvested": "2024-08-30",
+    "tests": [{ "date": "2026-01-20", "sown": 25, "sprouted": 22 }]
+  },
+  "POST /api/lots/L-104/tests": { "viability": 80 },
+  "POST /api/lots/L-104/discard": {},
+  "GET /api/shelves": [
+    { "id": "A2", "lots": 18, "places": 24, "celsius": 4.1 },
+    { "id": "B1", "lots": 24, "places": 24, "celsius": 4.3 },
+    { "id": "C4", "lots": 6, "places": 30, "celsius": 9.6 },
+    { "id": "D1", "lots": 11, "places": 30, "celsius": null }
+  ],
+  "GET /api/requests": [
+    { "id": "R-31", "garden": "Hollow Lane Garden", "lot": "L-230", "name": "Sutter Pea", "grams": 20, "sentOn": null },
+    { "id": "R-30", "garden": "Quarry Allotments", "lot": "L-104", "name": "Crimson Runner Bean", "grams": 35, "sentOn": "2026-04-02" }
+  ],
+  "POST /api/requests/R-31/sent": { "sentOn": "2026-04-09" },
+  "GET /api/reminders": { "every": "12", "person": "curator", "email": "store@fallow.example" },
+  "PUT /api/reminders": { "every": "6", "person": "curator", "email": "store@fallow.example" }
+}

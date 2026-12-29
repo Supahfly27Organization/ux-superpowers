@@ -1,0 +1,38 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "problem": "A lot was thrown away by mistake, and it was the last one of its variety.",
+  "people": "The curator, who alone decides about it.",
+  "outcome": "No lot is discarded without a reason, and none by a slip of the finger.",
+  "out": "Bringing a lot back.",
+  "requirement": "A person can discard a lot for a reason, after a question that names what is lost.",
+  "component": "Discard",
+  "file": "src/lots/Discard.tsx",
+  "wire": [
+    [
+      "h1",
+      "Discard L-104"
+    ],
+    [
+      "p",
+      "Crimson Runner Bean, 340 g on shelf A2"
+    ],
+    [
+      "message",
+      "This cannot be undone",
+      "The seeds are composted, and the number L-104 is not used again."
+    ],
+    [
+      "choice",
+      "Why",
+      "Choose a reason"
+    ],
+    [
+      "button",
+      "Discard the lot"
+    ],
+    [
+      "button",
+      "Keep it"
+    ]
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "name": "ux-superpowers",
-  "description": "The UX Superpowers plugin: recorded approvals and checks for user interface work",
+  "description": "The UX Superpowers plugin: from an idea to tested interface code, with recorded approvals and checks",
   "owner": {
     "name": "UX Superpowers contributors"
   },
@@ -8,7 +8,7 @@
     {
       "name": "ux-superpowers",
       "source": "./",
-      "description": "Keeps design approvals and check results for UI work in the project, with hooks and a CI check as a workflow guard"
+      "description": "Leads Claude from an idea to tested interface code: skills, reviewing agents and playbooks for UX and frontend work, with design approvals and check results kept in the project, and hooks and a CI check as a workflow guard"
     }
   ]
 }

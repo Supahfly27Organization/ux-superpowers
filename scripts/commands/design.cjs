@@ -185,7 +185,7 @@ function takeIn(root, cwd, slug, source, options) {
   // The old design can still hold for a newer request.
   const isForOther = known && known.request !== asked.number;
   const came = isForOther ? readForOther(root, slug, known, place) : known ? null : readReturn(place);
-  const { number, data, isNew, damaged, isCorrected, kept } = came ? storeReturn(root, slug, asked, came, { fidelity: options.fidelity, link })
+  const { number, data, isNew, damaged, isCorrected, isLimited, kept } = came ? storeReturn(root, slug, asked, came, { fidelity: options.fidelity, link })
     : readStored(root, slug, known, place, options.fidelity);
   const dir = `${toRel(root, revisionsDir(root, slug, asked.number))}/${number}`;
   const where = `${dir}/revision.json`;
@@ -204,7 +204,7 @@ function takeIn(root, cwd, slug, source, options) {
     ...describeSince(since),
     ...describeFidelity(data),
     ...(kept ? [`The correction of revision ${kept} counts here too, because the same files came back`] : []),
-    ...(isNew && came.limit ? [`Nothing here proves more than ${came.limit}, as in revision ${known.number} of design request ${known.request}`] : []),
+    ...(isLimited ? [`Nothing here proves more than ${came.limit}, as in revision ${known.number} of design request ${known.request}`] : []),
     ...(isCorrected ? [`Corrected: nothing in revision ${number} counts for more than ${isCorrected} any more`] : []),
     ...(options.fidelity && !isNew && !isCorrected && options.fidelity !== data.fidelity ? ['The fidelity is the one that was recorded with these files. Only a lower one can be recorded later'] : []),
     ...describeRenamed(data, where),

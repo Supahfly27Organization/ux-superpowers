@@ -106,7 +106,8 @@ For the file tools `Write`, `Edit` and `NotebookEdit`:
 
 UI files are those that `ui.include` in `config.json` names. The list starts empty, and then no UI file is checked.
 
-For shell commands, in `Bash`, `PowerShell` and `Monitor`:
+For shell commands, in `Bash`, `PowerShell` and `Monitor` (`hooks.json` does not name `Monitor`, because Claude Code gives its
+commands to the hooks for `Bash`):
 
 - `gh pr create`, `gh pr merge`, `gh release create` and `npm publish`, while a feature whose UI files Claude edited here is
   not verified: a note in `warn`, refused in `block`. When a part of the log of edits cannot be read, or one

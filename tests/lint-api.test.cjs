@@ -364,8 +364,8 @@ test('awkward text takes time in proportion to its size', async (t) => {
   const node = { ...makeNode(PCMP), scope: 'feature', data: { files: ['a.ts'] } };
   const run = (text) => () => check({ slug: 'checkout', nodes: new Map([[PCMP, node]]), readText: () => text });
   for (const part of ['sk-', 'a://b:', 'a', 'eyJ', 'eyJa.', 'token', 'token=', 'token "', `apiKey='`, "token: 'x", '?token=', PEM, ' ', '\n', 'Bearer ']) {
-    const text = (size) => part.repeat(Math.ceil(size / part.length));
-    await assertGrowsInProportion(t, JSON.stringify(part), run(text(100_000)), run(text(200_000)), 150);
+    const runOf = (size) => run(part.repeat(Math.ceil(size / part.length)));
+    await assertGrowsInProportion(t, JSON.stringify(part), runOf, 200_000, 150);
   }
 });
 

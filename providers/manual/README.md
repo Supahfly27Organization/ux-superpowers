@@ -81,7 +81,7 @@ value of all, for information.
 
 An artboard in a page counts as a picture when it shows one that is larger than 320 pixels on its longer side, or of unknown size, unless it
 also has three controls and 200 characters of text outside them. A small picture that leads to a large one counts as large. An artboard also counts as a picture when only a script draws it. That can be too
-careful. It costs little, because the built screens are checked later in any case.
+careful. [Step 5](#5-go-on) says what to do then.
 
 If the files prove less than was said, import them again with the lower one, such as
 `--fidelity image`. That is recorded in `corrections/` beside `revision.json`, which stays as it is. The lowest value counts, and a higher
@@ -91,6 +91,10 @@ one is not taken. To see what counts, import the same files with `--json`.
 
 List the files that a person should sign in the `PROTO` node of each screen, by their path from the root of the project. From there on
 it is a prototype like any other: pictures, both reviews, signature. The signature holds the content of these files, not a link.
+
+With an artboard that is only a picture, `accessibility-design` stays `not-verified` and `design` does not pass. There are three ways on: ask the designer
+for pages, draw that state in `prototype/` as an HTML page, or the person waives `design` with `ux waive`. Then the app is checked in
+`ux-verification`.
 
 Do not change them. `ux lint` shows a color of their own, or a file that is too large to read, only as a note, because nobody corrects a
 design that came from outside. The code takes the tokens. If a color has none, ask the person: a new token, or one that is there?

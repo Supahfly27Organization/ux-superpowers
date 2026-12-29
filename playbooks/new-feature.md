@@ -3,7 +3,7 @@
 ## When
 
 An app exists and people get something new in it. So does a later part of a new product. Create it with `--type feature`. The person
-signs twice, or three times if something shared is new or changes.
+signs twice, more often if something shared is new or changes.
 
 A skill that ends with a review or a request that has a row of its own here waits for that row.
 
@@ -46,21 +46,22 @@ Skip what is there. `ux status` does not ask for these rows.
 | 9 | `interaction-design` | ux | `ux-architect` | What each screen shows and does in every state and window | – |
 | 10 | `wireframe-design` | ux | `ux-architect` | Grey pages. For a small change only the part that changes | Signs `structure`, with the brief in it |
 
-A row with "if" that does not apply is left out without asking. Say in one sentence which ones you left out.
+Leave out a row with "if" that does not apply, without asking, and say which.
 
-**Shared components.** Before `structure` is signed, compare the wireframes with `project/system.html`, if the project has it. If a part is
-missing that a second screen could use, add it with `design-system`, say why no existing part does, and name it in the `deps` of the
-screen. Then the person signs `foundation` and `structure`, in this order.
+**Shared components.** Before `structure` is signed, compare the wireframes with `project/system.html`, if there is one. If a part is
+missing that a second screen could use, add it with `design-system`, say why no other does, and name it in the `deps` of the
+screen. Then the person signs `foundation` and `structure`, in this order. A changed shared part reopens the
+`structure` of every feature that uses it, and its `design` and `handoff` if they were signed.
 
-**The look is not chosen again.** The new screen looks like the app. A wish for another look is a redesign.
+**The look is not chosen again.** A wish for another look is a redesign.
 
-**If somebody outside draws,** the request carries nothing of the app by itself. Tell the person to add pictures of two or three existing
+**If somebody outside draws,** the request shows nothing of the app. Tell the person to add pictures of two or three
 screens, those closest to the new one and one with the menu, and of `project/system.html`.
 
 ## From the texts to the running app
 
-Reviews need pictures of each state in three widths, the last rows an app that runs. Find out early whether both are possible, and ask
-the person to install what is missing. Agree who builds what the server lacks: no skill here does.
+Reviews need pictures of each state narrow and wide, the default and the hardest one also at 768. The last rows need
+an app that runs. Ask the person early to install what is missing. Agree who builds what the server lacks: no skill here does.
 
 With Superpowers installed, the handoff goes to superpowers:brainstorming, and its plan leads `design-to-code`. The rows after
 it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-frameworks.md).
@@ -72,8 +73,8 @@ it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-f
 | 13 | `usability-testing`, if people can try it or a wrong turn would cost them something | ux | `ux-reviewer` | What real people did, or a walk-through that is marked as simulated | Is asked once for people. Without any now, do the walk-through |
 | 14 | `ux-critique` | ux | `ux-reviewer` | Findings and a verdict: is it clear, does it look right? | – |
 | 15 | `accessibility-review` | ux | `ux-qa` | Findings and a verdict: can everybody use it? | Signs `design`, when both reviews have passed |
-| 16 | `ux-handoff` | ux | `ux-architect` | `handoff.md`: criteria to test, components with their files, what the server answers | Nothing: an agent signs the handoff, unless `config.json` names a person |
-| 17 | `design-to-code`, with `component-development`, `client-state-management` and `api-integration` where they are needed | frontend | `frontend-developer` | The code with its tests | Decides about gaps and what cannot be built as drawn |
+| 16 | `ux-handoff` | ux | `ux-architect` | `handoff.md`: criteria to test, components with their files, what the server answers | An agent signs, unless `config.json` names a person |
+| 17 | `design-to-code`, with `component-development`, `client-state-management` and `api-integration` where needed | frontend | `frontend-developer` | The code with its tests | Decides about gaps and what cannot be built as drawn |
 | 18 | `frontend-performance`, if something is slow or a limit in time was agreed | frontend | `frontend-developer` | Measurements before and after | – |
 | 19 | `frontend-testing` | frontend | `frontend-qa` | The result of all tests | – |
 | 20 | Review of the code | all | `frontend-reviewer` | Findings and a verdict | – |

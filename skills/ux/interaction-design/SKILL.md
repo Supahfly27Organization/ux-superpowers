@@ -64,11 +64,11 @@ Times, limits and amounts come from the brief. One that you chose is an assumpti
 Say each thing once: what the person sees in `states`, what moves and answers in `behavior`. No colors, sizes or components. Questions,
 assumptions and a `FLOW` failure that no state can show go into your answer.
 
-Main session: `ux lint <feature>`. Then draw the screens with the skill `wireframe-design`.
+Main session: `ux lint <feature>`. Then load `wireframe-design`.
 
 ## Done when
 
-- `ux lint` has no error, and no note about a missing `behavior`.
+- `ux lint` has no error but the missing wireframes, and no note about a missing `behavior`.
 - For each press, dialog and answer that `states` names, `focus` says where the person is afterwards.
 - For everything that a person can have or wait for, a state says how they find it again after going back and after a reload.
 - Each action that takes something away has an undo, or a question before it, or a reason for neither.

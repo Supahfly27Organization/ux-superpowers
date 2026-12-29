@@ -56,7 +56,7 @@ of distances and two or three corners are usually enough. Each component has the
 Later parts are built from `system.html`. Read [the page](references/system-page.md). In a new product make it now, before any screen is
 designed in full.
 
-**A later part adds only what is missing.** Try the parts on the page first, then a new variant of one. A new one says why no other does.
+**A later part adds only what is missing.** Try the parts there first, then a new variant, also if that reopens other screens. A new one says why none does.
 
 ## Write
 

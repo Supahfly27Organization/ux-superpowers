@@ -115,7 +115,7 @@ test('a very large cycle or fan of open dependencies does not make derive throw 
     };
   };
   openItems(5_000)(); // Deep enough that a search by recursion would run out of stack.
-  await assertGrowsInProportion(t, 'a cycle and a tail of 1,000 items each', openItems(1_000), openItems(2_000), 1_300);
+  await assertGrowsInProportion(t, 'a cycle and a tail of 2,000 items each', openItems, 2_000, 1_300);
 });
 
 test('a missing dependency of a later checkpoint does not concern an earlier item', (t) => {

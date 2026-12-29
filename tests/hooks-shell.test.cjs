@@ -99,10 +99,10 @@ test('a release check looks through a long log quickly', async (t) => {
   const ms = await quickest(async () => texts.push(contextOf(await beforeShell(project, 'gh pr create'))));
   for (const text of texts) assert.match(text, /checkout has not passed/);
   assert.ok(texts.some((text) => !/ran out of time/.test(text)), texts[0]);
-  // About 0.4 s on an idle computer. The time limit would end it after 4 s.
-  assert.ok(ms < 3000, `${ms} ms`);
+  // About 0.4 s on an idle computer. The hook ends itself after 4 s, and says so in its text.
+  t.diagnostic(`${ms} ms`);
   const long = (files) => releaseCheck(makeBusyProject(t, 'warn', files));
-  await assertGrowsInProportion(t, 'a log of 300 edits', long(300), long(600), 400);
+  await assertGrowsInProportion(t, 'a log of 600 edits', long, 600, 400);
 });
 
 test('a release check that runs out of time names what it did not check', (t) => {
@@ -185,7 +185,7 @@ test('long commands take no noticeable time, and very long ones are not checked'
   for (const part of [';a=;(', '<<a\n', '"', "'", '@"\n', 'npm publish -h;', '-c "', 'timeout 1 ', '$(', '/', 'sudo ', '"\\', '\\"', '\'"', 'bash -c "',
     'bash -c \'"', 'bash -a ']) {
     const long = (length) => judging(findRelease, 'gh ', part, length);
-    await assertGrowsInProportion(t, JSON.stringify(part), long(49_500), long(99_000), 120);
+    await assertGrowsInProportion(t, JSON.stringify(part), long, 99_000, 120);
   }
   assert.equal(findRelease(`${' '.repeat(99_000)}gh pr create`), 'gh pr create');
   assert.equal(findRelease(`${' '.repeat(101_000)}gh pr create`), null);
@@ -230,7 +230,7 @@ test('a call of the hook for typed approvals is told from text about it', () => 
 test('a long command is searched for that hook quickly', async (t) => {
   for (const part of ['node ', 'hook.cjs user-prompt-expansion ', 'then node ', 'sudo ', '/', ';a=;(', '"', 'node hook.cjs user-prompt-expansio ']) {
     const long = (length) => judging(runsApprovalHook, 'hook.cjs user-prompt-expansion ', part, length);
-    await assertGrowsInProportion(t, JSON.stringify(part), long(49_500), long(99_000), 120);
+    await assertGrowsInProportion(t, JSON.stringify(part), long, 99_000, 120);
   }
 });
 

@@ -1,0 +1,18 @@
+{
+  "app.name": "Tern Language Desk",
+  "app.menu": "Main",
+  "app.language": "العربية",
+  "again": "Try again",
+  "jobs.title": "Jobs",
+  "jobs.about": "{count} open jobs",
+  "jobs.loading": "Loading the jobs",
+  "jobs.failed": "The jobs could not be loaded",
+  "jobs.none": "There are no open jobs",
+  "jobs.id": "Job",
+  "jobs.name": "Text",
+  "jobs.languages": "Languages",
+  "jobs.words": "Words",
+  "jobs.translator": "Translator",
+  "jobs.due": "Due",
+  "jobs.overdue": "{date}, overdue"
+}

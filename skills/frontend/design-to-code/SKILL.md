@@ -9,8 +9,8 @@ Build the approved design with the parts and rules of the project.
 
 ## Needs
 
-- **`project/frontend-architecture.md`:** required for a new product, a feature and a redesign. Without it, stop: main session writes it
-  with the person first. Other work goes by it, or by the existing code.
+- **`project/frontend-architecture.md`:** required for a new product, a feature and a redesign. Without it, stop and name the skill
+  `frontend-architecture`. Other work goes by it, or by the existing code.
 - **A passed `handoff`:** with the module `ux` on, these three start only when `ux status <feature>` shows `handoff` as `passed` or
   `waived`. Otherwise stop and give its `Next:` line.
 - `AC`, `PCMP`, `CMP`, `TOK`, `COPY`, `SCR` and `PROTO` nodes, and `project/system.html`: optional. Name what is missing.
@@ -27,8 +27,8 @@ Build the approved design with the parts and rules of the project.
 3. **Tests before code.** Write a browser test for each `AC`, with the tag `@<AC ID>` and the data of its `given`. See it fail for the
    right reason, then build. Start with the hardest state. One test names every control and group by role and name, as with
    `toMatchAriaSnapshot`.
-4. **Build from the design without copying it,** and a `CMP` from its entry on `system.html`. It shows order, sizes and behavior, and
-   the words where no `COPY` node has them. Its markup, styles, scripts and made-up data stay out. Keep the state of a screen in one
+4. **Build from the design without copying it.** It shows order, sizes and behavior, and the words where no `COPY` node has them. Its
+   markup, styles, scripts and made-up data stay out. A `CMP` new to the code comes from `system.html`. Keep the state of a screen in one
    value with a name for each case.
 5. **Compare.** Take pictures of the app and the design in each state at the first width of the brief, and in the most important
    states at a narrow, medium and wide one. Open both, and correct the code until each difference has a reason.

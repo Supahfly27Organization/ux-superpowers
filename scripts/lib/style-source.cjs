@@ -46,7 +46,8 @@ const isIconTag = (tag) => isIconName(tag) || isIconName(tag.split('.')[0]) || (
   && !/(?:Button|Row|Link|Label|Text|Title|Group|List|Item|Bar|Cell|Card|Input|Menu)$/.test(tag)) || /^Fa[A-Z\d]/.test(tag);
 /** A class that starts with "icon" is the icon, as "icon-lg" and "icon-close" are, unless it says that there is text. */
 const ICON_START = /^-?(?:icon|emoji|glyph)[-_]/;
-const BESIDE_ICON = /[-_](?:rows?|buttons?|btn|labels?|text|cells?|lists?|groups?|titles?|name|caption|items?|heading|description|desc|tooltip|count|picker|field|input|columns?|col|content|only|tabs?|nav|header)(?:[-_]|$)/;
+/** In "icon-nav-left" and "icon-header-close" an arrow or a cross only says where it belongs. */
+const BESIDE_ICON = /[-_](?:rows?|buttons?|btn|labels?|text|cells?|lists?|groups?|titles?|name|caption|items?|heading|description|desc|tooltip|count|picker|field|input|columns?|col|content|only|tabs?)(?:[-_]|$)|[-_](?:nav|header)(?:--[\w-]*)?$/;
 /** The classes of the usual icon libraries. In these, "fa-list" is a picture of a list. */
 const ICON_LIBRARY = /^(?:material-(?:symbols|icons)(?:-[\w-]+)?|bi|ti|fa[bdlrst]?|fa-(?!ul$)[\w-]+|codicon(?:-[\w-]+)?)$/;
 /** The same for a class. */
@@ -71,8 +72,9 @@ const blank = (text) => text.replace(/[^\n]/g, ' ');
 
 // ---- CSS
 
-/** What says nothing about the look: comments, texts and addresses. Interpolations become "$", which no value has as a number. */
-const CSS_SKIPPED = /\/\*[^]*?(?:\*\/|$)|(?<=^|[\s;{}])\/\/[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\([^()"']*(?:"[^"\n]*"|'[^'\n]*')?[^()"']*\)|[#@]\{[^{}]*\}/gi;
+/** What says nothing about the look: comments, texts and addresses. Interpolations become "$", which no value has as a number.
+ * In an address the same part never stands twice in a row: without a closing bracket, that would take time with the square of the length. */
+const CSS_SKIPPED = /\/\*[^]*?(?:\*\/|$)|(?<=^|[\s;{}])\/\/[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\([^()"']*(?:(?:"[^"\n]*"|'[^'\n]*')[^()"']*)?\)|[#@]\{[^{}]*\}/gi;
 const maskCss = (css, { keepTexts = false } = {}) => css.replace(CSS_SKIPPED, (text) => {
   if (/^[#@]\{/.test(text)) return '$'.repeat(text.length);
   return keepTexts && /^["']/.test(text) ? text : blank(text);
@@ -176,7 +178,8 @@ function addClasses(add, text, at) {
 
 // ---- Code and markup
 
-const LITERAL = /\/\*[^]*?(?:\*\/|$)|<!--[^]*?(?:-->|$)|(?<=^|[\s;{}(),>])\/\/[^\n]*|(?<!\w)(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<==)"[^"]*"|`/g;
+/** A comment, a text or the start of a template. A quote after a backslash, as in `/\"/`, starts no text, so that is a match of its own. */
+const LITERAL = /\\[\\"']|\/\*[^]*?(?:\*\/|$)|<!--[^]*?(?:-->|$)|(?<=^|[\s;{}(),>])\/\/[^\n]*|(?<!\w)(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<==)"[^"]*"|`/g;
 /** A number for type or a corner in an object or an attribute, also as one of two: `fontSize: isBig ? 20 : 14`. */
 const TYPE_NUMBER = /(?<![\w$.-])(fontSize|fontWeight|lineHeight|border(?:(?:Top|Bottom)(?:Left|Right)|(?:Start|End)(?:Start|End))?Radius)\s*(?::|=\{)([^,;{}()[\]\n]{1,100})/g;
 const QUOTED = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/y;
@@ -187,9 +190,9 @@ function readTemplate(code, start) {
   const holes = [];
   for (let i = start + 1; i < code.length; i += 1) {
     const sign = code[i];
-    if (open.at(-1) === '`') {
-      if (sign === '\\') i += 1;
-      else if (sign === '`') open.pop();
+    if (sign === '\\') i += 1;
+    else if (open.at(-1) === '`') {
+      if (sign === '`') open.pop();
       else if (sign === '$' && code[i + 1] === '{') {
         if (open.length === 1) holes.push([i, null]);
         open.push('{');
@@ -218,6 +221,7 @@ function readLiterals(code) {
   for (let match = LITERAL.exec(code); match; match = LITERAL.exec(code)) {
     const start = match.index;
     let [text] = match;
+    if (text[0] === '\\') continue;
     let holes = [];
     if (text === '`') {
       const template = hasTemplates ? readTemplate(code, start) : null;
@@ -587,4 +591,4 @@ function findStyles(file, text, { isShown = false } = {}) {
   return styles.sort((a, b) => a.at - b.at);
 }
 
-module.exports = { findStyles, isIconClass, isOffPage, isRoot, isTestFile, isTokenFile, maskCode };
+module.exports = { findStyles, isIconClass, isOffPage, isRoot, isTestFile, isTokenFile, maskCode, maskCss };

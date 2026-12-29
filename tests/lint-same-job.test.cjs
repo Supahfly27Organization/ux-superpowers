@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { performance } = require('node:perf_hooks');
 const { lint } = require('../scripts/lib/lint.cjs');
-const { makeFeature, makeNode } = require('./helpers.cjs');
+const { assertGrowsInProportion, makeFeature, makeNode } = require('./helpers.cjs');
 
 const PCMP = 'PCMP-payform-aaaa';
 const TABLE = 'export function DataTable({ rows }) { return <table><tbody>{rows}</tbody></table>; }\n';
@@ -307,13 +307,12 @@ test('in a repair nobody is asked, and the project is checked in its own run', (
   assert.deepEqual(f.problems('project').map(({ id }) => id), ['PCMP-table-aaaa']);
 });
 
-test('a large project takes no time that anybody notices', (t) => {
-  const f = setup(t);
-  f.write('src/ui/DataTable.tsx', '<table '.repeat(100_000));
-  f.write('src/ui/Data2Table.tsx', `${'a'.repeat(200_000)}${' '.repeat(100_000)}${'`${'.repeat(50_000)}`);
-  const start = performance.now();
-  f.problems();
-  const time = Math.round(performance.now() - start);
-  t.diagnostic(`${time} ms`);
-  assert.ok(time < 5000, `${time} ms`);
+test('a large project takes no time that anybody notices', async (t) => {
+  const project = (size) => {
+    const f = setup(t);
+    f.write('src/ui/DataTable.tsx', '<table '.repeat(size));
+    f.write('src/ui/Data2Table.tsx', `${'a'.repeat(2 * size)}${' '.repeat(size)}${'`${'.repeat(size / 2)}`);
+    return () => f.problems();
+  };
+  await assertGrowsInProportion(t, 'two large files', project, 100_000, 1000);
 });

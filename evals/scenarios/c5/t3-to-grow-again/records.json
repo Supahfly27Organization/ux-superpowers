@@ -1,0 +1,47 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "problem": "Nobody notices in time that a lot is dying, because each has to be looked up by itself.",
+  "people": "The curator, who plans once a month what is sown.",
+  "outcome": "The curator knows in one look which lots have to be grown again, and which first.",
+  "out": "Planning the beds.",
+  "requirement": "A person can see which lots sprout too badly, the worst first, for all shelves or for one.",
+  "component": "GrowAgain",
+  "file": "src/lots/GrowAgain.tsx",
+  "wire": [
+    [
+      "h1",
+      "To grow again"
+    ],
+    [
+      "p",
+      "2 lots sprout too badly"
+    ],
+    [
+      "choice",
+      "Shelf",
+      "All shelves"
+    ],
+    [
+      "table",
+      "Lots below 60%",
+      [
+        "Lot",
+        "Variety",
+        "Shelf",
+        "Viability"
+      ],
+      [
+        "L-118",
+        "Winter Purslane",
+        "B1",
+        "41%, too low"
+      ],
+      [
+        "L-311",
+        "Moss Lettuce",
+        "B1",
+        "55%, too low"
+      ]
+    ]
+  ]
+}

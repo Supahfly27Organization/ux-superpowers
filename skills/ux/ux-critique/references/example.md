@@ -5,10 +5,9 @@ main session did with it.
 
 ## What the reviewer got
 
-The feature `enroll`, the check `ux-critique`, "a prototype" and a folder with 16 pictures: six states in three widths, but `sending` only in
-the narrow one. From the brief:
-parents enroll on the phone, mostly in the first ten minutes after 8 pm on the day when enrollment opens. The office uses a program of
-its own, at a desk.
+The feature `enroll`, the check `ux-critique`, "a prototype" and a folder with 13 pictures: six states narrow and wide, `default` and
+`full` also at 768, but `sending` only narrow. From the brief: parents enroll on the phone, mostly in the first ten minutes
+after 8 pm on the day when enrollment opens. The office uses a program of its own, at a desk.
 
 ## How a suspicion became a finding, or not
 
@@ -46,4 +45,4 @@ ux evidence enroll ux-critique --verdict fail --by ux-reviewer:<agent-id>
 ```
 
 It took the date from the number of lessons, wrote the state `full` anew, made new pictures of every state and started a new
-agent. That one got the four findings, what had changed, and "`sending` at 768 and 1280 was not checked".
+agent. That one got the four findings, what had changed, and "`sending` at 1280 was not checked".

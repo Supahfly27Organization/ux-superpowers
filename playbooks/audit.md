@@ -8,7 +8,7 @@ Somebody wants to know how good a UI is. An audit changes nothing: no code, no d
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
-| 1 | Prepare | all | Main session | One `SCR` node for each screen, and pictures in three widths of every state that can be reached | Says which screens, and what worries them |
+| 1 | Prepare | all | Main session | One `SCR` node for each screen, and pictures of each state that can be reached, narrow and wide, the default and the hardest one also at 768 | Says which screens, and what worries them |
 | 2 | `ux-research`, if there are complaints or figures | ux | `ux-researcher` | `research.md`: what people really stumble over | Hands over the data |
 | 3 | `ux-critique` | ux | `ux-reviewer` | Findings: is it clear, does it look right? | – |
 | 4 | `accessibility-review` | ux | `ux-qa` | Findings: can everybody use it? | – |
@@ -18,6 +18,7 @@ Somebody wants to know how good a UI is. An audit changes nothing: no code, no d
 - Create it with `ux feature <name> --title <title> --type audit`. How to write the nodes by hand:
   [other types of work](../skills/orchestration/using-ux-superpowers/references/file-formats.md#other-types-of-work).
 - Rows 3 to 5 can run at the same time, but only one of them may start the app. The reviewers see the screens and not your opinion.
+- Record the findings only, no verdict: no checkpoint asks for one here.
 - One round. Leave out what a review skill says about correcting and reviewing again: that is later work.
 - Say what nobody looked at, such as a state that could not be reached.
 

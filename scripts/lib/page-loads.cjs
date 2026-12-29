@@ -28,8 +28,9 @@ const isLink = (address) => /^(?:https?:|mailto:|tel:|[^:&]*(?:$|[?#]))/i.test(a
 /** A comment, a text in quotes, or whatever in CSS can name an address. */
 const CSS_LOADS = /\/\*[^]*?(?:\*\/|$)|(?<![\w-])url\(\s*(?:"((?:[^"\\\n]|\\[^])*)"?|'((?:[^'\\\n]|\\[^])*)'?|([^"')\s][^)]*)?)\s*\)?|"(?:[^"\\\n]|\\[^])*"?|'(?:[^'\\\n]|\\[^])*'?|(@import(?![\w-])[^;{}]*|(?<![\w-])(?:-webkit-)?(?:image-set|image|cross-fade|src)\()/gi;
 
-/** CSS without the escapes that classes such as "md:flex" and "bg-[var(--ink)]" need. A letter, a number or a line can spell any name, so those stay. */
-const withoutSigns = (css) => css.replace(/\\[^\p{L}\p{N}\s_-]/gu, (text) => '_'.repeat(text.length));
+/** CSS without the escapes that classes such as "md:flex" and "bg-[var(--ink)]" need. A letter, a number or a line can spell any name, so those stay.
+ * So does a comment: a backslash in it is no escape. */
+const withoutSigns = (css) => css.replace(/\/\*[^]*?(?:\*\/|$)|\\[^\p{L}\p{N}\s_-]/gu, (text) => (text.startsWith('/*') ? text : '_'.repeat(text.length)));
 
 /** What CSS would load, as [{what, index}]. Pictures and fonts can only stand in `url(data:...)`, so everything else is named. */
 function cssLoads(css) {

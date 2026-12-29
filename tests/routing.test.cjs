@@ -67,9 +67,9 @@ test('empty, missing and very long input is handled quickly', async (t) => {
     const prompt = 'add a new '.repeat(length / 10);
     return () => routePrompt(prompt);
   };
-  await assertGrowsInProportion(t, 'a prompt of 2,000 characters', route(2_000), route(4_000), 5);
+  await assertGrowsInProportion(t, 'a prompt of 4,000 characters', route, 4_000, 5);
   // Only the start is routed, but all of it is searched for signs that no person wrote it.
-  await assertGrowsInProportion(t, 'a prompt of 500,000 characters', route(500_000), route(1_000_000), 5);
+  await assertGrowsInProportion(t, 'a prompt of 1,000,000 characters', route, 1_000_000, 5);
   const late = `${'x '.repeat(2000)}redesign the login page`;
   assert.deepEqual(routePrompt(late), { route: 'none', confidence: 'low' }, 'text after 4,000 characters is ignored');
 });

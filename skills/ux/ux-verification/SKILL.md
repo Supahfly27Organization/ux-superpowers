@@ -23,9 +23,8 @@ Find out whether the running app is what was approved. Someone who made neither 
 
 Start the agent `ux-superpowers:ux-qa` with the name of the feature, the check `ux-verification`, the address or start command and the
 changed files, and up to three approved screens like it. For a repair, add the expected behavior and the feature that owns the
-component. In a later round, say that it is one and add the findings of the last review, also those recorded as `fixed`, what changed
-since, and what it did not cover: [review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says when to
-stop. Say nothing about how good the result is.
+component. In a later round, add what [review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) asks for.
+Say nothing about how good the result is.
 
 ### Reviewer: check
 
@@ -74,8 +73,8 @@ ones left as they are.
 ## Done when
 
 - Every criterion has a passed, tagged test, or is named as not proven.
-- Every state was seen in the app next to the prototype, at three widths, or is named as not covered. In a later round: what the
-  task names and the change touches.
+- Every state was seen in the app at three widths, or is named as not covered, and next to the prototype at each width that this has:
+  narrow and wide, and 768 for the default and the hardest state. In a later round: what the task names and the change touches.
 - Every finding names the place, the state and what the person sees.
 
 ## Stop when

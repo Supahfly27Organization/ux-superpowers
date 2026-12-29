@@ -1,9 +1,8 @@
 # Architecture
 
-> **Status: approved by the project owner on 2026-12-28,** with recommendations 1 to 8 in section 13. The evaluation budget
-> (decision 9) is still open. Milestone 1, the core, is built: state, command line, approval, hooks, CI check and entry skill.
-> Everything that belongs to a later milestone in the [roadmap](#12-repository-testing-and-roadmap) is still a plan. The evidence
-> is in [upstream research](upstream-research.md) and the [skill selection matrix](skill-selection-matrix.md).
+> **Status: approved by the project owner on 2026-12-28,** with recommendations 1 to 8 in section 13. Milestones 1 to 3
+> are built: the core, the UX module and the frontend module. What the [roadmap](#12-repository-testing-and-roadmap) names under
+> "Later" is still a plan. The evidence is in [upstream research](upstream-research.md) and the [skill selection matrix](skill-selection-matrix.md).
 > [Section 13](#13-decisions) lists the decisions of the owner. Those made during the build are in
 > [decisions.md](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28).
 
@@ -23,7 +22,8 @@ It answers four questions that no reviewed project answers together:
 - Changing one requirement reopens only the work that depends on it.
 - A backend task sees no UX process at all.
 - State survives compaction, a new session, a branch merge and a new worktree.
-- On planted-defect tests, the plugin performs better than Claude without it. Any skill that does not is cut or reworked.
+- On planted-defect tests, the plugin performs better than Claude without it. Any skill that does not is cut or reworked. **Not shown so far:**
+  see the [results](../evals/results/README.md).
 
 ## 2. Structure
 
@@ -43,7 +43,7 @@ flowchart TB
   subgraph adapters["Adapters"]
     H["Claude Code hooks"]
     P["Design providers:<br/>Claude Design, manual"]
-    V["Verification:<br/>web, Windows, Android, iOS"]
+    V["Verification:<br/>web"]
     CI["CI check"]
   end
   O --> C
@@ -283,6 +283,7 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
 | Default fonts and palettes, values outside the system, too many text sizes, poor contrast | Script | Finding |
 | Logo swap: with the logo hidden, could this be any other product? | Independent critic, from screenshots | A generic result returns the design |
 | Blind trait match: which traits do these screens express? The critic answers before seeing `personality.md` | Independent critic | A mismatch returns the design |
+| Blind look at the three directions: what would you do first, what did you have to work out, which would you rather work with? | A new agent that knows nothing, in `visual-design` | One correction, then the person chooses |
 | Does it look good, and does it feel like us? | The person, at checkpoint 2 | Signature |
 | Our screens against plain Claude's, unlabeled | People, before a release | If ours do not clearly win, the skill is changed or cut |
 
@@ -318,7 +319,7 @@ the person decide.
 Claude Design runs as a template for Claude artifacts. It has no version history and no approval feature, so both are ours.
 
 1. We write a request record and a complete prompt, with our screen IDs as artboard names.
-2. Claude Design creates the design. In the manual route, a person pastes the prompt and returns a link, export or screenshots.
+2. Claude Design creates the design. In the manual route, a person pastes the prompt and returns files: pages or pictures.
 3. We store the result in the repository with its hash and match artboards to screens. Gaps are listed.
 4. Review and approval refer to the stored copy, never the link.
 
@@ -341,7 +342,7 @@ follows no link out of the project and starts nothing. It keeps the range in `pa
 
 - **Web:** the project's own Playwright and axe-core. We never install them. If they are missing, the result is "not run,
   blocked", with a command for a person to approve.
-- **Native:** separate adapters. A platform that cannot be tested on the current machine is "not verified", never "passed".
+- **Native,** not built yet: separate adapters. A platform that cannot be tested on the current machine is "not verified", never "passed".
 - **Results come from tool reports,** not from an agent's statement. For Vitest and Jest the exit code counts too: their reports hide
   some errors.
 - **Versions and security** are checked against live advisories when the user allows network access, with the date shown.
@@ -351,7 +352,7 @@ follows no link out of the project and starts nothing. It keeps the range in `pa
 ```text
 .claude-plugin/       plugin.json (lists each skill folder), marketplace.json
 skills/orchestration/ skills/ux/ skills/frontend/
-agents/  commands/  hooks/  scripts/  schemas/  templates/  references/  config/
+agents/  commands/  hooks/  scripts/  schemas/  references/  spec/
 providers/claude-design/  providers/manual/
 profiles/             one folder per framework
 playbooks/            greenfield, new feature, redesign, audit
@@ -366,9 +367,10 @@ tests/  evals/  examples/  docs/
   because validation does not.
 - **By hand, free:** `npm run test:live` runs the plugin in the real Claude Code with a scripted stand-in for the model. It
   needs an installed Claude Code, so it is not part of CI.
-- **Before a release, with model runs:** 15 merged scenarios and 4 bypass attempts, each run several times.
-- **Per skill, with model runs:** the seven planned skill comparisons and one of the whole plugin against plain Claude. Visual design is
-  judged by people who do not know which version they are looking at.
+- **By hand, with model runs:** `evals/` holds two comparisons of a skill with plain Claude (`ux-critique`, `design-to-code`), one of the whole
+  plugin, and 60 short requests that ask whether the right skill is found. The other comparisons, scenarios and bypass attempts that were
+  planned are not built. The [results](../evals/results/README.md) say what has run.
+- **Visual design** is judged by people who do not know which version they are looking at.
 
 **Roadmap.** Each milestone is usable by itself and gets its own implementation plan.
 
@@ -409,4 +411,4 @@ Orchestrators read `ux status --json` and an event log. Timeouts and escalation 
 - **Too much process.** Bug fixes, refactors and backend work skip most of it. Checkpoints are few by design.
 - **Upstream sources change.** Adapted text is pinned to a reviewed commit and does not update by itself.
 - **Not yet tested:** the plugin inside Claude Code on macOS and Linux, network drives, whether real models follow the hook
-  messages, whether a task with a fixed time can trigger the approval command, and the CI check as a GitHub workflow.
+  messages, and whether a task with a fixed time can trigger the approval command. The CI check ran as a GitHub workflow on 2026-12-29.

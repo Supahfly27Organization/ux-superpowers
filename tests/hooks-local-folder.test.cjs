@@ -293,6 +293,14 @@ test('a release names a damaged file that can claim the edited code', async (t) 
   assert.match(denialOf(await release(project)) ?? '', /Nobody knows whether some features.*features\/checkout\/handoff\.json/);
 });
 
+test('a release names a file once, however much is wrong in it', async (t) => {
+  const project = setup(t, BLOCK);
+  project.edit('screens.json', ({ nodes }) => nodes.push({ id: 'one' }, { id: 'two' }, { id: 'three' }));
+  const text = denialOf(await release(project));
+  assert.match(text, /these cannot be read: .*screens\.json/);
+  assert.equal(text.split('screens.json').length, 2, text);
+});
+
 for (const rel of [FEATURES, `${FEATURES}/checkout`]) {
   test(`the author of an edit is kept when ${rel} can be entered but not listed`, NEEDS_MODES, async () => {
     const [screens, id] = [`${FEATURES}/checkout/screens.json`, 'SCR-pay-aaaa'];

@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const stackModule = require('../scripts/lib/stack.cjs');
-const { assertGrowsInProportion, makeProject, quickest } = require('./helpers.cjs');
+const { assertGrowsInProportion, makeProject } = require('./helpers.cjs');
 
 const { AT_START, BY_HAND, detectStacks, profileOf, scanStacks } = stackModule;
 const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
@@ -315,23 +315,22 @@ test('a client finds its own installed version before that of the root', (t) => 
 });
 
 test('a package.json with very many dependencies is read quickly', async (t) => {
-  const others = Object.fromEntries(Array.from({ length: 100000 }, (_, i) => [`package-${i}`, '1']));
-  const { root } = setup(t, { 'package.json': { ...REACT_VITE, dependencies: { ...others, react: '^19.0.0' } } });
-  assert.equal(detectStacks(root)[0].framework, 'react-vite');
-  const reading = await quickest(() => JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')));
-  const all = await quickest(() => detectStacks(root));
-  t.diagnostic(`100,000 dependencies: ${all} ms, of which reading takes ${reading} ms`);
-  assert.ok(all < 50 + 4 * reading, `${all} ms, but reading the file takes only ${reading} ms`);
+  const project = (length) => {
+    const others = Object.fromEntries(Array.from({ length }, (_, i) => [`package-${i}`, '1']));
+    const { root } = setup(t, { 'package.json': { ...REACT_VITE, dependencies: { ...others, react: '^19.0.0' } } });
+    return () => assert.equal(detectStacks(root)[0].framework, 'react-vite');
+  };
+  await assertGrowsInProportion(t, '100,000 dependencies', project, 100_000, 400);
 });
 
 test('a large repository is searched quickly', async (t) => {
   const repository = (folders) => {
     const files = { 'client/package.json': REACT_VITE };
     for (let i = 0; i < folders; i += 1) files[`src/area${i % 20}/part${i}/file.cs`] = '';
-    return setup(t, files).root;
+    const { root } = setup(t, files);
+    return () => detectStacks(root);
   };
-  const [small, large] = [repository(400), repository(800)];
-  await assertGrowsInProportion(t, '800 folders', () => detectStacks(small), () => detectStacks(large), 400);
+  await assertGrowsInProportion(t, '800 folders', repository, 800, 400);
 });
 
 test('ux stack shows the stacks for people and as JSON', (t) => {

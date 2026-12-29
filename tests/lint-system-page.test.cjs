@@ -270,6 +270,10 @@ test('an escape in CSS is an error where it can hide a name, and not in a text o
     const text = messages(f.foundWith(entry({ style: `${STYLE}\n${name} { margin: 0; }\n.odd { background: url(x.png); color: #b4232c; }` }))).join();
     assert.ok(text.includes('x.png') && text.includes('#b4232c'), `${name}: ${text}`);
   }
+  // In a comment a backslash is no escape, so this one ends where it seems to end.
+  const afterComment = messages(f.foundWith(entry({ style: `${STYLE}\n/* src\\ui\\*/ .odd { background: url(x.png); color: #b4232c; }` }))).join();
+  assert.ok(afterComment.includes('x.png') && afterComment.includes('#b4232c'), afterComment);
+  assert.deepEqual(f.foundWith(entry({ style: `${STYLE}\n/* src\\ui\\*/ .even { margin: 0; }` })), []);
   assert.deepEqual(f.foundWith(entry({ style: `${STYLE}\n.md\\:odd::before { content: "\\2192"; } /* a\\b */` })), []);
 });
 

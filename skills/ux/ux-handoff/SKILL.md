@@ -11,9 +11,8 @@ Turn an approved design into something that can be built and tested without aski
 
 - **`REQ`, `SCR`, `CMP` and `PROTO` nodes:** required. Missing screens: `ux-blueprint`. Missing prototype or components:
   `prototype-design`. `ux status <feature>` has to show `design` as `passed` or `waived`; otherwise its `Next:` line says what to do.
-- **`project/frontend-architecture.md`:** required while the module `frontend` is on. If it is missing, main session: describe the
-  framework, folders, state, data access, styling and testing as they are or as the person decided them, and ask for the signature
-  with `ux request project foundation`. As long as it is not signed, `handoff` cannot pass.
+- **`project/frontend-architecture.md`:** required while the module `frontend` is on. Without it, stop and name the
+  skill `frontend-architecture`. As long as the document is not signed, `handoff` cannot pass.
 - `TOK` and `COPY` nodes: optional. Without `COPY`, the words of the prototype count.
 - The existing code, if there is any: its components, its folders, its tests.
 

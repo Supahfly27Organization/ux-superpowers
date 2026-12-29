@@ -1,0 +1,43 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "problem": "The results of germination tests are written on paper and typed in at the end of the week, some of them never.",
+  "people": "The gardener, who counts the seedlings and has wet hands and little time.",
+  "outcome": "Every test is in the system on the day on which it was counted.",
+  "out": "Correcting a test that was saved.",
+  "requirement": "A person can record the result of a germination test for a lot, once and without a wrong number.",
+  "component": "RecordTest",
+  "file": "src/lots/RecordTest.tsx",
+  "wire": [
+    [
+      "h1",
+      "Record a test"
+    ],
+    [
+      "p",
+      "L-104, Crimson Runner Bean"
+    ],
+    [
+      "field",
+      "Date",
+      ""
+    ],
+    [
+      "field",
+      "Seeds sown",
+      ""
+    ],
+    [
+      "field",
+      "Seeds sprouted",
+      ""
+    ],
+    [
+      "quiet",
+      "Count them on the last day of the test."
+    ],
+    [
+      "main",
+      "Save the test"
+    ]
+  ]
+}

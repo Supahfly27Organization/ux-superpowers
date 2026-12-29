@@ -79,14 +79,10 @@ Return its path, the findings in two tables, "Found by axe-core" and "Found by h
 
 1. Store the report as `docs/ux-superpowers/features/<feature>/accessibility/<n>.json` with the next number. The older ones stay.
 2. `ux lint <feature>`. Let the reviewer correct what the rule `reports` finds.
-3. Record each finding, and for a design the verdict:
+3. Record each finding, and for a design the verdict with the path of the report, as step 5 of
+   [file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#5-design) says.
 
-```bash
-ux finding <feature> --severity major --nodes <node-id> --evidence "<evidence>" --recommendation "<change>"
-ux evidence <feature> accessibility-design --verdict <verdict> --report <path of the report> --by ux-qa:<agent-id>
-```
-
-For the app, the verdict is part of `ux-verification`. Tell the person what is `manual-needed`.
+For the app, the verdict is part of `ux-verification`. In an audit, record none. Tell the person what is `manual-needed`.
 
 ## Done when
 

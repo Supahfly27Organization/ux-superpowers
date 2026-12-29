@@ -192,8 +192,11 @@ test('a large file of texts takes time in proportion to its size', async (t) => 
     const text = JSON.stringify(nodesFile({ id: COPY, strings }));
     return { slug: 'checkout', nodes: new Map([[COPY, node]]), readText: () => text };
   };
-  const [small, large] = [contextOf(1000), contextOf(2000)];
-  await assertGrowsInProportion(t, '2000 texts', () => check(small), () => check(large), 400);
+  const run = (size) => {
+    const context = contextOf(size);
+    return () => check(context);
+  };
+  await assertGrowsInProportion(t, '2000 texts', run, 2000, 400);
 });
 
 test('a node with two lists of texts is an error, because the first one is lost', (t) => {
@@ -240,6 +243,16 @@ test('the title, the text and the button of one error are judged together', (t) 
     errorTakenTitle: { text: 'Sold out' }, errorTakenRetry: { text: 'Choose again' } });
   assert.equal(found.length, 1);
   assert.match(found[0].message, /"errorLostTitle".*what to do/);
+});
+
+test('the first line of an error is one of its parts, whatever it is called', (t) => {
+  for (const part of ['lead', 'headline']) {
+    const lead = { [`error.${part}`]: { text: 'The plan could not be loaded.' }, 'error.body': { text: 'Nothing was changed.' } };
+    assert.equal(problemsIn(t, lead).length, 1, 'nothing says what to do');
+    assert.deepEqual(problemsIn(t, { ...lead, 'error.retry': { text: 'Load it' } }), [], part);
+    // The button of another error is no way out of this one.
+    assert.equal(problemsIn(t, { ...lead, 'error.save.retry': { text: 'Save it' } }).length, 1, part);
+  }
 });
 
 test('one case of an error does not hide another, and a button of the case counts for all below it', (t) => {
