@@ -26,15 +26,17 @@ Turn an approved design into something that can be built and tested without aski
      stuck. A state that only looks different needs none.
    - `given` holds the data that the test needs, `when` one action, `then` the exact words or the element that appears, and what
      must not appear.
-   - data that several criteria need stands once, under **Test data** in `handoff.md`. A `given` names it and says only what differs.
+   - data that several criteria need stands once, under **Test data** in `handoff-notes.md`. A `given` names it and says only what
+     differs.
 3. Write the components. One `PCMP` for each new or changed part that is built, tested and changed on its own, with `files` in the
    folders of the architecture. A shared component that exists is named with its file under `uses`, not built again. `states` says
    which states of the screen it shows.
 4. Write the contract with the server. One `API` for each request: what is sent, what comes back, every way it can fail, and which
    state of the screen each failure leads to. If nobody has confirmed it, say `"assumed": true`.
-5. Write `handoff.md`, one page: **Decided** (do not reopen, with the ID of each), **Open for the build** (data, state, libraries,
-   rollout), **Questions** (who has to answer, and what waits for it), and how the tests are tagged: `@<AC ID>`. **Questions** is only
-   for points that change no screen, such as an unconfirmed contract. A missing state or text is not one: see "Stop when".
+5. Write `handoff-notes.md` with what no node says: **Decided** (do not reopen, with the ID of each), **Open for the build** (data,
+   state, libraries, rollout), **Questions** (who has to answer, and what waits for it) and **Test data**. Do not repeat the nodes:
+   `ux render` puts both together in `handoff.md`, which nobody edits. **Questions** is only for points that change no screen, such as an
+   unconfirmed contract. A missing state or text is not one: see "Stop when".
 
 ## Write
 
@@ -42,10 +44,11 @@ Turn an approved design into something that can be built and tested without aski
 [file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#6-handoff). A finished one:
 [example](references/example.md).
 
-- `handoff.json` with the `AC`, `API` and `PCMP` nodes, and `handoff.md`.
+- `handoff.json` with the `AC`, `API` and `PCMP` nodes, and `handoff-notes.md`.
 
-Main session: `ux lint <feature>`, then `ux status <feature>`. When only the approval is missing, compare the handoff with the
-prototype once more and run `ux approve <feature> handoff --by <role>`, or `ux request <feature> handoff` if a person signs it.
+Main session: `ux lint <feature>`, then `ux render <feature>`, which writes `handoff.md`, then `ux status <feature>`. When only the
+approval is missing, compare the handoff with the prototype once more and run `ux approve <feature> handoff --by <role>`, or
+`ux request <feature> handoff` if a person signs it.
 
 ## Done when
 

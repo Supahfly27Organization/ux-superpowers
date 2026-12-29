@@ -131,6 +131,7 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
 - **`ux lint` looks for mistakes in what the files say.** Each rule is one file in `scripts/lib/lint/`, see
   [rules for ux lint](lint-rules.md). Its errors are shown to the person who signs and block nothing, except the states,
   which `structure` checks too.
+- **`ux render` writes pages for people,** `flows.md` and `handoff.md`, from the JSON files. No approval covers them.
 - **The brief of a new product is signed before the structure,** so that nobody designs for a goal that was not agreed. In a
   feature or redesign, the brief is signed with the structure.
 - **G6 and F5 are the same check** and share one record.
@@ -207,8 +208,8 @@ missing.
 | ux-brief | PRD, stories or request | `brief.md`, requirement IDs |
 | ux-research | Supplied data or a research question | `research.md`, each item marked observed, supplied, assumed or simulated |
 | ux-blueprint | Brief | `blueprint.md`, `screens.json` |
-| information-architecture | Blueprint | `ia.json`, navigation and content structure |
-| user-flow-design | Stories, screens | `flows.json`, Mermaid generated from it |
+| information-architecture | Blueprint | `navigation.json`: menus and ways to each screen, by role, and whether there is a search |
+| user-flow-design | Stories, screens | `flows.json`. `ux render` writes `flows.md` with Mermaid from it |
 | interaction-design | Flows, screens | State matrix for every screen |
 | wireframe-design | Flows, states | Wireframe per screen |
 | ux-writing | Screens, states, personality | `copy.json` with string IDs, voice rules |
@@ -218,7 +219,7 @@ missing.
 | ux-critique | Frozen design version | Findings with severity and evidence |
 | accessibility-review | Design or running app | Status for each WCAG 2.2 AA criterion |
 | usability-testing | Flows, prototype | Test plan and results, real or simulated |
-| ux-handoff | Approved design | `handoff.json` and `handoff.md` |
+| ux-handoff | Approved design | `handoff.json` and `handoff-notes.md`. `ux render` writes `handoff.md` from both |
 | ux-verification | Handoff, running app | Verification record |
 | frontend-architecture | Codebase, requirements | `frontend-architecture.md` |
 | component-development | Component contract | Component, tests |

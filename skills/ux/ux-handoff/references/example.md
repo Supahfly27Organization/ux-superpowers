@@ -79,27 +79,29 @@ handoff: the customer might think that the chain is agreed. It went back to the 
 
 A bad criterion: "The page handles slow connections well." No test can say yes or no to it.
 
-## `handoff.md`
+## `handoff-notes.md`
 
-> # Handoff: repair status
->
-> **Decided, do not reopen**
->
-> - One screen, with the number in the address (SCR-repair)
-> - The words and sizes on the tag, and that ready turns it white (CMP-tag, PROTO-repair)
-> - An answer to the price counts until the mechanic starts (AC-late)
->
-> **Open for the build**
->
-> - How the last answer is kept on the phone. How often the page asks again, at most once a minute
-> - The library for data, if one is needed. The architecture names none
->
-> **Questions**
->
-> | Question | Who | Waits for it |
-> |---|---|---|
-> | Is the contract with the list of the mechanics right? It is assumed | The person who runs the server | The real connection. The screen can be built with made-up answers |
->
-> **Test data:** ticket 4127, a blue city bike, 45 EUR for the brakes, 73 EUR with the chain. A `given` says only what differs.
->
-> **Tests:** each browser test has the ID of its criterion as a tag, such as `@AC-day-aaaa`.
+```md
+## Decided, do not reopen
+
+- One screen, with the number in the address (SCR-repair)
+- The words and sizes on the tag, and that ready turns it white (CMP-tag, PROTO-repair)
+- An answer to the price counts until the mechanic starts (AC-late)
+
+## Open for the build
+
+- How the last answer is kept on the phone. How often the page asks again, at most once a minute
+- The library for data, if one is needed. The architecture names none
+
+## Questions
+
+| Question | Who | Waits for it |
+|---|---|---|
+| Is the contract with the list of the mechanics right? It is assumed | The person who runs the server | The real connection. The screen can be built with made-up answers |
+
+## Test data
+
+Ticket 4127, a blue city bike, 45 EUR for the brakes, 73 EUR with the chain. A `given` says only what differs.
+```
+
+`ux render repair` puts these notes first in `handoff.md` and adds the criteria, the components with their files and the contracts.
