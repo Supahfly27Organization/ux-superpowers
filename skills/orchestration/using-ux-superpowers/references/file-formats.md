@@ -540,9 +540,8 @@ Give a reviewer what it cannot find out itself:
 - the name of the feature and of the check
 - `ux-critique`: screenshots of the screens in every state and width. Without them the look cannot be judged, and the verdict is `not-verified`
 - `ux-critique` and `ux-verification`: the page `project/system.html` and up to three approved screens with the same kind of content, so that somebody asks
-  whether the same things look and behave the same. For the critique give pictures of them. A difference without a reason is `major` if it changes how something is
-  used, otherwise `minor`. Without the page or without approved screens, the other one is enough:
-  [the same things](../../../ux/ux-critique/references/same-things.md)
+  whether the same things look and behave the same. For the critique give pictures of them. Without the page or without approved screens, the other one is enough.
+  How to compare, and how grave a difference is: [the same things](../../../ux/ux-critique/references/same-things.md)
 - `frontend-review`: the list of changed files
 - `ux-verification`: the address of the running app, or the command that starts it, and the changed files
 - for a bug fix, a refactor or an emergency: the behavior that is expected, and the feature that owns the component, if there is one
