@@ -1,9 +1,9 @@
 'use strict';
 
-const { PROJECT, limitErrors, loadFeature, loadProject } = require('../lib/artifacts.cjs');
+const { PROJECT, loadFeature, loadProject } = require('../lib/artifacts.cjs');
 const { CHECKPOINTS, latest, leftFindings, openOtherFindings } = require('../lib/gates.cjs');
 const { FILE_PREFIX } = require('../lib/events.cjs');
-const { describeProblem, isError, lint } = require('../lib/lint.cjs');
+const { findErrors } = require('../lib/lint.cjs');
 const { assertRequestable, assertWaivable, createRequest, openRejections, openRequest } = require('../lib/requests.cjs');
 const {
   LEFT_FINDINGS, bullets, describeFinding, describeLeftFinding, describeNeed, describeWaits, isSettledByApproval, readFolder,
@@ -86,20 +86,6 @@ function describeReviews(checkpoint, evidence) {
   });
 }
 
-/**
- * The errors that lint finds and that the needs, which are shown as well, do not say already. Or why it could
- * not run. They stop nothing, and the code is not bound to them.
- */
-function describeLint(root, feature, needs) {
-  const isSaid = ({ id, file, message }) => needs.some((need) => need.id === (id ?? file) && need.message.endsWith(message));
-  try {
-    const errors = lint(root, feature).filter((problem) => isError(problem) && !isSaid(problem));
-    return limitErrors(errors.map(describeProblem));
-  } catch (error) {
-    return [`The check could not run: ${cleanText(error.message)}`];
-  }
-}
-
 /** Everything the person who signs needs to see, then the code. It says exactly what the code is bound to. */
 function describe(root, { code, feature, checkpoint, kind, covers, shown, reason, until, expires }) {
   const words = KINDS[kind];
@@ -112,6 +98,7 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
   const goneIds = (exists) => shown.needs.filter((need) => need.kind === 'removed' && nodes.has(need.id) === exists)
     .map(({ id }) => cleanText(id));
   const settled = kind === 'approve' ? shown.needs.filter((need) => need.kind === 'held' && isSettledByApproval(need)) : [];
+  const errors = findErrors(root, feature)(shown.needs);
 
   return [
     words.heading,
@@ -134,7 +121,7 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
     ...section(words.findings, shown.findings.map(describeFinding)),
     ...section('Other open findings, as of now:', openOtherFindings(dataIn('findings')).map(describeFinding)),
     ...section(LEFT_FINDINGS, leftFindings(dataIn('findings')).map(describeLeftFinding)),
-    ...section(`From "ux lint ${feature}", for information:`, describeLint(root, feature, shown.needs)),
+    ...(errors.length ? ['', ...errors] : []),
     ...section(words.unmet, describeUnmet(kind, shown.needs)),
     ...section('Still in the way, and this decision does not change it:',
       kind === 'approve' ? [] : shown.needs.filter((need) => need.kind === 'blocked').map(({ message }) => cleanText(message))),

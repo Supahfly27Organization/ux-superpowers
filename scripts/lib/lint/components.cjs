@@ -188,4 +188,10 @@ function check(context) {
   ];
 }
 
+/** The colors alone. Text sizes and typefaces need every variable of the project, and nobody waits for that after an edit. */
+function afterEdit(context) {
+  const { inCode, isStrict, known } = readCode(context);
+  return inCode.flatMap((file) => colorProblems(file, { isStrict, known }));
+}
+
 module.exports = { rule: 'components', check, afterEdit, colorProblems, spacingProblem, spacingValues };

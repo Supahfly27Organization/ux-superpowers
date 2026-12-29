@@ -162,7 +162,7 @@ function readCorrection(root, slug, request, number) {
 /**
  * A stored revision as {data, paths, problems}. `paths` are its files from the root of the project, as a PROTO node lists them,
  * and `problems` says which of them are not any more what came back. `unchanged` are the paths of the others. A correction is part of
- * the data.
+ * the data, and `corrected` is its fidelity, or null.
  */
 function readRevision(root, slug, request, number) {
   const dir = path.join(revisionsDir(root, slug, request), String(number));
@@ -183,7 +183,17 @@ function readRevision(root, slug, request, number) {
     else unchanged.push(rel);
     if (!reason) paths.push(rel);
   }
-  return { data, paths, problems, unchanged };
+  return { data, paths, problems, unchanged, corrected };
+}
+
+/** The path of a stored file from the folder of the requests, with the numbers of its request and its revision. */
+const IN_REVISION = /^([1-9]\d{0,5})\/revisions\/([1-9]\d{0,5})\/files\//;
+
+/** The revision whose folder `files` this place is, or that it lies in, as {request, number}. Null for any other place. */
+function revisionAt(root, slug, place) {
+  const rel = path.relative(realPath(requestsDir(root, slug)), realPath(place)).split(path.sep).join('/');
+  const [, request, number] = IN_REVISION.exec(`${rel}/`) ?? [];
+  return request === undefined ? null : { request: Number(request), number: Number(number) };
 }
 
 /**
@@ -192,7 +202,7 @@ function readRevision(root, slug, request, number) {
  */
 function findImported(root, slug, files) {
   const base = `${toRel(root, requestsDir(root, slug))}/`;
-  const placeOf = (file) => (file.startsWith(base) ? /^([1-9]\d{0,5})\/revisions\/([1-9]\d{0,5})\/files\//.exec(file.slice(base.length)) : null);
+  const placeOf = (file) => (file.startsWith(base) ? IN_REVISION.exec(file.slice(base.length)) : null);
   const inRevisions = files.filter(placeOf).map((file) => ({ file, place: placeOf(file)[0] }));
   const imported = new Set();
   const problems = [];
@@ -214,6 +224,6 @@ function findImported(root, slug, files) {
 }
 
 module.exports = {
-  CHECKS, FIDELITIES, addNumbered, correctRevision, findImported, lowerFidelity, readRequest, readRevision, requestDir, requestsDir, revisionNumbers,
-  revisionsDir, withFidelity,
+  CHECKS, FIDELITIES, addNumbered, correctRevision, findImported, lowerFidelity, readRequest, readRevision, requestDir, requestsDir, revisionAt,
+  revisionNumbers, revisionsDir, withFidelity,
 };

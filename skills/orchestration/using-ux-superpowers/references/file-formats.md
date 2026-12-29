@@ -515,8 +515,9 @@ own, so it gets errors again. This is intended.
 
 `fidelity` says what the files can prove, and it counts for each artboard: with `image`, the checks of tokens, semantics and interaction stay
 open for that one, as its field `open` says. They stay open for the whole revision only when nothing was matched or a picture has no place.
-The `fidelity` of the revision is the lowest value of all, for information. Import the same files again with `ux design import reorder <folder> --json` to see the value that counts. Do not read it from `revision.json` alone: a file in
-`corrections/` beside it can lower it, and then the lowest value counts. The steps are in `providers/manual/README.md` and
+The `fidelity` of the revision is the lowest value of all, for information. To see the value that counts, give
+`ux design import reorder <folder> --json` the folder `files/` of the revision: it reads that one and stores nothing. Do not read the
+value from `revision.json` alone: a file in `corrections/` beside it can lower it, and then the lowest value counts. The steps are in `providers/manual/README.md` and
 `providers/claude-design/README.md` of the plugin.
 
 A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
@@ -782,8 +783,24 @@ It is quiet when one uses the other, or names it in `reuses`.
 leaves out a criterion, calls one a `pass` that only a tool or a picture shows, or when a simulated usability result says that it is real.
 A `pass` of `accessibility-design` whose report has a criterion with `fail` is a note.
 
-Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from
-passing. The states are also a rule of `structure`, which does.
+**The chain** from a requirement to its test: the rule `trace` follows it by the `deps` of the [table below](#kinds-and-dependencies). It names both
+ends of a gap that no checkpoint sees:
+
+- Errors: a story, flow or screen that serves no requirement, a component on no screen, one that no `PCMP` builds, a `PCMP` that names nothing it is for,
+  a requirement without a criterion of its own, a criterion that names no requirement, and a test with the tag of a criterion that is gone.
+- Notes: a story or flow that no screen takes up, a screen without a criterion, and a criterion without a screen.
+
+A step that has not begun misses nothing. A bug fix, a refactor, an emergency and an audit are only checked for tests with an old tag. Whether each
+criterion has a passed test is checked by `ux evidence`.
+
+A shared component that exists is named with its file in one line of `handoff-notes.md` or one field of a `PCMP`: `CMP-button: src/ui/Button.tsx`.
+The name alone does not count.
+
+While the handoff is signed as it stands, or waived, the errors about nodes are notes: nobody has to sign again because of this rule. They are errors
+again as soon as the handoff has to be signed again in any case. A test with an old tag stays an error.
+
+Run it before you ask for a signature: `ux request` shows the errors to the person who signs, and `ux approve` to the agent.
+Lint itself keeps no checkpoint from passing. The states are also a rule of `structure`, which does.
 
 ## Other types of work
 
