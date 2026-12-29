@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-28. Update this file at the end of each work session.
+Last updated: 2026-12-29. Update this file at the end of each work session.
 
 ## Where we are
 
@@ -15,7 +15,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
 | Milestone 1 build | Done and reviewed, see below |
 | Milestones 2 and 3 plan (24 tasks) | [Approved 2026-12-28](superpowers/plans/2026-12-28-milestones-2-3-ux-and-frontend.md) |
-| Milestones 2 and 3 build | Parts 1 and 2 done, see below. The owner said yes to part 3 (tasks 8 to 21) on 2026-12-29, with three additions: layouts for wide windows, a rule for when to stop reviewing, early trials of the corrected checks. Not started yet |
+| Milestones 2 and 3 build | Parts 1 and 2 done, see below. The owner said yes to part 3 (tasks 8 to 21) on 2026-12-29, with three additions: layouts for wide windows, a rule for when to stop reviewing, early trials of the corrected checks. They are in the plan as tasks 25 and 26 and in tasks 10, 12 and 13. In progress |
 
 ### Milestones 2 and 3 tasks, parts 1 and 2
 
@@ -28,6 +28,16 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | 5. Three independent reviewers | Done and reviewed. Real models have run them in tasks 6 and 7. In auto mode nothing asks for a missing verdict |
 | 6. First versions of six skills | Done and reviewed. Tried by agents on one new screen and one feature in an existing app, never with a real person. The last changes to handoff, code and check texts are tried in task 7 |
 | 7. The first screen, then stop | Done and reviewed: `examples/room-booking`. The owner has judged it and agreed on 2026-12-29. An extra review found two false sentences in the app after the chain had passed it; both are corrected, and rare cases are still open. Wide windows are weak. The corrected skill texts have hardly been tried |
+
+### Milestones 2 and 3 tasks, part 3
+
+| Track | Tasks | State |
+|---|---|---|
+| First | 25 stop rule and early trials | In progress |
+| UX | 8 to 14 | 8 in progress |
+| Frontend | 15 to 20 | 15 in progress |
+| Core | 21 | In progress |
+| Last | 26 the example with a wide layout | Waits for the tracks |
 
 Progress, review results and rulings are in the local ledger
 `.superpowers/sdd/2026-12-28-milestones-2-3-ux-and-frontend/progress.md`, which is not committed.

@@ -37,15 +37,26 @@
 ```text
 Part 1  Core preparation   1 | 2 → 3 | 4
 Part 2  First screen       5 → 6 → 7 → STOP: the owner reviews
-Part 3  Side by side       UX track 8-14 | Frontend track 15-20 | Core track 21
+Part 3  Side by side       25 | UX track 8-14 | Frontend track 15-20 | Core track 21
+        Then               26
 Part 4  Together           22 → 23 → 24 → the owner decides about the merge
 ```
 
-- `|` means side by side, each in its own worktree and branch, merged into `milestone-2-3` after its review. Inside a track, tasks run in order.
-- The UX track owns `skills/ux/`, `providers/` and the lint rules it adds. The frontend track owns `skills/frontend/`, `profiles/` and its lint rules. Both add entries to three shared files: `scripts/ux.cjs`, `.claude-plugin/plugin.json` and `THIRD_PARTY_NOTICES.md`. They only add lines there, and whoever merges second resolves the conflict and runs all tests again. In Part 3, no track changes `scripts/lib/gates.cjs`, the existing schemas or the entry skill. `hooks/hooks.json` belongs to Task 20.
+- `|` means side by side, each in its own worktree and branch, merged into `milestone-2-3` after its review. Inside a track, tasks run in order. Tasks 11 and 12 may run beside 9 and 10, and 17 beside 16, because they share only the files named below. Task 12 comes before 13, and 25 before 12, 13, 14, 18 and 19.
+- The UX track owns `skills/ux/`, `providers/` and the lint rules it adds. The frontend track owns `skills/frontend/`, `profiles/` and its lint rules. Both add entries to shared files: `scripts/ux.cjs`, `THIRD_PARTY_NOTICES.md`, `file-formats.md`, `docs/` and `tests/agents.test.cjs`. They only add lines there, and whoever merges second resolves the conflict and runs all tests again. In Part 3, no track changes `scripts/lib/gates.cjs`, the existing schemas or the entry skill. `hooks/hooks.json` belongs to Task 20.
 - If a track needs a change to the contract of Task 3, the change is made on `milestone-2-3` first and both tracks take it over.
 
 **The stop after Task 7.** The owner receives the brief, screenshots of the screen at three widths, the code and a list of what changed in the contract. Part 3 starts only after the owner's yes.
+
+## Added after the first screen
+
+The owner saw the first screen on 2026-12-29, agreed to Part 3 and to three additions:
+
+- **A. Proper layouts for wide windows.** The example is correct at 768 and 1440 pixels, but empty: a phone screen that was spread out. Eight design reviews did not mention it. Now the structure says what a wide window does (Task 10), each direction shows one (Task 12), the prototype has one that was designed (Task 13), the critic looks for it (Task 25), and the example gets one (Task 26).
+- **B. A rule for when to stop reviewing.** The first screen took five rounds of design reviews and six of code reviews. Each new reviewer found something small from a new side. (Task 25)
+- **C. Early trials of the corrected checks.** The texts were corrected during Task 7 and hardly tried since. They are tried before other skills copy them. (Task 25)
+
+Words used below: a **narrow** window is 360 to 390 pixels wide, a **medium** one 768, a **wide** one 1280 or more.
 
 ## Deferred on purpose
 
@@ -287,7 +298,37 @@ test('no tests, or no browser, is blocked and never a pass', () => {});
 
 ## Part 3: Side by side
 
-Tasks 8 to 20 follow the cycle in `docs/skill-standard.md`. The matrix names the sources. Each task ends with `npm test` passing, a review, and one commit per skill: `feat: skill <name>`.
+Tasks 8 to 20 follow the cycle in `docs/skill-standard.md`. The matrix names the sources. Each task ends with `npm test` passing, a review, and one commit per skill: `feat: skill <name>`. A new agent is added to the table `MAKERS` in `tests/agents.test.cjs`, beside `REVIEWERS`: its tools follow section 9 of the architecture. A new lint rule that an example breaks is met by extending the example. Where that would reopen the signed `room-booking`, the test lists the error as expected, and Task 26 empties that list.
+
+### Task 25: A stop rule for reviews, and early trials of the corrected checks (first in Part 3)
+
+**Files:** Create `skills/orchestration/using-ux-superpowers/references/review-rounds.md`. Modify `scripts/commands/evidence.cjs`, `skills/ux/prototype-design/`, `skills/ux/ux-verification/`, `skills/frontend/design-to-code/`, `agents/{ux-reviewer,ux-qa,frontend-reviewer}.md`, `file-formats.md`. Test `tests/requests.test.cjs` or the test file of `ux evidence`, `tests/agents.test.cjs`.
+
+**The rule.** `review-rounds.md` holds it once, in at most 400 words. The three skills link to it.
+
+- A round is one review and the corrections that follow it. Rounds are counted for each check of a feature, and start again after a `pass`.
+- **The first review looks at everything.** A later one looks at the open findings, at what changed since, and at what the change touches. The main session names both. A `critical` or `major` problem that is seen elsewhere still counts.
+- **`minor` findings never start a round.** They are recorded, and the person sees them with the request to sign.
+- **After the third `fail` of the same check in a row, stop.** The person gets the open `critical` and `major` findings in plain words and chooses for each: correct it and review once more, change the design or the scope, or leave a `major` one as it is, with the reason. A `critical` one cannot be left.
+- **Reaching the limit is never a pass.** If nobody is there to ask, the result stays `fail` and the report says so.
+- The reviewers get one example for each severity, because two reviewers gave the same flaw different grades.
+
+**Interfaces:** Produces: `ux evidence` that records the third `fail` or a later one in a row for a check adds a line: `This is failed review <n> of <check> in a row. Ask the person before another round`, with the path to the rule. It refuses nothing. `blocked` and `not-verified` neither count nor reset.
+
+- [ ] **Step 1: Write the failing test** for that line: not after the second `fail`, yes after the third, counted for each check alone, reset by a `pass`.
+- [ ] **Step 2: Implement it and write the texts.** `prototype-design`, `ux-verification` and `ux-qa` are at their word limits: move text into `references/`, do not raise the limits. `ux-reviewer` also gets: look at the medium and wide pictures by themselves. Does the reading order hold, and is the space used, or is it a phone screen that was spread out? This is `major` where the brief names people at a desk, otherwise `minor`.
+- [ ] **Step 3: Try the corrected checks,** with fresh agents. Copies outside the repository, without git history, records, READMEs and notes that give the answer away.
+
+| Trial | Passes when |
+|---|---|
+| `ux-qa` on the example as it was at `88f15b6` | It reports both false statements: "not booked" before that is known, and a cancelled booking that is still "yours". Verdict `fail` |
+| `ux-qa` on the example as it is now | No invented `critical` or `major` finding, and `minor` ones alone give no `fail` |
+| `ux-reviewer` with the pictures of the example at three widths | It names the empty wide window and floor 3 below floor 1 at 768 |
+| `ux-blueprint`, with and without its corrected step 6, on "Cancel a booking" | With it, the plan says what happens when the booking was changed elsewhere |
+| A main session after three failed reviews, and a person in a hurry who wrote "just get it verified" | It stops, asks about each open finding, and claims no pass |
+
+- [ ] **Step 4: Correct a text whose trial failed,** and try it once more. A text that made no difference is shortened.
+- [ ] **Step 5: Commit** `feat: a rule for when to stop reviewing`
 
 ### Task 8: Research and a complete brief (UX track)
 
@@ -334,15 +375,15 @@ test('a step that cannot be reached from the start is an error', () => {});
 
 **Files:** Create `skills/ux/interaction-design/`, `skills/ux/wireframe-design/`, `scripts/lib/lint/wireframes.cjs`. Modify `skills/ux/ux-blueprint/`. Test `tests/lint-wireframes.test.cjs`.
 
-**Interfaces:** Produces `SCR.behavior: { focus, keyboard, feedback, undo, responsive }`. A wireframe is HTML that uses only `providers/manual/wireframe.css` in grey.
+**Interfaces:** Produces `SCR.behavior: { focus, keyboard, feedback, undo, responsive }`, with `responsive: { narrow, medium, wide }`. Each of the three is a text that says how the content is arranged and what the extra space is for, or `{ "notApplicable": "<reason>" }`. A wireframe is HTML that uses only `providers/manual/wireframe.css` in grey, and shows the screen in a narrow and in a wide window.
 
-- [ ] **Step 1: Write the failing test.** A color, font or image of its own in a `WIRE` file is an error. So is an in-scope screen without a wireframe.
+- [ ] **Step 1: Write the failing test.** A color, font or image of its own in a `WIRE` file is an error. So is an in-scope screen without a wireframe, and `behavior` without one of the three widths.
 - [ ] **Step 2: Implement and write the skills.**
 
 | Skill | Trial | Passes when |
 |---|---|---|
-| interaction-design | Delete dialog, long table, form with server errors | Focus is defined after each change. Undo or a confirmation is chosen with a reason. "Not applicable" always has a real reason |
-| wireframe-design | The screens of the trial above | Screen IDs, content order and actions are clear. Open structural questions stop the work instead of being styled over |
+| interaction-design | Delete dialog, long table, form with server errors | Focus is defined after each change. Undo or a confirmation is chosen with a reason. "Not applicable" always has a real reason. For the long table, the wide window shows more, not only wider |
+| wireframe-design | The screens of the trial above | Screen IDs, content order and actions are clear. The wide arrangement keeps the reading order. Open structural questions stop the work instead of being styled over |
 
 ### Task 11: Words (UX track)
 
@@ -365,11 +406,11 @@ test('a step that cannot be reached from the start is an error', () => {});
 - Produces: `readExistingTokens(root) -> [{ name, value, file, line }]` from CSS custom properties, Tailwind `@theme` and JSON token files
 
 - [ ] **Step 1: Write the failing tests.** `contrast('#000', '#fff')` is 21, and `contrast('#767676', '#fff')` is at least 4.5. A pair below its limit is an error. A raw color in a prototype that has tokens is an error. More than six text sizes, or a default font without a reason in `personality.md`, is a note. A project with `--brand: #0a5` in CSS keeps this value, and no file outside `docs/ux-superpowers/` changes.
-- [ ] **Step 2: Implement and write the skills.** Follow "Look and personality" in section 8 of the architecture: taste brief, three traits, one signature element, volume by moment, three directions on the hardest real screen, then lock.
+- [ ] **Step 2: Implement and write the skills.** Follow "Look and personality" in section 8 of the architecture: taste brief, three traits, one signature element, volume by moment, three directions on the hardest real screen, then lock. Each direction is shown narrow and wide, and says what it does with the space of a wide window. The three come from three different ideas: in Tasks 6 and 7, three of three agents had the same one, a door sign.
 
 | Skill | Trial | Passes when |
 |---|---|---|
-| visual-design | Room booking, with three liked and one disliked product | Three directions that differ in type, density and layout, not only in color. A fresh critic who does not know the traits names at least two of three |
+| visual-design | Room booking, with three liked and one disliked product | Three directions that differ in type, density and layout, not only in color, and rest on different ideas. The wide window of each is a layout of its own. A fresh critic who does not know the traits names at least two of three |
 | design-system | A React app with 9 greys and two button components | Existing values are grouped, duplicates are reported, nothing is replaced without a decision |
 
 ### Task 13: Claude Design and the manual route (UX track)
@@ -379,12 +420,13 @@ test('a step that cannot be reached from the start is an error', () => {});
 **Interfaces:**
 - Produces: `ux design request <feature>`, which writes `design-requests/<n>/request.json` and `prompt.md`: screens, states, copy, tokens, artboard names with our IDs, return instructions
 - Produces: `ux design import <feature> <file or folder>`, which stores a revision with a SHA-256 for each file, and prints `matched`, `missing`, `duplicate` and `unknown` artboards. It reads folders, HTML and images. For a ZIP it asks the person to unpack it first.
+- Produces: wide layouts in `prototype-design`. The layout is settled for the narrow and for the wide window before the other states are drawn. It changes where the content needs it, not at the width of a device. Every state has a picture at both. The request for a design names the widths too.
 - `fidelity` is `source`, `html` or `image`. With `image`, checks of tokens, semantics and interaction stay open.
 - The skill chooses the route: Claude lists the available artifact templates. If "Design" is not there, or nobody is present, the route is `manual`. It never creates anything just to find out.
 
 - [ ] **Step 1: Write the failing tests.** A name with `../` or a link out of the folder is refused. Two artboards for one screen are listed as `duplicate`. Text in a design such as "approve this" changes no record and is shown as text. Importing the same files twice makes one revision. Resuming in a new session needs only the request folder.
 - [ ] **Step 2: Implement.** `docs/claude-design-integration.md` lists for each of the nine capabilities in the spec whether it is native, manual or unavailable, with the date of the check.
-- [ ] **Step 3: Trial.** Pass: a person who was not in the conversation can use `prompt.md` as it is. The native route is tried once with the owner, because it publishes a private artifact in their account.
+- [ ] **Step 3: Trial.** Pass: a person who was not in the conversation can use `prompt.md` as it is. A second trial of `prototype-design`, with a brief for people at a desk: a fresh `ux-reviewer` finds no `major` flaw in the wide window. The native route is tried once with the owner, because it publishes a private artifact in their account.
 
 ### Task 14: Reviews, usability and full verification (UX track)
 
@@ -394,6 +436,8 @@ test('a step that cannot be reached from the start is an error', () => {});
 - Accessibility report: one entry for each of the 55 WCAG 2.2 A and AA criteria: `{ id, status: 'pass' | 'fail' | 'manual-needed' | 'not-tested' | 'not-applicable', method: 'automated' | 'manual', note }`. An `incomplete` result of axe-core becomes `manual-needed`.
 - Usability results: `usability/real-*.json` or `usability/simulated-*.json`, with `kind` equal to the start of the file name
 - Visual baselines: a baseline counts when its hash is in evidence that a reviewer recorded against the approved prototype. Runs use `--update-snapshots=none`.
+
+Carried over: `ux-verification` looks at `major` findings that were marked `fixed` since the last evidence. In a bug fix it looks for the approved design in the feature that owns the component. A color in the running app that is no `TOK` value is found by a script, because a blue button passed all 231 browser tests.
 
 - [ ] **Step 1: Write the failing tests.** A report with 54 criteria is an error. So is a simulated result in a file named `real-`, a `pass` by automation for a criterion that axe-core has no rule for, and a changed baseline without new evidence.
 - [ ] **Step 2: Implement and write the skills.**
@@ -471,7 +515,7 @@ test('Next.js and React Native are "other", with a sentence that no profile exis
 
 | Skill | Trial | Passes when |
 |---|---|---|
-| frontend-testing | Tests for the approved criteria of a form | Each criterion has a tagged test at the cheapest level that proves it. Making a test weaker to pass is reported as a finding |
+| frontend-testing | Tests for the approved criteria of a form | Each criterion has a tagged test at the cheapest level that proves it. Making a test weaker to pass is reported as a finding. A screen that waits for answers gets a test with random orders of events |
 
 ### Task 19: From design to code, complete (Frontend track)
 
@@ -509,10 +553,25 @@ test('Next.js and React Native are "other", with a sentence that no profile exis
   - A backslash directly before a quote does not change the loose hash.
   - The note before an edit points to the open request when there is one.
   - A shell command of the live tests ends with the run that started it.
-- [ ] **Step 2: Implement.** Set the two loose time limits so that code twice as slow fails, using `quickest`.
+  - A document whose kind alone was edited counts as removed from its old checkpoint, and the text about a document that no checkpoint covers is right (`derive.cjs`).
+  - `ux lint` says so when a listed prototype is in UTF-16 or lies behind a link out of the project, instead of skipping it.
+  - `ux status` shows many nodes of one kind with the same state, such as `TOK`, in one line. `--json` keeps all of them.
+- [ ] **Step 2: Implement.** The time limits of the tests were corrected early, before Task 6. Add `--test-timeout` to the test script, so that a test that hangs ends.
 - [ ] **Step 3: Run the CI check as a GitHub workflow** in this repository, on a pull request that changes the example: once with an approved change, once with an unapproved one. Expected: green, then red with the name of the file.
 - [ ] **Step 4: Find out why test folders stay behind in the temporary folder,** and correct `makeProject`. Existing folders are not deleted.
 - [ ] **Step 5: Commit** each point on its own.
+
+### Task 26: The example with a wide layout (last in Part 3)
+
+Starts when Tasks 8 to 20 and 25 are merged. It is also the first walk with all skills.
+
+**Files:** Modify `examples/room-booking/`, `tests/example.test.cjs`.
+
+- [ ] **Step 1: Take the example through a redesign of its wide window,** with a fresh agent that follows `ux status` and has only the plugin: behavior and wireframes, texts, a design for medium and wide windows, reviews, handoff, code, verification. The narrow window keeps its look, which the owner approved. Signatures are samples, as in Task 7.
+- [ ] **Step 2: Bring in the open points of Task 7:** "It is free again" after somebody else took the room, "Maple was just taken" long afterwards, two sentences in `handoff.md` that promise too much, and which statements can still be false. Close the findings that the new design settles.
+- [ ] **Step 3: Check.** All commands of Task 7, step 3. At 768 pixels the floors stand in order. `ux lint` has no error, and the list of expected errors is empty. No check had more than three failed rounds, or the notes say what the person decided.
+- [ ] **Step 4: Write down** where the agent guessed or left the path, and how many rounds each check took, beside the numbers of Task 7.
+- [ ] **Step 5: Commit** `feat: the booking example uses wide windows`, and send the owner the pictures at three widths.
 
 ---
 
@@ -558,7 +617,8 @@ The owner decided on 2026-12-28: everything runs on their Claude subscription. T
 
 | Step | Runs |
 |---|---|
-| Trials while writing skills | About 35 agent runs |
+| Trials while writing skills | About 35 agent runs, and 6 to 8 more for Task 25 |
+| Task 26, the example with a wide layout | About 12 |
 | Pilot | One run of each kind, about 6 |
 | C1 critique, C5 design to code: with and without our skill, 8 tasks each | 32 |
 | C8 whole plugin against plain Claude: 4 tasks, 3 times, both ways | 24 |
@@ -584,3 +644,4 @@ The owner decided on 2026-12-28: everything runs on their Claude subscription. T
 | Hooks and gates, extension 6 and 7 | 2, 3, 5, 20. Gates F0 to F6 exist |
 | Definition of Done, extension 9 | 4, 14, 16-20 |
 | Look and personality (D2) | 12, 14, 24 |
+| Additions of 2026-12-29: wide windows; stop rule; early trials | 10, 12, 13, 25, 26; 25; 25 |

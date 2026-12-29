@@ -231,3 +231,12 @@ Decided by the project owner.
 - **The frontend is React with TypeScript and Vite.** This profile comes first. .NET is used only for the server, so .NET MAUI
   and WPF are dropped from the roadmap. Next.js and the other frameworks wait until a project needs them.
 - **Evaluation runs use the owner's Claude subscription and nothing else.** No API key, no separate bill.
+
+## D6. After the first screen (2026-12-29)
+
+The project owner saw the first screen, agreed to build the remaining skills, and to three additions:
+
+- **Wide windows get a layout of their own.** The first screen was correct at 768 and 1440 pixels, but empty.
+- **Reviews have an end.** `minor` findings start no new round, and after the third failed review in a row the person decides. Reaching the
+  limit is never a pass. The details of the rule were proposed by the agent that leads the build.
+- **The corrected checks are tried early,** before other skills copy their texts.
