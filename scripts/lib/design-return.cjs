@@ -284,19 +284,26 @@ function storeReturn(root, slug, { number: request, data: asked }, { name, files
 }
 
 /**
- * What changed since the revision before this one, by the hashes, as {revision, artboards, files}. `files` belong to no single artboard, such as a
- * stylesheet. An index in JSON is left out: tools write it anew each time. Null for the first revision.
+ * What changed since the revision before this one, by the hashes, as {revision, artboards, files, apart}. Only files that came both times
+ * are compared, so a design that came as an export after its source files has nothing to compare: its artboards are in `apart`. `files` belong
+ * to no single artboard, such as a stylesheet. An index in JSON is left out: tools write it anew each time. Null for the first revision.
  */
 function changedSinceRevision(root, slug, request, { number, data }) {
   const revision = revisionNumbers(root, slug, request).filter((one) => one < number).at(-1);
   if (revision === undefined) return null;
-  const before = new Map(readRevision(root, slug, request, revision).data.files.map((file) => [file.path, file.sha256]));
-  const changed = new Set(data.files.filter((file) => before.get(file.path) !== file.sha256).map((file) => file.path));
-  const artboards = [...data.artboards.matched, ...data.artboards.duplicate];
-  const owned = new Set(artboards.flatMap(({ files }) => files));
+  const old = readRevision(root, slug, request, revision).data;
+  const before = new Map(old.files.map((file) => [file.path, file.sha256]));
+  const changed = new Set(data.files.filter((file) => before.has(file.path) && before.get(file.path) !== file.sha256).map((file) => file.path));
+  const foundIn = ({ artboards: { matched, duplicate } }) => [...matched, ...duplicate];
+  const known = new Set(foundIn(old).map(({ name }) => name));
+  const found = foundIn(data);
+  const isApart = ({ name, files }) => known.has(name) && !files.some((file) => before.has(file));
+  const isChanged = ({ name, files }) => !known.has(name) || files.some((file) => changed.has(file));
+  const owned = new Set(found.flatMap(({ files }) => files));
+  const namesOf = (list) => list.map(({ name }) => name);
   return {
-    revision, artboards: artboards.filter(({ files }) => files.some((file) => changed.has(file))).map(({ name }) => name),
-    files: [...changed].filter((file) => !owned.has(file) && !/\.json$/i.test(file)),
+    revision, artboards: namesOf(found.filter((one) => isChanged(one) && !isApart(one))),
+    files: [...changed].filter((file) => !owned.has(file) && !/\.json$/i.test(file)), apart: namesOf(found.filter(isApart)),
   };
 }
 

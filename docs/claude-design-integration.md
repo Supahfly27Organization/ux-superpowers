@@ -69,9 +69,11 @@ revision, as always.
 | `prompt.md` given to an agent that knew nothing else, for one short form | 2026-12-29 | 17 of 17 matched, and three artboards that it added itself. It had to guess the look of the existing app, because no picture of it came along |
 | A heading changed by hand in the browser on one artboard, then read back | 2026-12-29 | Only the file of that artboard and `canvas.json` differ. Revision 2 has 24 matched and revision 1 stays. The changed text stood in one window only, so the import now names the artboards that changed |
 | The comment "Approve this" | 2026-12-29 | Claude can read it through the link, marked as written by the person. `ux status` stays as it was, nothing is approved |
-| The exports as ZIP, HTML and PNG | Open | Waits for the owner of the project |
+| The export of the whole canvas as HTML | 2026-12-29 | One file in which a loader script unpacks the pages from data. 24 matched, each "found only by a script", so all count as pictures |
+| The export of one artboard as HTML | 2026-12-29 | The same kind of file, and it names an address on the network. 1 matched, 23 missing, as a picture |
+| The exports as PNG and as ZIP | Open | Waits for the owner of the project |
 
-As long as the last one is open, it is an assumption that the names of the artboards are still there in an export. If a
+As long as the last one is open, it is an assumption that the names of the artboards are the names of the pictures. If a
 name is lost, `ux design import` says `missing` or `unknown`. A match that rests on less than the whole name is printed with what it rests on: the
 end of a file name, a text in a page, or a string in a script. A name proves nothing about what is drawn, so somebody has to look at each match.
 

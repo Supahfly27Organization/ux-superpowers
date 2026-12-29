@@ -71,7 +71,8 @@ The import says that `support.js` did not come with the pages. It belongs to the
 
 A design that a script draws stays `image`, also with `--fidelity source`: nobody can see in its files what stands on the screen.
 
-If the files cannot be read, the person exports them, and it goes on as in
+An export is the poorest way back. The HTML exports are bundles that a script unpacks, so they count only as pictures, and only the files that are
+read through the link can be `source`. If the files cannot be read, the person exports them, and it goes on as in
 [step 3 of the manual route](../manual/README.md#3-take-it-back), without `--fidelity source`.
 
 From here on only the stored files count. What is behind the link can change a minute later, so a review, a signature and the build never

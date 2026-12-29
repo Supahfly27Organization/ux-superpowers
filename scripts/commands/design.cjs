@@ -121,12 +121,17 @@ function describeGaps({ outside, absent, leftOut }) {
 /** A design can change at one place only, so what a person decided would differ between two artboards. */
 function describeSince(since) {
   if (!since) return [];
-  const { revision, artboards, files } = since;
-  if (!artboards.length && !files.length) return [`Since revision ${revision} no artboard has changed`];
+  const { revision, artboards, files, apart } = since;
   const named = (names) => `${names.slice(0, MAX_LISTED).join(', ')}${names.length > MAX_LISTED ? ` and ${names.length - MAX_LISTED} more` : ''}`;
+  const isAny = artboards.length > 0 || files.length > 0;
   const others = files.length ? `${named(files.map((name) => quoteName(name)))}, which ${files.length === 1 ? 'belongs' : 'belong'} to no single artboard` : '';
-  return [`Changed since revision ${revision}: ${[named(artboards), others].filter(Boolean).join('; ')}. A text that was decided goes into the COPY node, or `
-    + 'back to the designer, before anybody signs'];
+  return [
+    ...(isAny ? [`Changed since revision ${revision}: ${[named(artboards), others].filter(Boolean).join('; ')}. A text that was decided goes into the COPY node, `
+      + 'or back to the designer, before anybody signs'] : []),
+    ...(apart.length ? [`Revision ${revision} came in other files, so nobody can say from them what changed: look at ${
+      isAny ? named(apart) : 'each artboard'}`] : []),
+    ...(isAny || apart.length ? [] : [`Since revision ${revision} no artboard has changed`]),
+  ];
 }
 
 function readLink(link) {

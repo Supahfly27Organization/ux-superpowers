@@ -193,7 +193,8 @@ function artifactNames(root, dir, invalid) {
 function artifactFiles(root, owner) {
   if (owner === PROJECT) return PROJECT_FILES.map((name) => path.join(layout(root).project, name)).filter((file) => fs.existsSync(file));
   const dir = featureDir(root, owner);
-  return artifactNames(dir).map((name) => path.join(dir, name));
+  // loadFeature reports a folder that cannot be listed.
+  return artifactNames(root, dir, []).map((name) => path.join(dir, name));
 }
 
 /** The type of work when feature.json cannot be read. */
