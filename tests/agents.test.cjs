@@ -106,6 +106,34 @@ describe('what the reviewers are told', () => {
     }
   });
 
+  // Two reviewers called the same flaw `minor` and `major`, and another one `major` and `critical`.
+  it('all grade by the same example, which names each severity once', () => {
+    const examples = Object.keys(REVIEWERS).map((name) => /One case in three grades: (.*?)\n\n/s.exec(read(REPO, fileOf(name)))?.[1].replace(/\s+/g, ' '));
+    assert.ok(examples[0]);
+    assert.deepEqual([...examples[0].matchAll(/`([a-z]+)`/g)].map(([, value]) => value), findingSchema.properties.severity.enum);
+    for (const example of examples) assert.equal(example, examples[0]);
+  });
+
+  it('a later round looks at the open findings and the change, and still counts what is serious elsewhere', () => {
+    for (const name of Object.keys(REVIEWERS)) {
+      const text = textOf(fileOf(name));
+      assert.match(text, /\*\*A later round:\*\* if the task names open findings and what changed, check these and what the change touches/, name);
+      assert.match(text, /`critical` or `major` problem seen elsewhere still counts/, name);
+    }
+    assert.match(textOf('skills/ux/ux-verification/SKILL.md'), /In every round, run all tests of this feature/);
+  });
+
+  it('a major finding in the code is a fail too, unless a named person left it', () => {
+    const text = textOf(fileOf('frontend-reviewer'));
+    assert.match(text, /`fail`: a critical or major finding/);
+    assert.match(text, /`wont-fix` passes only if its `reason` names the person/);
+  });
+
+  // Asked only whether the order holds, a reviewer said yes without looking.
+  it('ux-reviewer writes down what it sees in each medium and wide picture', () => {
+    assert.match(textOf(fileOf('ux-reviewer')), /each medium and wide picture by itself\. Write down.*`major` where the brief names people at a desk, otherwise `minor`/);
+  });
+
   it('the checks of a repair can be done without a design', () => {
     for (const name of ['ux-qa', 'frontend-reviewer']) {
       const text = textOf(fileOf(name));

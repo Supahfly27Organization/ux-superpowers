@@ -283,6 +283,8 @@ the person decide.
   context, and their verdict is tied to a content hash. The review is marked "independence unverified" when no
   agent ID is given or the log does not know it, or when the content was changed unseen, as through a shell. Such a review still counts, and the approval
   request shows the mark.
+- **Reviews end:** after the third failed review of a check in a row, a person decides how to go on. `ux evidence` says so. See the
+  [rule](../skills/orchestration/using-ux-superpowers/references/review-rounds.md).
 - "Tests only" and "cannot edit" are working rules. An agent with command access can still write files, which hashes will show.
 
 ## 10. Claude Design
