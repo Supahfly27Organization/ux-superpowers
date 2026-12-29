@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-t5cl",
+  "severity": "major",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-cdfa"
+  ],
+  "evidence": "success: after Back to the free rooms there is no way to see the booking again. REQ-confirm-276h says that it can be read again until it ends (ux-reviewer, round 2)",
+  "recommendation": "Keep a line above the list that says which room is yours until when, and that opens the sign again",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:26:27.851Z"
+}

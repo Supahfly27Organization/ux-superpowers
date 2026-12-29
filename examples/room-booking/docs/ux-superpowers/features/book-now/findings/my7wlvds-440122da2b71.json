@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-3wnk",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-slide-uuvh"
+  ],
+  "evidence": "disabled, up to 336 pixels, with the text spacing of WCAG 1.4.12: Booking runs past its plate, and Floor touches the name of the room (ux-qa, round 2)",
+  "recommendation": "Let the button grow with its label and give the floor column a gap",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:24:00.928Z"
+}

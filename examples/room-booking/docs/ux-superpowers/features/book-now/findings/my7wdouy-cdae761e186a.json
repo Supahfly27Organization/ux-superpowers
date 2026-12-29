@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-lxhh",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-board-f24y"
+  ],
+  "evidence": "default-320 and error-320: the details of each room break after the comma, so rows have three or four lines (ux-reviewer)",
+  "recommendation": "Narrow the button or the floor column at 320 pixels",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:17:39.226Z"
+}

@@ -1,0 +1,118 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Room booking",
+    "version": "0.1.0",
+    "description": "The two requests that the app \"Book a room now\" uses.\n\nDraft, written by the app side from a rough description of the existing server. The server is the truth: correct this file where it differs.\n\nTo confirm:\n1. How the server identifies the person who books. The app sends no name and no token, because people are signed in through the company network.\n2. Whether `freeUntil` is always present, also for a room with no later booking.\n3. Whether `minutes` accepts only 30 and 60.\n4. Whether a booking starts at the moment of the request.\n5. Which other status codes occur, such as 400, 401, 403, 404 or 5xx, and whether errors, including 409, have a body."
+  },
+  "servers": [
+    { "url": "/", "description": "Same address as the app. Replace it with the real address of the server." }
+  ],
+  "security": [],
+  "tags": [
+    { "name": "Rooms", "description": "Meeting rooms and when they are free" },
+    { "name": "Bookings", "description": "Bookings that start now" }
+  ],
+  "paths": {
+    "/rooms/free": {
+      "get": {
+        "operationId": "listFreeRooms",
+        "tags": ["Rooms"],
+        "summary": "Rooms that are free now",
+        "description": "Lists the rooms that are free from now on for at least the given number of minutes. An empty list means that no room is free.",
+        "parameters": [
+          {
+            "name": "minutes",
+            "in": "query",
+            "required": true,
+            "description": "How long the room is needed.",
+            "schema": { "$ref": "#/components/schemas/Minutes" },
+            "example": 30
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The free rooms.",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/FreeRoom" } },
+                "example": [
+                  { "id": "r-204", "name": "Birch", "floor": 2, "seats": 6, "freeUntil": "2027-01-11T15:00:00+01:00" }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings": {
+      "post": {
+        "operationId": "createBooking",
+        "tags": ["Bookings"],
+        "summary": "Book a room from now on",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/BookingRequest" },
+              "example": { "roomId": "r-204", "minutes": 30 }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The room is booked.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Booking" },
+                "example": {
+                  "id": "b-1",
+                  "roomId": "r-204",
+                  "start": "2027-01-11T14:10:00+01:00",
+                  "end": "2027-01-11T14:40:00+01:00"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Somebody else was faster: the room is no longer free. Nothing was booked."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Minutes": { "type": "integer", "enum": [30, 60] },
+      "FreeRoom": {
+        "type": "object",
+        "required": ["id", "name", "floor", "seats", "freeUntil"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "floor": { "type": "integer" },
+          "seats": { "type": "integer" },
+          "freeUntil": { "type": "string", "format": "date-time", "description": "When the next booking of this room starts." }
+        }
+      },
+      "BookingRequest": {
+        "type": "object",
+        "required": ["roomId", "minutes"],
+        "properties": {
+          "roomId": { "type": "string", "description": "The `id` of a free room." },
+          "minutes": { "$ref": "#/components/schemas/Minutes" }
+        }
+      },
+      "Booking": {
+        "type": "object",
+        "required": ["id", "roomId", "start", "end"],
+        "properties": {
+          "id": { "type": "string" },
+          "roomId": { "type": "string" },
+          "start": { "type": "string", "format": "date-time" },
+          "end": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-bzbm",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-notice-xuzb"
+  ],
+  "evidence": "A second try that ends in taken after an uncertain first try has no screen, and the text that the rule names is false there (ux-reviewer, round 2)",
+  "recommendation": "A text of its own, and an address in the prototype",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:26:28.227Z"
+}

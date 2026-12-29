@@ -1,0 +1,59 @@
+.minutes {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 26rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.minutes-choice {
+  position: relative;
+  flex: 1 1 0;
+  cursor: pointer;
+}
+
+.minutes-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.minutes-plate {
+  display: grid;
+  place-items: center;
+  min-height: var(--target);
+  padding: 0 0.75rem;
+  border: 2px solid var(--color-ink);
+  font: 700 var(--size-label)/1.1 var(--type-sign);
+  white-space: nowrap;
+}
+
+.minutes-input:checked + .minutes-plate {
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+.minutes-input:focus-visible + .minutes-plate {
+  position: relative;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.minutes-input:disabled + .minutes-plate {
+  border-style: dashed;
+  cursor: default;
+}
+
+.minutes-input:disabled:not(:checked) + .minutes-plate {
+  color: var(--color-ink-soft);
+}
+
+/* High contrast themes replace the grounds. The chosen minutes stay recognizable. */
+@media (forced-colors: active) {
+  .minutes-input:checked + .minutes-plate {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

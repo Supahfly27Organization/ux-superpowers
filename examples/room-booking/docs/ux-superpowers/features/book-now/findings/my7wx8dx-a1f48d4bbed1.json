@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-wsfp",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-board-f24y"
+  ],
+  "evidence": "after-end, then Check again: Your booking of Birch has ended stays and is said again, although the rule says that it goes with the next press (ux-qa, third review)",
+  "recommendation": "Drop the sentence on every press",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:32:50.997Z"
+}

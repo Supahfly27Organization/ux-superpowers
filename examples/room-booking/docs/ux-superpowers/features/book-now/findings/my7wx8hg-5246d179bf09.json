@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-xmru",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-yours-424d"
+  ],
+  "evidence": "With two bookings, both lines are regions with the same name, Your room (ux-qa, third review)",
+  "recommendation": "Put the room into the name",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:32:51.124Z"
+}

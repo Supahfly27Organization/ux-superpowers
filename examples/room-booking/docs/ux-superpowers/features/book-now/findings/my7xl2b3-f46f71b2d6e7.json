@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-6my3",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-cdfa"
+  ],
+  "evidence": "At 320 pixels Check again wraps to its own line, and the line above sits tight under the minutes (ux-reviewer, round 3)",
+  "recommendation": "Keep text and link together with space above",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:51:22.863Z"
+}

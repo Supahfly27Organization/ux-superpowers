@@ -1,0 +1,15 @@
+{
+  "id": "FND-book-now-u5xm",
+  "severity": "major",
+  "status": "open",
+  "nodes": [
+    "CMP-notice-xuzb",
+    "CMP-button-mz5g",
+    "CMP-sign-5kk5"
+  ],
+  "evidence": "App: a long name of one word widens the plates and the button Back to it past the screen, from 16 letters at 390 pixels with text at 200% (ux-qa) (app round 2)",
+  "recommendation": "Let titles, texts and buttons break",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:31:36.986Z"
+}

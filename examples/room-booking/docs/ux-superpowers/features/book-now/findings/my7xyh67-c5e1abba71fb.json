@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-77ao",
+  "severity": "major",
+  "status": "open",
+  "nodes": [
+    "CMP-notice-xuzb"
+  ],
+  "evidence": "App: when one closed plate follows another, for example No answer yet and then We do not know if Birch is yours, the element stays the same and keeps the focus, so a screen reader may not say the new text (frontend-reviewer, app round 1)",
+  "recommendation": "A new plate for each case, so that it gets the focus",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:01:48.655Z"
+}

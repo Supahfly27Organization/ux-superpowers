@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-r5gd",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "COPY-book-m77h"
+  ],
+  "evidence": "List: until 15:30 beside Book can be read as the end of the booking. The blueprint says free until (ux-reviewer, round 2)",
+  "recommendation": "Say free until, and check it at 320 pixels",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:24:00.564Z"
+}

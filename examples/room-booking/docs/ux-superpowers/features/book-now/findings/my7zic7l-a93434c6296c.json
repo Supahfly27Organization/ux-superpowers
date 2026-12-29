@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-d7aa",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-yours-424d"
+  ],
+  "evidence": "App: with a phone clock that is 20 minutes ahead, a booking ends 20 minutes early (ux-qa) (app round 3)",
+  "recommendation": "Compare the clock of the device with that of the server",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:45:14.961Z"
+}

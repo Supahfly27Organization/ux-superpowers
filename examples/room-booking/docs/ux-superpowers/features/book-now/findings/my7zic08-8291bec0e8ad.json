@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-6eot",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-book-cdfa"
+  ],
+  "evidence": "App: an outcome that waits behind No connection, such as Birch was just taken, is lost after Try again, Show and Back, a reload or a failed reconnection. A refusal is lost at once (frontend-reviewer and ux-qa) (app round 3)",
+  "recommendation": "Keep it until a plate has told it",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:45:14.696Z"
+}

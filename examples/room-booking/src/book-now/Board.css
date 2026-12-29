@@ -1,0 +1,99 @@
+.board {
+  container: board / inline-size;
+}
+
+.board-floors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 0 2.5rem;
+  align-items: start;
+  padding-bottom: 2rem;
+}
+
+.board-floor {
+  display: grid;
+  grid-template-columns: minmax(3rem, max-content) minmax(0, 1fr);
+  border-top: 3px solid var(--color-ink);
+}
+
+.board-number {
+  padding: 0.6rem 0.35rem 0 0;
+  font: 700 var(--size-small)/1 var(--type-sign);
+}
+
+.board-number b {
+  display: block;
+  font-size: var(--size-floor);
+  line-height: 1;
+}
+
+.board-room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.625rem 0;
+}
+
+.board-room + .board-room {
+  border-top: 1px solid var(--color-line);
+}
+
+.board-text {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.board-name {
+  font: 700 var(--size-room)/1.1 var(--type-sign);
+  overflow-wrap: anywhere;
+}
+
+.board-facts {
+  color: var(--color-ink-soft);
+}
+
+.board-facts b {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.board-fact {
+  white-space: nowrap;
+}
+
+/* A narrow phone: each detail gets a line of its own. */
+@container board (max-width: 21.5rem) {
+  .board-comma {
+    display: none;
+  }
+
+  .board-fact {
+    display: block;
+  }
+}
+
+@container board (max-width: 19rem) {
+  .board-floor {
+    grid-template-columns: minmax(2.75rem, max-content) minmax(0, 1fr);
+  }
+
+  .board-room {
+    column-gap: 0.5rem;
+  }
+
+  .board-facts {
+    font-size: var(--size-small);
+  }
+}
+
+/* Text twice as large: the floor gets a line of its own. */
+@container board (max-width: 12rem) {
+  .board-floor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board-number b {
+    display: inline;
+  }
+}

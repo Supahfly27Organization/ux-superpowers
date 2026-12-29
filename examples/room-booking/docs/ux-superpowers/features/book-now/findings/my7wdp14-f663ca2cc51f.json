@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-xa76",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-sign-5kk5",
+    "CMP-notice-xuzb"
+  ],
+  "evidence": "With 200% text at 390 pixels, name and time on the sign get smaller, from 106 to 82 pixels, and the heading of a notice alone hardly grows (ux-qa)",
+  "recommendation": "Do not let a larger text setting shrink the text",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:17:39.448Z"
+}

@@ -1,0 +1,28 @@
+.title {
+  padding: var(--space) 0 0.75rem;
+  font: 700 var(--size-title)/1.1 var(--type-sign);
+}
+
+.below-line {
+  padding-top: 1rem;
+}
+
+.checked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space);
+  max-width: 26rem;
+  min-height: calc(var(--target) + 0.5rem);
+  padding: 0.25rem 0;
+}
+
+/* A narrow phone: the time and "Check again" still fit on one line. */
+@media (max-width: 21.5rem) {
+  .checked {
+    column-gap: 0.5rem;
+    padding-top: 0.5rem;
+    font-size: var(--size-small);
+  }
+}

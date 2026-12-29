@@ -1,0 +1,529 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "TOK-wall-hja3",
+      "kind": "TOK",
+      "title": "Corridor wall: the ground of everything",
+      "deps": [],
+      "name": "--color-wall",
+      "value": "#dbe3e1"
+    },
+    {
+      "id": "TOK-ink-vlow",
+      "kind": "TOK",
+      "title": "Near-black: text, and the plate that slides",
+      "deps": [],
+      "name": "--color-ink",
+      "value": "#14201d"
+    },
+    {
+      "id": "TOK-soft-q5hq",
+      "kind": "TOK",
+      "title": "Softer ink: seats and quiet lines",
+      "deps": [],
+      "name": "--color-ink-soft",
+      "value": "#43514d"
+    },
+    {
+      "id": "TOK-line-kbij",
+      "kind": "TOK",
+      "title": "Rules between rooms. Decoration only, carries no meaning",
+      "deps": [],
+      "name": "--color-line",
+      "value": "#9fb0ab"
+    },
+    {
+      "id": "TOK-yours-rbsy",
+      "kind": "TOK",
+      "title": "Green: what the plate uncovers. Only for \"this room can be yours\" and \"it is yours\"",
+      "deps": [],
+      "name": "--color-yours",
+      "value": "#00744a"
+    },
+    {
+      "id": "TOK-light-pg6h",
+      "kind": "TOK",
+      "title": "Text on the plate and on the green",
+      "deps": [],
+      "name": "--color-on-dark",
+      "value": "#ffffff"
+    },
+    {
+      "id": "TOK-sign-7zao",
+      "kind": "TOK",
+      "title": "Typeface of signs: names, times, buttons",
+      "deps": [],
+      "name": "--type-sign",
+      "value": "\"DIN Alternate\", Bahnschrift, Roboto, \"Helvetica Neue\", Arial, sans-serif"
+    },
+    {
+      "id": "TOK-text-3owb",
+      "kind": "TOK",
+      "title": "Typeface for sentences: the one of the device",
+      "deps": [],
+      "name": "--type-text",
+      "value": "system-ui, -apple-system, Roboto, \"Segoe UI\", sans-serif"
+    },
+    {
+      "id": "TOK-title-r4vq",
+      "kind": "TOK",
+      "title": "Size of the title",
+      "deps": [],
+      "name": "--size-title",
+      "value": "1.5rem"
+    },
+    {
+      "id": "TOK-room-j2fy",
+      "kind": "TOK",
+      "title": "Size of a room name in the list",
+      "deps": [],
+      "name": "--size-room",
+      "value": "1.375rem"
+    },
+    {
+      "id": "TOK-floor-abt4",
+      "kind": "TOK",
+      "title": "Size of a floor number",
+      "deps": [],
+      "name": "--size-floor",
+      "value": "3.25rem"
+    },
+    {
+      "id": "TOK-space-c22r",
+      "kind": "TOK",
+      "title": "Distance to the edge and between parts",
+      "deps": [],
+      "name": "--space",
+      "value": "1rem"
+    },
+    {
+      "id": "TOK-target-pgib",
+      "kind": "TOK",
+      "title": "Smallest height of everything that can be pressed",
+      "deps": [],
+      "name": "--target",
+      "value": "3rem"
+    },
+    {
+      "id": "TOK-slide-ywxo",
+      "kind": "TOK",
+      "title": "Time in which the plate slides. None for people who ask for less motion",
+      "deps": [],
+      "name": "--slide-time",
+      "value": "250ms"
+    },
+    {
+      "id": "TOK-grip-xocq",
+      "kind": "TOK",
+      "title": "Ridges by which a thumb pushes a plate",
+      "deps": [
+        "TOK-light-pg6h"
+      ],
+      "name": "--grip",
+      "value": "repeating-linear-gradient(90deg, var(--color-on-dark) 0 1px, transparent 1px 4px)"
+    },
+    {
+      "id": "TOK-focus-ubit",
+      "kind": "TOK",
+      "title": "Ring around what has the focus: ink on the wall, white on plate and green",
+      "deps": [
+        "TOK-ink-vlow",
+        "TOK-light-pg6h"
+      ],
+      "name": "--focus",
+      "value": "var(--color-ink), and var(--color-on-dark) on the plate and on the green"
+    },
+    {
+      "id": "CMP-slide-uuvh",
+      "kind": "CMP",
+      "title": "Book button: the slide of a door sign",
+      "deps": [
+        "SCR-book-cdfa",
+        "TOK-ink-vlow",
+        "TOK-yours-rbsy",
+        "TOK-light-pg6h",
+        "TOK-sign-7zao",
+        "TOK-target-pgib",
+        "TOK-slide-ywxo",
+        "TOK-grip-xocq",
+        "TOK-soft-q5hq"
+      ],
+      "variants": [
+        "ready",
+        "busy",
+        "off"
+      ],
+      "rules": "Pressed, not dragged. Ready: the plate says Book and leaves an edge of green. Busy: the plate has slid aside and says Booking. Off: dashed, no plate, no green. Its name for a screen reader holds the room: Book Birch. While one is busy, all others are off, and the focus stays on it. The button grows with its label, so that no text runs past the plate"
+    },
+    {
+      "id": "CMP-board-f24y",
+      "kind": "CMP",
+      "title": "Board of the free rooms, by floor",
+      "deps": [
+        "SCR-book-cdfa",
+        "TOK-wall-hja3",
+        "TOK-ink-vlow",
+        "TOK-soft-q5hq",
+        "TOK-line-kbij",
+        "TOK-sign-7zao",
+        "TOK-text-3owb",
+        "TOK-room-j2fy",
+        "TOK-floor-abt4",
+        "TOK-space-c22r"
+      ],
+      "variants": [
+        "one column on a phone",
+        "two or three columns when there is room"
+      ],
+      "rules": "Floors from low to high, rooms by name. A room without a floor comes last and says \"floor not known\". Without an end time it says \"free for 30 minutes\". Rooms never move while somebody looks at them",
+      "withoutPress": {
+        "The person comes back to the app after more than a minute, or the connection is back": "The list is loaded again. The focus stays on the same control if it is still there, and otherwise goes to the title. Said: The connection is back, if it was gone, and how many rooms are free",
+        "The booking ends while the sign is open": "The free rooms take its place. The focus goes to the title. Shown above the list and said: Your booking of Birch has ended. Said too: how many rooms are free. The sentence goes with the next press",
+        "The connection is back after an uncertain booking": "The closed plate changes to the case that is true now, and gets the focus",
+        "The booking ends while the list is open": "Its line changes to: Your booking of Birch has ended. The focus stays where it is, or goes to the title if it was on Show. Said: the same sentence"
+      }
+    },
+    {
+      "id": "CMP-minutes-dvdr",
+      "kind": "CMP",
+      "title": "Choice of 30 or 60 minutes",
+      "deps": [
+        "SCR-book-cdfa",
+        "TOK-ink-vlow",
+        "TOK-light-pg6h",
+        "TOK-sign-7zao",
+        "TOK-target-pgib",
+        "TOK-soft-q5hq"
+      ],
+      "states": [
+        "chosen",
+        "not chosen",
+        "off"
+      ],
+      "rules": "Two radio buttons that look like plates. A change loads the list at once. The last choice counts. With large text they stand below each other"
+    },
+    {
+      "id": "CMP-notice-xuzb",
+      "kind": "CMP",
+      "title": "Closed plate: what happened, and that nothing is yours",
+      "deps": [
+        "SCR-book-cdfa",
+        "TOK-ink-vlow",
+        "TOK-light-pg6h",
+        "TOK-sign-7zao",
+        "TOK-text-3owb",
+        "TOK-grip-xocq"
+      ],
+      "variants": [
+        "above a list",
+        "alone"
+      ],
+      "rules": "Gets the focus when it appears, so that it is read out. If no other room is free, that is part of what is read out. Alone it is as large as the open sign. At most one at a time. If a second try for the same room ends with \"taken\" after an uncertain first try, it says \"Birch is taken, perhaps by you\", never \"Somebody else was faster\". Each new case is a new plate with the focus. A booking without a certain answer stays an open question until the app knows more, or until the person leaves the plate with its button or books again. The question stays after a reload in the same tab",
+      "withoutPress": {
+        "The page is loaded again while a booking is on its way, or while the question is open": "No answer yet, with the text for a reload, and the focus. Nothing is sent again. The app looks up the free rooms. If the room is taken: We do not know if Birch is yours, at once. If it is still free, the app waits until 10 seconds after the press before it says Birch was not booked, because the server may still be at work",
+        "The server refuses the look-up, because it does not know the device": "We do not know if Birch is yours, with the text about the company Wi-Fi. The app goes on looking"
+      }
+    },
+    {
+      "id": "CMP-sign-5kk5",
+      "kind": "CMP",
+      "title": "Open sign: the room that is yours, and until when",
+      "deps": [
+        "SCR-book-cdfa",
+        "TOK-yours-rbsy",
+        "TOK-light-pg6h",
+        "TOK-ink-vlow",
+        "TOK-sign-7zao",
+        "TOK-grip-xocq"
+      ],
+      "variants": [
+        "until a time",
+        "for 30 or 60 minutes, when the server gave no end"
+      ],
+      "rules": "Gets the focus when it appears. Its name for a screen reader is Booked, room and floor, its description the line with the end time, so both are said at once. The name is as large as its longest word allows, and a larger text setting never makes it smaller. Stays after a reload in the same tab. When the booking ends, the free rooms come back, see the board"
+    },
+    {
+      "id": "CMP-yours-424d",
+      "kind": "CMP",
+      "title": "Line above the list: the room that is yours, until when, and a way back to its sign",
+      "deps": [
+        "SCR-book-cdfa",
+        "TOK-yours-rbsy",
+        "TOK-light-pg6h",
+        "TOK-sign-7zao",
+        "TOK-target-pgib"
+      ],
+      "variants": [
+        "until a time",
+        "for 30 or 60 minutes, when the server gave no end"
+      ],
+      "rules": "Stands above the list, and above a closed plate, from \"Back to the free rooms\" until the booking ends. Show opens the sign again and gives it the focus. Whoever books a second room sees a line for each. A room that is yours is not in the list. Show is off while a booking is on its way and while \"No answer yet\" stands there. Above \"We do not know if Maple is yours\" it works, and \"Back to the free rooms\" on the sign then leads back to the open question: the app looks it up again"
+    },
+    {
+      "id": "CMP-button-mz5g",
+      "kind": "CMP",
+      "title": "Button and link for everything but booking",
+      "deps": [
+        "SCR-book-cdfa",
+        "TOK-ink-vlow",
+        "TOK-light-pg6h",
+        "TOK-sign-7zao",
+        "TOK-target-pgib"
+      ],
+      "variants": [
+        "main",
+        "quiet",
+        "on a plate",
+        "link"
+      ],
+      "states": [
+        "ready",
+        "off"
+      ]
+    },
+    {
+      "id": "CMP-none-dpjm",
+      "kind": "CMP",
+      "title": "No room is free, and what else is possible",
+      "deps": [
+        "SCR-book-cdfa",
+        "TOK-ink-vlow",
+        "TOK-sign-7zao",
+        "TOK-text-3owb",
+        "TOK-space-c22r"
+      ],
+      "variants": [
+        "nothing at all",
+        "free for 30 minutes instead"
+      ],
+      "rules": "A screen reader hears the same two sentences: that no room is free, and how many are free for 30 minutes"
+    },
+    {
+      "id": "COPY-book-m77h",
+      "kind": "COPY",
+      "title": "Texts of the screen",
+      "deps": [
+        "SCR-book-cdfa"
+      ],
+      "strings": {
+        "title": {
+          "text": "Book a room now"
+        },
+        "minutesQuestion": {
+          "text": "For how long?",
+          "note": "Read out only"
+        },
+        "minutes": {
+          "text": "{minutes} minutes"
+        },
+        "checkedFree": {
+          "text": "Free now, checked at {time}"
+        },
+        "checked": {
+          "text": "Checked at {time}",
+          "note": "No room is free, or no connection"
+        },
+        "looking": {
+          "text": "Looking for free rooms"
+        },
+        "again": {
+          "text": "Check again"
+        },
+        "floor": {
+          "text": "Floor {floor}"
+        },
+        "floorUnknown": {
+          "text": "floor not known"
+        },
+        "until": {
+          "text": "free until {time}"
+        },
+        "forMinutes": {
+          "text": "free for {minutes} minutes"
+        },
+        "seats": {
+          "text": "{seats} seats"
+        },
+        "book": {
+          "text": "Book",
+          "note": "Read out with the name of the room",
+          "max": 8
+        },
+        "booking": {
+          "text": "Booking",
+          "max": 8
+        },
+        "countOne": {
+          "text": "1 room is free for {minutes} minutes",
+          "note": "Read out only"
+        },
+        "countMany": {
+          "text": "{count} rooms are free for {minutes} minutes",
+          "note": "Read out only"
+        },
+        "booked": {
+          "text": "Booked"
+        },
+        "yoursUntil": {
+          "text": "Yours until {time}"
+        },
+        "yoursFor": {
+          "text": "Yours for {minutes} min"
+        },
+        "wrongRoom": {
+          "text": "Wrong room? Cancel it in Outlook."
+        },
+        "back": {
+          "text": "Back to the free rooms"
+        },
+        "none": {
+          "text": "No room is free for {minutes} minutes"
+        },
+        "noneOther": {
+          "text": "No other room is free for {minutes} minutes",
+          "note": "After somebody else was faster"
+        },
+        "noneHint": {
+          "text": "Check again in a few minutes."
+        },
+        "shorterOne": {
+          "text": "1 room is free for 30."
+        },
+        "shorterMany": {
+          "text": "{count} rooms are free for 30."
+        },
+        "showShorter": {
+          "text": "Show rooms for 30 minutes"
+        },
+        "taken": {
+          "text": "{room} was just taken"
+        },
+        "takenText": {
+          "text": "Somebody else was faster."
+        },
+        "checking": {
+          "text": "No answer yet"
+        },
+        "checkingText": {
+          "text": "The server did not answer. We are looking up if {room} is still free."
+        },
+        "checkingReloadText": {
+          "text": "The page was loaded again before the server answered. We are looking up if {room} is still free."
+        },
+        "notBooked": {
+          "text": "{room} was not booked"
+        },
+        "notBookedText": {
+          "text": "The server did not answer, and the room is still free."
+        },
+        "refusedText": {
+          "text": "The server refused the booking."
+        },
+        "tryRoom": {
+          "text": "Try {room} again"
+        },
+        "unsure": {
+          "text": "We do not know if {room} is yours"
+        },
+        "unsureTakenText": {
+          "text": "The server did not answer, and {room} is taken now, perhaps by you. Look in Outlook before you go in or book another room."
+        },
+        "unsureText": {
+          "text": "We cannot reach the server. Look in Outlook before you go in or book another room. We check again when the connection is back."
+        },
+        "unsureDeviceText": {
+          "text": "The server does not know this device. Look in Outlook before you go in or book another room. Connect to the company Wi-Fi, then check again."
+        },
+        "notLoaded": {
+          "text": "The free rooms could not be loaded"
+        },
+        "notLoadedText": {
+          "text": "The server did not answer."
+        },
+        "unknownDevice": {
+          "text": "The server does not know this device"
+        },
+        "unknownDeviceText": {
+          "text": "Nothing was booked. Connect to the company Wi-Fi, then try again."
+        },
+        "offline": {
+          "text": "No connection"
+        },
+        "offlineListText": {
+          "text": "You cannot book right now. These rooms were free at {time}. The list loads again when the connection is back."
+        },
+        "offlineText": {
+          "text": "The free rooms load when the connection is back."
+        },
+        "tryAgain": {
+          "text": "Try again"
+        },
+        "connected": {
+          "text": "The connection is back.",
+          "note": "Read out only"
+        },
+        "ended": {
+          "text": "Your booking of {room} has ended."
+        },
+        "yoursLine": {
+          "text": "{room} is yours until {time}"
+        },
+        "yoursLineFor": {
+          "text": "{room} is yours for {minutes} minutes"
+        },
+        "show": {
+          "text": "Show",
+          "note": "Read out with the name of the room"
+        },
+        "yourRoom": {
+          "text": "Your room",
+          "note": "Read out only"
+        },
+        "noShorter": {
+          "text": "None is free for 30 either."
+        },
+        "takenAgain": {
+          "text": "{room} is taken, perhaps by you"
+        },
+        "takenAgainText": {
+          "text": "Your first try may have worked. Look in Outlook before you go in or book another room."
+        },
+        "noRoomYet": {
+          "text": "You have no room yet.",
+          "note": "Follows the two texts above, but not while another booking of the person runs"
+        }
+      },
+      "rationale": "Outlook: the person named it when they signed the structure (\"It's Outlook. About 12 rooms on three floors.\"). It takes the place of \"your calendar\" in the blueprint."
+    },
+    {
+      "id": "PROTO-book-wrou",
+      "kind": "PROTO",
+      "title": "Prototype of Book a room now",
+      "deps": [
+        "SCR-book-cdfa",
+        "COPY-book-m77h",
+        "CMP-slide-uuvh",
+        "CMP-board-f24y",
+        "CMP-minutes-dvdr",
+        "CMP-notice-xuzb",
+        "CMP-sign-5kk5",
+        "CMP-button-mz5g",
+        "CMP-none-dpjm",
+        "CMP-yours-424d"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/book-now/prototype/book.html"
+      ],
+      "direction": {
+        "basis": "There is no personality.md. The look starts from the Character part of the brief: \"Birch, second floor, yours until 3\". Certain, room and time first, no small talk, never cheerful when a room is lost.",
+        "world": "The corridor in front of the rooms: painted walls, the large floor number opposite the lift, door signs with a plate that slides from free to occupied, ridges for the thumb, the green of the sign that says which way to go.",
+        "idea": "The sliding door sign. Each free room has a small one: the plate says Book and leaves an edge of green. A press pushes it aside. When the server has said yes, the plate is gone and the whole width is green: Birch, yours until 14:40, large enough to hold up at the door when somebody sits in there. When the room is not yours, the plate stays closed and dark across the screen. So the answer is open or closed, before a word is read, and the words say the same for everyone who does not see the color.",
+        "typeface": "The narrow engineering typeface of door and road signs, for names, times and buttons: DIN Alternate on iPhone and Mac, Bahnschrift on Windows, Roboto on Android. All ship with the systems. Turned down: one typeface for all, because room names have to be found at a glance. Sentences use the typeface of the device. Android looks a little less like a sign. A free DIN typeface could be added to the project later, and nothing depends on it.",
+        "color": "A cool gray-green wall, a near-black plate and one green. Green only means that a room can be yours or is yours. Turned down: red for taken, because on a door it says keep out to the person who has just booked, and because a lost room is not an alarm. Yellow, because it warns. White cards, because a corridor has a wall and signs.",
+        "layout": "A board like the one beside the lift: the floor large on the left, its rooms next to it, separated by lines. About seven rooms fit on the first screen of a phone. On a laptop the floors stand side by side. The hand finds all Book buttons on the right edge. Turned down: a calendar grid, which the brief excludes, and cards, which show fewer rooms at once.",
+        "loudAndQuiet": "Loud once: the green sign after booking. The list is quiet. Errors use the closed plate, one plain sentence and the next step, without color, icon or apology."
+      }
+    }
+  ]
+}

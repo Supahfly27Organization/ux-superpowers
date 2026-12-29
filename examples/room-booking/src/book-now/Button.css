@@ -1,0 +1,38 @@
+.button {
+  min-height: var(--target);
+  padding: 0.5rem 1rem;
+  border: 2px solid currentColor;
+  background: none;
+  color: inherit;
+  font: 700 var(--size-label)/1.1 var(--type-sign);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.button-main {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+.button-on-plate {
+  border-color: var(--color-on-dark);
+  background: var(--color-on-dark);
+  color: var(--color-ink);
+}
+
+.button-link {
+  min-width: var(--target);
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.button-link[aria-disabled] {
+  color: var(--color-ink-soft);
+  text-decoration: none;
+  cursor: default;
+}

@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-wk6q",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-notice-xuzb"
+  ],
+  "evidence": "App: You have no room yet is said although an earlier booking without an answer may have worked (frontend-reviewer) (app round 2)",
+  "recommendation": "Leave the sentence out then",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:31:37.398Z"
+}
