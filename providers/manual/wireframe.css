@@ -20,6 +20,7 @@ body > h1, header > h1 { font-size: 22px; line-height: 28px; }
 .notes li + li { margin-top: 4px; }
 /* The number of a note, at the place that it is about. */
 .n { display: inline-block; min-width: 18px; padding: 0 4px; border-radius: 9px; background: #222; color: #fff; font: 600 11px/18px system-ui, sans-serif; text-align: center; }
+.primary .n { background: #fff; color: #222; }
 
 /* ---- A window. It is at least as high as the first screen, so that empty room shows */
 
@@ -41,6 +42,8 @@ body > h1, header > h1 { font-size: 22px; line-height: 28px; }
 
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px var(--room); border-bottom: 1px solid #bbb; }
 .foot { margin-top: auto; border-top: 1px solid #bbb; border-bottom: 0; }
+/* Lies over the content at the lower edge of the first screen, as it does while the person scrolls. */
+.stays { position: absolute; right: 0; bottom: calc(100% - var(--first)); left: 0; background: #fff; }
 .body { display: flex; flex-direction: column; flex: 1; gap: 16px; padding: var(--room); }
 .stack { display: flex; flex-direction: column; gap: 8px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -69,6 +72,7 @@ body > h1, header > h1 { font-size: 22px; line-height: 28px; }
 .strong { font-weight: 700; }
 .quiet { color: #595959; }
 .small { font-size: 12px; line-height: 16px; }
+.keep { white-space: nowrap; }
 a { color: inherit; text-decoration: underline; }
 hr { width: 100%; margin: 0; border: 0; border-top: 1px solid #bbb; }
 

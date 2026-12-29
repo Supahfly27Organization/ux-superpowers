@@ -45,10 +45,6 @@ nodes are context. For `project`, it is the project's nodes.
 - `unknown`: `feature.json` cannot be used. Treat it like `greenfield`.
 - `project`: the shared files.
 
-**Work that was signed before a rule existed** stays signed: lint reopens nothing. Still, choose what it gets. A new error is shown with every
-request from then on, so it is right for something that has to be there before the next signature, such as a wireframe. A field that is new and
-would change a signed node, such as `behavior`, gets a note while it is missing as a whole, and errors once somebody has begun it.
-
 **`readText`** gives the text without a byte order mark and with LF line ends. It gives `null` for a file that does not exist, is
 binary, is larger than 5 MiB or lies outside the project, also behind a link.
 

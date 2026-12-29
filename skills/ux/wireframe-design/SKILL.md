@@ -65,7 +65,7 @@ or pictures of them.
 ## Done when
 
 - Each screen in scope has a page, or a question about its structure in your answer.
-- The heading and the buttons come in the same order in all windows of a view.
+- All parts come in the same order in all windows of a view, also the columns of a table.
 - Every action that `states` mentions can be found in a view.
 - The wide window shows on its first screen what `behavior.responsive.wide` promises.
 - `ux lint` has no error, and no note about unknown classes.

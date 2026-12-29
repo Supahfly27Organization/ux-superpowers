@@ -44,6 +44,7 @@ A window is a column: a `.bar`, a `.body`, and if needed a `.foot`.
 |---|---|
 | `.bar` | A row across the window: header, menu, filters |
 | `.foot` | With `.bar`: a row at the foot of the window |
+| `.stays` | With `.bar` and `.foot`: stays at the lower edge of the screen while the person scrolls, and covers what is there |
 | `.body` | The content, with its margins |
 | `.stack` | Things below each other that belong together |
 | `.row` | Things beside each other that may wrap |
@@ -68,6 +69,7 @@ A window is a column: a `.bar`, a `.body`, and if needed a `.foot`.
 | `.strong` | What stands out in its line |
 | `.quiet` | What matters less |
 | `.small` | Small print |
+| `.keep` | A short value that must not break, such as a day or a number |
 | `.list` | `<ul class="list">`: rows with a line between them |
 | `.num` | A table cell with a number |
 | `.tag` | A short mark, such as a state in a row |

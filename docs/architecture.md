@@ -132,6 +132,9 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
 - **`ux lint` looks for mistakes in what the files say.** Each rule is one file in `scripts/lib/lint/`, see
   [rules for ux lint](lint-rules.md). Its errors are shown to the person who signs and block nothing, except the states,
   which `structure` checks too.
+- **A new rule reopens nothing that is signed.** What has to be there before the next signature, such as a wireframe, is an error at once,
+  also for older features. A new field that would change a signed node, such as `behavior`, gets only a note while it is missing as a whole,
+  and errors once somebody has begun it. An audit or a fix is never asked for what is missing.
 - **`ux render` writes pages for people,** `flows.md` and `handoff.md`, from the JSON files. No approval covers them.
 - **The brief of a new product is signed before the structure,** so that nobody designs for a goal that was not agreed. In a
   feature or redesign, the brief is signed with the structure.
