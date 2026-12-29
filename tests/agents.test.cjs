@@ -24,6 +24,7 @@ const REVIEWERS = {
 /** The agents that make something, and their tools. They judge nothing, so they have no checks. */
 const MAKERS = {
   'frontend-architect': { tools: 'Read, Grep, Glob, Edit, Write' },
+  'frontend-developer': { tools: 'Read, Grep, Glob, Edit, Write, Bash, PowerShell' },
 };
 /** Any other field could give more rights, such as `memory`, or does nothing in a plugin, such as `permissionMode`. */
 const FIELDS = ['name', 'description', 'tools', 'skills'];
