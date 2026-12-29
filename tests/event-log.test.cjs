@@ -342,3 +342,16 @@ test('a version that an old session calls unseen has an unknown author', (t) => 
   logInOldForm(project, [{ at: '2026-12-29T10:03:00.000Z', subject: screens, data: versions[2] }]);
   assert.deepEqual(reviewed(project, SCREEN), { authors: ['editor', 'writer'], isUnknown: true });
 });
+
+test('a damaged line can be about any file when its log names more than one', (t) => {
+  // Names that differ only in case share a log. On Linux they are two files.
+  const project = setup(t);
+  project.write('src/pay.tsx', 'export {};\n');
+  const data = { sha256: hashFile(at(project, 'src/pay.tsx')) };
+  for (const [subject, id] of [['src/Pay.tsx', 'other'], ['src/pay.tsx', 'writer'], ['src/pay.tsx', 'last']]) {
+    appendEvent(project.root, { type: 'artifact.revised', subject, actor: by(id), data });
+  }
+  rewrite(editLog(project.root, 'src/pay.tsx'), ([first, second, third]) => [first, second.slice(0, 50), third]);
+  assert.deepEqual(eventsOf(project).filter(({ type }) => type === 'lost').map(({ subject }) => subject), [undefined]);
+  assert.deepEqual(authorship(project.root, {}, ['src/pay.tsx']).unknown, ['src/pay.tsx']);
+});

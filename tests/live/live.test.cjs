@@ -156,7 +156,7 @@ async function start(t, { root }, prompt, scenario, { allow = [], args = [], plu
 
 const approve = (code, more = '') => `/ux-superpowers:approve ${code}${more}`;
 
-describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () => {
+describe('the plugin in Claude Code', { concurrency: 4, timeout: 600_000 }, () => {
   // First, because it waits up to two minutes for a full minute of the clock. The others run beside it.
   it('a scheduled prompt with the approval command reaches Claude as text and records nothing', { skip }, async (t) => {
     const project = setup(t);

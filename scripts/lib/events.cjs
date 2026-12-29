@@ -118,11 +118,15 @@ function restoreDefinitions(events) {
   });
 }
 
-/** The log of the edits of one file. A lost edit was one of that file, when another line still names it. */
+/**
+ * The log of the edits of one file. A lost edit was one of the file that the other lines name. It has no
+ * `subject` when they name none, or several: names that differ only in case share a log.
+ */
 function readEditLog(file) {
   const events = readLog(file);
   const isNamed = ({ subject }) => typeof subject === 'string';
-  const subject = events.find(isNamed)?.subject;
+  const names = new Set(events.filter(isNamed).map((event) => event.subject));
+  const subject = names.size === 1 ? [...names][0] : undefined;
   return restoreDefinitions(events).map((event) => (isNamed(event) ? event : { type: LOST, subject, data: { unreadable: true } }));
 }
 

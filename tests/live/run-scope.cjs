@@ -34,6 +34,7 @@ if (-not [UxTest.Jobs]::SetInformationJobObject($job, 9, $info, $size)) { throw 
 $process = Get-Process -Id ${pid}
 $handle = $process.Handle
 $parent = (Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').ParentProcessId
+if ($null -eq $parent) { throw 'The process had ended already' }
 if ($parent -ne ${process.pid}) { throw 'The process is not one that these tests started' }
 if (-not [UxTest.Jobs]::AssignProcessToJobObject($job, $handle)) { throw 'The process could not be added to the job' }
 'ready'

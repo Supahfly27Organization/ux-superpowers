@@ -316,27 +316,32 @@ function parseEvents(stdout) {
 }
 
 // Kills only the process started here, never its process group or other claude processes. `onStart` gets its ID.
-function run(command, args, options, { timeoutMs, onStart }) {
+// `isEnough` is asked again and again, and ends the run as the time limit does.
+function run(command, args, options, { timeoutMs, onStart, isEnough = () => false }) {
   return new Promise((resolve, reject) => {
     const child = childProcess.spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     if (child.pid) onStart(child.pid);
     let stdout = '';
     let stderr = '';
     let timedOut = false;
+    let endedAfter;
     child.stdout.setEncoding('utf8').on('data', (chunk) => { stdout += chunk; });
     child.stderr.setEncoding('utf8').on('data', (chunk) => { stderr += chunk; });
-    const timer = setTimeout(() => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - started < timeoutMs && !isEnough()) return;
       timedOut = true;
+      endedAfter = Math.min(Date.now() - started, timeoutMs);
       child.kill('SIGKILL');
-    }, timeoutMs);
+    }, 100);
     child.on('error', (error) => {
-      clearTimeout(timer);
+      clearInterval(timer);
       reject(error);
     });
     // Something the child started may still hold the pipes open, which would delay 'close' forever.
     let drain;
     child.on('exit', () => {
-      clearTimeout(timer);
+      clearInterval(timer);
       drain = setTimeout(() => {
         child.stdout.destroy();
         child.stderr.destroy();
@@ -344,14 +349,16 @@ function run(command, args, options, { timeoutMs, onStart }) {
     });
     child.on('close', (code) => {
       clearTimeout(drain);
-      if (timedOut) stderr += `\nkilled after ${timeoutMs} ms`;
+      if (timedOut) stderr += `\nkilled after ${endedAfter} ms`;
       resolve({ exitCode: timedOut ? null : code, events: parseEvents(stdout), stderr });
     });
   });
 }
 
-// exitCode is null when the run was killed because it exceeded timeoutMs. Whatever Claude Code started has ended too.
-async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutMs = 60000 }) {
+// exitCode is null when the run was killed because it exceeded timeoutMs, or because isEnough() became true. The limit
+// is only for a run that hangs: on a busy computer, one that takes 10 s alone can take a minute. Whatever Claude Code
+// started has ended too.
+async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutMs = 180_000, isEnough }) {
   cwd = path.resolve(cwd);
   configDir = path.resolve(configDir);
   checkSafeguards({ cwd, configDir, args });
@@ -378,7 +385,7 @@ async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutM
       '--output-format', 'stream-json', '--verbose', '--include-hook-events',
       ...args,
       '--', prompt,
-    ], { cwd, env: buildEnv({ url: api.url, configDir, home }) }, { timeoutMs, onStart: (pid) => { scope = createScope(pid, home); } });
+    ], { cwd, env: buildEnv({ url: api.url, configDir, home }) }, { timeoutMs, isEnough, onStart: (pid) => { scope = createScope(pid, home); } });
     if (api.errors.length) throw api.errors[0];
     const turns = result.events.find((event) => event.type === 'result')?.num_turns;
     if (turns > 0 && !api.requests.length) {

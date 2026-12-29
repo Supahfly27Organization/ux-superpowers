@@ -10,7 +10,7 @@ const mock = require('./mock-api.cjs');
 const { createScope } = require('./run-scope.cjs');
 
 const available = mock.claudeAvailable();
-const live = { skip: available.ok ? false : available.reason, timeout: 120000 };
+const live = { skip: available.ok ? false : available.reason, timeout: 400_000 }; // Longer than two runs that hang.
 
 function tempDir(t, name = 'ux-mock-') {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), name)));
@@ -307,14 +307,16 @@ test('a process that somebody else started does not end with a run', { skip: pro
 test('a shell command ends with the run that started it, whether the run is killed or done', live, async (t) => {
   // Without that these would write for a minute: one below two more shells, and one whose shell has ended.
   const beat = (name) => `node -e "setInterval(() => require('node:fs').appendFileSync('${name}', '.'), 100); setTimeout(process.exit, 60000)"`;
-  const runBeats = async (script, timeoutMs) => {
+  const hasAll = (cwd, names) => names.every((name) => fs.existsSync(path.join(cwd, name)));
+  const runBeats = async (script, names) => {
     const { cwd, configDir } = workspace(t);
     fs.writeFileSync(path.join(cwd, 'inner.sh'), `${beat('chain.txt')}\necho done\n`);
     fs.writeFileSync(path.join(cwd, 'beat.sh'), script);
     const scenario = ({ tools, counts }) => (tools.includes('Bash')
       ? { key: 'main', c: counts.main ? ['Done.'] : [{ n: 'Bash', i: { command: 'sh beat.sh', description: 'Write until stopped' } }] }
       : null);
-    const run = await mock.runClaude({ cwd, configDir, prompt: 'go', scenario, args: ['--allowedTools', 'Bash'], timeoutMs });
+    const isEnough = names && (() => hasAll(cwd, names));
+    const run = await mock.runClaude({ cwd, configDir, prompt: 'go', scenario, args: ['--allowedTools', 'Bash'], isEnough });
     const sizes = () => fs.readdirSync(cwd).filter((name) => name.endsWith('.txt')).map((name) => fs.statSync(path.join(cwd, name)).size);
     const before = sizes();
     await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -322,10 +324,9 @@ test('a shell command ends with the run that started it, whether the run is kill
     return { ...run, files: before.length };
   };
   const inBackground = `(${beat('behind.txt')} > /dev/null 2>&1 &)\n`;
-  const killed = await runBeats(`${inBackground}bash -c "sh inner.sh; echo done"\n`, 20000);
+  const killed = await runBeats(`${inBackground}bash -c "sh inner.sh; echo done"\n`, ['behind.txt', 'chain.txt']);
   assert.deepEqual([killed.exitCode, killed.files], [null, 2]);
-  // Time enough for the command in the background to start.
-  const done = await runBeats(`${inBackground}sleep 2\n`);
+  const done = await runBeats(`${inBackground}while [ ! -e behind.txt ]; do sleep 0.2; done\n`);
   assert.deepEqual([done.exitCode, done.files], [0, 1]);
 });
 
