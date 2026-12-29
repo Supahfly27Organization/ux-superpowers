@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PROJECT, featureSlugs, loadFeature, loadProject } = require('../lib/artifacts.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
-const { readEvents } = require('../lib/events.cjs');
+const { EDITS, readEvents } = require('../lib/events.cjs');
 const { checkpointOf, isAudit } = require('../lib/gates.cjs');
 const { canonicalJson, sha256 } = require('../lib/hash.cjs');
 const { classify, openIssues, unknownLevel } = require('../lib/mapping.cjs');
@@ -216,7 +216,7 @@ function checkFile(input, touched) {
  */
 function findBuilt(root, names, end) {
   const paths = readEvents(root)
-    .filter(({ type, subject }) => ['artifact.created', 'artifact.revised'].includes(type) && typeof subject === 'string')
+    .filter(({ type, subject }) => EDITS.includes(type) && typeof subject === 'string')
     .flatMap(({ subject, data }) => (typeof data?.typed === 'string' ? [subject, data.typed] : [subject]));
   const nodes = new Map();
   const nodesOf = (name) => {

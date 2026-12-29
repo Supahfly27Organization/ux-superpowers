@@ -10,6 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { describe, it } = require('node:test');
 const { HUMAN, makeFeature, makeProject } = require('../helpers.cjs');
+const { readEvents } = require('../../scripts/lib/events.cjs');
 const { createRequest } = require('../../scripts/lib/requests.cjs');
 const { claudeAvailable, runClaude } = require('./mock-api.cjs');
 
@@ -54,11 +55,7 @@ function setup(t, { upTo = 'foundation', config } = {}) {
     ...project,
     records,
     ask: () => createRequest(project.root, { feature: 'checkout', checkpoint: 'structure', kind: 'approve' }).code,
-    events: () => {
-      const dir = path.join(project.root, '.ux-superpowers', 'events');
-      const lines = fs.readdirSync(dir).flatMap((name) => fs.readFileSync(path.join(dir, name), 'utf8').split('\n'));
-      return lines.filter(Boolean).map((line) => JSON.parse(line));
-    },
+    events: () => readEvents(project.root),
   };
 }
 

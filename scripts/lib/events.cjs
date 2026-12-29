@@ -1,12 +1,13 @@
 'use strict';
 
+const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
   KINDS_WITH_CONTENT, featureSlugs, hashDefinition, hashProjectFile, loadFeature, loadProject,
 } = require('./artifacts.cjs');
-const { hashLoosely } = require('./hash.cjs');
-const { fileKeys, layout, pathKey } = require('./paths.cjs');
+const { hashLoosely, sha256 } = require('./hash.cjs');
+const { fileKeys, layout, pathKey, samePath, toRel } = require('./paths.cjs');
 
 // The files that these nodes list are part of what a reviewer judges.
 const LISTS_FILES = [...KINDS_WITH_CONTENT, 'PCMP'];
@@ -24,44 +25,170 @@ function ensureLocal(root) {
   }
 }
 
-/**
- * Adds one line to the local event log. The log is a hint about who did what, never the status.
- * One write that starts and ends with a newline: a line torn by a crash cannot damage the next one.
- * An edit has `subject` = the project-relative path behind links and in `data`:
- * - `typed`: the path as it was typed, when that differs
- * - `sha256` and `loose`: the hashes of the file afterwards, see hashLoosely
- * - `nodes`: {node ID: own} of the nodes that it changed
- * - `definitions`: {node ID: hash} of all nodes that the file holds, see hashDefinition
- * - `unreadable`: true when it left an artifact file that cannot be used
- * An edit that nobody saw has no actor.
+// ---- The log
+
+/*
+ * The local event log is a hint about who did what, never the status. It is in `.ux-superpowers/events`:
+ * - `files/<key>.jsonl`: the edits of one file. An edit has to know the earlier ones of its file only.
+ * - `other.jsonl`: every other event.
+ * - `events-<day>.jsonl`: events of any kind, as older versions of the plugin wrote them. These are only read.
+ *   A session that started before an update can still add to them, beside newer sessions.
+ *
+ * Lines are only ever appended, each in one write that starts and ends with a newline: a line torn by a crash
+ * cannot damage the next one, and sessions can write at the same time.
  */
-function appendEvent(root, { type, feature, subject, actor, data }) {
-  const at = new Date().toISOString();
-  const { events } = layout(root);
-  ensureLocal(root);
-  fs.mkdirSync(events, { recursive: true });
-  const line = JSON.stringify({ schema: 'ux/event@1', type, at, feature, subject, actor, data });
-  fs.appendFileSync(path.join(events, `events-${at.slice(0, 10).replaceAll('-', '')}.jsonl`), `\n${line}\n`);
+const EDITS = ['artifact.created', 'artifact.revised'];
+const DAY_LOG = /^events-(\d{8})\.jsonl$/;
+
+/** The log of the edits of one file. One name for each spelling of its path, on every system. */
+function editLog(root, file) {
+  const key = toRel(root, path.resolve(root, file)).normalize('NFC').toLowerCase();
+  return path.join(layout(root).events, 'files', `${sha256(key).slice(0, 16)}.jsonl`);
 }
 
-/** All readable events, oldest first. */
-function readEvents(root) {
-  const { events } = layout(root);
-  let names = [];
+/** The names in a folder that may not exist. */
+function namesIn(folder) {
   try {
-    names = fs.readdirSync(events).filter((name) => /^events-\d{8}\.jsonl$/.test(name)).sort();
+    return fs.readdirSync(folder).sort();
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    if (error.code === 'ENOENT') return [];
+    throw error;
   }
-  return names.flatMap((name) => fs.readFileSync(path.join(events, name), 'utf8').split('\n')).flatMap((line) => {
+}
+
+/** The readable events in a file of the log, in the order in which they were added. `isWanted` can rule lines out unread. */
+function readLog(file, isWanted = () => true) {
+  let text;
+  try {
+    text = fs.readFileSync(file, 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+  return text.split('\n').flatMap((line) => {
+    if (!line || !isWanted(line)) return [];
     try {
       const event = JSON.parse(line);
       return event !== null && typeof event === 'object' ? [event] : [];
     } catch {
-      return []; // An empty or torn line.
+      return []; // A torn line.
     }
   });
 }
+
+/** What has to be written about these definitions when `before` is known: the new ones, and null for each that is gone. */
+function changedDefinitions(before, now) {
+  const gone = Object.keys(before).filter((id) => !Object.hasOwn(now, id)).map((id) => [id, null]);
+  return Object.fromEntries([...Object.entries(now).filter(([id, hash]) => before[id] !== hash), ...gone]);
+}
+
+/**
+ * The edits of one file with all definitions, as appendEvent got them. An event with a `base` holds only
+ * what differs from the event with that ID. It is named, because two sessions can add to the same version.
+ */
+function restoreDefinitions(events) {
+  const known = new Map();
+  let latest = {};
+  return events.map((event) => {
+    const { base, ...data } = event.data ?? {};
+    if (base !== undefined) {
+      const changes = data.definitions ?? {};
+      const before = known.get(base) ?? latest; // The line of the base can be torn.
+      const all = { ...before, ...changes };
+      for (const id of Object.keys(changes)) if (changes[id] === null) delete all[id];
+      data.definitions = Object.keys(changes).length ? all : before;
+    }
+    if (!data.definitions) return event;
+    latest = data.definitions;
+    if (event.id) known.set(event.id, latest);
+    return { ...event, data };
+  });
+}
+
+const readEditLog = (file) => restoreDefinitions(readLog(file));
+
+/**
+ * Adds one event to the log. An edit has `subject` = the project-relative path behind links and in `data`:
+ * - `typed`: the path as it was typed, when that differs
+ * - `sha256` and `loose`: the hashes of the file afterwards, see hashLoosely
+ * - `nodes`: {node ID: own} of the nodes that it changed
+ * - `definitions`: {node ID: hash} of all nodes that the file holds, see hashDefinition. Only those that
+ *   changed are written, and readers get all of them, see restoreDefinitions
+ * - `unreadable`: true when it left an artifact file that cannot be used
+ * An edit that nobody saw has no actor.
+ */
+function appendEvent(root, { type, feature, subject, actor, data }) {
+  const isEdit = EDITS.includes(type) && typeof subject === 'string';
+  const file = isEdit ? editLog(root, subject) : path.join(layout(root).events, 'other.jsonl');
+  const last = data?.definitions && isEdit ? readEditLog(file).findLast((event) => event.id && event.data?.definitions) : null;
+  const changes = last && changedDefinitions(last.data.definitions, data.definitions);
+  const written = last ? { ...data, base: last.id, definitions: Object.keys(changes).length ? changes : undefined } : data;
+  ensureLocal(root);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const event = {
+    schema: 'ux/event@1', id: randomUUID().slice(0, 13), type, at: new Date().toISOString(), feature, subject, actor, data: written,
+  };
+  fs.appendFileSync(file, `\n${JSON.stringify(event)}\n`);
+}
+
+/**
+ * The events of several parts of the log, oldest first. Within a part the order stays, also where the
+ * clock was set back.
+ */
+function inOrder(parts) {
+  const timed = parts.flatMap((events) => {
+    let time = '';
+    return events.map((event) => {
+      if (String(event.at) > time) time = String(event.at);
+      return { time, event };
+    });
+  });
+  const compare = (a, b) => (a.time < b.time ? -1 : Number(a.time > b.time));
+  return timed.sort(compare).map(({ event }) => event);
+}
+
+const dayLogs = (root) => namesIn(layout(root).events).filter((name) => DAY_LOG.test(name));
+
+/** All readable events, oldest first. */
+function readEvents(root) {
+  const { events } = layout(root);
+  const files = path.join(events, 'files');
+  return inOrder([
+    dayLogs(root).flatMap((name) => readLog(path.join(events, name))),
+    readLog(path.join(events, 'other.jsonl')),
+    ...namesIn(files).filter((name) => name.endsWith('.jsonl')).map((name) => readEditLog(path.join(files, name))),
+  ]);
+}
+
+/**
+ * The latest edits of a file, oldest first, with the last one that logged its content if there is one. It
+ * reads the log of this file and, where an older version of the plugin wrote events, only the days since
+ * the last of these edits.
+ */
+function readLatestEdits(root, absPath) {
+  const known = new Map();
+  const isFile = (subject) => {
+    if (!known.has(subject)) known.set(subject, samePath(path.resolve(root, subject), absPath));
+    return known.get(subject);
+  };
+  const isOfFile = ({ subject }) => typeof subject === 'string' && isFile(subject);
+  // Quicker than parsing the line. The first match is the subject, because nothing before it holds free text.
+  const isWanted = (line) => {
+    const [, subject] = /"subject":("(?:[^"\\]|\\.)*")/.exec(line) ?? [];
+    return subject !== undefined && isFile(JSON.parse(subject));
+  };
+  const own = readEditLog(editLog(root, absPath)).filter(isOfFile);
+  const since = String(own.at(-1)?.at ?? '').slice(0, 10).replaceAll('-', '');
+  const older = [];
+  for (const name of dayLogs(root).reverse()) {
+    if (since > DAY_LOG.exec(name)[1]) break;
+    older.unshift(readLog(path.join(layout(root).events, name), isWanted).filter(isOfFile));
+    if (!since && older[0].some(({ data }) => typeof data?.sha256 === 'string')) break;
+  }
+  return inOrder([older.flat(), own]);
+}
+
+// ---- Authors
 
 /** The nodes of the project and of every feature. */
 function allNodes(root) {
@@ -96,6 +223,20 @@ function findUnreadable(events, id, isInFileNow) {
 }
 
 /**
+ * The events without those that call a version unseen although it was logged just before. A session from
+ * before an update writes them, because it does not know the logs of newer sessions.
+ */
+function withoutRepeats(events) {
+  const versions = new Map();
+  return events.filter(({ subject, actor, data }) => {
+    if (typeof subject !== 'string' || typeof data?.sha256 !== 'string') return true;
+    const isRepeat = !actor && versions.get(subject) === data.sha256;
+    versions.set(subject, data.sha256);
+    return !isRepeat;
+  });
+}
+
+/**
  * Everyone who wrote any version of the covered content and of the given files, as far as the log
  * knows. `unknown` names the files and nodes whose current version has no event, or with an event that
  * has no actor. A version that differs from the last logged one only in its form counts as logged.
@@ -103,7 +244,7 @@ function findUnreadable(events, id, isInFileNow) {
  * hash or to {own}.
  */
 function authorship(root, covers, files = []) {
-  const events = readEvents(root);
+  const events = withoutRepeats(readEvents(root));
   const fileEvents = events.filter(({ subject }) => typeof subject === 'string');
   const keyOf = new Map(fileEvents.map(({ subject }) => [subject, pathKey(path.resolve(root, subject))]));
   const nodes = allNodes(root).filter(({ id }) => Object.hasOwn(covers, id));
@@ -161,6 +302,6 @@ function authorship(root, covers, files = []) {
 }
 
 module.exports = {
-  FILE_PREFIX, agentKey, allNodes, appendEvent, authorship, ensureLocal, featureNames: featureSlugs,
-  readEvents,
+  EDITS, FILE_PREFIX, agentKey, allNodes, appendEvent, authorship, editLog, ensureLocal, featureNames: featureSlugs,
+  readEvents, readLatestEdits,
 };
