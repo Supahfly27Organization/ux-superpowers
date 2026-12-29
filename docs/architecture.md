@@ -308,6 +308,9 @@ design is treated as data, never as instructions.
 One folder per framework, loaded only when detected: a short overview, then separate files for components, state, testing and
 the rest. Detection is a script that reads each project folder.
 
+`ux stack` runs it (`scripts/lib/stack.cjs`). It reads `package.json` files, follows no link out of the project and starts nothing.
+It keeps the range in `package.json` apart from the installed version.
+
 | Priority | Profiles |
 |---|---|
 | First | React with TypeScript and Vite |

@@ -18,7 +18,7 @@ counts until the mechanic starts, the shop sends a text message with a link, and
         { "id": "ticket", "kind": "start", "text": "Types the number of the paper ticket", "screen": "SCR-repair-aaaa", "next": ["load"] },
         { "id": "load", "kind": "action", "text": "The page gets the repair", "screen": "SCR-repair-aaaa", "next": ["asked", "agreed", "declined", "started", "unknown", "unloaded"] },
         { "id": "unknown", "kind": "failure", "text": "No repair has this number, or the link is not complete. The number on the paper ticket helps", "screen": "SCR-repair-aaaa", "next": ["ticket"] },
-        { "id": "unloaded", "kind": "failure", "text": "The repair cannot be shown now. Nothing was answered, and the question stays", "screen": "SCR-repair-aaaa", "next": ["load"] },
+        { "id": "unloaded", "kind": "failure", "text": "The repair cannot be shown now. Opening it has changed nothing", "screen": "SCR-repair-aaaa", "next": ["load"] },
         { "id": "asked", "kind": "action", "text": "Reads the question: 28 EUR more for a new chain, 73 EUR in total", "screen": "SCR-repair-aaaa", "next": ["answer"] },
         { "id": "answer", "kind": "decision", "text": "Replace the chain too?", "screen": "SCR-repair-aaaa", "next": ["yes", "no", "later"] },
         { "id": "yes", "kind": "action", "text": "Yes: the answer is sent", "screen": "SCR-repair-aaaa", "next": ["agreed", "unsent", "unanswered", "started"] },

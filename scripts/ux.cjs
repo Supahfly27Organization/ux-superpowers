@@ -17,6 +17,7 @@ const { checkCommand } = require('./commands/check.cjs');
 const { recordEvidence } = require('./commands/evidence.cjs');
 const { recordFinding } = require('./commands/finding.cjs');
 const { lintCommand } = require('./commands/lint.cjs');
+const { stackCommand } = require('./commands/stack.cjs');
 const { renderCommand } = require('./commands/render.cjs');
 const { showStatus } = require('./commands/status.cjs');
 const { findRoot, uxCommand } = require('./lib/paths.cjs');
@@ -43,6 +44,10 @@ const COMMANDS = {
   lint: {
     usage: 'lint <feature|project> [--json]', about: 'Checks what the files say, such as the states of every screen', args: [1, 1],
     options: { json: 'flag' }, run: lintCommand,
+  },
+  stack: {
+    usage: 'stack [--json]', about: 'Shows the UI framework of each client, its tools and scripts, and the profile to read', args: [0, 0],
+    options: { json: 'flag' }, run: stackCommand,
   },
   render: { usage: 'render <feature>', about: 'Writes flows.md and handoff.md from the JSON files, for people to read', args: [1, 1], run: renderCommand },
   request: {
