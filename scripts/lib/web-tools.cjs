@@ -22,14 +22,17 @@ const DEPENDENCIES = ['dependencies', 'devDependencies', 'optionalDependencies']
 /** How far below the root a package of a monorepo may be, such as apps/web. */
 const MAX_DEPTH = 2;
 
-/** The content of a package.json. Empty when it is missing or damaged. */
-function readPackage(folder) {
+/** The content of a package.json, or null when it is missing or damaged. */
+function parsePackage(folder) {
   try {
     return JSON.parse(fs.readFileSync(path.join(folder, 'package.json'), 'utf8').replace(/^\uFEFF/, '')) ?? {};
   } catch {
-    return {};
+    return null;
   }
 }
+
+/** The same, but empty when it is missing or damaged. */
+const readPackage = (folder) => parsePackage(folder) ?? {};
 
 function subfolders(folder) {
   try {
@@ -48,10 +51,14 @@ function packageFolders(root) {
   return levels.flat().filter((folder) => fs.existsSync(path.join(folder, 'package.json')));
 }
 
-/** The installed version, looked up as Node does: in node_modules of the folder and of every folder above it. */
-function installedVersion(folder, name) {
+/**
+ * The installed version, looked up as Node does: in node_modules of the folder and of every folder above it.
+ * `mayRead` can refuse the folder of a package, for example because it is a link to somewhere else.
+ */
+function installedVersion(folder, name, mayRead = () => true) {
   for (let at = folder; ; at = path.dirname(at)) {
-    const { version } = readPackage(path.join(at, 'node_modules', name));
+    const place = path.join(at, 'node_modules', name);
+    const { version } = mayRead(place) ? readPackage(place) : {};
     if (/^\d+\.\d+\./.test(version)) return String(version);
     if (path.dirname(at) === at) return null;
   }
@@ -104,4 +111,4 @@ function findWebTools(root) {
 const LOWEST_PLAYWRIGHT = TOOLS.playwright.lowest.join('.');
 const isPlaywrightTooOld = (version) => isTooOld(version, TOOLS.playwright.lowest);
 
-module.exports = { LOWEST_PLAYWRIGHT, findWebTools, isPlaywrightTooOld };
+module.exports = { DEPENDENCIES, LOWEST_PLAYWRIGHT, findWebTools, installedVersion, isPlaywrightTooOld, parsePackage };
