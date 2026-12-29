@@ -20,7 +20,8 @@ idea.
 
 ## Ideas from three places
 
-Collect at least three ideas from each place, as sentences with a verb: "The heavier a parcel is, the lower it lies". Draw the best idea of two places.
+Collect at least three ideas from each place, as sentences with a verb: "The heavier a parcel is, the lower it lies". Draw the best
+idea of two places.
 
 | Place | Ask |
 |---|---|
@@ -44,7 +45,7 @@ product, the look is not made yet. The main thing stands free on the ground, and
 
 | | First | Second | The free one, from its pictures |
 |---|---|---|---|
-| Place, and the idea as a sentence | | | |
+| The idea as a sentence | | | |
 | Largest thing, what the person takes it for at once, and the traits that it carries | | | |
 | Arrangement, narrow | | | |
 | Arrangement, wide | | | |
@@ -61,7 +62,7 @@ pictures show. All three must be able to win, so all three are drawn with the sa
 ## The free direction
 
 The main session starts a `general-purpose` agent, never one of this plugin: `ui-designer` loads this skill. It works in an empty
-folder outside the project, and the main session copies its page into `directions/` afterwards. It gets this, and nothing else:
+folder outside the project and is told to load no skill, and the main session copies its page into `directions/` afterwards. It gets this, and nothing else:
 
 - the brief, and what the person said about taste, in their words
 - the three lines of step 1, the facts of the screen, and its two states with the real content
@@ -71,7 +72,7 @@ folder outside the project, and the main session copies its page into `direction
 - the limits: contrast 4.5 for text and 3 for large text, icons and edges; visible focus; targets of 44 pixels; reduced motion
 - that it looks at pictures of its page and corrects them before it hands over
 
-It gets no traits, no table, no idea of yours, no path of this plugin and no rule about looks. A limit that it broke, such as a
+No traits, no idea of yours, no rule about looks. A limit that it broke, such as a
 contrast, a target or a cut-off text, goes back to it as a fact with its place, without advice about looks. Without a second
 agent there are two directions, and `personality.md` says so.
 
@@ -115,7 +116,7 @@ content, it stays together in one group. Never pull its parts apart to fill the 
 
 ## Craft
 
-Look at each picture of yours only for this, before anybody else sees it:
+Look at each picture of yours only for this:
 
 1. **Lines.** What belongs together starts on the same line, also across neighboring columns. Nothing breaks the grid without a
    reason, nothing crosses a text.
@@ -123,4 +124,6 @@ Look at each picture of yours only for this, before anybody else sees it:
    itself the target, or the control quiet. Only the next step is strong.
 3. **Twice.** Cross out every word, line and mark that says what is said already, in the same row or in the heading above it.
 4. **Distance.** Things that belong together stand closer than things that do not. One row of distances, no gap by accident.
-5. **Small things.** No text below 14 pixels, figures of equal width in columns, no single word on a last line, equal heights in a row.
+5. **Small things.** No text below 14 pixels, figures of equal width in columns.
+
+Then ask: would this page look poor next to the products that the person likes? Say where, and correct that first.

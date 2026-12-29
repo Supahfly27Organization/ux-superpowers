@@ -30,7 +30,7 @@ Draw what stands where, in grey, while a change is still cheap.
    - the hardest state: the person came for something and cannot have it. Show what they can do instead;
    - each state in which parts appear, go away or cover others. If only that part changes, draw only it, in a `.window.part`.
 
-   Name the state in the heading of the view. The other states need no picture.
+   Name the state in the heading of the view.
 4. Draw each view narrow and wide. The arrangement comes from `behavior.responsive` and,
    after a choice, the pictures in `directions/`. If it does not work once it is drawn, say so and propose
    the change: do not draw something else. Add the medium window where it is neither of the two.
@@ -55,10 +55,11 @@ Everything is grey. The page uses only the stylesheet of the plugin: no color, f
 
 In the folder of the feature:
 
-- `wireframes/wireframe.css`: an unchanged copy of `${CLAUDE_PLUGIN_ROOT}/providers/manual/wireframe.css`, made with a copy command. An agent
-  without a shell leaves the copy to the main session. If there is one already, keep it: signed wireframes rest on it.
+- `wireframes/wireframe.css`: an unchanged copy of `${CLAUDE_PLUGIN_ROOT}/providers/manual/wireframe.css`. An agent
+  without a shell leaves it to the main session. If there is one already, keep it: signed wireframes rest on it.
 - `wireframes/<screen>.html`: one page for each screen, with the ID of the screen in its heading.
 - `wireframes.json`: one `WIRE` node for each page. Its `deps` name the `SCR`, its `files` the page and the stylesheet.
+- `screens.json`: only an arrangement that you derived, in `behavior.responsive`.
 
 Main session: `ux lint <feature>`. Then open each page in a browser and look at every window: is something cut off, covered or
 lost in empty room? Then `ux status <feature>`. If it asks for `ux request <feature> structure`, show the person the pages

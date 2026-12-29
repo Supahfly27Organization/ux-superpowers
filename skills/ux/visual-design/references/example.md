@@ -79,7 +79,8 @@ beds is small". Only made wider: none.
 
 Direction 3, by the chair of the garden, 9 May: "I see my bed at once, and I do not have to read."
 
-- Told after the choice, and only then written here: 2 was drawn freely, by an agent that had the brief, the taste and the three lines above.
+- Told after the choice, and only then written here: 2 was drawn freely, by an agent that had the brief, the taste and the three
+  lines above.
 - It costs: it needs the plan of the garden, and somebody has to change it when beds move.
 - Direction 1 lost because most come alone. It comes back if two groups share the garden.
 - Direction 2 lost because people want to see all beds before they go home.

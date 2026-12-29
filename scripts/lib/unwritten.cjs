@@ -34,7 +34,8 @@ const PARTS = [
   },
 ];
 
-const AFTER_LOOK = 'Draw it after the look is chosen, in the arrangement of that choice';
+// Nobody can see here whether a brand exists as a document, so the sentence names that case too.
+const AFTER_LOOK = 'Draw it after the look is chosen, in the arrangement of that choice, or at once if a brand exists';
 
 /**
  * Whether the project has a look: shared tokens or components. The file of its personality does not count, because it is written

@@ -359,7 +359,7 @@ describe('ux status', { concurrency: 8 }, () => {
     feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa'] });
     feature.editNode('design.json', 'CMP-payform-aaaa', { deps: ['SCR-pay-aaaa'] });
     const status = install(feature, ...ALL);
-    const waits = /WIRE: [^\n]*Draw it after the look is chosen, in the arrangement of that choice \(skill wireframe-design\)/;
+    const waits = /WIRE: [^\n]*Draw it after the look is chosen, in the arrangement of that choice, or at once if a brand exists \(skill wireframe-design\)/;
     const text = await status('checkout');
     assert.match(text, waits);
     assert.match(text, /\nNext: .*look.*\nSkill: visual-design/);
@@ -404,7 +404,8 @@ describe('ux status', { concurrency: 8 }, () => {
     const step = async () => nextIn(await status('checkout'));
 
     const [look, first] = await step();
-    assert.match(look, /^Next: .*look.*before anybody signs the structure/);
+    // A brand that exists only as a document needs no choice: its tokens are written down.
+    assert.match(look, /^Next: choose the look on the hardest of these screens, or with a brand that exists write down its tokens \(skill design-system\), before anybody signs the structure/);
     assert.equal(first, 'Skill: visual-design');
     feature.write(`${project}/personality.md`, '# Personality\n');
     const [system, second] = await step();
