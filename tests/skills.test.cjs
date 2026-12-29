@@ -15,7 +15,7 @@ const {
 } = require('./skill-checks.cjs');
 const plugin = require('../.claude-plugin/plugin.json');
 const catalog = require('../references/skill-catalog.json');
-const SCHEMAS = ['config', 'feature', 'nodes'].map((name) => require(`../schemas/${name}.schema.json`));
+const SCHEMAS = ['accessibility-report', 'config', 'feature', 'nodes', 'usability'].map((name) => require(`../schemas/${name}.schema.json`));
 const evidenceSchema = require('../schemas/evidence.schema.json');
 const featureSchema = require('../schemas/feature.schema.json');
 const findingSchema = require('../schemas/finding.schema.json');
