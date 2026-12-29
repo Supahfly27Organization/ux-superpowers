@@ -196,6 +196,9 @@ test('a color of the prototype that the tokens do not know, and one mixed on the
 test('another value of a token for the dark is no contradiction', (t) => {
   const css = ':root { --ink: #222; }\n@media (prefers-color-scheme: dark) { :root { --ink: #eee; } }\n[data-theme=dark] { --ink: #eee; }';
   assert.deepEqual(feature(t, [INK], { page: page(css) }).found('tokens'), []);
+  // The dark theme has a node of its own, with the same variable.
+  const dark = color('TOK-inkdark-aaaa', '#eee', { name: '--ink' });
+  for (const tokens of [[INK, dark], [dark, INK]]) assert.deepEqual(feature(t, tokens, { page: page(css) }).found('tokens'), []);
 });
 
 // ---- The code
@@ -207,6 +210,18 @@ test('a token that says something else than the code is a note with the place', 
   const [{ id, severity, message }, ...others] = f.found('tokens', 'project');
   assert.deepEqual([id, severity, others], ['TOK-brand-aaaa', 'note', []]);
   assert.match(message, /--brand is #0a5 in src\/base\.css:2/);
+});
+
+test('a token for the dark theme is compared with the dark theme of the code', (t) => {
+  const f = feature(t, [], {});
+  const nodes = (dark) => [color('TOK-ink-bbbb', '#222', { name: '--ink' }), color('TOK-inkdark-bbbb', dark, { name: '--ink' })];
+  f.write('src/base.css', ':root { --ink: #222; }\n@media (prefers-color-scheme: dark) {\n  :root { --ink: #eee; }\n}\n');
+  f.addNodes('tokens.json', nodes('#eee'), 'project');
+  assert.deepEqual(f.found('tokens', 'project'), []);
+  f.editNode('tokens.json', 'TOK-inkdark-bbbb', { $value: '#ccc' }, 'project');
+  const [{ id, message }, ...others] = f.found('tokens', 'project');
+  assert.deepEqual([id, others], ['TOK-inkdark-bbbb', []]);
+  assert.match(message, /#222 in src\/base\.css:1 and #eee in src\/base\.css:3/);
 });
 
 const existing = (t, files) => {

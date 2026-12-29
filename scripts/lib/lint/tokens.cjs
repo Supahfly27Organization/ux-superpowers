@@ -65,19 +65,19 @@ function colorsOf({ name, value }) {
 const isElsewhere = ({ inside }) => inside.some((place) => !/^@layer\b/i.test(place) && !/^(?::root|:host|html|body|,|\s)+$/i.test(place));
 
 /** What a variable of the prototype says that the tokens do not, or null. */
-function explainVariable(declaration, known, byName) {
-  const token = byName.get(declaration.name);
-  const color = token && colorOf(token.node, token.nodes);
-  if (color?.color && parseColor(declaration.value)) {
-    if (isElsewhere(declaration) || isSameColor(declaration.value, color.text)) return null;
-    return `${declaration.name} is ${quote(declaration.value)} here, and ${token.node.id} says ${quote(color.text)}: make them the same`;
+function explainVariable(declaration, known, named) {
+  // A theme has nodes of its own, so several can have this name.
+  const tokens = named.get(declaration.name) ?? [];
+  if (tokens.length && parseColor(declaration.value)) {
+    if (isElsewhere(declaration) || tokens.some(({ text }) => isSameColor(declaration.value, text))) return null;
+    return `${declaration.name} is ${quote(declaration.value)} here, and ${tokens[0].id} says ${quote(tokens[0].text)}: make them the same`;
   }
   const odd = colorsOf(declaration).find(({ text }) => !known.has(colorKey(text)));
   if (!odd || isElsewhere(declaration)) return null;
   return `${declaration.name} has the color ${quote(odd.text)}, which no token has: use a token, or add this one as a TOK node`;
 }
 
-function checkFile({ id }, file, text, { known, byName }) {
+function checkFile({ id }, file, text, { known, named }) {
   const problem = (severity, line, message) => ({ id, file, line, message, severity });
   const raw = new Map();
   const notes = [];
@@ -85,7 +85,7 @@ function checkFile({ id }, file, text, { known, byName }) {
     const { name, line } = declaration;
     if (isToolBar(declaration) || MASK.test(name)) continue;
     if (name.startsWith('--')) {
-      const message = explainVariable(declaration, known, byName);
+      const message = explainVariable(declaration, known, named);
       if (message) notes.push(problem('note', line, message));
       continue;
     }
@@ -116,10 +116,11 @@ function checkFile({ id }, file, text, { known, byName }) {
 function checkPrototypes({ nodes, readText }) {
   const known = knownColors(nodes);
   if (!known.size) return [];
-  const byName = new Map([...nodes.values()].filter(({ kind, data }) => kind === 'TOK' && typeof data.name === 'string')
-    .map((node) => [node.data.name, { node, nodes }]));
+  const colors = [...nodes.values()].filter(({ kind, data }) => kind === 'TOK' && typeof data.name === 'string')
+    .map((node) => ({ id: node.id, name: node.data.name, ...colorOf(node, nodes) })).filter(({ color }) => color);
+  const named = Map.groupBy(colors, ({ name }) => name);
   return [...nodes.values()].filter(({ kind, scope }) => kind === 'PROTO' && scope === 'feature')
-    .flatMap((node) => [...new Set(node.data.files ?? [])].flatMap((file) => checkFile(node, file, readText(file) ?? '', { known, byName })));
+    .flatMap((node) => [...new Set(node.data.files ?? [])].flatMap((file) => checkFile(node, file, readText(file) ?? '', { known, named })));
 }
 
 // ---- The code
@@ -138,17 +139,18 @@ function checkCode(own, { root, nodes }) {
   const prototypes = new Set([...nodes.values()].filter(({ kind }) => kind === 'PROTO').flatMap(({ data }) => data.files ?? []));
   const existing = new Map();
   for (const token of readExistingTokens(root)) {
-    if (prototypes.has(token.file) || (token.where !== null && !token.where.startsWith('@theme'))) continue;
-    existing.set(token.name, [...(existing.get(token.name) ?? []), token]);
+    if (!prototypes.has(token.file)) existing.set(token.name, [...(existing.get(token.name) ?? []), token]);
   }
+  const isWholePage = ({ where }) => where === null || where.startsWith('@theme');
   return named.flatMap((node) => {
     const inCode = existing.get(node.data.name) ?? [];
     const { text } = resolveToken(node, nodes);
-    if (!inCode.length || !inCode.every(({ value }) => areDifferent(value, text))) return [];
-    const [{ value, file, line }] = inCode;
+    // One that holds only inside a component says nothing about the token.
+    if (!inCode.some(isWholePage) || !inCode.every(({ value }) => areDifferent(value, text))) return [];
+    const places = inCode.slice(0, 3).map(({ value, file, line }) => `${quote(value)} in ${file}:${line}`).join(' and ');
     return [{
       id: node.id, file: node.file, severity: 'note',
-      message: `${quote(node.data.name)} is ${quote(value)} in ${file}:${line}, and ${quote(text)} here: take the value of the code, unless a person decided to change it`,
+      message: `${quote(node.data.name)} is ${places}, and ${quote(text)} here: take the value of the code, unless a person decided to change it`,
     }];
   });
 }
