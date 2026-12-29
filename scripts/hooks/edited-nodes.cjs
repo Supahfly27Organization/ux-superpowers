@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { hashDefinition, hashNode, hashProjectFile } = require('../lib/artifacts.cjs');
+const { hashDefinition, hashNode, hashProjectFile, loadProject } = require('../lib/artifacts.cjs');
 const { allNodes, readEvents, readLatestEdits } = require('../lib/events.cjs');
 const { hashFile, hashLoosely, normalizeText, sha256 } = require('../lib/hash.cjs');
 const { samePath } = require('../lib/paths.cjs');
@@ -91,6 +91,16 @@ function findUnseen(root, file, { text, isExact }, old, isArtifact) {
   });
 }
 
+/** All nodes, or only those of the project when the features cannot be read: the edit still has to be logged. */
+function knownNodes(root) {
+  try {
+    return allNodes(root);
+  } catch (error) {
+    if (!error.isUnreadable) throw error;
+    return [...loadProject(root).nodes.values()];
+  }
+}
+
 /**
  * What to log about an edit of this file, as {edit, unseen}. `edit` is null when it changed nothing at
  * all. When the content before is not known, or could not be used, all nodes of the file count as
@@ -107,7 +117,8 @@ function readEdit(root, file, { response, isArtifact }) {
   const unseen = before && isText ? findUnseen(root, file, before, old, isArtifact) : null;
   if (before && normalizeText(before.text) === normalizeText(content)) return { edit: null, unseen };
 
-  const held = nodesOfFile(root, allNodes(root), file);
+  const parsed = isArtifact ? parseNodes(content) : [];
+  const held = nodesOfFile(root, knownNodes(root), file);
   const isChanged = ({ id, data }) => {
     const item = old?.find((other) => other.id === id);
     return !item || hashDefinition(item) !== hashDefinition(data);
@@ -117,7 +128,8 @@ function readEdit(root, file, { response, isArtifact }) {
     loose: hashLoosely(bytes) ?? undefined,
     nodes: Object.fromEntries(held.filter(isChanged).map(({ id, own }) => [id, own])),
     definitions: Object.fromEntries(held.filter(({ kind }) => kind !== 'DOC').map(({ id, data }) => [id, hashDefinition(data)])),
-    isUnreadable: isArtifact && !parseNodes(content),
+    // Also when its nodes are not known, because the folder around it cannot be listed.
+    isUnreadable: !parsed || parsed.some(({ id }) => !held.some((node) => node.id === id)),
   });
   return { edit, unseen };
 }

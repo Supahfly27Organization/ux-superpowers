@@ -1,0 +1,56 @@
+{
+ "numTotalTestSuites": 2,
+ "numPassedTestSuites": 2,
+ "numFailedTestSuites": 0,
+ "numPendingTestSuites": 0,
+ "numTotalTests": 3,
+ "numPassedTests": 3,
+ "numFailedTests": 0,
+ "numPendingTests": 0,
+ "numTodoTests": 0,
+ "startTime": 1798527303262,
+ "success": true,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "",
+      "the total"
+     ],
+     "fullName": " the total adds the prices @AC-order-aaaa",
+     "status": "passed",
+     "title": "adds the prices @AC-order-aaaa",
+     "duration": 2,
+     "failureMessages": []
+    },
+    {
+     "ancestorTitles": [
+      "",
+      "the total"
+     ],
+     "fullName": " the total is nothing for an empty order",
+     "status": "passed",
+     "title": "is nothing for an empty order",
+     "duration": 1,
+     "failureMessages": []
+    },
+    {
+     "ancestorTitles": [
+      ""
+     ],
+     "fullName": " one price stays as it is",
+     "status": "passed",
+     "title": "one price stays as it is",
+     "duration": 0,
+     "failureMessages": []
+    }
+   ],
+   "startTime": 1798527303951,
+   "endTime": 1798527303954,
+   "status": "passed",
+   "message": "",
+   "name": "C:/project/tests/passed.test.js"
+  }
+ ]
+}

@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { canonicalJson, hashFile, normalizeText, sha256 } = require('./hash.cjs');
-const { explainPattern, layout, toRel } = require('./paths.cjs');
+const { cannotRead, explainPattern, findObstacle, isMissing, layout, toRel } = require('./paths.cjs');
 const { validate } = require('./schema.cjs');
 const featureSchema = require('../../schemas/feature.schema.json');
 const nodesSchema = require('../../schemas/nodes.schema.json');
@@ -44,15 +44,27 @@ function featureDir(root, slug) {
   return valid ? path.join(layout(root).features, slug) : null;
 }
 
-/** The names of all feature folders, as they are spelled on disk. */
+/**
+ * The names of all feature folders, as they are spelled on disk. Throws an error with `isUnreadable` and
+ * `exitCode` when the folder is there and cannot be listed: "no features" would let everything pass.
+ */
 function featureSlugs(root) {
+  const { features } = layout(root);
+  let entries;
   try {
-    const entries = fs.readdirSync(layout(root).features, { withFileTypes: true });
-    return entries.filter((entry) => entry.isDirectory() && featureDir(root, entry.name)).map((entry) => entry.name).sort();
-  } catch {
-    return [];
+    entries = fs.readdirSync(features, { withFileTypes: true });
+  } catch (error) {
+    const obstacle = findObstacle([features]);
+    if (isMissing(error) && !obstacle) return [];
+    const [file, message] = [toRel(root, features), obstacle?.why ?? cannotRead(error)];
+    throw Object.assign(new Error(`${file} ${message}, so nobody knows which features there are. A person has to repair it`),
+      { exitCode: 2, isUnreadable: true, problem: { file, message } });
   }
+  return entries.filter((entry) => entry.isDirectory() && featureDir(root, entry.name)).map((entry) => entry.name).sort();
 }
+
+/** True for an entry of `invalid` about a file or folder that is there and gives no access. */
+const isLocked = ({ message }) => /^cannot be read \(/.test(message);
 
 /** The absolute path of a file given relative to the root, or null when it is outside the root. */
 function resolveProjectFile(root, rel) {
@@ -106,7 +118,7 @@ function createStore(root) {
       text = fs.readFileSync(file, 'utf8');
     } catch (error) {
       const absent = error.code === 'ENOENT';
-      const message = absent ? 'does not exist' : `cannot be read (${error.code})`;
+      const message = absent ? 'does not exist' : cannotRead(error);
       if (!(absent && optional)) invalid.push({ file: toRel(root, file), message });
       return null;
     }
@@ -166,11 +178,14 @@ const findPatternErrors = ({ sources }) => sources.flatMap((glob, i) => {
   return problem ? [`/sources/${i}: ${problem}`] : [];
 });
 
-function artifactNames(dir) {
+/** The names of the artifact files in a feature folder. Notes in `invalid` when it cannot be listed. */
+function artifactNames(root, dir, invalid) {
   try {
     return fs.readdirSync(dir).sort().filter((name) => name.endsWith('.json') && !name.startsWith('.'));
-  } catch {
-    return []; // feature.json is then reported as missing or unreadable.
+  } catch (error) {
+    // For a missing folder, feature.json is reported as missing.
+    if (!isMissing(error)) invalid.push({ file: toRel(root, dir), message: cannotRead(error) });
+    return [];
   }
 }
 
@@ -212,7 +227,7 @@ function loadFeature(root, slug, { withProject = true } = {}) {
     invalid.push({ file, message: `the slug is "${feature.slug}", but the folder is called "${slug}"` });
   }
   for (const document of feature?.documents ?? []) store.addDocument(document, 'feature');
-  for (const name of artifactNames(dir)) {
+  for (const name of artifactNames(root, dir, invalid)) {
     if (name !== 'feature.json') store.addNodesFile(path.join(dir, name), 'feature');
   }
   return { feature, changeType: feature?.changeType ?? UNKNOWN_TYPE, nodes, invalid, duplicates };
@@ -220,5 +235,5 @@ function loadFeature(root, slug, { withProject = true } = {}) {
 
 module.exports = {
   PROJECT, UNKNOWN_TYPE, ARCHITECTURE_FILE, KINDS_WITH_CONTENT, artifactFiles, contentFiles, featureDir, featureSlugs, hashDefinition,
-  hashNode, hashProjectFile, limitErrors, loadFeature, loadProject, resolveProjectFile,
+  hashNode, hashProjectFile, isLocked, limitErrors, loadFeature, loadProject, resolveProjectFile,
 };

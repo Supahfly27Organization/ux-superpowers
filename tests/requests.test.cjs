@@ -81,12 +81,28 @@ test('a used code stays used when its request file could not be deleted', (t) =>
   assert.match(approve(feature, code).message, /already used or unknown/);
 });
 
+test('a record that another session writes slowly is waited for', (t) => {
+  const feature = setup(t);
+  const { code } = createRequest(feature.root, structure);
+  const request = `.ux-superpowers/requests/${code}.json`;
+  const text = feature.read(request);
+  approve(feature, code);
+  feature.write(request, text);
+  const folder = path.join(feature.root, 'docs/ux-superpowers/features/checkout/decisions');
+  const [record] = fs.readdirSync(folder);
+  const [there, away] = [path.join(folder, record), path.join(feature.root, 'record')];
+  fs.renameSync(there, away);
+  spawn(process.execPath, ['-e', 'setTimeout(() => fs.renameSync(...process.argv.slice(1)), 1500)', away, there], { stdio: 'ignore' });
+  assert.match(approve(feature, code).message, /already used or unknown/);
+  assert.equal(decisions(feature).length, 1);
+});
+
 test('a code that was used without a record says that nothing was recorded', (t) => {
   const feature = setup(t);
   const { code } = createRequest(feature.root, structure);
   // What a crash between the claim and the record leaves behind.
   feature.write(`.ux-superpowers/requests/${code}.used`, '');
-  assertRefused(feature, approve(feature, code), /stopped before.*ux\.cjs" request checkout structure/s);
+  assertRefused(feature, approve(feature, code), /no decision .* found.*ux\.cjs" status checkout before you ask again.*ux\.cjs" request checkout structure/s);
   assert.deepEqual(pendingRequests(feature.root), []);
 });
 
