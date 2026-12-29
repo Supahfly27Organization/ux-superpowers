@@ -690,6 +690,16 @@ where the color may be right, as in an icon. It is no problem as the value of a 
 that is there for the tokens, in tests and in logos. Spacing that no token
 has is one note for each file.
 
+The rule `trace` follows the chain from a requirement to its test, by the `deps` of the [table below](#kinds-and-dependencies). It names both
+ends of a gap that no checkpoint sees:
+
+- Errors: a story, flow or screen that serves no requirement, a component on no screen, one that no `PCMP` builds, a `PCMP` that names nothing it is for,
+  a requirement without a criterion of its own, a criterion that names no requirement, and a test with the tag of a criterion that is gone.
+- Notes: a story or flow that no screen takes up, a screen without a criterion, and a criterion without a screen.
+
+A step that has not begun misses nothing. A bug fix, a refactor, an emergency and an audit are only checked for tests with an old tag. Whether each
+criterion has a passed test is checked by `ux evidence`.
+
 Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from
 passing. The states are also a rule of `structure`, which does.
 
