@@ -61,7 +61,8 @@ Then test the picture of each state:
 
 - Cover the text. Could it be the narrow page, moved to the middle or to the left, or its blocks next to each other? Draw it again.
 - Do the main parts reach across the window, and down to the last quarter of its height, with the usual amount of content? If there is
-  little content, it becomes larger. Air is fine where it separates or stresses something, not as what was left over.
+  little content, it stays together in one group and becomes larger. Never pull its parts away from each other to fill the window.
+  Air is fine where it separates or stresses something, not as what was left over.
 - Lines of text stay below 80 characters, and an action stays close to what it acts on.
 
 ## Type and color
