@@ -97,6 +97,8 @@ These rules apply to every report:
   or a function of the test that come from a variable.
 - **Tests that never came to the tool:** in a comment, behind an `if`, or excluded in its configuration.
 - **Files that were left out and do not show that they belong to the feature,** also when their tag is put together from parts.
+- **Some changes after the run:** of code that neither a `PCMP` node nor `--source` names, of the configuration of the tests, or with a
+  file time that was set back.
 - **Whether a test checks anything.** An empty test passes. A reviewer has to read it.
 
 Whoever can write the report can also change it. The computed verdict prevents mistakes and hasty claims; it is not proof against a
