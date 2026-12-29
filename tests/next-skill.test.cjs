@@ -341,7 +341,7 @@ describe('ux status', { concurrency: 8 }, () => {
     assert.deepEqual(unwrittenIn(await status('checkout')), []);
   });
 
-  it('in a new product, says so about the first texts too, because the look is tried on them', async (t) => {
+  it('in a new product, says so about the first texts too, which get the voice of the chosen look at once', async (t) => {
     const feature = setup(t, { changeType: 'greenfield' });
     const status = install(feature, ...ALL);
     assert.deepEqual(unwrittenIn(await status('checkout')), [], 'the brief comes first');
@@ -349,6 +349,34 @@ describe('ux status', { concurrency: 8 }, () => {
     assert.deepEqual(unwrittenIn(await status('checkout')), ['interaction-design', 'wireframe-design', 'ux-writing']);
     feature.addNodes('design.json', [makeNode('COPY-pay-aaaa', ['SCR-pay-aaaa'], { strings: { pay: { text: 'Pay' } } })]);
     assert.deepEqual(unwrittenIn(await status('checkout')), ['interaction-design', 'wireframe-design']);
+  });
+
+  it('in a new product, says that the wireframes wait for the look, because its choice arranges the screens', async (t) => {
+    const feature = setup(t, { changeType: 'greenfield' });
+    feature.decide('checkout', 'brief');
+    const project = 'docs/ux-superpowers/project';
+    for (const name of ['tokens.json', 'components.json']) fs.rmSync(path.join(feature.root, project, name));
+    feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa'] });
+    feature.editNode('design.json', 'CMP-payform-aaaa', { deps: ['SCR-pay-aaaa'] });
+    const status = install(feature, ...ALL);
+    const waits = /WIRE: [^\n]*Draw it after the look is chosen, in the arrangement of that choice \(skill wireframe-design\)/;
+    const text = await status('checkout');
+    assert.match(text, waits);
+    assert.match(text, /\nNext: .*look.*\nSkill: visual-design/);
+    assert.match(JSON.parse(await status('checkout', '--json')).unwritten.find(({ skill }) => skill === 'wireframe-design').what, /after the look is chosen/);
+    // The file of the personality is written before anybody chose, so the sentence stays until the look has become tokens.
+    feature.write(`${project}/personality.md`, '# Personality\n\n## Choice\n\nOpen.\n');
+    assert.match(await status('checkout'), waits);
+    feature.write(`${project}/tokens.json`, nodesFile(makeNode('TOK-color-aaaa')));
+    const chosen = await status('checkout');
+    assert.doesNotMatch(chosen, /after the look is chosen/);
+    assert.ok(unwrittenIn(chosen).includes('wireframe-design'));
+    // A feature inherits the look, so its wireframes wait for nothing.
+    const later = setup(t);
+    for (const name of ['tokens.json', 'components.json']) fs.rmSync(path.join(later.root, project, name));
+    later.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa'] });
+    later.editNode('design.json', 'CMP-payform-aaaa', { deps: ['SCR-pay-aaaa'] });
+    assert.doesNotMatch(await install(later, ...ALL)('checkout'), /after the look is chosen/);
   });
 
   it('says so only where a design is signed, there are screens and the module is on', async (t) => {

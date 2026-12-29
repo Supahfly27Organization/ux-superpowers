@@ -15,7 +15,7 @@ steps that the task names, in this order, each with its skill:
 | Menus, ways to each screen, search | `information-architecture` |
 | Steps to a goal, choices, failures | `user-flow-design` |
 | States, focus, undo, use of each window | `interaction-design` |
-| What stands where, in grey | `wireframe-design` |
+| What stands where, in grey. In a new product, after the look is chosen | `wireframe-design` |
 | Criteria, components, contract for the build | `ux-handoff` |
 
 If the task names no step, take the first one whose results are missing, only that one, and say so.

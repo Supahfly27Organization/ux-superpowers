@@ -37,7 +37,7 @@
   {
     "name": "wireframe-design", "module": "ux", "agent": "ux-architect",
     "reads": ["SCR"], "optional": ["FLOW", "NAV"],
-    "writes": ["WIRE"], "records": []
+    "writes": ["WIRE", "SCR"], "records": []
   },
   {
     "name": "ux-writing", "module": "ux", "agent": "ux-content-designer",
@@ -51,8 +51,8 @@
   },
   {
     "name": "visual-design", "module": "ux", "agent": "ui-designer",
-    "reads": ["brief.md", "SCR"], "optional": ["WIRE"],
-    "writes": ["personality.md"], "records": []
+    "reads": ["brief.md", "SCR"], "optional": [],
+    "writes": ["personality.md", "SCR"], "records": []
   },
   {
     "name": "prototype-design", "module": "ux", "agent": "ui-designer",

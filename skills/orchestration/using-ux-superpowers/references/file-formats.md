@@ -107,7 +107,7 @@ change `approvals` yourself.
 ## 2. Describe what all features share
 
 Skip what exists already. These files belong to the project checkpoint `foundation`, which a person signs once, not for each
-feature. Write them first, except in a new product, where the look comes from the drafted screens:
+feature. Write them first, except in a new product, where the look is tried on the drafted screens, before their wireframes:
 [playbook](../../../../playbooks/greenfield.md). While that approval is open you can go on and prepare the structure, but the foundation is
 signed before it: a screen that uses an unapproved shared component waits for that component.
 
@@ -390,7 +390,7 @@ unknown, `structure` does not pass.
 | `keyboard` | What keys do beyond what the browser does by itself |
 | `feedback` | What a press changes at once, and where and how long its result is shown |
 | `undo` | What can be taken back, what is asked before, and why |
-| `responsive` | An object with `narrow`, `medium` and `wide`, about 360, 768 and 1280 pixels. Each has a text or a reason of its own, never one reason for all. A text says how the content is arranged there and what the extra room is for. "The same, wider" does not count |
+| `responsive` | An object with `narrow`, `medium` and `wide`, about 360, 768 and 1280 pixels. Each has a text or a reason of its own, never one reason for all. A text says what is in sight there, what the extra room is for, and how the content is arranged. Where the look is still to be chosen, the arrangement is added after the choice. "The same, wider" does not count |
 
 A reason comes from the content or the task, such as "Mechanics write only at the bench, on a tablet". "Phone first" is none.
 
@@ -433,6 +433,8 @@ ux render reorder
   files is part of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
   Keep them under `docs/ux-superpowers/`, so that they never count as UI code.
   - The page shows the screen in a narrow and in a wide window, unless `behavior.responsive` says that nobody uses it that way.
+  - In a new product, or a redesign that gets a new look, it is drawn after `visual-design` has a choice, in the arrangement of that choice. A
+    page that was drawn before and is not signed is drawn again.
   - Everything is grey. The stylesheet is an unchanged copy of `providers/manual/wireframe.css` from the plugin, beside the pages. The page
     has no color, font, image, `style` or script of its own.
   - The copy makes a signed wireframe look the same next year and on every computer. `ux lint` knows each version that the plugin ever had by
@@ -467,8 +469,8 @@ the other way round, the code for `structure` no longer works. It passes as soon
 
 Needed: an approved structure, a prototype, two passed reviews and no open critical finding.
 
-A new product, or a redesign that may look different, first needs a chosen look: `visual-design`, then `design-system`. The pages that
-the person chooses from are in `directions/` of the feature. They are sketches: no node lists them.
+A new product, or a redesign that may look different, first needs a chosen look: `visual-design` before the wireframes, then
+`design-system`. The pages that the person chooses from are in `directions/` of the feature. They are sketches: no node lists them.
 
 Write the prototype first, for example `docs/ux-superpowers/features/reorder/prototype/order.html`, with real content and every
 state. While a file that a `PROTO` node lists does not exist, no checkpoint of the feature passes.

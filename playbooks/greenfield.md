@@ -2,7 +2,7 @@
 
 ## When
 
-Nothing exists yet, and somebody wants a shop, an app or a tool. Create the first part with `--type greenfield`, each later one with
+Nothing exists yet. Create the first part with `--type greenfield`, each later one with
 `--type feature`. The person chooses the look once, signs four times for the first part and twice for each later one, more often if the
 [system changes](new-feature.md#the-structure).
 
@@ -17,17 +17,16 @@ A skill that ends with a review or a request that has a row of its own here wait
 
 **Cut the product into parts, in the brief under Scope.**
 
-- A part is what somebody can do from start to finish, on a few screens, and try when it is built. A shop: products, cart,
-  checkout and payment, account and orders.
+- A part is what somebody can do from start to finish, on a few screens, and try when it is built: a cart.
 - First comes a part that the product is nothing without, with a screen that is hard enough to judge a look by.
 - What it needs from a later part, such as an account, the brief assumes.
 - Name what is no screen and comes from elsewhere: the server, a contract for payments, legal texts, hosting.
 
-The brief covers the whole product and is signed in the first part. Create only that one now.
+The brief covers the whole product and is signed in the first part. Create only that one.
 
 ## The first part, as an unsigned draft
 
-**From row 8 on, you need pictures of pages.** If this session has no browser tool, give the person the commands now and wait
+**From row 8 on, you need pictures of pages.** If this session has no browser tool, give the person the commands and wait
 for a yes: `npm init -y`, `npm install --save-dev @playwright/test`, `npx playwright install chromium`. A `package.json` is no UI
 code. Rows 3 to 7 can go on meanwhile.
 
@@ -38,26 +37,28 @@ code. Rows 3 to 7 can go on meanwhile.
 | 5 | `information-architecture` | ux | `ux-architect` | The main menu of the whole product, and the ways to these screens | – |
 | 6 | `user-flow-design` | ux | `ux-architect` | The way to the goal, with everything that can fail | – |
 | 7 | `interaction-design` | ux | `ux-architect` | What each screen shows and does in every state and window | – |
-| 8 | `wireframe-design` | ux | `ux-architect` | Grey pages: what stands where | – |
-| 9 | `ux-writing` | ux | `ux-content-designer` | First texts, in the voice that the brief asks for | – |
+| 8 | `visual-design`, on the hardest of these screens | ux | Main session with the person, or `ui-designer` | Three directions, one drawn freely, then `personality.md` | Names products they like and dislike, then chooses. That is no signature |
+| 9 | `wireframe-design` | ux | `ux-architect` | Grey pages, in the chosen arrangement | – |
+| 10 | `ux-writing` | ux | `ux-content-designer` | First texts, in the voice of the chosen look | – |
 
 The menu already names the later parts, with an address as target. Otherwise each of them reopens this `structure`. Row 7 says what
 people see behind such an entry until its part is built.
 
-## The look and the system, once
+The wireframes draw the arrangement of the chosen direction. Without a person the choice stays open, or is marked as an agent's.
+
+## The system, once
 
 The screens wait for the shared components, so both are signed here.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
-| 10 | `visual-design`, on the hardest of these screens | ux | Main session with the person, or `ui-designer` | Three directions, then `personality.md` | Names products they like and dislike, then chooses. That is no signature |
 | 11 | `design-system` | ux | `ui-designer` | Tokens, components, and `project/system.html`, the page that shows them all | – |
 | 12 | `frontend-architecture` | frontend | `frontend-architect` | `frontend-architecture.md` | Answers what is open |
 | 13 | Signature | all | Main session | The look, the system and the architecture as one. Before that, each screen gets the shared components it uses into its `deps` | Signs `foundation` |
 | 14 | Signature, directly after it | all | Main session | The screens of the first part | Signs `structure` |
 
-A brand or a design system that exists replaces row 10. Row 15 then gives the texts the voice of `personality.md`: say in its task that
-they are drafts and not approved.
+A brand or a design system that exists replaces row 8. Row 15 completes and corrects the first texts: say in its task that they are
+drafts and not approved.
 
 **The empty app is the start of row 21, not earlier.** Before the handoff it counts as UI code without a design.
 
@@ -85,7 +86,7 @@ it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-f
 
 ## Each later part
 
-Follow the [playbook for a feature](new-feature.md). It can start while the part before it is being built.
+Follow the [playbook for a feature](new-feature.md), also while the part before is being built.
 
 - **Brief:** a few lines, with a link to the brief of the product.
 - **Look:** nobody chooses again.
