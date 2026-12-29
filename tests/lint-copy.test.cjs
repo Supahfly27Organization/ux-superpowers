@@ -130,6 +130,28 @@ test('braces in code style, an empty pair and a percentage are no placeholders',
   }
 });
 
+test('a percent code in a web address is no placeholder, and a placeholder in one still is', (t) => {
+  for (const text of ['See https://example.com/%d0%bf%d1%80', 'www.example.com/a%20b%dc']) {
+    assert.equal(judge(t, text), undefined, text);
+    assert.equal(judge(t, text, 'text', { max: text.length }), undefined, text);
+    assert.equal(judge(t, text, 'text', { max: text.length - 1 }), 'error', text);
+  }
+  for (const text of ['https://example.com/%s', 'https://example.com/%d/edit', 'https://example.com/{id}', '%d0 left']) {
+    assert.equal(judge(t, text), 'error', text);
+  }
+});
+
+test('the marks of Markdown do not count as length, because nobody sees them', (t) => {
+  for (const [text, max] of [['**Pay** now', 7], ['Pay *now*', 7], ['__Pay__ _now_', 7], ['Press `Pay`', 9], ['Read [the terms](https://example.com/terms)', 14],
+    ['***Pay***', 3]]) {
+    assert.equal(judge(t, text, 'x', { max }), undefined, text);
+    assert.equal(judge(t, text, 'x', { max: max - 1 }), 'error', text);
+  }
+  for (const text of ['3 * 4 * 5', 'a_b_c', '* now', '5* hotel', '[x] Pay']) {
+    assert.equal(judge(t, text, 'x', { max: text.length - 1 }), 'error', text);
+  }
+});
+
 // ---- One key, one text
 
 test('a key in two nodes of the same screen is an error at the second one', (t) => {

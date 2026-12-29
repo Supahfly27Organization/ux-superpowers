@@ -871,7 +871,7 @@ describe('ux', { concurrency: 8 }, () => {
     const expected = JSON.parse(JSON.stringify(deriveFeature(feature.root, 'checkout')));
     const foundation = JSON.parse(JSON.stringify(deriveProject(feature.root)));
     // Only a signature is left in both, so no skill helps.
-    const more = { findings: { open: [], left: [] }, skill: null };
+    const more = { findings: { open: [], left: [] }, skill: null, unwritten: [] };
     assert.deepEqual(JSON.parse(one.stdout), { ...expected, ...more });
     assert.deepEqual(JSON.parse(project.stdout), { ...foundation, ...more });
     assert.deepEqual(JSON.parse(all.stdout), { project: { ...foundation, ...more }, features: [{ ...expected, ...more }] });

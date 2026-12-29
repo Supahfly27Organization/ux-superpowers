@@ -11,7 +11,8 @@ function handle({ prompt }, { config }) {
     hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit',
       additionalContext: `This prompt looks like UX work (workflow: ${route}), `
-        + 'and the skill ux-superpowers:using-ux-superpowers describes how to start that.',
+        + 'and the skill ux-superpowers:using-ux-superpowers describes how to start that, '
+        + 'and when Product Superpowers and superpowers:brainstorming come, if they are installed.',
     },
   };
 }

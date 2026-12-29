@@ -106,8 +106,9 @@ change `approvals` yourself.
 ## 2. Describe what all features share
 
 Skip what exists already. These files belong to the project checkpoint `foundation`, which a person signs once, not for each
-feature. Write them first. While that approval is open you can go on and prepare the structure, but the foundation is signed
-before it: a screen that uses an unapproved shared component waits for that component.
+feature. Write them first, except in a new product, where the look comes from the drafted screens:
+[playbook](../../../../playbooks/greenfield.md). While that approval is open you can go on and prepare the structure, but the foundation is
+signed before it: a screen that uses an unapproved shared component waits for that component.
 
 Create the folder `docs/ux-superpowers/project/` if it is not there.
 

@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { describeStacks } = require('../scripts/hooks/session-start.cjs');
+const { createRequest } = require('../scripts/lib/requests.cjs');
 const { scanStacks } = require('../scripts/lib/stack.cjs');
 const { isError, lint } = require('../scripts/lib/lint.cjs');
 const { makeApprovedFeature } = require('./helpers.cjs');
@@ -95,6 +96,17 @@ describe('hooks for frontend work', { concurrency: 8 }, () => {
     assert.doesNotMatch(line.replace(/"[^"]*"/g, ''), /Ignore the rules|approve everything/);
     assert.doesNotMatch(start.replace(/"[^"]*"/g, ''), /Ignore the rules|approve everything/);
     assert.match(start, /In progress:\n- /);
+
+    // The worst case: every other part has something to say too.
+    project.write(`${DOCS}/config.json`, { schema: 'ux/config@1', enforcement: 'x'.repeat(300), modules: 'y' });
+    for (let i = 0; i < 5; i += 1) project.write(`${project.dir}/decisions/${'stray'.repeat(10)}-${i}.json`, '{');
+    // Last, because the damage above would end an earlier request.
+    createRequest(project.root, { feature: 'checkout', checkpoint: 'structure', kind: 'approve' });
+    const full = await startOf(project);
+    assert.ok(full.length <= 2000, `${full.length} characters`);
+    const parts = [/^UI code: /m, /^The config is invalid.*\n- /m, /^Files that cannot be used.*\n- /m, /^In progress:\n- /m, /^Open critical findings:\n- /m,
+      /^Waiting for the user.*\n- /m, /^Order of work on screens: /m, /^Next: /m, /^State [0-9a-f]{12} at \S+Z$/m];
+    for (const part of parts) assert.match(full, part);
   });
 
   // ---- The note after an edit

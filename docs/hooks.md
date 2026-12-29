@@ -44,7 +44,8 @@ effect as deleting it. Until then no review by an agent is recorded that needs t
 ### SessionStart
 
 Gives Claude a short overview: features in progress, open critical findings, approval requests that wait for you, files that
-cannot be read, and the next command. It has at most 2,000 characters and is the same in every mode.
+cannot be read, and the next command. One line gives the order beside the other two frameworks: approved stories if there are any, then this
+plugin up to the handoff, then `superpowers:brainstorming` if it is installed. It has at most 2,000 characters and is the same in every mode.
 
 With the module `frontend`, one line of at most 500 characters names the framework of each client, with the installed versions of the
 framework, React and Vite. The hook only reads `package.json` files, the nearest folders first. It ends after 0.3 seconds or 5,000
@@ -53,7 +54,9 @@ when the whole project was searched, holds no client and no `package.json` is da
 
 ### UserPromptSubmit
 
-When a prompt clearly asks for UI work, Claude gets one sentence that names the skill of this plugin.
+When a prompt clearly asks for UI work, Claude gets one sentence that names the kind of work and the skill of this plugin. That skill
+leads to the [playbook](architecture.md#playbooks) for it. The sentence also says that the skill describes when Product Superpowers and
+`superpowers:brainstorming` come, if they are installed.
 
 It recognizes only clearly worded requests, in English. On prompts it was not built on, it found 11 of 30 UI requests, and in
 another set with indirect wording 8 of 100. It gave 1 false alarm in 170 other prompts. So no hint does not mean that a prompt

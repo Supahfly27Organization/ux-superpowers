@@ -15,13 +15,13 @@ This is an early version, 0.1.0.
 - **Hooks.** They tell Claude the state of the project, and warn about edits of UI files whose design is not approved. Set
   to `block`, they refuse such edits.
 - **A CI check.** It reads the changes of a pull request and reports UI files that no approved design or current check covers.
-- **Skills.** One teaches Claude this workflow. One sums up what is known about the users. Six take a screen from the idea to
-  checked code: brief, blueprint, prototype, handoff, code and verification. Three reviewers that cannot edit check the result.
+- **Skills.** One teaches Claude this workflow. The other 23 cover the way from the idea to tested code: research, structure, look,
+  texts, prototype, reviews, handoff, code and tests. Three of the ten agents only review, and they cannot edit.
+- **Playbooks.** They give the order of the skills, and where you sign, for a [new product](playbooks/greenfield.md), a
+  [feature](playbooks/new-feature.md), a [redesign](playbooks/redesign.md) and an [audit](playbooks/audit.md).
 
 ## What it does not do yet
 
-- It has no skills for design systems, critique, accessibility reviews or frontend architecture. They come in later
-  versions. Until then you write the frontend architecture together with Claude.
 - Its commands do not run your tests or reviews. They record the results that Claude or you report.
 - It has no user interface of its own.
 - It is a workflow guard, not a security boundary. An approval is a record, not proof of who gave it. See

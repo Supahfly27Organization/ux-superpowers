@@ -4,6 +4,7 @@ const { isUtf8 } = require('node:buffer');
 const fs = require('node:fs');
 const path = require('node:path');
 const { featureDir, loadFeature } = require('../lib/artifacts.cjs');
+const { normalizeText } = require('../lib/hash.cjs');
 const { samePath, toRel, uxCommand } = require('../lib/paths.cjs');
 const { writeWhole } = require('../lib/records.cjs');
 const { NOTES, isGenerated, renderFlows, renderHandoff } = require('../lib/render.cjs');
@@ -40,9 +41,11 @@ function adviceFor(name, hasNotes) {
   return hasNotes ? `Move what is decided or open in it into ${NOTES} and delete it. ${rest}` : `Rename it to ${NOTES}. ${rest}`;
 }
 
+const isListed = (root, documents, file) => documents.some((document) => samePath(path.join(root, document.path), file));
+
 /** Why the page must not be written, or null. */
 function explainRefusal({ root, name, file, documents, hasNotes }) {
-  if (documents.some((document) => samePath(path.join(root, document.path), file))) {
+  if (isListed(root, documents, file)) {
     return `${name} is listed in feature.json, so an approval covers it. Take it out of "documents": the JSON files are what is signed`;
   }
   const stat = fs.lstatSync(file, { throwIfNoEntry: false });
@@ -71,14 +74,12 @@ function readNodes(root, slug) {
   return list.map(({ data }) => data);
 }
 
-/** `ux render`: writes flows.md and handoff.md. The exit code is 1 when one of them could not be written. */
-function renderCommand({ root, args: [slug] }) {
-  const { documents } = readFeature(root, slug);
-  const dir = featureDir(root, slug);
+/** The two pages as they would be written now, and what is known about their sources. Throws what readNodes throws. */
+function preparePages(root, slug) {
   const nodes = readNodes(root, slug);
   const flows = nodes.filter(({ kind }) => kind === 'FLOW');
   const parts = nodes.filter(({ kind }) => HANDOFF_KINDS.includes(kind));
-  const notes = readNotes(path.join(dir, NOTES), slug);
+  const notes = readNotes(path.join(featureDir(root, slug), NOTES), slug);
   const hasNotes = notes.text !== null || notes.problem !== null;
 
   const pages = [
@@ -88,6 +89,33 @@ function renderCommand({ root, args: [slug] }) {
       problem: notes.problem, write: () => renderHandoff(slug, parts, notes.text ?? ''),
     },
   ];
+  return { pages, hasNotes, hasParts: parts.length > 0 };
+}
+
+/**
+ * The names of the pages that ux render wrote and that no longer say what the files say. Nobody knows it when a file cannot be read.
+ * A page that is listed as a document is left out: ux render does not write it.
+ */
+function outdatedPages(root, slug) {
+  try {
+    const { documents } = readFeature(root, slug);
+    return preparePages(root, slug).pages.filter(({ name, problem, write }) => {
+      const file = path.join(featureDir(root, slug), name);
+      if (problem || !fs.existsSync(file) || isListed(root, documents, file)) return false;
+      const text = fs.readFileSync(file, 'utf8');
+      return isGenerated(text) && normalizeText(text) !== normalizeText(write());
+    }).map(({ name }) => name);
+  } catch (error) {
+    if (!error.exitCode && !error.syscall) throw error;
+    return [];
+  }
+}
+
+/** `ux render`: writes flows.md and handoff.md. The exit code is 1 when one of them could not be written. */
+function renderCommand({ root, args: [slug] }) {
+  const { documents } = readFeature(root, slug);
+  const dir = featureDir(root, slug);
+  const { pages, hasNotes, hasParts } = preparePages(root, slug);
   let exitCode = 0;
   const lines = pages.map(({ name, isNeeded, missing, problem, write }) => {
     const file = path.join(dir, name);
@@ -102,10 +130,10 @@ function renderCommand({ root, args: [slug] }) {
     if (refusal) exitCode = 1;
     return refusal ?? `Wrote ${toRel(root, file)}`;
   });
-  if (!hasNotes && parts.length && !exitCode) {
+  if (!hasNotes && hasParts && !exitCode) {
     lines.push(`Next: write what is decided, what is open and who has to answer into ${NOTES}, then run ${uxCommand(`render ${slug}`)}`);
   }
   return { lines, exitCode };
 }
 
-module.exports = { renderCommand };
+module.exports = { outdatedPages, renderCommand };
