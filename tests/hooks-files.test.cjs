@@ -3,6 +3,7 @@
 const { describe, it, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { createRequest } = require('../scripts/lib/requests.cjs');
 const { makeProject, makeNode } = require('./helpers.cjs');
 const {
   DOCS, hook, at, contextOf, denialOf, beforeEdit, beforeShell, edit, stop, setup, review, eventsOf,
@@ -10,6 +11,31 @@ const {
 } = require('./hooks-helpers.cjs');
 
 describe('hooks', { concurrency: 8 }, () => {
+  it('the text before an edit names the open request instead of a new one', async (t) => {
+    const project = setup(t);
+    const ask = (feature, checkpoint, more) => createRequest(project.root, { feature, checkpoint, kind: 'approve', ...more }).code;
+    const code = (session) => beforeEdit(project, 'src/PayForm.tsx', { session_id: session });
+    const shows = (request) => new RegExp(`waits for a person.*\\nNext: node ".*ux\\.cjs" show ${request}$`, 's');
+    assert.match(contextOf(await code('a')), /\nNext: node ".*ux\.cjs" request project foundation$/);
+    const shared = ask('project', 'foundation');
+    assert.match(contextOf(await code('b')), shows(shared));
+    project.passUpTo('foundation');
+    // The request for the foundation is used up, and one for another checkpoint does not matter.
+    ask('checkout', 'handoff', { kind: 'waive', reason: 'Trial', until: '2099-01-01' });
+    assert.match(contextOf(await code('c')), /\nNext: node ".*ux\.cjs" request checkout structure$/);
+    const own = ask('checkout', 'structure');
+    assert.match(contextOf(await code('d')), shows(own));
+    // It is no longer open once the content changes.
+    project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'another' });
+    assert.match(contextOf(await code('e')), /\nNext: node ".*ux\.cjs" request checkout structure$/);
+    // Missing points can be waived: then the person already has the request for that.
+    project.write('docs/ux-superpowers/config.json', { schema: 'ux/config@1', enforcement: 'block', ui: { include: ['src/**'] } });
+    project.passUpTo('structure');
+    assert.match(denialOf(await code('f')), /\nNext: node ".*ux\.cjs" status checkout$/);
+    const waiver = ask('checkout', 'design', { kind: 'waive', reason: 'Trial', until: '2099-01-01' });
+    assert.match(denialOf(await code('g')), shows(waiver));
+  });
+
   // ---- PreToolUse: files
 
   it('code of a new product is denied until its handoff is signed, and an edit of its brief says what that reopens', async (t) => {

@@ -8,9 +8,9 @@ const { uiChanges } = require('./check-claims.cjs');
 const { checkRepairs, statusCommand } = require('./check-repairs.cjs');
 const { checkUi, uncheckedWarnings } = require('./check-ui.cjs');
 const { REPAIRS, checkpointOf, isExceptionInForce } = require('./gates.cjs');
-const { statusOf } = require('./mapping.cjs');
+const { isUiFile, statusOf } = require('./mapping.cjs');
 const { compareWithBase, docsFolder } = require('./merge-base.cjs');
-const { describeUnmatched, fileKeys, globsBehind, unmatchedEntries, uxCommand } = require('./paths.cjs');
+const { describeUnmatched, fileKeys, globsBehind, matchGlob, namesThrough, unmatchedEntries, uxCommand } = require('./paths.cjs');
 const { readFolder } = require('./support.cjs');
 
 const CONFIG_FILE = 'docs/ux-superpowers/config.json';
@@ -124,6 +124,17 @@ function ruleWarnings(changed, before, head, { config, errors }, retired) {
 // ---- The check
 
 /**
+ * A function that tells whether a path that git knows is a UI file. Git knows a file only by its place
+ * behind links, so an entry of ui.include that starts with a linked folder reaches the files there too. An
+ * entry of ui.exclude that does so takes out only what is included through that folder, as in the hook.
+ */
+function createUiTest(root, ui) {
+  const namesOf = namesThrough(root, ui.include);
+  return (file) => !ui.exclude.some((glob) => matchGlob(file, glob)) && isUiFile(file, { include: ['**'], exclude: [] })
+    && namesOf(file).some((name) => isUiFile(name, ui));
+}
+
+/**
  * Judges a change by what differs from the merge base with `base`, so it does not matter which tool
  * made it. The head is read from the files in `root`. `project` is the folder's place in the repository.
  */
@@ -149,13 +160,12 @@ function runCheck(root, { base, approvers }) {
       errors.push(`${CONFIG_FILE}: releaseAssurance is external-verified, but no approving reviewer was given. `
         + `Get the change approved, then run: ${uxCommand('check --base <ref> --approvers <names>')}`);
     }
-    const behind = (globs) => globs.flatMap((glob) => globsBehind(root, glob));
-    const rules = { include: behind(config.ui.include), exclude: behind(config.ui.exclude) };
-    const ui = uiChanges(root, changed, head, rules);
+    const isUi = createUiTest(root, config.ui);
+    const ui = uiChanges(root, changed, head, isUi);
     checkUi(root, ui, change, head, config, report);
     warnings.push(...unmatchedEntries(root, config.ui.include, () => change.files)
       .map((entry) => `${CONFIG_FILE}: ${describeUnmatched(entry)}`));
-    warnings.push(...uncheckedWarnings(root, change, head, rules));
+    warnings.push(...uncheckedWarnings(root, change, head, isUi));
     errors.push(...checkRepairs(change, ui, head, retired));
   }
   return {

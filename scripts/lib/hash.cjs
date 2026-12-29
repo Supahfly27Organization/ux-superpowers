@@ -50,11 +50,12 @@ function hashFile(absPath) {
 
 /**
  * A hash that stays the same when a formatter changes the text: without whitespace, quotes, commas,
- * semicolons and round brackets. Null for content that is not text.
+ * semicolons and round brackets, and without a backslash directly before a quote, which other quotes around
+ * the text can make needless. Null for content that is not text.
  */
 function hashLoosely(buf) {
   if (!isUtf8(buf) || buf.includes(0)) return null;
-  return sha256(buf.toString('utf8').normalize('NFC').replace(/[\s'"`,;()]+/g, ''));
+  return sha256(buf.toString('utf8').normalize('NFC').replace(/\\(?=['"`])|[\s'"`,;()]+/g, ''));
 }
 
 module.exports = { BINARY_SNIFF_BYTES, normalizeText, canonicalJson, sha256, hashBuffer, hashFile, hashLoosely, isBinary };

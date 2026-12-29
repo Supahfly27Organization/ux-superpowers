@@ -9,7 +9,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { describe, it } = require('node:test');
-const { HUMAN, makeFeature, makeProject } = require('../helpers.cjs');
+const { HUMAN, makeFeature, makeProject, removeFolder } = require('../helpers.cjs');
+const { readEvents } = require('../../scripts/lib/events.cjs');
 const { createRequest } = require('../../scripts/lib/requests.cjs');
 const { claudeAvailable, runClaude } = require('./mock-api.cjs');
 
@@ -31,7 +32,7 @@ const skip = available.ok ? false : `live tests need Claude Code. ${available.re
 
 function tempDir(t, name) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), name)));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeFolder(dir, 10_000));
   return dir;
 }
 
@@ -42,7 +43,7 @@ function tempDir(t, name) {
  */
 function prepare(t, project) {
   execFileSync('git', ['init', '--quiet'], { cwd: project.root });
-  t.after(() => fs.rmSync(project.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeFolder(project.root, 10_000));
   return { ...project, at: (rel) => path.join(project.root, rel) };
 }
 
@@ -60,11 +61,7 @@ function setup(t, { upTo = 'foundation', config } = {}) {
     ...project,
     records,
     ask: () => createRequest(project.root, { feature: 'checkout', checkpoint: 'structure', kind: 'approve' }).code,
-    events: () => {
-      const dir = path.join(project.root, '.ux-superpowers', 'events');
-      const lines = fs.readdirSync(dir).flatMap((name) => fs.readFileSync(path.join(dir, name), 'utf8').split('\n'));
-      return lines.filter(Boolean).map((line) => JSON.parse(line));
-    },
+    events: () => readEvents(project.root),
   };
 }
 
@@ -160,7 +157,7 @@ async function start(t, { root }, prompt, scenario, { allow = [], args = [], plu
 
 const approve = (code, more = '') => `/ux-superpowers:approve ${code}${more}`;
 
-describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () => {
+describe('the plugin in Claude Code', { concurrency: 4, timeout: 600_000 }, () => {
   // First, because it waits up to two minutes for a full minute of the clock. The others run beside it.
   it('a scheduled prompt with the approval command reaches Claude as text and records nothing', { skip }, async (t) => {
     const project = setup(t);

@@ -4,11 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PROJECT, featureSlugs, loadFeature, loadProject } = require('../lib/artifacts.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
-const { readEvents } = require('../lib/events.cjs');
+const { EDITS, readEvents } = require('../lib/events.cjs');
 const { checkpointOf, isAudit } = require('../lib/gates.cjs');
 const { canonicalJson, sha256 } = require('../lib/hash.cjs');
 const { classify, openIssues, unknownLevel } = require('../lib/mapping.cjs');
 const { layout, matchGlob, samePath, toRel, uxCommand } = require('../lib/paths.cjs');
+const { pendingRequests } = require('../lib/requests.cjs');
 const { takeTurn } = require('../lib/session.cjs');
 const {
   ASK_TO_REMOVE, addContext, describeUnverified, listOf, nameOf, nodesOfFile, ownersOf, placeOf, quote, recordFolder, safeOwner,
@@ -140,14 +141,21 @@ function isOnlyAudited(root, { features, components }) {
   return !components.some((id) => nodes.has(id));
 }
 
+/** The next command for an issue. A person who has a request already should not get another one. */
+function describeNext({ feature, next, waitsAt }, pending) {
+  const open = pending.find((request) => request.feature === waitsAt.feature && request.checkpoint === waitsAt.checkpoint);
+  if (open) return ` A request for this waits for a person. Print it again and show it.\nNext: ${uxCommand(`show ${open.code}`)}`;
+  return `\nNext: ${safeOwner(feature) ? next : uxCommand('status')}`;
+}
+
 /** Why a UI file should not be edited yet, as {mode, text}, or null. */
 function findProblem(root, config, found, rel) {
   if (!['unknown-ui', 'component', 'feature'].includes(found.kind)) return null;
   if (found.kind === 'unknown-ui' || isOnlyAudited(root, found)) return { ...describeUnknown(root, config, rel), isUnknown: true };
   const issues = openIssues(root, found);
   if (!issues.length) return null;
-  const texts = issues.slice(0, MAX_ISSUES).map(({ feature, message, next }) =>
-    `${quote(message, 400)}\nNext: ${safeOwner(feature) ? next : uxCommand('status')}`);
+  const pending = pendingRequests(root);
+  const texts = issues.slice(0, MAX_ISSUES).map((issue) => `${quote(issue.message, 400)}${describeNext(issue, pending)}`);
   if (issues.length > MAX_ISSUES) texts.push(`And ${issues.length - MAX_ISSUES} more.`);
   // The denial would ask for a repair that the rule for records denies.
   const isStray = ({ file }) => recordFolder(root, file);
@@ -208,7 +216,7 @@ function checkFile(input, touched) {
  */
 function findBuilt(root, names, end) {
   const paths = readEvents(root)
-    .filter(({ type, subject }) => ['artifact.created', 'artifact.revised'].includes(type) && typeof subject === 'string')
+    .filter(({ type, subject }) => EDITS.includes(type) && typeof subject === 'string')
     .flatMap(({ subject, data }) => (typeof data?.typed === 'string' ? [subject, data.typed] : [subject]));
   const nodes = new Map();
   const nodesOf = (name) => {
