@@ -17,7 +17,8 @@ prepared. The merge into `main` waits for the owner's yes.
 | Milestone 1 build | Done and reviewed, see below |
 | Milestones 2 and 3 plan | [Approved 2026-12-28](superpowers/plans/2026-12-28-milestones-2-3-ux-and-frontend.md) with 24 tasks. On 2026-12-29 the owner agreed to four more: 25 to 28 |
 | Milestones 2 and 3 build | All 28 tasks done and reviewed, see below |
-| Final review | Done, nothing critical. Its corrections are merged |
+| Final review | Done, nothing critical. Its corrections are merged. The changes of the look after it had reviews of their own |
+| User guides | Checked against the code on 2026-12-29, and corrected |
 | Release 0.2.0 | Being prepared. The merge into `main` waits for the owner's yes |
 
 ### Milestones 2 and 3 tasks, parts 1 and 2
@@ -41,7 +42,7 @@ prepared. The merge into `main` waits for the owner's yes.
 | Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests, 18 tests, 19 from design to code, 20 performance and hooks |
 | Core | 21 | Done and reviewed. The CI check ran on GitHub: an approved change passed, an unapproved one was stopped |
 | One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. Both done and reviewed. In the trial with a shop, three lists designed in three sessions look and work the same, after one correction of the texts. The look itself missed its aim there (nobody saw "handmade"); `visual-design` was changed for that and compared in task 24 |
-| Last | 26 the example with a wide layout | Done and reviewed: `examples/room-booking` was redesigned with the redesign playbook. Two larger findings stay in it for 0.2.0, as the owner decided on 2026-12-29. A fault that showed only on Linux, where typefaces are wider, is corrected. The old walk through a new product is only in git |
+| Last | 26 the example with a wide layout | Done and reviewed: `examples/room-booking` was redesigned with the redesign playbook. Two larger findings stay in it for 0.2.0, as the owner decided on 2026-12-29, and 19 small ones are still open. A fault that showed only on Linux, where typefaces are wider, is corrected. The old walk through a new product is only in git |
 | Part 4 | 22 playbooks | Done and reviewed, also beside Superpowers and Product Superpowers |
 | Part 4 | 23 evaluation | Done and reviewed. Of the four sets one was run: Claude found the right skill in 29 of 30 requests, but took one of ours once for a server, so by the rule the set counts as failed. The owner decided not to run the other three. Nothing measured says yet that work with the plugin is better than without |
 | Part 4 | 24 release and final review | License notices, a trial of install, update and uninstall, the release texts and the final review are done. The look was compared with plain Claude's four times, and `visual-design` was changed after each: see "Open points" |
@@ -131,7 +132,7 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
   three directions, an agent chose the one drawn freely, without our rules on looks, and the run derived the other screen from it.
   So the result says little about these rules. What a person who names products and chooses a direction adds, nobody has tried
   blind. Both runs could read remarks of the owner, also that they wanted to compare.
-- **Tokens for the look,** without the strangers who looked at the pictures: 215,000 to 254,000 against 98,000 to 138,000 in the
+- **Tokens up to the prototype,** without the strangers who looked at the pictures: 215,000 to 254,000 against 98,000 to 138,000 in the
   six pairs, almost twice as many, and 346,000 against 203,000 in the seventh pair, 1.7 times as many. With the strangers it
   was 413,000 against 267,000.
 - **Changed after the seventh pair and not tried:** one test for how much picture, a problem beside its thing, the work in the

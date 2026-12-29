@@ -38,7 +38,7 @@ Write the field `behavior` with five parts, one sentence for each case.
 6. `feedback`: for each press that asks the server, what changes at once, where the result is said, how long that stays, what a
    screen reader announces, and what is shown when no answer comes. **A problem stands beside the thing that has it.** One of the
    whole page, such as no connection, is told once in a place kept for it. If faults are many or out of sight, a short summary
-   leads to each. What the person works on never moves for it.
+   leads to each. What the person works on does not jump away.
 7. `undo`: for each action that takes something away or replaces it, one of these:
    - the system can bring it back: do it at once, offer the way back, and say how long;
    - it cannot: ask before, name the thing and what goes with it, and name the button by the action;

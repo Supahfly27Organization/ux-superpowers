@@ -156,7 +156,7 @@ None of these is needed.
   wanted to compare. Our run drew only the screen with the jobs in three directions, chose the one that an agent had drawn freely, without those
   rules, and derived the other screen from it. In real work you name products that you like and choose yourself: nobody has compared that. Afterwards
   we changed the rules once more, because of the two lost pictures among other things, and that is not tried.
-- **The look costs more.** Counting all agents but the strangers who looked at the pictures, our side used almost twice as many tokens as plain Claude
+- **It costs more.** Up to the prototype, and counting all agents but the strangers who looked at the pictures, our side used almost twice as many tokens as plain Claude
   in the first six pairs, and 1.7 times as many in the seventh (346,000 against 203,000).
 - **Layouts for wide windows** were weak in our first example. It is not proven that they are good now.
 - **Frameworks:** only React with Vite has a [profile](profiles/react-vite/README.md) of its own rules. In other projects Claude goes by your code. The checks
