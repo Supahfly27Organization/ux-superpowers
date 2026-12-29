@@ -105,8 +105,10 @@ in the same diff: a designed feature whose artifacts or decisions changed and wh
 that is approved again.
 
 An emergency is held to the same two rules until a person allows more: it adds no UI file and changes no approved item. An
-exception in force lifts both for that emergency, and one that has expired does not. Another unfinished bug fix, refactor or
-emergency in the same pull request can still be blamed for the added file: use separate pull requests. Ask for the exception
+exception in force lifts both for that emergency, and one that has expired does not. With another unfinished bug fix, refactor
+or emergency in the same pull request, the exception covers the added files that its emergency claims and the other one does
+not, and the approved items in its own folder. An approved item of another feature or of the project can then still be blamed on
+the other one, because the diff does not show who changed it: use separate pull requests. Ask for the exception
 before the fix goes out:
 
 ```bash

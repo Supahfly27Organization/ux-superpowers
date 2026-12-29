@@ -68,16 +68,18 @@ const demotedFeatures = (before, head) => [...before.features]
 /**
  * A bug fix or refactor adds no UI and leaves every approved node as it was, and so does an emergency
  * without an exception. A feature that stops being designed work leaves the nodes it had approved.
+ * With several repairs in one change, the one that claims an added file is blamed for it. An emergency with
+ * an exception may add the files that it claims and no blamed repair does, and change its own approved nodes.
  */
 function checkRepairs({ changed, renamed, before }, ui, head, retired) {
   const { repairs, finished } = repairsOf(changed, ui, head);
   const demoted = demotedFeatures(before, head);
   if (!repairs.length && !demoted.length) return [];
-  const [repair] = repairs;
+  const [first] = repairs;
   const typeOf = (slug) => head.features.get(slug).changeType;
   const message = (slug, file, what, way, next = statusCommand(slug)) => `${file}: the ${typeOf(slug)} "${slug}" `
     + `${what}. Set changeType in ${docsFolder(slug)}/feature.json ${way}. Next: ${next}`;
-  const blame = (file, what, orApprove = '') => {
+  const blame = (file, what, { orApprove = '', by: repair = first } = {}) => {
     const way = `to feature or redesign${orApprove}`;
     if (typeOf(repair) !== 'emergency') return message(repair, file, what, way);
     return message(repair, file, `${what}, and no exception of a person is in force`, `${way}, or ask a person for an exception`,
@@ -85,17 +87,20 @@ function checkRepairs({ changed, renamed, before }, ui, head, retired) {
   };
 
   const arrived = new Set(renamed.values());
-  const added = !repair ? [] : ui
-    .filter(({ file, status, claims }) => status === 'A' && !arrived.has(file)
-      && !claims.some((name) => finished.includes(name)))
-    .map(({ file }) => blame(file, 'adds a UI file'));
+  const claimant = ({ claims }) => repairs.find((slug) => claims.includes(slug));
+  const isExcepted = (item) => !claimant(item) && item.claims.some(head.hasException);
+  const added = !first ? [] : ui
+    .filter((item) => item.status === 'A' && !arrived.has(item.file)
+      && !item.claims.some((name) => finished.includes(name)) && !isExcepted(item))
+    .map((item) => blame(item.file, 'adds a UI file', { by: claimant(item) }));
   const edited = before.approved
-    .filter((node) => !retired.includes(node.owner) && (repair || demoted.includes(node.owner)))
+    .filter((node) => !retired.includes(node.owner) && (first || demoted.includes(node.owner)))
     .filter((node) => !isUnchanged(node, head) && !isDesignWork(node, head, finished, changed))
+    .filter(({ owner }) => demoted.includes(owner) || !head.features.has(owner) || !head.hasException(owner))
     .map((node) => {
       const { owner, id, file } = node;
       const orApprove = newPlacesOf(node, head).length ? ', or have it approved in its new place' : '';
-      if (!demoted.includes(owner)) return blame(file, `changes or removes the approved ${id}`, orApprove);
+      if (!demoted.includes(owner)) return blame(file, `changes or removes the approved ${id}`, { orApprove });
       const { changeType } = before.features.get(owner);
       const what = `was a ${changeType} at the merge base, and this change changes or removes the approved ${id}`;
       return message(owner, file, what, `back to ${changeType}${orApprove}`);
