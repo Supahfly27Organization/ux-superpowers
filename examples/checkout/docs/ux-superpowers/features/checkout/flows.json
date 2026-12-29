@@ -11,9 +11,11 @@
       ],
       "steps": [
         { "id": "open", "kind": "start", "text": "Comes from the tickets that were chosen", "screen": "SCR-pay-j6sc", "next": ["pay"] },
-        { "id": "pay", "kind": "action", "text": "Checks the amount, types the card number and presses \"Pay 24.00 EUR\"", "screen": "SCR-pay-j6sc", "next": ["receipt", "refused", "offline", "unshown"] },
+        { "id": "pay", "kind": "action", "text": "Checks the amount, types the card number and presses \"Pay 24.00 EUR\"", "screen": "SCR-pay-j6sc", "next": ["receipt", "refused", "offline", "unanswered", "unshown"] },
         { "id": "refused", "kind": "failure", "text": "The card was refused: nothing was charged, and the card number stays", "screen": "SCR-pay-j6sc", "next": ["pay"] },
         { "id": "offline", "kind": "failure", "text": "No connection: nothing was charged", "screen": "SCR-pay-j6sc", "next": ["pay"] },
+        { "id": "unanswered", "kind": "failure", "text": "Sent, but no answer: nobody knows yet whether the card was charged. The button that pays is gone", "screen": "SCR-pay-j6sc", "next": ["check"] },
+        { "id": "check", "kind": "action", "text": "Presses \"Check the payment\" and reads what counts: paid, or nothing was charged", "screen": "SCR-pay-j6sc", "next": ["receipt", "pay", "unanswered"] },
         { "id": "unshown", "kind": "failure", "text": "The payment went through, and only the receipt cannot be shown", "screen": "SCR-receipt-w3pi", "next": ["receipt"] },
         { "id": "receipt", "kind": "action", "text": "Reads \"Paid\", the amount and the number of tickets", "screen": "SCR-receipt-w3pi", "next": ["done"] },
         { "id": "done", "kind": "end", "text": "Closes the page", "next": [] }

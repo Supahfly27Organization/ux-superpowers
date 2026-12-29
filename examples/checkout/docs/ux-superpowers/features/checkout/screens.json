@@ -15,7 +15,7 @@
         "empty": {
           "notApplicable": "A buyer gets here only with tickets, so there is always an amount"
         },
-        "error": "Says that nothing was charged and why, and keeps the card number",
+        "error": "Says that nothing was charged and why, and keeps the card number. No answer: says that nobody knows yet whether the card was charged, and has the button \"Check the payment\" in place of the one that pays",
         "success": "Goes on to the receipt",
         "disabled": {
           "notApplicable": "The button always works. A missing card number is named after pressing it"
@@ -29,6 +29,19 @@
         },
         "destructive-action": {
           "notApplicable": "Nothing is deleted here"
+        }
+      },
+      "behavior": {
+        "focus": "Card refused, or no connection: on the message above the card number. No answer: on that message, because the button that pays is gone. After the check: on the message with the result, or on the heading of the receipt",
+        "keyboard": {
+          "notApplicable": "One field and one button in a form, which the browser handles"
+        },
+        "feedback": "The button says \"Paying\" at once and takes no second press. A message stays until the next try, and a screen reader reads it out",
+        "undo": "A payment cannot be taken back here. The button names the amount, so pressing it is the confirmation, and no second question follows",
+        "responsive": {
+          "narrow": "Most buyers. Amount, card number and button, all on the first screen. Below them, date and place of the tickets wait behind a press on \"2 tickets\"",
+          "medium": "The tickets with date and place stand open below the form, because there is room for both on the first screen. The form is as wide as a card number needs",
+          "wide": "The form on the left, the tickets open on the right, so that a buyer can compare date, place and price before paying"
         }
       }
     },
@@ -57,6 +70,21 @@
         },
         "destructive-action": {
           "notApplicable": "Nothing is deleted here"
+        }
+      },
+      "behavior": {
+        "focus": "On the heading \"Paid\" when the payment has gone through. After \"Try again\": on that heading, or on the message if it fails once more",
+        "keyboard": {
+          "notApplicable": "Nothing but text and, after an error, one button"
+        },
+        "feedback": "\"Paid\" is announced once. While the receipt is loading, a line says that the payment has gone through",
+        "undo": {
+          "notApplicable": "The screen changes nothing"
+        },
+        "responsive": {
+          "narrow": "\"Paid\", the amount and the tickets, one below the other, so that a buyer can show it at the door",
+          "medium": "A column as wide as a printed receipt. Three facts, and nothing to compare them with",
+          "wide": "The column of a printed receipt on purpose, so that it looks the same on paper. A wider one would put the price far from its ticket"
         }
       }
     }

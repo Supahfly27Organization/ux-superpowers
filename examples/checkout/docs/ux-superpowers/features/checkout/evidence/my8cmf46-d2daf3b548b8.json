@@ -1,6 +1,6 @@
 {
   "schema": "ux/evidence@1",
-  "check": "accessibility-design",
+  "check": "ux-critique",
   "feature": "checkout",
   "verdict": "pass",
   "covers": {
@@ -8,8 +8,8 @@
     "CMP-receipt-q2gv": "47be6a20541300daeea6b25cbb6d765e3cbe447cd4cc6b431a5f4009b6a1d4c2",
     "PROTO-pay-a4zr": "6628f00a63bc4146980da90c102cbd13f0795c70fc38c3192c35f63a6bc2e225",
     "PROTO-receipt-u6hn": "0deecea81c8c5f7161be824fd2e3ac2c77907f7c45b70e48aafd3c96bacb4438",
-    "SCR-pay-j6sc": "fdb666c24562834481450625a009dab12ce7e25702bb67f9c623dd38a80c389c",
-    "SCR-receipt-w3pi": "8dc8e74dd23bc1008b157d98a4b008f9849c20595a412d9e5786dc8033820d35"
+    "SCR-pay-j6sc": "74d615d14a4075ae3bbfe5be085990acb8ca69e2d0b3e1eadd0a5d6f9ebba4ca",
+    "SCR-receipt-w3pi": "f9bb5b88f0a7ff72df1906b2bfc00ddca7fb81b7d009e1b3895b972a87b65163"
   },
   "sources": {},
   "producer": {
@@ -17,7 +17,7 @@
     "id": "example-reviewer",
     "role": "reviewer"
   },
-  "at": "2026-12-28T20:13:14.196Z",
+  "at": "2026-12-29T06:52:20.357Z",
   "details": {
     "independence": "unverified",
     "reason": "the event log has no agent example-reviewer"

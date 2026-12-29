@@ -15,7 +15,7 @@
       }
     },
     "FLOW-buy-x4rk": {
-      "own": "210e88306f9cd272c48eec715da5f46e1ce68498f14f35a041755201e5a0c86d",
+      "own": "daa5d19ea2fcf96cd28bc78ceec18e8576ee4a6434ab374b74d722f3c3c9cd1d",
       "deps": {
         "US-pay-n2fo": "0a38701bb23d113fec079ff88dc77749066b03f7fffd9097e7077672260c74e0",
         "US-receipt-d7lu": "4ad25ef69f40a874cdf0d2e0ec01c9fa7beb93699bff2742a51353955f77cb36"
@@ -42,16 +42,28 @@
       }
     },
     "SCR-pay-j6sc": {
-      "own": "fdb666c24562834481450625a009dab12ce7e25702bb67f9c623dd38a80c389c",
+      "own": "74d615d14a4075ae3bbfe5be085990acb8ca69e2d0b3e1eadd0a5d6f9ebba4ca",
       "deps": {
         "US-pay-n2fo": "0a38701bb23d113fec079ff88dc77749066b03f7fffd9097e7077672260c74e0",
         "CMP-button-h3nd": "e93d63e48c72aab38ff79aa56d9ae345e7b6573a18a63b223c80906393091b23"
       }
     },
     "SCR-receipt-w3pi": {
-      "own": "8dc8e74dd23bc1008b157d98a4b008f9849c20595a412d9e5786dc8033820d35",
+      "own": "f9bb5b88f0a7ff72df1906b2bfc00ddca7fb81b7d009e1b3895b972a87b65163",
       "deps": {
         "US-receipt-d7lu": "4ad25ef69f40a874cdf0d2e0ec01c9fa7beb93699bff2742a51353955f77cb36"
+      }
+    },
+    "WIRE-pay-yilc": {
+      "own": "78bbd90fc967b2b012028f087e666b09e8ea2a3a90cc62b7dc2f5fb0a2b43b29",
+      "deps": {
+        "SCR-pay-j6sc": "74d615d14a4075ae3bbfe5be085990acb8ca69e2d0b3e1eadd0a5d6f9ebba4ca"
+      }
+    },
+    "WIRE-receipt-wl3b": {
+      "own": "8a0d3cbaea1003ae09708012bc3dc918d0f93e5c2cce89e76af36f45a8dc29a9",
+      "deps": {
+        "SCR-receipt-w3pi": "f9bb5b88f0a7ff72df1906b2bfc00ddca7fb81b7d009e1b3895b972a87b65163"
       }
     }
   },
@@ -60,5 +72,5 @@
     "id": "example-person",
     "assurance": "local-prompt"
   },
-  "at": "2026-12-29T06:22:03.174Z"
+  "at": "2026-12-29T06:52:20.286Z"
 }

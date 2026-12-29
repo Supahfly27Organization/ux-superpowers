@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=1400">
+<title>Wireframe: Receipt</title>
+<link rel="stylesheet" href="wireframe.css">
+
+<h1>Receipt <span class="id">SCR-receipt-w3pi</span></h1>
+
+<section class="view">
+  <h2>Default</h2>
+  <div class="window" data-window="narrow">
+    <div class="body">
+      <h1 class="big focus">Paid</h1>
+      <p class="strong">24.00 EUR for 2 tickets</p>
+      <ul class="list">
+        <li>Harbour Choir, adult, 14.00 EUR<br>Saturday, 8 May 2027, 19:30<br>Old Customs House, row 7, seat 11</li>
+        <li>Harbour Choir, under 18, 10.00 EUR<br>Saturday, 8 May 2027, 19:30<br>Old Customs House, row 7, seat 12</li>
+      </ul>
+    </div>
+  </div>
+  <div class="window" data-window="wide">
+    <div class="body">
+      <div class="measure stack">
+        <h1 class="big focus">Paid</h1>
+        <p class="strong">24.00 EUR for 2 tickets <b class="n">1</b></p>
+        <ul class="list">
+          <li>Harbour Choir, adult, 14.00 EUR<br>Saturday, 8 May 2027, 19:30<br>Old Customs House, row 7, seat 11</li>
+          <li>Harbour Choir, under 18, 10.00 EUR<br>Saturday, 8 May 2027, 19:30<br>Old Customs House, row 7, seat 12</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li>Narrow on purpose, and empty beside it: it looks the same on paper, and there is nothing to compare the three facts with.</li>
+  </ol>
+</section>
+
+<section class="view">
+  <h2>Error: paid, but the receipt cannot be shown</h2>
+  <div class="window part" data-window="narrow">
+    <div class="body">
+      <h1 class="big">Paid</h1>
+      <div class="message stack">
+        <p>Your payment went through. Only the receipt cannot be shown.</p>
+        <button class="primary">Try again</button>
+      </div>
+    </div>
+  </div>
+</section>
+</html>

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=1400">
+<title>Wireframe: Pay</title>
+<link rel="stylesheet" href="wireframe.css">
+
+<h1>Pay <span class="id">SCR-pay-j6sc</span></h1>
+
+<section class="view">
+  <h2>Error, no answer: nobody knows yet whether the card was charged</h2>
+  <div class="window" data-window="narrow">
+    <div class="body">
+      <h1>Pay</h1>
+      <p class="big">24.00 EUR</p>
+      <div class="message stack focus">
+        <h2>We do not know yet whether you have paid <b class="n">1</b></h2>
+        <p>Your card may have been charged. Do not pay again.</p>
+        <button class="primary">Check the payment</button>
+      </div>
+      <details><summary>2 tickets</summary></details>
+    </div>
+  </div>
+  <div class="window" data-window="wide">
+    <div class="body cols-2">
+      <div class="stack">
+        <h1>Pay</h1>
+        <p class="big">24.00 EUR</p>
+        <div class="message stack focus">
+          <h2>We do not know yet whether you have paid</h2>
+          <p>Your card may have been charged. Do not pay again.</p>
+          <div class="row"><button class="primary">Check the payment</button></div>
+        </div>
+      </div>
+      <div class="stack">
+        <h2>2 tickets <b class="n">2</b></h2>
+        <table>
+          <tr><th>Ticket</th><th>When and where</th><th class="num">EUR</th></tr>
+          <tr><td>Harbour Choir, adult</td><td>Saturday, 8 May 2027, 19:30, Old Customs House, row 7, seat 11</td><td class="num">14.00</td></tr>
+          <tr><td>Harbour Choir, under 18</td><td>Saturday, 8 May 2027, 19:30, Old Customs House, row 7, seat 12</td><td class="num">10.00</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li>The button that pays is gone. As long as it stands there, somebody presses it and pays twice.</li>
+    <li>Open only here: it lets a buyer compare date and place before paying. On a phone it is one press away.</li>
+  </ol>
+</section>
+
+<section class="view">
+  <h2>Default</h2>
+  <div class="window" data-window="narrow">
+    <div class="body">
+      <h1>Pay</h1>
+      <p class="big">24.00 EUR</p>
+      <label>Card number <input inputmode="numeric" autocomplete="cc-number"></label>
+      <button class="primary">Pay 24.00 EUR <b class="n">1</b></button>
+      <details><summary>2 tickets</summary></details>
+    </div>
+  </div>
+  <div class="window" data-window="wide">
+    <div class="body cols-2">
+      <div class="stack">
+        <h1>Pay</h1>
+        <p class="big">24.00 EUR</p>
+        <label>Card number <input inputmode="numeric" autocomplete="cc-number"></label>
+        <button class="primary">Pay 24.00 EUR</button>
+      </div>
+      <div class="stack">
+        <h2>2 tickets <b class="n">2</b></h2>
+        <table>
+          <tr><th>Ticket</th><th>When and where</th><th class="num">EUR</th></tr>
+          <tr><td>Harbour Choir, adult</td><td>Saturday, 8 May 2027, 19:30, Old Customs House, row 7, seat 11</td><td class="num">14.00</td></tr>
+          <tr><td>Harbour Choir, under 18</td><td>Saturday, 8 May 2027, 19:30, Old Customs House, row 7, seat 12</td><td class="num">10.00</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <ol class="notes">
+    <li>The button names the amount, because no second question follows.</li>
+    <li>Nothing stands below. The buyer has one thing to do here, and offers would lead away from it.</li>
+  </ol>
+</section>
+</html>

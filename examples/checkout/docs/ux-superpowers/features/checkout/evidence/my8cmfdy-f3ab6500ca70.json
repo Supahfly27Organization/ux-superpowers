@@ -16,7 +16,7 @@
     "id": "example-reviewer",
     "role": "reviewer"
   },
-  "at": "2026-12-28T20:13:14.626Z",
+  "at": "2026-12-29T06:52:20.710Z",
   "details": {
     "independence": "unverified",
     "reason": "the event log has no agent example-reviewer"

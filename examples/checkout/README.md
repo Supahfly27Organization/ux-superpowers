@@ -46,6 +46,7 @@ requirement, directly or through each other:
 - `US-receipt-d7lu`, its user story
 - `FLOW-buy-x4rk`, the way through both screens
 - `SCR-receipt-w3pi`, the screen
+- `WIRE-receipt-wl3b`, its wireframe
 - `CMP-receipt-q2gv`, the design component
 - `PROTO-receipt-u6hn`, the prototype
 - `AC-receipt-f3dw`, the acceptance criterion
@@ -88,7 +89,8 @@ All paths below `docs/ux-superpowers/`:
 | `project/` | What features share: the architecture, a colour, a button |
 | `features/checkout/feature.json` | The type of change, the code it covers, its documents |
 | `features/checkout/*.json` | The items and what each depends on (`deps`) |
-| `features/checkout/screens.json` | The two screens. `states` says what each shows while loading, without a connection and so on |
+| `features/checkout/screens.json` | The two screens. `states` says what each shows while loading, without a connection and so on, `behavior` where the focus goes and what a narrow and a wide window are for |
+| `features/checkout/wireframes/` | What stands where, in grey: open the two pages in a browser. `wireframes.json` lists them |
 | `features/checkout/flows.json` | The steps from the choice of tickets to the receipt, with what can fail |
 | `features/checkout/handoff-notes.md` | What is decided and what is open, written by hand |
 | `features/checkout/flows.md`, `handoff.md` | Pages for people, written by `ux render checkout`. Nobody signs or edits them |

@@ -64,6 +64,7 @@ test('the examples are what their READMEs say: everything passed', () => {
  */
 const EXPECTED = [
   ['copy', /has \{.* and no note/, 22],
+  ['wireframes', /has no wireframe/, 1],
 ];
 
 // Whoever adds a rule that the example breaks extends the example.

@@ -2,18 +2,7 @@
 
 # Handoff of `checkout`
 
-## Decided, do not reopen
-
-- Two screens, "Pay" and "Receipt" (DOC-blueprint-c6xe)
-- The button names the amount that will be charged (AC-pay-y7mk)
-
-## Open for the build
-
-- How the page learns that the payment went through
-
-## Questions
-
-None.
+What is decided and what is open stands at the end of this page, as written in `handoff-notes.md`.
 
 ## Acceptance criteria
 
@@ -48,5 +37,20 @@ The files may not exist yet, but their paths are decided.
 - files: `src/checkout/receipt.js`
 
 ## Contracts with the server
+
+None.
+
+---
+
+## Decided, do not reopen
+
+- Two screens, "Pay" and "Receipt" (DOC-blueprint-c6xe)
+- The button names the amount that will be charged (AC-pay-y7mk)
+
+## Open for the build
+
+- How the page learns that the payment went through
+
+## Questions
 
 None.
