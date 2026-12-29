@@ -49,7 +49,7 @@ function isNews(root, session, note, file, sha256) {
 }
 
 /** Logs the edit in one project and returns what to say about it. `files[0]` is the real path. */
-function track(input, { root, config, files }) {
+function track(input, { root, config = {}, files }) {
   const [file] = files;
   const [rel, typed] = files.map((name) => toRel(root, name));
   const sha256 = hashProjectFile(root, rel);
