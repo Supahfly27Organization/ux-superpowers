@@ -131,7 +131,7 @@ test('what is only written like a table, or is another thing, is none', (t) => {
     ['src/chat/MarkdownText.tsx', 'const parts = { table: (props) => <table {...props} /> };'],
   ]) assert.deepEqual(f.found(file, text), [], file);
   // A styled part inside another file is not there for all.
-  f.write('src/ui/DataTable.tsx', '');
+  for (const file of ['src/ui/DataTable.tsx', 'src/orders/OrdersTable.tsx']) f.write(file, '');
   f.write('src/report/Table/parts/index.tsx', 'const StyledTable = styled.table`color: red;`;\nexport const Report = () => <StyledTable />;');
   assert.deepEqual(f.found('src/customers/CustomerList.tsx', '<table />'), []);
   for (const [file, text] of [
@@ -151,7 +151,9 @@ test('three files that each write a table, without a shared one, are one note th
   const files = ['src/a/CustomerList.tsx', 'src/b/ReturnsPage.tsx', 'src/orders/OrdersTable.tsx'];
   for (const file of files) f.write(file, `export const ${path.basename(file, '.tsx')} = () => <table><tbody /></table>;`);
   f.editNode('handoff.json', PCMP, { files: files.slice(0, 2) });
+  f.write(files[2], '');
   assert.deepEqual(f.problems(), []);
+  f.write(files[2], 'export const OrdersTable = () => <table><tbody /></table>;');
   f.addNodes('handoff.json', [makeNode('PCMP-orders-aaaa', [], { files: files.slice(2), contract: contract() })]);
   const [{ message, severity }, ...others] = f.problems();
   assert.deepEqual([severity, others], ['note', []]);
@@ -159,6 +161,55 @@ test('three files that each write a table, without a shared one, are one note th
   assert.match(message, /one shared/);
   // They share the parts of a table.
   for (const file of files) f.write(file, 'export const List = () => <table><SortableHead /><tbody /></table>;');
+  assert.deepEqual(f.problems(), []);
+});
+
+test('a new table beside two older ones, which no feature lists, is one note for the feature', (t) => {
+  const f = setup(t);
+  for (const file of ['src/ui/DataTable.tsx', 'src/orders/OrdersTable.tsx']) f.write(file, '');
+  const list = (name, inside = '<tbody />') => `export const ${name} = () => <table>${inside}</table>;`;
+  f.write('src/a/CustomerList.tsx', list('CustomerList'));
+  assert.deepEqual(f.found('src/new/ReturnsPage.tsx', list('ReturnsPage')), []);
+  f.write('src/b/BillsPage.tsx', list('BillsPage'));
+  const [{ message, severity }, ...others] = f.problems();
+  assert.deepEqual([severity, others], ['note', []]);
+  for (const file of ['src/new/ReturnsPage.tsx', 'src/a/CustomerList.tsx', 'src/b/BillsPage.tsx']) assert.ok(message.includes(file), file);
+  assert.match(message, /shared.*reuses/);
+  // Two new pages are still one note, and it names three of the older ones.
+  for (const name of ['C', 'D', 'E']) f.write(`src/c/${name}.tsx`, list(name));
+  f.write('src/new/Second.tsx', list('Second'));
+  f.editNode('handoff.json', PCMP, { files: ['src/new/ReturnsPage.tsx', 'src/new/Second.tsx'] });
+  const more = f.problems();
+  assert.equal(more.length, 1);
+  assert.equal(['src/a/CustomerList.tsx', 'src/b/BillsPage.tsx', 'src/c/C.tsx', 'src/c/D.tsx', 'src/c/E.tsx'].filter((file) => more[0].message.includes(file)).length, 3);
+  // A page without a table of its own, a feature that uses one of the older ones, or says so, and a shared one.
+  assert.deepEqual(f.found('src/new/ReturnsPage.tsx', 'export const ReturnsPage = () => <ul />;'), []);
+  assert.deepEqual(f.found('src/new/ReturnsPage.tsx', `import { E } from '../c/E';\n${list('ReturnsPage', '<E />')}`), []);
+  f.found('src/new/ReturnsPage.tsx', list('ReturnsPage'));
+  f.editNode('handoff.json', PCMP, { contract: contract(['src/c/E.tsx']) });
+  assert.deepEqual(f.problems(), []);
+  f.editNode('handoff.json', PCMP, { contract: contract() });
+  assert.equal(f.problems().length, 1);
+  f.write('src/ui/DataTable.tsx', TABLE);
+  assert.match(f.problems()[0].message, /the project has src\/ui\/DataTable\.tsx/);
+});
+
+test('an older table counts only if it is one of the app that this file can use', (t) => {
+  const f = setup(t);
+  for (const file of ['src/ui/DataTable.tsx', 'src/orders/OrdersTable.tsx']) f.write(file, '');
+  f.write('src/a/CustomerList.tsx', ORDERS);
+  for (const [file, text] of [['src/b/Bills.test.tsx', ORDERS], ['src/b/Bills.stories.tsx', ORDERS], ['src/emails/templates/Paid.tsx', ORDERS], ['src/b/Month.tsx', '<table role="presentation" />'],
+    ['src/b/Calendar.tsx', ORDERS], ['src/b/TableRow.tsx', ORDERS], ['dist/Bills.tsx', ORDERS], ['src/b/clean.tsx', 'text.replace(/<table[^>]*>/, "")']]) {
+    f.write(file, text);
+    assert.deepEqual(f.found('src/new/ReturnsPage.tsx', ORDERS), [], file);
+  }
+  f.write('apps/admin/package.json', { name: 'admin' });
+  f.write('apps/admin/Bills.tsx', ORDERS);
+  assert.deepEqual(f.problems(), []);
+  f.write('src/b/Bills.tsx', ORDERS);
+  assert.equal(f.problems().length, 1);
+  const config = JSON.parse(f.read('docs/ux-superpowers/config.json'));
+  f.write('docs/ux-superpowers/config.json', { ...config, ui: { ...config.ui, exclude: ['src/b/**'] } });
   assert.deepEqual(f.problems(), []);
 });
 

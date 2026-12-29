@@ -748,6 +748,37 @@ test('variables that the styles of the project do not use make no error', (t) =>
   assert.deepEqual(severities(f.found('src/Pay.css', css)), ['error', 'error']);
 });
 
+test('a variable of the page is known, however its selector says it, and one of another place makes no error', (t) => {
+  const f = setup(t);
+  const css = '.a { font-size: 16px }\n.b { font-size: 17px }\n.c { font-size: var(--text-a) } .d { font-size: var(--text-h) }';
+  const read = (more) => {
+    f.write('src/styles/base.css', `:root { --text-a: 12px; --text-h: 20px }\n${more}`);
+    return f.found('src/Pay.css', css);
+  };
+  for (const more of [':root, [data-theme=light] { --text-body: 16px }', 'body { --text-body: 16px }', '@media (width > 50rem) { :root { --text-body: 16px } }',
+    '.dark { --text-body: 16px }', 'html.dark, body[data-mode="dark"] { --text-body: 16px }', '@layer base { [data-theme=light] { --text-body: 16px } }']) {
+    const list = read(more);
+    assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 2], ['note', 1]], more);
+    assert.match(list[1][2], /16px is --text-body\b/, more);
+  }
+  for (const more of ['[data-d=a] { --text-body: 14px } [data-d=b] { --text-body: 16px }', '.card { --text-body: 16px }', '.card { --card-size: 16px; font-size: var(--card-size) }']) {
+    const list = read(more);
+    assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 2], ['note', 1]], more);
+    assert.match(list[1][2], /16px is --(?:text-body|card-size) in (?:\[data-d=b\]|\.card)/, more);
+    assert.doesNotMatch(list[1][2], /no token has/, more);
+  }
+  // The same number for something else says nothing about text.
+  for (const more of ['.card { --card-gap: 16px }', '.card { --icon-size: 16px }']) assert.deepEqual(severities(read(more)), ['error', 'error'], more);
+  // Where nodes say what there is, the size of one button is none for the page. A variable of a theme still is.
+  const other = setupType(t);
+  other.write('src/styles/base.css', '.button { --button-font-size: 13px } [data-theme=dark] { --text-dark: 19px }');
+  assert.deepEqual(severities(other.found('src/Pay.css', '.a { font-size: 13px }')), ['error']);
+  assert.deepEqual(severities(other.found('src/Pay.css', '.a { font-size: 19px }')), ['note']);
+  // Variables of another place alone are no scale of the project.
+  f.write('src/styles/base.css', '.card { --text-a: 12px; --text-h: 20px }');
+  assert.deepEqual([...new Set(severities(f.found('src/Pay.css', css)))], ['note']);
+});
+
 test('one variable with two values is no scale, and the size of an icon is no text size', (t) => {
   const f = setup(t);
   const css = '.a { font-size: 17px }';
@@ -803,6 +834,37 @@ test('only the size of the icon itself is that of an icon', (t) => {
     'src/A.tsx': '<span className="pay__icon text-[22px]" />', 'src/B.tsx': '<IconHome style={{ fontSize: 22 }} />', 'src/a.css': '.row .icon { font-size: 22px }',
     'src/b.scss': '.icon { &:hover { font-size: 22px } }', 'src/c.css': '.row svg { font-size: 22px }',
   })) assert.deepEqual(severities(f.found(file, text)), ['note'], file);
+});
+
+test('the usual names for the icon itself, and those of icon libraries, are the icon', (t) => {
+  const f = setupType(t);
+  for (const name of ['icon-lg', 'icon--big', 'icon_small', 'icon-close', 'icon-search', 'icon-container', 'pay__icon--big', 'emoji-big', 'material-symbols-outlined',
+    'material-symbols-rounded', 'material-icons', 'material-icons-round', 'bi bi-x', 'ti ti-x', 'fa fa-list', 'fas fa-times', 'fa-solid fa-x', 'codicon codicon-close']) {
+    const css = `.row .${name.split(' ').at(-1)} { font-size: 22px }`;
+    if (!/^(?:bi|ti) /.test(name)) assert.deepEqual(severities(f.found('src/a.css', css)), ['note'], css);
+    for (const code of [`<span className="${name} text-[22px]" />`, `<span className="${name}" style={{ fontSize: 22 }} />`, `<span style={{ fontSize: "22px" }} className="${name}" />`]) {
+      assert.deepEqual(severities(f.found('src/A.tsx', code)), ['note'], code);
+    }
+  }
+  for (const css of ['.icon span', '.icon > *', '.pay-icon span', '.bi', '.ti', '.codicon']) assert.deepEqual(severities(f.found('src/a.css', `${css} { font-size: 22px }`)), ['note'], css);
+  assert.deepEqual(severities(f.found('src/a.scss', '.icon { span { font-size: 22px } }')), ['note']);
+  for (const code of ['<i className="close text-[22px]" />', '<i className="close" style={{ fontSize: 22 }} />', '<FaTimes style={{ fontSize: 22 }} />', '<FaTimes className="text-[22px]" />']) {
+    assert.deepEqual(severities(f.found('src/A.tsx', code)), ['note'], code);
+  }
+  assert.deepEqual(severities(f.found('src/a.html', '<i class="close" style="font-size: 22px"></i>')), ['note']);
+});
+
+test('what stands beside an icon, or only starts like one, is text', (t) => {
+  const f = setupType(t);
+  for (const name of ['icon-row', 'icon-button', 'icon-btn', 'icon-label', 'icon-text', 'icon-list', 'icon-list-item', 'icon-group', 'icon__label', 'iconic', 'tool-icon__keybinding',
+    'fade-in', 'fancy', 'fa-ul', 'bit', 'tile', 'material']) {
+    assert.deepEqual(severities(f.found('src/a.css', `.${name} { font-size: 22px }`)), ['error'], name);
+    assert.deepEqual(severities(f.found('src/A.tsx', `<p className="${name} text-[22px]" />`)), ['error'], name);
+    assert.deepEqual(severities(f.found('src/A.tsx', `<p className="${name}" style={{ fontSize: 22 }} />`)), ['error'], name);
+  }
+  for (const css of ['.icon-row span', '.icon p', 'span', '.icon + span']) assert.deepEqual(severities(f.found('src/a.css', `${css} { font-size: 22px }`)), ['error'], css);
+  for (const code of ['<div><i className="icon-x" /><p style={{ fontSize: 22 }} /></div>', '<div className="icon-x"><p style={{ fontSize: 22 }} /></div>', '<p style={{ fontSize: 22 }}><i className="icon-x" /></p>',
+    '<i style={{ fontSize: 22 }}>Text</i>', '<FaqList style={{ fontSize: 22 }} />']) assert.deepEqual(severities(f.found('src/A.tsx', code)), ['error'], code);
 });
 
 test('1rem is what the project says', (t) => {

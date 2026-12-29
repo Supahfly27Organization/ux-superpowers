@@ -43,9 +43,20 @@ const ICON_NAME = /(?<!(?:^|[-_])(?:with|without|has|no|and))(?:^|[-_])(?:icons?
 const isIconName = (name) => ICON_NAME.test(cssName(name).toLowerCase());
 /** The same for an element: `<SearchIcon>`, `<Icon.Home>` and `<IconHome>`, not `<IconButton>`. */
 const isIconTag = (tag) => isIconName(tag) || isIconName(tag.split('.')[0]) || (/^Icon[A-Z]/.test(tag)
-  && !/(?:Button|Row|Link|Label|Text|Title|Group|List|Item|Bar|Cell|Card|Input|Menu)$/.test(tag));
+  && !/(?:Button|Row|Link|Label|Text|Title|Group|List|Item|Bar|Cell|Card|Input|Menu)$/.test(tag)) || /^Fa[A-Z\d]/.test(tag);
+/** A class that starts with "icon" is the icon, as "icon-lg" and "icon-close" are, unless it says that there is text. */
+const ICON_START = /^-?(?:icon|emoji|glyph)[-_]/;
+const BESIDE_ICON = /[-_](?:rows?|buttons?|btn|labels?|text|cells?|lists?|groups?|titles?|name|caption|items?|heading|description|desc|tooltip|count|picker|field|input|columns?|col|content|only|tabs?)(?:[-_]|$)/;
+/** The classes of the usual icon libraries. In these, "fa-list" is a picture of a list. */
+const ICON_LIBRARY = /^(?:material-(?:symbols|icons)(?:-[\w-]+)?|bi|ti|fa[bdlrst]?|fa-(?!ul$)[\w-]+|codicon(?:-[\w-]+)?)$/;
+/** The same for a class. */
+function isIconClass(name) {
+  const css = cssName(name).toLowerCase();
+  // "pay__icon--big" is a variant of "pay__icon".
+  return ICON_LIBRARY.test(css) || ICON_NAME.test(css) || ICON_NAME.test(css.replace(/--[\w-]*$/, '')) || (ICON_START.test(css) && !BESIDE_ICON.test(css));
+}
 /** The same for a list of classes. A variant such as `[&>.icon]:mr-2` is about another element. */
-const hasIconClass = (classes) => classes.split(/\s+/).some((name) => /^[\w-]+$/.test(name) && isIconName(name));
+const hasIconClass = (classes) => classes.split(/\s+/).some((name) => /^[\w-]+$/.test(name) && isIconClass(name));
 /** Attributes for a part of a drawing. A part can stand in a component of its own, without its `<svg>`. */
 const DRAWING_NAME = /^(?:fill|stroke|(?:stop|flood|lighting)-color)$/;
 
@@ -277,22 +288,35 @@ function findKey(before, masked, opener) {
   return { key: opener ?? '', isAttribute: Boolean(opener) };
 }
 
-/** The name of the element whose attribute is at the end of this code. Empty after its `>`. */
+/** The element whose attribute is at the end of this code, as {tag, index}. The name is empty after its `>`. */
 function tagBefore(masked) {
   const open = [];
-  for (const { 0: sign, 1: tag } of masked.matchAll(/<([A-Za-z][\w.-]*)|=>|[{}()[\]>]/g)) {
-    if (tag || '{(['.includes(sign)) open.push(tag ?? sign);
+  for (const { 0: sign, 1: tag, index } of masked.matchAll(/<([A-Za-z][\w.-]*)|=>|[{}()[\]>]/g)) {
+    if (tag || '{(['.includes(sign)) open.push(tag ? { tag, index } : sign);
     else if (sign === '>' && !'{(['.includes(open.at(-1))) open.pop();
     else if (sign !== '>' && sign !== '=>') while (open.length && !'{(['.includes(open.pop()));
   }
-  return open.findLast((one) => !'{(['.includes(one)) ?? '';
+  return open.findLast((one) => !'{(['.includes(one)) ?? { tag: '', index: masked.length };
 }
 
-/** What the element whose attribute is at the end of this code is: a logo or the sign of a company has its own colors, an icon its own size. */
-function readElement(masked) {
-  if (!/<[^]*(?:logo|wordmark|icon|mark|button|emoji)/i.test(masked)) return { isOwn: false, isIcon: false };
-  const tag = tagBefore(masked);
-  return { isOwn: LOGO.test(tag) || BRAND.test(cssName(tag)), isIcon: isIconTag(tag) };
+/** How much of an element after an attribute counts. */
+const MAX_REST = 300;
+/** Whether a class of an icon can be there at all. */
+const SAYS_ICON = /icon|emoji|glyph|material-symbols|\b(?:bi|ti|fa[bdlrst]?)\b/i;
+
+/**
+ * What the element whose attribute is at the end of this code is: a logo or the sign of a company has its own colors, an icon its own size.
+ * `text` is the code with its texts, in which `masked` starts at `from`. The value of the attribute ends at `end`, and `after` is the masked
+ * code that follows.
+ */
+function readElement(masked, { text, from, end, after }) {
+  const code = text.slice(from, end + MAX_REST);
+  if (!/<[^]*(?:logo|wordmark|icon|mark|button|emoji)|<Fa[A-Z\d]|<i\s/i.test(masked) && !SAYS_ICON.test(code)) return { isOwn: false, isIcon: false };
+  const { tag, index } = tagBefore(masked);
+  // The classes of the element stand before or after this attribute.
+  const [rest] = /^[^<>]*/.exec(after);
+  const classes = tag ? [...text.slice(from + index, end + rest.length).matchAll(/\bclass(?:Name)?\s*=\s*(?:\{\s*)?(["'`])([^"'`]*)\1?/g)] : [];
+  return { isOwn: LOGO.test(tag) || BRAND.test(cssName(tag)), isIcon: isIconTag(tag) || (tag === 'i' && classes.length > 0) || classes.some(([, , names]) => hasIconClass(names)) };
 }
 
 /** The whole text as one color, where the name does not say that it is a style. A number or an address can look the same. */
@@ -477,7 +501,7 @@ function readCode(add, source, context = {}) {
     const isStart = from === top.start;
     const isPlain = top.style !== 'plain' && inPlain(start);
     const isThemed = !top.style && inThemed(start);
-    const element = readElement(masked.slice(before(start), start));
+    const element = readElement(masked.slice(before(start), start), { text, from: before(start), end, after: masked.slice(end, end + MAX_REST) });
     const around = {
       ...findKey(isStart ? text.slice(from, start) : '', segment, top.opener),
       style: isPlain ? 'plain' : top.style ?? (isThemed ? 'themed' : null),
@@ -563,4 +587,4 @@ function findStyles(file, text, { isShown = false } = {}) {
   return styles.sort((a, b) => a.at - b.at);
 }
 
-module.exports = { findStyles, isIconName, isOffPage, isTestFile, isTokenFile, maskCode };
+module.exports = { findStyles, isIconClass, isOffPage, isRoot, isTestFile, isTokenFile, maskCode };

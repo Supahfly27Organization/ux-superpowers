@@ -1,7 +1,7 @@
 'use strict';
 
 const { listFiles, scanTokens } = require('./existing-tokens.cjs');
-const { isIconName } = require('./style-source.cjs');
+const { isIconClass } = require('./style-source.cjs');
 const { cleanText } = require('./text.cjs');
 const { KINDS, collectTypeTokens, kindsByWords } = require('./type-tokens.cjs');
 const { ICON_FONT, firstFamily, readKind, readType } = require('./type-values.cjs');
@@ -34,7 +34,10 @@ function subjectsOf(inside) {
   let subjects = [''];
   for (const rule of rules) {
     subjects = rule.replace(/\((?:[^()]|\([^()]*\))*\)/g, '').split(',').flatMap((one) => {
-      const last = one.trim().split(/[\s>+~]+/).at(-1);
+      const parts = one.trim().split(/([\s>+~]+)/);
+      // A span in an icon is the icon. Alone in a nested rule it is in the one above.
+      if (/^(?:span|\*)$/.test(parts.at(-1)) && !/[+~]/.test(parts.at(-2) ?? '')) return parts.length > 1 ? [parts.at(-3)] : subjects;
+      const last = parts.at(-1);
       return last.startsWith('&') || last.startsWith(':') ? subjects.map((above) => above + last.replace(/^&/, '')) : [last];
     }).slice(0, 50);
   }
@@ -42,8 +45,8 @@ function subjectsOf(inside) {
 }
 
 /** Signs in a text font, and what is drawn before or after an element. */
-const isIconPlace = (inside) => subjectsOf(inside).every((one) => /::?(?:before|after)\b|^(?:svg|i)(?![\w-])|\.fa(?:-|(?![\w-]))/i.test(one)
-  || (one.match(/[.#][\w-]+/g) ?? []).some((name) => isIconName(name.slice(1))));
+const isIconPlace = (inside) => subjectsOf(inside).every((one) => /::?(?:before|after)\b|^(?:svg|i)(?![\w-])/i.test(one)
+  || (one.match(/[.#][\w-]+/g) ?? []).some((name) => isIconClass(name.slice(1))));
 
 const nameOf = (kind, isMany) => NAMES[kind === 'code' ? 'family' : kind][isMany ? 1 : 0];
 const listOf = (texts, limit = 6) => `${texts.slice(0, limit).map((text) => cleanText(text, 60)).join(', ')}${texts.length > limit ? ` and ${texts.length - limit} more` : ''}`;
@@ -84,12 +87,12 @@ const isThemeSize = ({ isClass, value }) => isClass && Object.hasOwn(TAILWIND, v
 /** What a size of Tailwind is, as a key of type-values.cjs. */
 const keyOf = (name, rem) => readKind('size', `${TAILWIND[name]}rem`, rem)[0].key;
 
-/** Sorts what a file says about one kind: what has a name, what is certainly foreign, and what may be. */
+/** Sorts what a file says about one kind: what has a name, also only in another place, what is certainly foreign, and what may be. */
 function sortItems(items, tokens, isStrict) {
-  const [named, foreign, unsure] = [new Map(), new Map(), []];
+  const [named, elsewhere, foreign, unsure] = [new Map(), new Map(), new Map(), []];
   for (const item of items) {
     const { kind, key, text, isRough, isShown, line } = item;
-    const { values, isOpen, isSure } = tokens[kind];
+    const { values, elsewhere: others, inNodes, isOpen, isSure } = tokens[kind];
     const token = values.get(key);
     if (token) {
       if (isShown && STRICT.includes(kind) && !named.has(key)) named.set(key, { line, text, label: token.label ?? 'a part of a token' });
@@ -98,11 +101,13 @@ function sortItems(items, tokens, isStrict) {
     // Without the length of 1rem, 14px and 0.875rem can be the same.
     const isComparable = tokens.rem !== null || !STRICT.includes(kind) || kind !== 'size' || [...values.keys()].every((other) => /rem$/.test(other) === /rem$/.test(key));
     if (isStrict && isSure && isShown && !isRough && !isOpen && isComparable && STRICT.includes(kind)) {
-      if (!foreign.has(key)) foreign.set(key, { item, lines: new Set() });
-      foreign.get(key).lines.add(line);
+      // Where nodes say what there is, the size of one button is none for the page.
+      if (!inNodes && others.has(key)) elsewhere.set(key, { line: elsewhere.get(key)?.line ?? line, text, label: others.get(key) });
+      else if (!foreign.has(key)) foreign.set(key, { item, lines: new Set() });
+      foreign.get(key)?.lines.add(line);
     } else unsure.push(item);
   }
-  return { named: [...named.values()], foreign: [...foreign.values()], unsure };
+  return { named: [...named.values()], elsewhere: [...elsewhere.values()], foreign: [...foreign.values()], unsure };
 }
 
 /** The problems of one file. Its values of a kind that has no token go to `missing`. */
@@ -116,7 +121,7 @@ function checkFile({ id, file, styles, lineOf }, tokens, { isStrict, missing }) 
   });
   const problems = Object.keys(NAMES).flatMap((name) => {
     const own = items.filter(({ kind }) => kind === name || (name === 'family' && kind === 'code'));
-    const { named, foreign, unsure } = sortItems(own, tokens, isStrict);
+    const { named, elsewhere, foreign, unsure } = sortItems(own, tokens, isStrict);
     const texts = unique(unsure.map(({ text }) => text));
     const advice = STRICT.includes(name) ? 'If people see it as a part of the page, use the name of a token' : 'Use a token where one fits';
     return [
@@ -127,6 +132,8 @@ function checkFile({ id, file, styles, lineOf }, tokens, { isStrict, missing }) 
           + 'Use the name of a token. If none fits, a person decides on a new one');
       }),
       ...(named.length ? [problem('note', named[0].line, `writes ${nameOf(name, true)} that have a name: ${listOf(named.map(({ text, label }) => `${text} is ${label}`))}. Use the name`)] : []),
+      ...(elsewhere.length ? [problem('note', elsewhere[0].line, `has ${nameOf(name, true)} that only a variable of another place has: `
+        + `${listOf(elsewhere.map(({ text, label }) => `${text} is ${label}`))}. If the whole page needs it, make it a token`)] : []),
       ...(texts.length ? [problem('note', unsure[0].line, `has ${nameOf(name, true)} that no token has: ${listOf(texts)}. ${advice}`)] : []),
     ];
   });
@@ -199,15 +206,15 @@ function typeProblems(files, inCode, { root, nodes, isStrict, readText, listFile
   if (!inCode.some((file) => file.styles.some(({ isClass }) => isClass) || itemsOf(file).length)) return [];
   const prototypes = [...nodes.values()].filter(({ kind }) => kind === 'PROTO').flatMap(({ data }) => data.files ?? []);
   const all = list();
-  const { tokens: variables, rootSizes, uses } = scanTokens(root, { except: prototypes, files: all });
+  const { tokens: variables, rootSizes, uses, onPage } = scanTokens(root, { except: prototypes, files: all });
   const styles = files.flatMap((file) => file.styles);
   // Variables of Sass and Less stand only in the files that a component lists.
   const own = styles.filter(({ name, place }) => name && ['definition', 'variable'].includes(place)).map(({ name, value, whole = value }) => ({ name, value: whole.trim() }));
-  // What a theme or a wide window changes is a value of the same token. A variable that only one element has is none.
+  // What a theme or a wide window changes is a value of the same token. A variable that only one element has is no token, but it has a value.
   const isTheme = ({ where }) => where?.startsWith('@theme') ?? false;
-  const onPage = new Set(variables.filter((one) => one.where === null || isTheme(one)).map(({ name }) => name));
   const known = variables.filter(({ name }) => onPage.has(name)).map((one) => ({ name: one.name, value: one.value, isTheme: isTheme(one) }));
-  const tokens = collectTypeTokens({ nodes, variables: [...known, ...own], styles: [...styles, ...uses], rootSizes });
+  const elsewhere = variables.filter(({ name }) => !onPage.has(name));
+  const tokens = collectTypeTokens({ nodes, variables: [...known, ...own], elsewhere, styles: [...styles, ...uses], rootSizes });
   addTailwind(tokens, { hasTheme: known.some((one) => one.isTheme) || styles.some(({ isClass }) => isClass), configs: all.filter(({ file }) => TAILWIND_CONFIG.test(file)).map(({ file }) => readText(file) ?? '') });
   const missing = [];
   const problems = inCode.flatMap((file) => checkFile(file, tokens, { isStrict, missing }));

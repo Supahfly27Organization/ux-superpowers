@@ -85,12 +85,14 @@ const MAX_VALUES = 8;
  * What the project has a name for, as {rem, names, <kind>: {values, isKnown, isOpen}}. `values` is a Map from the key of type-values.cjs to
  * {label, text}. The label is null when the value is only a part of a token. `isKnown` says that the project has tokens of this kind,
  * `isSure` that it is the project itself that has them, and not only a library that it sets variables for, and `isOpen` that one of them has a
- * value that cannot be read here. `inNodes` counts the values from nodes. `names` are the names of all variables, in the code and in nodes.
+ * value that cannot be read here. `elsewhere` is a Map from such a key to the variable that has the value only in a certain place. `inNodes`
+ * counts the values from nodes. `names` are the names of all variables, in the code and in nodes.
  *
- * `nodes` are all nodes, `variables` the tokens in the code as [{name, value, isTheme}], with one entry for each value of a name, `styles`
- * those of the project, whose use of a variable says what it is for, and `rootSizes` the text sizes of the root element.
+ * `nodes` are all nodes, `variables` the tokens in the code as [{name, value, isTheme}], with one entry for each value of a name, `elsewhere`
+ * the variables that hold only in a certain place as [{name, value, where}], `styles` those of the project, whose use of a variable says what
+ * it is for, and `rootSizes` the text sizes of the root element.
  */
-function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
+function collectTypeTokens({ nodes, variables: all, elsewhere = [], styles, rootSizes }) {
   const rem = readRem(rootSizes);
   const usesOf = usesIn(styles);
   // Tailwind's `--font-sans: var(--font-sans)` only passes on what another file says.
@@ -99,7 +101,7 @@ function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
   // One Map for the first value of each name, one for the second, and so on: a theme or a wide window has others.
   const most = Math.min(MAX_VALUES, Math.max(1, ...[...valuesOf.values()].map((list) => list.length)));
   const inCode = Array.from({ length: most }, (_, i) => new Map([...valuesOf].map(([name, list]) => [name, (list[i] ?? list[0]).value])));
-  const kinds = Object.fromEntries(KINDS.map((kind) => [kind, { values: new Map(), inNodes: 0, inCode: new Set(), inUse: new Set(), isOpen: false }]));
+  const kinds = Object.fromEntries(KINDS.map((kind) => [kind, { values: new Map(), elsewhere: new Map(), inNodes: 0, inCode: new Set(), inUse: new Set(), isOpen: false }]));
 
   /** Every value that a text can have. Null stands for one that nobody can read here. */
   const resolve = (text) => {
@@ -111,6 +113,10 @@ function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
   const addValue = (source, label, { kind: one, text }) => {
     const { isNode, isTrusted } = source;
     const found = text && !(one === 'family' && NO_TYPEFACE.test(text)) ? readKind(one, text, rem) : [];
+    if (source.isElsewhere) {
+      for (const { kind, key } of found) if (!kinds[kind].elsewhere.has(key)) kinds[kind].elsewhere.set(key, label ?? source.name);
+      return;
+    }
     for (const { kind, key } of found) {
       if (isNode) kinds[kind].inNodes += 1;
       // By name, because one variable can have a value for each theme.
@@ -150,6 +156,7 @@ function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
   for (const { name, value, isTheme } of variables) {
     add({ name, words: '', raw: value.startsWith('{"') ? readJson(value) : value, isTrusted: isTheme || usesOf.has(name) }, name);
   }
+  for (const { name, value, where } of elsewhere) add({ name, words: '', raw: value, isElsewhere: true }, `${name} in ${where}`);
   for (const [kind, one] of Object.entries(kinds)) {
     // A single size in the code can be that of one place. Two are a scale.
     const enough = kind === 'size' ? 2 : 1;

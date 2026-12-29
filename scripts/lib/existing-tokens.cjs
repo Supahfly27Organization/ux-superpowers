@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { declarationsOf } = require('./css.cjs');
 const { isBinary } = require('./hash.cjs');
+const { isRoot } = require('./style-source.cjs');
 const { valueText } = require('./token-values.cjs');
 
 /** Folders with installed or built files. Folders that start with a dot are left out too. */
@@ -72,17 +73,21 @@ function whereOf(inside) {
   return places.length ? places.join(' ') : null;
 }
 
+/** Blocks around a selector that change nothing about where it holds. */
+const CONDITION = /^@(?:layer|media|supports|container|theme)\b/i;
 const USES_VARIABLE = /^(?:font(?:-size|-family|-weight)?|line-height|border-[a-z-]*radius)$/i;
 
 /**
  * The variables of a style file. `hearRootSize` hears of each text size of the root element, which says how long 1rem is, and `hearUse` of
- * each declaration for type and corners that takes a variable.
+ * each declaration for type and corners that takes a variable. `hearOnPage` hears of each variable of the page, the body or a theme.
  */
-function variablesIn(rel, text, { hearRootSize, hearUse }) {
+function variablesIn(rel, text, { hearRootSize, hearUse, hearOnPage }) {
   const found = [];
   for (const { name, value, line, inside } of declarationsOf(rel, text)) {
-    if (name.startsWith('--')) found.push({ name, value, line, where: whereOf(inside) });
-    else if (name === 'font-size' && /^(?::root|html)$/i.test(inside.at(-1)) && !inside.some((place) => /^@media\b[^,]*\bprint\b/i.test(place))) hearRootSize(value);
+    if (name.startsWith('--')) {
+      found.push({ name, value, line, where: whereOf(inside) });
+      if (inside.every((place) => !place || (place.startsWith('@') ? CONDITION.test(place) : isRoot(place)))) hearOnPage(name);
+    } else if (name === 'font-size' && /^(?::root|html)$/i.test(inside.at(-1)) && !inside.some((place) => /^@media\b[^,]*\bprint\b/i.test(place))) hearRootSize(value);
     if (USES_VARIABLE.test(name) && value.includes('var(')) hearUse({ name: name.toLowerCase(), value });
   }
   return found;
@@ -139,12 +144,14 @@ const readExistingTokens = (root, files) => scanTokens(root, { files }).tokens;
 /**
  * The same as `tokens`, with `leftOut`: every file and folder that was not read, as [{file, reason}]. A folder ends with a slash.
  * `rootSizes` holds each text size that a style file gives to the root element, as it is written, and `uses` every declaration for type and
- * corners that takes a variable, as [{name, value}]. Files in `except` do not count. `files` is what listFiles gives, if somebody has it.
+ * corners that takes a variable, as [{name, value}]. `onPage` is a Set of the names that hold on the whole page, also when only in a theme or
+ * under a condition. Files in `except` do not count. `files` is what listFiles gives, if somebody has it.
  */
 function scanTokens(root, { except = [], files = listFiles(root) } = {}) {
   const tokens = [];
   const uses = [];
   const rootSizes = new Set();
+  const onPage = new Set();
   const leftOut = [];
   const leaveOut = (file, reason) => leftOut.push({ file, reason });
   for (const { file, reason: skipped } of files) {
@@ -154,13 +161,19 @@ function scanTokens(root, { except = [], files = listFiles(root) } = {}) {
     if (reason) leaveOut(file, reason);
     if (!text) continue;
     try {
-      const found = TOKEN_FILE.test(file) ? tokensInJson(text) : variablesIn(file, text, { hearRootSize: (size) => rootSizes.add(size), hearUse: (use) => uses.push(use) });
-      for (const { name, value, line, where } of found) tokens.push({ name, value, file, line, where });
+      const isData = TOKEN_FILE.test(file);
+      const found = isData ? tokensInJson(text) : variablesIn(file, text, {
+        hearRootSize: (size) => rootSizes.add(size), hearUse: (use) => uses.push(use), hearOnPage: (name) => onPage.add(name),
+      });
+      for (const { name, value, line, where } of found) {
+        tokens.push({ name, value, file, line, where });
+        if (isData) onPage.add(name);
+      }
     } catch {
       leaveOut(file, 'it is no valid JSON');
     }
   }
-  return { tokens, leftOut, rootSizes: [...rootSizes], uses };
+  return { tokens, leftOut, rootSizes: [...rootSizes], uses, onPage };
 }
 
 /** Whether `isWanted` is true for the text of a style file of the code. `except` lists files that do not count, such as prototypes. */

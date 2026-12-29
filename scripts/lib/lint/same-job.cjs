@@ -150,7 +150,11 @@ function tablesIn(file, text, node, job) {
     const own = parts.filter(isOwn);
     const [first, second] = own;
     // One component is the file, unless only its name says what it is.
-    if (!first || (!second && (jobOf(first.name) !== job || jobOf(whole.name) === job))) return [make(whole, true)];
+    if (!first || (!second && (jobOf(first.name) !== job || jobOf(whole.name) === job))) {
+      // The DataTable in the file can be made of that one.
+      const isShared = parts.some(({ name }) => isPlain(name, job) && isExported(name, text));
+      return [{ ...make(whole, true), ...(isShared && { isPlain: true }) }];
+    }
     return own.filter(({ name }) => !isNoTable(wordsOf(name))).map((part) => make(part, true));
   }
   if (isPlain(whole.name, job) && HAS_TABLE.test(masked)) return [make(whole, false)];
@@ -258,17 +262,40 @@ function elementProblems(own, shared, isRelated) {
 const tableParts = ({ fileText }) => new Set([...fileText.matchAll(/<([A-Z][\w.]*)/g)].map(([, name]) => name)
   .filter((name) => wordsOf(name).some((word) => /^(?:table|rows?|cells?|columns?|head|header)$/.test(word))));
 
-/** One note for many files that each write the element, when the project has no shared component for it. */
-function manyProblem(list) {
-  const files = unique(list.map(({ file }) => file));
-  if (files.length < MANY) return [];
-  const [first, ...others] = list.map(tableParts);
-  if ([...first].some((name) => others.every((parts) => parts.has(name)))) return [];
+/** One note for many files that each write the element, when the project has no shared component for it. No feature has to list the `older` ones. */
+function manyProblem(list, older = []) {
+  const [files, others] = [list, older].map((group) => unique(group.map(({ file }) => cleanText(file, 200))));
+  if (files.length + others.length < MANY) return [];
+  const [first, ...rest] = [...list, ...older].map(tableParts);
+  if ([...first].some((name) => rest.every((parts) => parts.has(name)))) return [];
+  const { job } = list[0].job;
+  const advice = 'Build one shared component from them, so that the next one looks and works like the first, and name its file in "reuses" of each contract';
   return [{
     id: null, file: null, severity: 'note',
-    message: `${files.length} files each write a ${list[0].job.job} of their own: ${listOf(files.map((file) => cleanText(file, 200)), 6)}. `
-      + 'Build one shared component from them, so that the next one looks and works like the first, and name its file in "reuses" of each contract',
+    message: others.length
+      ? `${listOf(files, 6)} ${files.length > 1 ? `each write a ${job} of their own` : `writes a ${job} of its own`}, and so do other files of the project, such as ${listOf(others)}. `
+        + `No file has a name for a shared one, such as DataTable. ${advice}. If there is one under another name, use it and name it there`
+      : `${files.length} files each write a ${job} of their own: ${listOf(files, 6)}. ${advice}`,
   }];
+}
+
+/**
+ * The first files of the project that write the element too and that no node lists, as components: enough to name them, and never more than
+ * MAX_NAMED, so that a large project is not read as a whole. Null when one of `own` uses one of them, or is used there: then it has chosen.
+ */
+function findOlder(own, files, { read, isRelated, canUse }) {
+  const hints = new Set(own.flatMap((one) => [...importsOf(one.fileText).map(({ from }) => from), ...textsOf(one.node.data.contract?.reuses).map(nameOf)]));
+  const isHinted = (file) => hints.has(nameOf(file));
+  const found = [];
+  for (const file of [...files.filter(isHinted), ...files.filter((one) => !isHinted(one))]) {
+    if (!own.some((one) => canUse(one.file, file))) continue;
+    const [one] = read(file).filter(({ job, isBuilt, fileText }) => job === own[0].job && isBuilt && fileText.trim());
+    if (!one) continue;
+    if (own.some((mine) => canUse(mine.file, file) && isRelated(mine, one))) return null;
+    if (!found.some((other) => isRelated(other, one))) found.push(one);
+    if (found.length === MAX_NAMED) break;
+  }
+  return found;
 }
 
 /**
@@ -287,9 +314,9 @@ function check({ root, slug, changeType, nodes, config, readText, listFiles: lis
 
   const jobs = new Set(own.map(({ job }) => job));
   const seen = new Set(listed.map(({ file }) => file));
-  const inCode = list().filter(({ file, reason }) => !reason && UI_FILE.test(file) && !seen.has(file) && !isExcluded(file)
-    && (jobs.has(jobOf(nameOf(file))) || (MIXED_FILE.test(file) && [...jobs].some(({ isElement }) => isElement))))
-    .flatMap(({ file }) => componentsIn(file, readText)).filter(({ text, job }) => text.trim() && jobs.has(job));
+  const unlisted = list().filter(({ file, reason }) => !reason && UI_FILE.test(file) && !seen.has(file) && !isExcluded(file)).map(({ file }) => file);
+  const inCode = unlisted.filter((file) => (jobs.has(jobOf(nameOf(file))) || (MIXED_FILE.test(file) && [...jobs].some(({ isElement }) => isElement))))
+    .flatMap((file) => componentsIn(file, readText)).filter(({ text, job }) => text.trim() && jobs.has(job));
   // The plain ones first: they are there to be used by all.
   const everything = [...listed, ...inCode].sort((a, b) => (a.file && a.isPlain ? 0 : 1) - (b.file && b.isPlain ? 0 : 1));
   const canUse = packageReader(readText);
@@ -311,7 +338,11 @@ function check({ root, slug, changeType, nodes, config, readText, listFiles: lis
     problems.push(...[...Map.groupBy(beside, (one) => canReach(one).map(({ file, name }) => `${file} ${name}`).join())].flatMap(([, group]) => elementProblems(group, canReach(group[0]), isRelated)));
     // Many of them, and no shared one.
     const writing = others.filter((one) => one.node && one.fileText && one.isBuilt && !canReach(one).length);
-    const many = manyProblem(writing.filter((one) => !writing.some((other) => other.file !== one.file && isRelated(one, other))));
+    const apart = writing.filter((one) => !writing.some((other) => other.file !== one.file && isRelated(one, other)));
+    const isEnough = new Set(apart.map(({ file }) => file)).size >= MANY;
+    const news = apart.filter((one) => mine.includes(one));
+    const older = isEnough || !news.length ? [] : findOlder(news, unlisted, { read: (file) => componentsIn(file, readText), isRelated, canUse });
+    const many = older ? manyProblem(apart, older) : [];
     problems.push(...many);
     const rest = alone.filter((one) => one.isNamed && !(many.length && one.fileText && !one.isPlain));
     problems.push(...pairProblems(rest, others.filter((one) => one.isNamed && one.isBuilt && !beside.includes(one)), isRelated));

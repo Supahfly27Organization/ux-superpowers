@@ -673,7 +673,7 @@ has is one note for each file.
 | Found | Result |
 |---|---|
 | A text size or a typeface that no token has, such as `font-size: 23px`, `fontSize: 23` or `text-[23px]` | Error, if a `TOK` node or `@theme` has values of that kind, or a variable that the styles use. With other variables a note. Without any token of that kind one note for the whole project |
-| A size or typeface that is the value of a token, but not its name | Note |
+| A size or typeface that is the value of a token, but not its name. Without `TOK` nodes for it also one that only a variable of another place has, such as one in `.card` | Note |
 | A weight, a line height or a corner that no token has | One note for each kind and file |
 | Where it may be right: `0.9em`, `clamp()`, `system-ui`, the element of an icon, print, an email, the options of a chart | Note |
 | `text-lg` or `font-serif`, when nodes give the sizes or typefaces and none has this value | Note. In `@theme` it is a name of the project |
@@ -681,13 +681,16 @@ has is one note for each file.
 | `inherit`, `1em`, `100%`, `50%` for a circle, `0`, an icon font, `@font-face` | Nothing |
 
 A stack counts by its first typeface. A size in `rem` is compared with one in pixels by the text size of `html`, which is 16 if no style says otherwise.
-Nobody notices a size in a constant (`style={{ fontSize: size }}`), `<style>{css}</style>` with the text in a constant, and a typeface of `next/font`.
+Nobody notices a size in a constant (`style={{ fontSize: size }}`), `<style>{css}</style>` with the text in a constant, a typeface of `next/font`, and a
+style sheet that a component imports as `import './Pay.css'` and does not list.
 In a monorepo the variables of all packages count together.
+Pages that are pictures of the app, banners and parodies have type of their own on purpose: name their files in `ui.exclude`.
 
 **Two components for the same job** are a note of the rule `same-job`, which asks which one stays:
 
 - **Tables by what they write.** If the project has a component such as `Table` or `DataTable`, every listed file with a `<table>` of its own gets a
-  note, a page too. Without a shared one, three such files are one note together. Calendars, Markdown and `role="presentation"` do not count.
+  note, a page too. Without a shared one, it is one note for the feature when two other files of the project have a `<table>` too, also if no
+  feature lists them. Calendars, Markdown and `role="presentation"` do not count.
 - **Dialogs, choices, tabs, switches and checkboxes by name**, when each builds its own element: `Modal` and `DeleteDialog`. Buttons and fields only
   without a purpose in their name. A second one under quite another name it misses.
 
