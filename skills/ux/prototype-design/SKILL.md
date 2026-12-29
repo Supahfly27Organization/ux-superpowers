@@ -16,7 +16,7 @@ Make the screens real enough to judge: one local HTML file for each screen, with
   If they are there, they decide.
 - Optional: `WIRE` nodes (order and windows) and `COPY` nodes (words).
 - **A browser for screenshots,** such as Playwright in the project. Without one, write "screenshots: not run, blocked" and the command
-  that would install it, for a person to approve. The critique cannot pass without images.
+  that would install it, for a person to approve.
 
 ## Do
 
@@ -28,13 +28,13 @@ HTML? An open request in `design-requests/` is the answer. If nobody answers, yo
 
 ### Look at what is there
 
-Always first, also when no node records a look. Read the variables, the shared components and the page frame in the code. Take
+Always, also when no node records a look. Read the variables, the shared components and the page frame in the code. Take
 pictures of the two screens closest to yours, and keep them beside yours.
 
 ### Decide the look in writing
 
-Before any HTML, write the field `direction` of the `PROTO` node. Several screens of a feature share one: the first node
-holds it, the others name that node. Read:
+Before any HTML, write the field `direction` of the `PROTO` node. Several screens share one: the first node holds it, the
+others name it. Read:
 
 - [an existing look](references/existing-look.md): what is inherited and what is new
 - [a new look](references/new-look.md): in a new product, or a redesign that wants one
@@ -53,8 +53,9 @@ holds it, the others name that node. Read:
    `book.html#offline`. The actions work: a press leads through `loading` to what comes next.
 2. A small bar switches the states and says that the data is made up. `?bare` hides it.
 3. Use real content: names and times that fit together, and the longest that can occur, also one long word.
-4. A part that you add later goes through every state again.
-5. Every color is a variable from a token, and so is each size and distance that is used twice. One that the code has keeps its name.
+4. A part that you add later goes through every state again. Do the main action five times in a row: nothing may pile up. Where something is
+   forbidden, ask what harm the other buttons can do.
+5. Every color is a variable from a token, and so is each size and distance that is used twice.
 6. Give it what a picture does not show: semantic elements, visible focus, calculated contrast, targets of 44 pixels, changes that a
    screen reader announces, less motion on request.
 
@@ -92,4 +93,4 @@ Main session: `ux lint <feature>`. Then let two other agents review it, as step 
 ## Stop when
 
 - A state cannot be drawn without a new requirement or screen. That goes back to `ux-blueprint`.
-- The existing look does not fit the task. Propose the change to the person, do not work around it.
+- The existing look does not fit the task. Propose the change to the person.

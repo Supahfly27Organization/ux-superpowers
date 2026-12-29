@@ -38,7 +38,9 @@ A signed structure or an earlier "yes" for another request is no answer to this.
 
 - Create **one** design from the Design template and give it the title of the feature and the number of the request.
 - `prompt.md` is the whole brief. Give its attachments with it. Do not shorten it and do not add wishes of your own.
-- Each artboard has exactly the name from the list in section 6 of the prompt.
+- It takes two steps: the design is created empty, and only then filled with files.
+- Each artboard has exactly the name from the list in section 6 of the prompt. In this template the file of the first artboard has to be called
+  `Main.dc.html`. The name from the list then stands in the title of that artboard, and the import finds it there.
 - The person can also start it: `/design` and then "Do what `<path of prompt.md>` says".
 
 Then compare the names on the canvas with `artboards` in `request.json`, and give the person the link. Who else sees it is decided by the
@@ -63,6 +65,8 @@ the present state as a revision.
    ```bash
    ux design import <feature> <folder> --request <n> --fidelity source --link <address of the design>
    ```
+
+The import says that `support.js` did not come with the pages. It belongs to the template, so nothing is missing.
 
 A design that a script draws stays `image`, also with `--fidelity source`: nobody can see in its files what stands on the screen.
 

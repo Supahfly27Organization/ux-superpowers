@@ -581,6 +581,41 @@ test('a name that says that a file does not count is no match, and any other tex
   assert.doesNotMatch(out, new RegExp(`${WIDE}, image[^\\n]*by the end`));
 });
 
+const index = (boards, rel = 'project/canvas.json') => ({ rel, kind: 'text', bytes: Buffer.from(typeof boards === 'string' ? boards : JSON.stringify({ v: 3, boards })) });
+const drawn = (rel, text = '<p>Pay</p><button>Pay</button>') => page(`project/${rel}`, text);
+
+test('a title in a JSON index beside the files is as good as the name of the file', () => {
+  const found = matchArtboards(request, [index({ 'Main.dc.html': { x: 0, title: NARROW }, 'b/two.png': { title: WIDE } }), drawn('Main.dc.html'), picture('project/b/two.png')]);
+  assert.deepEqual(namesOf(found), { matched: [NARROW, WIDE], duplicate: [], unknown: [] });
+  assert.deepEqual(found.matched.map(({ weak }) => weak), [undefined, undefined]);
+  // Also when the page has the name only as a text, and when the path starts at the folder of the design.
+  const text = `<title>${NARROW}</title><p>Pay</p>`;
+  assert.equal(matchArtboards(request, [index({ 'Main.dc.html': { title: NARROW } }), drawn('Main.dc.html', text)]).matched[0].weak, undefined);
+  assert.equal(matchArtboards(request, [index({ 'project/Main.dc.html': { title: NARROW } }, 'data/a.json'), drawn('Main.dc.html')]).matched.length, 1);
+});
+
+test('a title in an index that says something else than the file makes no match', () => {
+  const unknownOf = (title, file = `${NARROW}.dc.html`) => {
+    const { matched, unknown } = matchArtboards(request, [index({ [file]: { title } }), drawn(file)]);
+    return [matched.length, ...unknown.map(({ name, why }) => [name, why])];
+  };
+  assert.deepEqual(unknownOf(WIDE), [0, [WIDE, 'the file is named after another artboard']]);
+  assert.deepEqual(unknownOf(`old ${NARROW}`), [0, [undefined, 'its name says that it does not count']]);
+  assert.deepEqual(unknownOf('NEW Called off', 'Main.dc.html'), [0, ['NEW Called off', undefined]]);
+  assert.deepEqual(unknownOf('Pay, second idea'), [1]);
+  // Two that contradict each other say nothing.
+  const two = [index({ 'Main.dc.html': { title: NARROW } }), index({ 'Main.dc.html': { title: WIDE } }, 'project/b.json')];
+  assert.deepEqual(matchArtboards(request, [...two, drawn('Main.dc.html')]).matched, []);
+});
+
+test('a broken or strange index is no error', () => {
+  const strange = ['{', 'null', '[]', '"x"', '\ufeff{}', '['.repeat(100_000), `${'{"a":'.repeat(50_000)}1${'}'.repeat(50_000)}`,
+    '{"__proto__":{"title":"x"},"Main.dc.html":null,"../../x.html":{"title":"x"},"b.html":{"title":7},"":{"title":""}}', '{"Main.dc.html":{"title":["x"]}}'];
+  for (const text of strange) assert.deepEqual(namesOf(matchArtboards(request, [index(text), drawn(`${NARROW}.html`)])).matched, [NARROW], text.slice(0, 50));
+  const bom = `\ufeff${JSON.stringify({ 'Main.dc.html': { title: NARROW } })}`;
+  assert.equal(matchArtboards(request, [index(bom), drawn('Main.dc.html')]).matched.length, 1);
+});
+
 test('a list of names, a target or a variable is no artboard', () => {
   for (const text of [
     `<h2>Not drawn yet</h2><ul><li>${NARROW}</li><li>${WIDE}</li></ul><p>Next week</p>`, `<ul><li>${NARROW}</li></ul><p>Next week</p>`,

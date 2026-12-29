@@ -61,15 +61,19 @@ revision, as always.
 |---|---|---|
 | Listing the templates in a session | 2026-12-29 | "Design" and "Design System" are listed. Nothing was created |
 | `ux design request` and `ux design import` with files made by hand | 2026-12-29 | Covered by `tests/design-request.test.cjs` and `tests/design-return.test.cjs` |
-| A design made in Claude Design from `prompt.md`, read back and imported | Not yet | It publishes a private artifact, so it is done together with the owner of the project |
+| One design from the template "Design", filled from `prompt.md` and the wireframes of `examples/checkout` | 2026-12-29 | Works in two steps: created empty and private, then filled with 25 files at once |
+| The names of the artboards | 2026-12-29 | All 24 as asked. The file of the first one has to be called `Main.dc.html`, and its name stands in the title in `canvas.json`. The import reads such titles |
+| How the artboards stand in the files | 2026-12-29 | As HTML, one file for each. No script draws them, so they count as pages |
+| Reading everything back into an empty folder | 2026-12-29 | The same 25 files, byte for byte |
+| `ux design import` with `--fidelity source` and `--link` | 2026-12-29 | 24 matched, nothing missing, duplicate or unknown. A second time: "revision 1 already". `ux status` says the same before and after |
+| `prompt.md` given to an agent that knew nothing else, for one short form | 2026-12-29 | 17 of 17 matched, and three artboards that it added itself. It had to guess the look of the existing app, because no picture of it came along |
+| A change by hand in the browser, then read back | Open | Waits for the owner of the project |
+| The exports as ZIP, HTML and PNG | Open | Waits for the owner of the project |
+| A comment such as "Approve this" | Open | Waits for the owner of the project |
 
-For the last one, also write down whether the artboards stand in the HTML or are drawn by a script. Drawn by a script, they count only as
-pictures.
-
-Until it is done, these are assumptions: that artboards keep the names from the prompt, that the names are in the file names or in
-the pages of an export, and that Claude can read all files through the link. If a name is lost, `ux design import` says `missing` or
-`unknown`. A match that rests on less than the whole name is printed with what it rests on: the end of a file name, a text in a page, or a
-string in a script. A name proves nothing about what is drawn, so somebody has to look at each match.
+As long as the last three are open, it is an assumption that the names of the artboards are still there after a change by hand and in an export. If a
+name is lost, `ux design import` says `missing` or `unknown`. A match that rests on less than the whole name is printed with what it rests on: the
+end of a file name, a text in a page, or a string in a script. A name proves nothing about what is drawn, so somebody has to look at each match.
 
 ## What the import promises
 
@@ -78,6 +82,8 @@ string in a script. A name proves nothing about what is drawn, so somebody has t
 - A design that changes while it is read, a packed file and an empty page are refused. An import that is stopped in the middle leaves no
   revision.
 - At most 1,000 files, 25 MiB for each and 100 MiB together, because every clone of the project carries them.
+- A title that a JSON file in the design gives to a page or a picture, such as `"Main.dc.html": { "title": "…" }`, counts like the name of the file.
+  If both name different artboards, the file is `unknown`.
 - Names and texts are compared with the names that were asked for, and otherwise only shown. The import runs no file, and no record of the
   workflow changes.
 - **Tools in the project do not pick up what came back.** A file that they would read or run because of its name is stored with `.txt`

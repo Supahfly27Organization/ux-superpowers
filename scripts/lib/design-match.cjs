@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { addressesIn, createPictures } = require('./design-pictures.cjs');
+const { addressesIn, createPictures, resolveAddress } = require('./design-pictures.cjs');
 const { decodeEntities, readMarkup } = require('./html.cjs');
 const { refusal } = require('./support.cjs');
 const { cleanText } = require('./text.cjs');
@@ -359,13 +359,77 @@ function readPage({ elements: [root], notes, title, scripts, hasScript, mayDraw 
 
 // ---- Pictures that belong to a page
 
-const ASSET_NAME = /[^"'`()<>\\/=,|?#\r\n]{1,150}\.(?:png|jpe?g|gif|webp|avif|svg|pdf)(?![\w-])/gi;
+const ASSET_ENDING = /\.(?:png|jpe?g|gif|webp|avif|svg|pdf)(?![\w-])/gi;
+const ASSET_NAME = /[^"'`()<>\\/=,|?#\r\n]+$/;
 const baseKey = (name) => name.trim().normalize('NFC').toLowerCase();
 /** The names of the pictures that the scripts, data and notes of a design speak of. */
 function namedPictures(files, pages) {
   const texts = files.filter(({ rel, kind }) => kind === 'text' && !/\.css$/i.test(rel)).map(({ bytes }) => bytes.toString('utf8'));
   const scripts = [...pages.values()].flatMap((page) => page.scripts);
-  return new Set([...texts, ...scripts].flatMap((text) => [...text.matchAll(ASSET_NAME)].map(([name]) => baseKey(name))));
+  const found = new Set();
+  for (const text of [...texts, ...scripts]) {
+    for (const { 0: ending, index } of text.matchAll(ASSET_ENDING)) {
+      const [name] = ASSET_NAME.exec(text.slice(Math.max(0, index - 150), index)) ?? [];
+      if (name) found.add(baseKey(name + ending));
+    }
+  }
+  return found;
+}
+
+// ---- Titles in an index
+
+/** A larger file is no index. */
+const MAX_INDEX = 5 * 1024 * 1024;
+
+/** The objects in a JSON text with their keys, as [key, object]. Nothing for a text that is no JSON. */
+function* objectsIn(text) {
+  let data;
+  try {
+    data = JSON.parse(text.replace(/^\uFEFF/, ''));
+  } catch {
+    return; // The files come from outside, and nothing depends on this one.
+  }
+  const open = [data];
+  while (open.length) {
+    const one = open.pop();
+    if (one === null || typeof one !== 'object') continue;
+    for (const [key, value] of Object.entries(one)) {
+      if (value === null || typeof value !== 'object') continue;
+      yield [key, value];
+      open.push(value);
+    }
+  }
+}
+
+/**
+ * The titles that JSON files give to pages and pictures of the design, as Map(file to title). Some tools keep the names of the artboards in
+ * such an index, as { "boards": { "<path>": { "title": "<name>" } } }. The path starts at the folder of the index or of the design. A file
+ * with two titles has none.
+ */
+function readTitles(files) {
+  const byPath = new Map(files.filter(({ kind }) => ['page', 'picture'].includes(kind)).map((file) => [file.rel, file]));
+  const titles = new Map();
+  for (const { rel, kind, bytes } of files) {
+    if (byPath.has(rel) || kind === 'rest' || !/\.json$/i.test(rel) || bytes.length > MAX_INDEX) continue;
+    for (const [key, { title }] of objectsIn(bytes.toString('utf8'))) {
+      if (typeof title !== 'string' || !title.trim() || title.length > MAX_NAME || !/\.\w{1,8}$/.test(key)) continue;
+      const file = byPath.get(resolveAddress(rel, key)) ?? byPath.get(resolveAddress('', key));
+      if (file) titles.set(file, titles.has(file) && titles.get(file) !== title ? null : title);
+    }
+  }
+  return titles;
+}
+
+/** The artboard of a file, by its name and by its title in an index. `other` is the artboard in the title when the two contradict each other. */
+function nameFile(file, title, names, screens) {
+  const byName = readFileName(file.rel, file.kind, names, screens);
+  if (!title) return byName;
+  // As if the file had the title as its name. A slash in it is no folder.
+  const byTitle = readFileName(`${title.replaceAll('/', ' ')}.x`, file.kind, names, screens);
+  if (byName.isSetAside || byTitle.isSetAside) return { ...byName, isSetAside: true };
+  if (!byTitle.own) return byName;
+  if (byName.own && byName.own !== byTitle.own) return { ...byName, other: byTitle.own };
+  return byTitle.isEnd && byName.own ? byName : byTitle;
 }
 
 // ---- All of it
@@ -407,19 +471,22 @@ function matchArtboards({ artboards }, files) {
   const pictures = createPictures(files);
   const pages = readPages(files, names, pictures);
   const named = namedPictures(files, pages);
+  const titles = readTitles(files);
   const { hits, add } = createHits();
   const unknown = [];
   for (const file of files) {
     const { rel, kind } = file;
     if (!['page', 'picture'].includes(kind)) continue;
     const place = stored(file);
-    const { own, isEnd, isSetAside } = readFileName(rel, kind, names, screens);
+    const title = titles.get(file) ?? undefined;
+    const { own, isEnd, isSetAside, other } = nameFile(file, title, names, screens);
     const leave = (name, why) => unknown.push({ file: place, ...(name && { name: cleanText(name, MAX_NAME) }), ...(why && { why }) });
     const end = isEnd ? { weak: 'end' } : {};
     if (isSetAside) leave(undefined, 'its name says that it does not count');
+    else if (other) leave(other, 'the file is named after another artboard');
     else if (kind === 'picture') {
       if (own) add(own, { fidelity: 'image', ...end }, place, true);
-      else if (!pictures.isShown(file) && !named.has(baseKey(path.posix.basename(rel)))) leave();
+      else if (!pictures.isShown(file) && !named.has(baseKey(path.posix.basename(rel)))) leave(title);
     } else {
       const page = readPage(pages.get(file), names, own);
       const inside = new Set(page.found.map(({ name }) => name));
@@ -432,7 +499,7 @@ function matchArtboards({ artboards }, files) {
         for (const one of page.found) add(one.name, { fidelity: one.fidelity, weak: weakOf(one) }, place);
       } else if ((own ?? page.title) && page.whole) add(own ?? page.title, { weak: own ? undefined : 'text', ...end, ...page.whole }, place);
       else if (own ?? page.title) leave(own ?? page.title, 'there is nothing in the page');
-      else if (!page.unknown.length) leave();
+      else if (!page.unknown.length) leave(title);
     }
   }
   const ownPictures = new Set(files.filter(({ kind }) => kind === 'picture').map(stored));
