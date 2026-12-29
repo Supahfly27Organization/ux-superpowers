@@ -89,8 +89,9 @@ test('without any time it says what to do', () => {
 
 ## The look
 
-In the browser, all states side by side at 360 and 1280 pixels. No test saw one fault: `Choice` makes an option that is off paler, and on the ground of this page the contrast of "Only 2 left" was below 4.5 to 1. It says why the time is off, so people have to
-read it. `EntryTimes.css` now gives it `var(--color-ink)`.
+In the browser, all states side by side at 360 and 1280 pixels. No test saw one fault: `Choice` makes an option that is off paler, and
+on the ground of this page the contrast of "Only 2 left" was below 4.5 to 1. It says why the time is off, so people have to read it.
+`EntryTimes.css` now gives it `var(--color-ink)`.
 
 ## The node
 

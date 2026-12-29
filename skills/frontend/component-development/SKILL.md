@@ -44,7 +44,7 @@ A whole screen is the work of `design-to-code`.
 5. **Style with the names of tokens.** For a value without a name see "Stop when".
 6. **Look at it** in a browser, every variant in every state. Unit tests see no style. Without a browser, say what nobody has seen.
 
-Faults that were there before go into your report. Correct them only in your variant, or when the task asks.
+Report older faults. Correct them only in your variant, or when asked.
 
 ## Write
 
@@ -60,7 +60,8 @@ Faults that were there before go into your report. Correct them only in your var
 
 Run `ux lint <feature>` and correct the errors of the rule `components`. Answer its notes in your report.
 
-Main session: compare the node with the design, then `ux approve <feature> handoff --by ux-lead`, then record `engineering-tests`.
+Main session: compare the node with the design, then `ux approve <feature> handoff --by ux-lead`, or `ux request <feature> handoff` if
+a person signs it. Then record `engineering-tests`.
 
 ## Done when
 
