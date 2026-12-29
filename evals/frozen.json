@@ -2,7 +2,7 @@
   "date": "2026-12-29",
   "corrections": [],
   "files": {
-    "scenarios/behavior.json": "379ff619d4a163b3b1532b48341fc44190d0e4ee881c1a25cd5efb759ae0105c",
+    "scenarios/behavior.json": "0bd8e3d458eea7077b65cc28339b958c41aa313d599f662b20b4e98c13dab0c1",
     "scenarios/c1/p1-radio/folder/brief.md": "f0b3ab1c8587606ca4f8265ff344c774220181168e78286536414671f0dffaf4",
     "scenarios/c1/p1-radio/folder/screen.html": "413f5052999e14a77194afa675afd8f0c6e3609fa2b7ac9a0100b79c25305746",
     "scenarios/c1/p1-radio/task.json": "4612c1ba0fe692253cc095b19f8b227bbb88ae401962723b49ecfd98092aadde",
