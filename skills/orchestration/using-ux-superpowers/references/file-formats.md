@@ -570,7 +570,8 @@ This looks for mistakes in what the files say, such as a screen without a text f
 shared files, and `--json` prints the result as data. The exit code is 1 if there are errors. Notes do not count.
 
 In the files that `PCMP` nodes list, a raw color such as `#b04a00` is an error, because it has to be the name of a token. It is only a note
-where the color may be right, as in an icon, and nothing in the file that defines the tokens, in tests and in logos. Spacing that no token
+where the color may be right, as in an icon. It is no problem as the value of a token, such as a custom property in `:root`, in a file
+that is there for the tokens, in tests and in logos. Spacing that no token
 has is one note for each file.
 
 Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from

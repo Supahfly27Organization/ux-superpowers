@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { performance } = require('node:perf_hooks');
 const { DESIGNED } = require('../scripts/lib/gates.cjs');
 const { lint } = require('../scripts/lib/lint.cjs');
-const { findStyles } = require('../scripts/lib/style-source.cjs');
+const { check } = require('../scripts/lib/lint/components.cjs');
 const { makeFeature, makeNode } = require('./helpers.cjs');
 
 const PCMP = 'PCMP-payform-aaaa';
@@ -73,13 +73,23 @@ test('raw colors in every way of styling are errors', (t) => {
     'src/Inline.tsx': "export const Pay = () => <p style={{ color: '#b3261e' }}>Pay</p>;",
     'src/Choice.tsx': "export const Pay = ({ bad }) => <p style={{ padding: 0, color: bad ? 'red' : undefined }}>Pay</p>;",
     'src/Other.tsx': "export const Pay = ({ bad }) => <p style={{ color: bad ? undefined : 'red' }}>Pay</p>;",
-    'src/Border.tsx': "const line = { border: 0, borderColor: '#b3261e' };",
+    'src/Border.tsx': "const line: React.CSSProperties = { border: 0, borderColor: '#b3261e' };",
+    'src/Hole.tsx': "<p className={`p-4 ${bad ? 'bg-[#b3261e]' : ''}`} />",
+    'src/Row.tsx': "<StripedRow style={{ color: '#b3261e' }} />",
+    'src/Prop.tsx': '<Card backgroundColor="#b3261e" />',
+    'src/both.css': '.pay { background: url(/images/gold.png) #b3261e; }',
     'src/Styled.ts': 'export const Pay = styled.button<{ $bad: boolean }>`\n  ${base}\n  color: #b3261e;\n`;',
     'src/Emotion.ts': 'const pay = css`color: ${ink}; background: hsl(0 50% 50%);`;',
+    'src/Join.tsx': "<p className={cn('p-4', bad && 'bg-[#b3261e]')} />",
+    'src/variants.ts': "const pay = cva('p-4', { variants: { wrong: { true: 'text-[#b3261e]' } } });",
+    'src/Class.vue': '<template><p :class="{ \'bg-[#b3261e]\': bad }">Pay</p></template>',
+    'src/apply.css': '.pay { @apply p-4 bg-[#b3261e]; }',
+    'src/Typed.tsx': "const look: CSSProperties = { color: 'red' };",
+    'src/mixed.css': ':root { --ink: #111; }\n.pay { color: #b3261e; }',
     'src/Sx.tsx': '<Box sx={{ p: 2, bgcolor: "#b3261e" }} />',
     'src/canvas.ts': "context.fillStyle = '#b3261e';",
+    'src/assign.js': "Object.assign(button.style, { boxShadow: '0 1px 3px red' });",
     'src/dom.js': "button.style.color = 'red';",
-    'src/Chart.tsx': '<Bar dataKey="paid" fill="#b3261e" />',
     'src/pay.html': '<!doctype html>\n<p style="color: #b3261e">Pay</p>',
     'src/head.html': '<style>\n.pay { color: #b3261e; }\n</style>',
     'src/Pay.vue': '<template><p :style="{ color: \'#b3261e\' }">Pay</p></template>',
@@ -101,6 +111,12 @@ test('what only looks like a raw color, or has no other way, is no problem', (t)
     'src/words.css': '/* was #fff */\n#add, #face:hover { color: var(--red); fill: currentColor; background: transparent; }\n'
       + '.red { mask: linear-gradient(#000, transparent); animation: tan 1s; grid-area: gold; content: "#fff"; }',
     'src/urls.css': `.pay { background: url(#fade) no-repeat; filter: url("#add"); background-image: url("data:image/svg+xml,%3Csvg fill='#fff'%3E"); }`,
+    'src/Photo.tsx': "<p style={{ background: 'url(/images/gold.png)' }} />",
+    'src/Photos.tsx': "<p style={{ backgroundImage: 'url(red.png)', filter: 'url(#fade)', borderImage: 'url(#bed)' }} />",
+    'src/Folder.tsx': '<p style={{ background: `url(/tan/${name}.png)` }} />',
+    'src/Photo.vue': '<template><p :style="{ background: \'url(/images/gold.png)\' }">Pay</p></template>',
+    'src/Class-photo.tsx': '<p className="bg-[url(#fade)] bg-[url(/red/#fff.png)]" />',
+    'src/photo.html': '<p style="background: url(gold.png)">Pay</p>',
     'src/clear.css': '.pay { -webkit-tap-highlight-color: rgba(0, 0, 0, 0); border-color: #0000; }',
     'src/system.css': '@media (forced-colors: active) { .pay { border-color: ButtonText; } }',
     'src/lines.scss': '// color: #fff;\n.pay { width: calc(100% - #{$gap}); color: map.get($colors, red); }',
@@ -149,7 +165,6 @@ test('where a raw color may be right, it is a note', (t) => {
   const f = setup(t);
   const cases = {
     'src/own.css': '.pay { --pay-ground: #b3261e; }',
-    'src/mixed.css': ':root { --ink: #111; }\n.pay { color: #b3261e; }',
     'src/fallback.css': '.pay { color: var(--color-ink, #111); }',
     'src/shade.css': '.pay { color: color-mix(in srgb, var(--color-ink) 80%, white); }',
     'src/print.css': '@media print { .pay { color: black; } }',
@@ -159,6 +174,21 @@ test('where a raw color may be right, it is a note', (t) => {
     'src/Named.tsx': "const wrong = '#b3261e';",
     'src/List.tsx': "const all = { wrong: '#b3261e' };",
     'src/Custom.tsx': "<p style={{ '--tone': '#b3261e' }} />",
+    'src/White.tsx': '<Box sx={{ color: "white" }} />',
+    'src/CssProp.tsx': "<p css={{ background: 'tomato' }} />",
+    'src/panda.ts': "const pay = css({ color: 'white' });",
+    'src/Stop.tsx': 'const part = <stop stopColor="#b3261e" />;',
+    'src/Flood.tsx': '<FeDropShadow floodColor="#b3261e" />',
+    'src/Line.tsx': "const line = { border: 0, borderColor: '#b3261e' };",
+    'src/Themed.tsx': "const theme = { backgroundColor: '#b3261e' };",
+    'src/Provider.tsx': "<ThemeProvider theme={{ dark: { borderColor: '#b3261e' } }}><Pay /></ThemeProvider>",
+    'src/paper.html': '<style media="print">\n.pay { color: #000; }\n</style>',
+    'src/Paper.jsx': 'const x = <style media="print">{`.pay { color: #000; }`}</style>;',
+    'src/print.scss': '.pay { color: #000; }',
+    'src/Google.tsx': '<GoogleIcon fill="#4285F4" />',
+    'src/GoogleStyle.tsx': "<GoogleIcon style={{ color: '#4285F4' }} />",
+    'src/Chart.tsx': '<Bar dataKey="paid" fill="#b3261e" />',
+    'src/Help.tsx': "const help = 'Use bg-[#b3261e]';",
     'src/Swatch.tsx': '<Swatch color="#b3261e" />',
   };
   for (const [file, text] of Object.entries(cases)) {
@@ -204,6 +234,8 @@ test('broken code is no reason to fail', (t) => {
 });
 
 test('a large file takes no time that anybody notices', (t) => {
+  const nodes = new Map([['PCMP-a-aaaa', { id: 'PCMP-a-aaaa', kind: 'PCMP', scope: 'feature', file: 'x.json', data: {} }],
+    ['TOK-space-aaaa', { id: 'TOK-space-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Space', value: '8px' } }]]);
   const files = {
     'src/a.css': '.a { color: var(--ink); margin: 3px; } /* x */\n'.repeat(20_000),
     'src/a.tsx': "const a = <p style={{ color: ink }} className='b'>{f(`x${y}`)}</p>; // it's\n".repeat(12_000),
@@ -213,12 +245,19 @@ test('a large file takes no time that anybody notices', (t) => {
     'src/e.tsx': '{('.repeat(100_000),
     'src/f.tsx': "a = b ? '' : ".repeat(100_000),
     'src/g.vue': '<style>'.repeat(100_000),
+    'src/j.css': `a { color: ${'a.'.repeat(40_000)}; }`,
+    'src/k.css': `a { margin: ${'1'.repeat(80_000)}; }`,
+    'src/l.css': `a { margin: ${'a'.repeat(80_000)}; color: ${'a'.repeat(80_000)}#111; }`,
+    'src/m.css': `a { ${'a'.repeat(80_000)} b: red; }`,
+    'src/n.css': `a { margin: ${'('.repeat(40_000)}; }`,
     'src/h.css': `:root ${' '.repeat(28)}.a { color: var(--ink); }`,
     'src/i.css': `:root /* ${'x'.repeat(50_000)} */ .a { color: var(--ink); }`,
   };
   for (const [file, text] of Object.entries(files)) {
     const start = performance.now();
-    findStyles(file, text); // Not through lint: a virus scanner can hold a new file for seconds.
+    // Not through lint: a virus scanner can hold a new file for seconds.
+    nodes.get('PCMP-a-aaaa').data = { files: [file], contract: CONTRACT };
+    check({ slug: 'x', changeType: 'feature', nodes, config: { ui: { exclude: [] } }, readText: () => text });
     const time = Math.round(performance.now() - start);
     t.diagnostic(`${file}: ${time} ms`);
     assert.ok(time < 3000, `${file}: ${time} ms`);
@@ -232,12 +271,13 @@ test('spacing outside the tokens is one note for each file', (t) => {
   const css = '.pay {\n  margin: 0 auto 13px;\n  padding: 1rem 8px;\n  gap: var(--space);\n  row-gap: 0.8rem;\n  width: 77px;\n}\n';
   assert.deepEqual(f.found('src/Pay.css', css), []); // Nobody said what the spacing is.
   f.addNodes('tokens.json', [makeNode('TOK-space-aaaa', [], { name: '--space', value: '1rem' }),
-    makeNode('TOK-gaps-aaaa', [], { title: 'Smaller spacing', values: { small: 8, smaller: '4px' } })], 'project');
+    makeNode('TOK-gaps-aaaa', [], { title: 'Smaller spacing', values: { small: 8, smaller: '4px' } }),
+    makeNode('TOK-gutter-aaaa', [], { $value: { value: 1.5, unit: 'rem' } })], 'project');
   const [[severity, line, message], ...others] = f.found('src/Pay.css', css);
   assert.deepEqual([severity, line, others], ['note', 2, []]);
   assert.match(message, /13px.*0\.8rem/);
   assert.doesNotMatch(message, /1rem|8px|77px|auto/);
-  for (const text of ['a { margin: -1px }', 'a { margin: -1rem -16px }', 'a { padding: 5% 2em calc(1rem - 3px) }', 'a { --gap: 13px }', '/* a { margin: 13px } */']) {
+  for (const text of ['a { margin: -1px }', 'a { margin: -1rem -16px }', 'a { gap: 24px }', 'a { padding: 5% 2em calc(1rem - 3px) }', 'a { --gap: 13px }', '/* a { margin: 13px } */']) {
     assert.deepEqual(f.found('src/Pay.css', text), [], text);
   }
   assert.deepEqual(f.places('src/Pay.tsx', '<p className="p-[13px]" style={{ marginTop: "11px" }} />'), [['note', 1]]);
@@ -284,6 +324,11 @@ test('a contract in another form is an error, and one with gaps a note', (t) => 
   f.setContract({ searched: ['src/'], reuses: [], props: {} });
   assert.deepEqual(f.problems().map(({ severity }) => severity), ['note']);
   assert.match(f.problems()[0].message, /nothing about variants, states/);
+  for (const fields of [{ props: 'x' }, { variants: 'main' }, { states: {} }, { props: { amount: 1 } }, { states: [1] }, { searched: ['src/ui/', 1] }, { reuses: 'src/ui/Button.tsx' }]) {
+    f.setContract({ ...CONTRACT, ...fields });
+    assert.deepEqual(f.problems().map(({ severity }) => severity), ['note'], JSON.stringify(fields));
+    assert.match(f.problems()[0].message, new RegExp(`another form: ${Object.keys(fields)[0]}`));
+  }
   f.setContract({ searched: ['src/'], reuses: [], props: {}, variants: [], states: ['default'] });
   assert.deepEqual(f.problems(), []);
 });

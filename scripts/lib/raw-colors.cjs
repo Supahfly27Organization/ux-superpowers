@@ -16,10 +16,12 @@ const NAMES = new Set(`aliceblue antiquewhite aqua aquamarine azure beige bisque
 
 const FUNCTION = /(?<![\w$@.-])(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(([^()]*)\)/gi;
 const HEX = /(?<![\w&/#-])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})(?![\w-])/gi;
-const WORD = /(?<![\w$@.#-])[a-z]{3,20}(?![\w(-])/gi;
-const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:%|deg|g?rad|turn)?$|^none$/i;
+const WORD = /(?<![\w$@.#/-])[a-z]{3,20}(?![\w(./-])/gi;
+const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:%|deg|g?rad|turn)?$|^none$/i;
 /** Functions whose arguments are names of something else. */
-const LOOKUP = /(?<![\w-])(?:[\w.-]*get|theme|tokens?|attr|env)\([^()]*\)/gi;
+const LOOKUP = /(?:get|(?<![\w-])(?:theme|tokens?|attr|env))\([^()]*\)/gi;
+/** Quoted texts and addresses: "gold.png" and url(#fade) hold no color. The end can be missing. */
+const ADDRESS = /"(?:\\[^]|[^"\\])*"?|'(?:\\[^]|[^'\\])*'?|(?<![\w-])(?:url|src)\((?:[^()]|\([^()]*\))*\)?/gi;
 
 const blank = (text) => ' '.repeat(text.length);
 
@@ -37,12 +39,12 @@ function isInvisible(numbers) {
 
 /**
  * The fixed colors in the value of a property, as [{index, text}]. With `names` also words such as `white`: ask for them only
- * where the value is known to be a color. Comments, addresses and quoted texts have to be taken out before.
+ * where the value is known to be a color. Addresses and quoted texts hold none. Comments have to be taken out before.
  */
 function colorsIn(value, { names = false } = {}) {
   const found = [];
   const add = (index, text) => found.push({ index, text });
-  let rest = value.replace(FUNCTION, (text, name, args, index) => {
+  let rest = value.replace(ADDRESS, blank).replace(FUNCTION, (text, name, args, index) => {
     const numbers = numbersOf(name, args);
     if (!numbers) return text;
     if (!isInvisible(numbers)) add(index, text);

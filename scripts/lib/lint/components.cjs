@@ -15,10 +15,13 @@ const HAIRLINE = 2;
 
 const SPACING = /^(?:margin|padding|gap|row-gap|column-gap|grid-gap|(?:margin|padding)-[a-z-]+)$/;
 const SPACING_NAME = /spac|gap|gutter|margin|padding|inset/i;
-const LENGTH = /(?<![\w.#$-])-?(\d+\.?\d*|\.\d+)(px|rem)(?![\w%])/g;
+const LENGTH = /(?<![\w.#$-])-?(\d+(?:\.\d*)?|\.\d+)(px|rem)(?![\w%])/g;
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const textsOf = (value) => (Array.isArray(value) ? value.filter((one) => typeof one === 'string' && one.trim()) : []);
+const isTexts = (value) => Array.isArray(value) && value.every((one) => typeof one === 'string');
+/** True for a field of a contract in its form: a list of texts, and for "props" an object with a text for each. */
+const isInForm = (name, value) => isTexts(value) || (name === 'props' && isObject(value) && isTexts(Object.values(value)));
 const normalize = (file) => path.posix.normalize(file.trim().replaceAll('\\', '/'));
 const toPixels = (number, unit) => Number(number) * (unit === 'rem' ? REM : 1);
 const lengthsIn = (text) => [...text.matchAll(LENGTH)].map(([, number, unit]) => toPixels(number, unit));
@@ -32,14 +35,18 @@ function checkContract({ id, file, data }) {
   const problem = (severity, message) => ({ id, file, message, severity });
   if (!isObject(contract)) return [problem('error', `its contract must be an object with ${FIELDS.join(', ')}`)];
   const found = [];
+  let asked = FIELDS;
   const own = files.map(normalize);
   const isExtended = textsOf(contract.reuses).some((one) => own.includes(normalize(one)));
   if (!textsOf(contract.searched).length && !isExtended) {
     found.push(problem('error', 'its contract does not say where you looked for a component that exists: search, and name the places in '
       + '"searched". If the component itself was there before, name its file in "reuses"'));
+    asked = FIELDS.filter((name) => name !== 'searched');
   }
   const missing = FIELDS.filter((name) => name !== 'searched' && contract[name] === undefined);
   if (missing.length) found.push(problem('note', `its contract says nothing about ${missing.join(', ')}. Write [] for "none"`));
+  const others = asked.filter((name) => contract[name] !== undefined && !isInForm(name, contract[name]));
+  if (others.length) found.push(problem('note', `its contract has a field in another form: ${others.join(', ')}. Write "props" as an object with a text for each, and the others as lists of texts`));
   return found;
 }
 
@@ -61,7 +68,10 @@ function contractProblems(components) {
 /** Every text and number in the fields of a token, except those that explain it. */
 function valuesOf({ data }) {
   const { id, kind, title, deps, notes, rationale, comment, name, files, ...rest } = data;
-  const flat = (value) => (isObject(value) || Array.isArray(value) ? Object.values(value).flatMap(flat) : [value]);
+  const flat = (value) => {
+    if (typeof value?.value === 'number' && typeof value.unit === 'string') return [`${value.value}${value.unit}`];
+    return isObject(value) || Array.isArray(value) ? Object.values(value).flatMap(flat) : [value];
+  };
   return flat(rest).filter((value) => ['string', 'number'].includes(typeof value));
 }
 
@@ -90,7 +100,7 @@ function spacingValues(tokens, files) {
 /** The names of the functions around a place in a value. */
 function functionsAround(value, index) {
   const open = [];
-  for (const { 0: text, 1: name } of value.slice(0, index).matchAll(/([\w-]*)\(|\)/g)) {
+  for (const { 0: text, 1: name } of value.slice(0, index).matchAll(/(?<![\w-])([\w-]*)\(|\)/g)) {
     if (text === ')') open.pop();
     else open.push(name.toLowerCase());
   }
@@ -103,11 +113,11 @@ const isDerived = (value, index) => functionsAround(value, index).some((name) =>
 /** The raw colors of a file, one entry for each color and severity, with all its lines. */
 function colorProblems({ id, file, styles, lineOf }, { isStrict, known }) {
   if (styles.every(({ place }) => ['definition', 'variable'].includes(place))) return []; // It holds only tokens.
-  const definesTokens = styles.some(({ place }) => place === 'definition');
   const found = new Map();
   for (const { at, value, place, names } of styles.filter((style) => style.place !== 'definition')) {
     for (const { index, text } of colorsIn(value, { names })) {
-      const isSure = isStrict && place === 'style' && !definesTokens && !isDerived(value, index);
+      const isName = names === 'unsure' && /^\w+$/.test(text);
+      const isSure = isStrict && place === 'style' && !isName && !isDerived(value, index);
       const severity = isSure ? 'error' : 'note';
       const key = `${severity} ${sameSpelling(text)}`;
       if (!found.has(key)) found.set(key, { severity, text, lines: new Set() });
@@ -128,7 +138,7 @@ function colorProblems({ id, file, styles, lineOf }, { isStrict, known }) {
 function spacingProblem({ id, file, styles, lineOf }, allowed) {
   const others = styles.filter(({ name, place }) => place !== 'definition' && SPACING.test(name ?? '')).flatMap(({ at, value }) => {
     // Numbers in a calculation are corrections of a value that has a name.
-    const plain = value.replace(/[\w-]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, (text) => ' '.repeat(text.length));
+    const plain = value.replace(/(?<![\w-])[\w-]*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, (text) => ' '.repeat(text.length));
     return [...plain.matchAll(LENGTH)].filter(([, number, unit]) => {
       const pixels = toPixels(number, unit);
       return pixels > HAIRLINE && !allowed.has(pixels);

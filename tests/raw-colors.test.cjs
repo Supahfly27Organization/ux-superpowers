@@ -32,6 +32,23 @@ test('leaves alone what is no fixed color, or no color at all', () => {
   }
 });
 
+test('an address or a quoted text holds no color', () => {
+  for (const text of ['url(/images/gold.png)', 'url(red.png) no-repeat', 'url(#fade)', 'url( "#bed" )', "url('/tan/#fff.png')", 'URL(#fff)', 'url(/red',
+    'image-set("gold.png" 1x, "#fff" 2x)', 'src("red")', 'images/red/x red.png', String.raw`url(\'red.png\')`]) {
+    assert.deepEqual(found(text, { names: true }), [], text);
+  }
+  assert.deepEqual(found('url(/tan.png) center / cover red', { names: true }), ['red']);
+});
+
+test('a long text takes no time', () => {
+  for (const text of ['a.'.repeat(40_000), 'a'.repeat(80_000), '1'.repeat(80_000), `rgb(${'1'.repeat(80_000)} 2 x)`, 'url('.repeat(20_000), 'rgb('.repeat(20_000)]) {
+    const start = performance.now();
+    colorsIn(text, { names: true });
+    const time = Math.round(performance.now() - start);
+    assert.ok(time < 1000, `${text.slice(0, 10)}: ${time} ms`);
+  }
+});
+
 test('a color that nobody can see is like transparent', () => {
   for (const text of ['#fff0', '#00000000', 'rgba(0, 0, 0, 0)', 'rgb(0 0 0 / 0%)', 'rgb(0 0 0 / 0.0)']) assert.deepEqual(found(text), [], text);
 });
