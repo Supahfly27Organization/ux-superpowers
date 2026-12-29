@@ -5,8 +5,6 @@ description: "Use when the screens are known and it is open what each shows in e
 
 # Interaction design
 
-What each screen does when something happens, and what each window is for.
-
 ## Needs
 
 - **`SCR` nodes:** required. Without them, stop and name the skill `ux-blueprint`.
@@ -20,13 +18,13 @@ For a small change of an existing screen, write what changes, and say that the r
 
 ### States
 
-1. Give each `SCR` node all ten states. What causes it here? What does the person see, what can they do next, and
-   what became of what they had done? `notApplicable` needs a reason in the product, not "not needed".
+1. Give each `SCR` node all ten states. What causes it here? What does the person see, what can they do next, and what became of
+   what they had done? `notApplicable` needs a reason in the product.
 2. **Less on the screen.** Begin `default` with the one question that the screen answers at a glance, and what stays in sight for it.
    All else comes when asked for: say behind which press.
-3. Then mix them. Take what a person can already have, such as a typed text or a request on its way, and go through the states
-   again: the list fails, they go back, they reload, they start a second one, somebody else changes it. Do they still find what
-   they have, and is the screen still true?
+3. Then mix them. Take what a person can already have, such as a typed text or a request on its way, through the states again: the
+   list fails, they go back, they reload, they start a second one, somebody else changes it. Do they still find what they have,
+   and is the screen still true? Their states answer it.
 
 ### Behavior
 
@@ -38,9 +36,10 @@ Write the field `behavior` with five parts, one sentence for each case.
 5. `keyboard`: only what the browser does not do by itself, such as Escape, Enter, or arrow keys in a part of your own. For
    everything that needs hovering or dragging, name the way without it.
 6. `feedback`: for each press that asks the server, what changes at once, where the result is said, how long that stays, what a
-   screen reader announces, and what is shown when no answer comes. **A problem stands beside the thing that has it, and that
-   thing keeps its place:** no bar pushes the work away.
-7. `undo`: for each action that takes something away or replaces it, one of these, with the reason:
+   screen reader announces, and what is shown when no answer comes. **A problem stands beside the thing that has it.** One of the
+   whole page, such as no connection, is told once in a place kept for it. If faults are many or out of sight, a short summary
+   leads to each. What the person works on never moves for it.
+7. `undo`: for each action that takes something away or replaces it, one of these:
    - the system can bring it back: do it at once, offer the way back, and say how long;
    - it cannot: ask before, name the thing and what goes with it, and name the button by the action;
    - it costs nothing to do again: neither.
@@ -50,9 +49,9 @@ Write the field `behavior` with five parts, one sentence for each case.
    - `medium` and `wide`: **what the extra room is for**: things that people compare, a list with its detail, or something open
      that waits behind a press in the narrow one. "The same, wider" is no answer. A narrow column can be one, with its reason.
      Decide `medium` by itself.
-   - **Where it stands:** the order in `narrow`, the arrangement in the others. Where `visual-design` still has to choose a look (a
-     new product without a brand, a redesign with a new look), leave it open: it is written here afterwards.
-   - The order of reading is the same in all three. The keyboard follows it.
+   - **Where it stands:** the order in `narrow`, the arrangement in the others. Where `visual-design` still has to choose a look
+     (a new product without a brand, a redesign with a new look), leave it open for now.
+   - Reading and keyboard follow one order in all three.
 
 Times, limits and amounts come from the brief. One that you chose is an assumption.
 
@@ -62,7 +61,7 @@ Times, limits and amounts come from the brief. One that you chose is an assumpti
 [file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#4-structure). A finished one:
 [example](references/example.md).
 
-- `screens.json`: the fields `states` and `behavior` of each `SCR` node. Leave its other fields alone.
+- `screens.json`: only the fields `states` and `behavior` of each `SCR` node.
 
 Say each thing once: what the person sees in `states`, what moves and answers in `behavior`. No colors, sizes or components. Questions,
 assumptions and a `FLOW` failure that no state shows go into your answer.

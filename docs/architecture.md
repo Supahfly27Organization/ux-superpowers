@@ -274,11 +274,12 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
 5. **Three directions, before any wireframe.** Each arranges the hardest real screen in its own way, within the same limit
    of what is in sight. Two come from the skill. One is drawn freely, by a new agent that gets the brief, the taste and
    the facts, and no traits, skill or rule about looks. Color has a job from the start: the colors of the subject lead,
-   and kinds differ in color. How much picture the two from the skill get follows the person's taste, then what people do
-   with the things on the screen: facts lead where they compare, follow or answer them, the thing itself where they
-   choose, make or arrange them. The three are shown in an order drawn by lot, as 1, 2 and 3. The person chooses or
-   combines, and hears afterwards which one was drawn freely. A mix is drawn and shown again. A new product with a brand
-   skips this and goes on with `design-system`. Without a person the choice stays open, or is marked as made by an agent.
+   and kinds that people have to tell apart differ in color. How much picture the two from the skill get follows the
+   person's taste, then what people do with the things on the screen: facts lead where they compare, follow or answer
+   them, the thing itself where they choose, make or arrange them. The three are shown in an order drawn by lot, as 1, 2
+   and 3. The person chooses or combines, and hears afterwards which one was drawn freely. A mix is drawn and shown again.
+   A new product with a brand skips this and goes on with `design-system`. Without a person the choice stays open, or is
+   marked as made by an agent.
 6. **Then the arrangement.** The choice writes where things stand on the drawn screen into `behavior.responsive`, and the
    wireframes draw it. `wireframe-design` derives the other screens and windows from it, decides for each how much picture
    it gets, and the person sees them before signing. A feature inside an existing look keeps the old order: behavior with

@@ -49,7 +49,7 @@ The main session gives a `general-purpose` agent what the reference lists under 
 ### 5. Build and look
 
 1. **Each direction is a page of its own,** with the same facts and lines of step 1.
-2. Draw both states at 390 and 1440 pixels. No look costs contrast, visible focus, targets of 44 pixels or reduced motion.
+2. Draw both states at 390 and 1440 pixels. No look costs contrast, visible focus, 44-pixel targets or reduced motion.
 3. Check each picture of yours by "Craft". Then fill in the free one's column: if one of yours is like it, change yours.
 
 ### 6. A stranger, then the person
@@ -83,8 +83,8 @@ After wireframes and tokens: `ux request project foundation`.
 - Three ideas and three arrangements.
 - A stranger saw all three before the choice and was right about what to do first, or the file says what stayed wrong or open.
 - In your two, what leads fits the taste and the test of step 3, and no text for the next step is smaller than the running text.
-- Each color has its job, and kinds differ at a glance.
-- `personality.md` has the headings of the example and every row of the table. "Choice" names who chose and why, and the free one.
+- Each color has its job, and kinds to tell apart differ at a glance.
+- `personality.md` has the example's headings and every row of the table. "Choice" names who chose and why, and the free one.
 
 ## Stop when
 

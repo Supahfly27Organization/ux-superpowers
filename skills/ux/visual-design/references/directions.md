@@ -105,17 +105,17 @@ the controls at the side.
 **When the person cannot have what they came for,** the usual view stays where it was. The loss is marked in it, at its place,
 with the message beside it, and what is still possible stays in view.
 
-Cover the text: could it be the narrow page, moved, enlarged or cut in two? Draw it again. If there is little content, it stays
-together in one group.
+Cover the text: could it be the narrow page, moved, enlarged or cut in two? Draw it again. Little content stays together in one
+group.
 
 ## Color and type
 
-- **Color has a job from the start.** The colors of the subject lead: what the things, the place or the material really look like.
-  Things that differ in kind differ in color, also where facts lead, and a word, a shape or a place says it too, never the color
-  alone. A page only in beige, grey and black is not enough, unless the person or the brand wants it. One color marks only the
-  next step.
+- **Color has a job from the start.** The colors of the subject lead: of the things, the place or the material. Kinds that people
+  have to tell apart differ in color, also where facts lead, and a word, a shape or a place says it too, never the color alone. A
+  page only in beige, grey and black is not enough, unless the person or the brand wants it or the subject has no other. One color
+  marks only the next step.
 - Where, and in what light, do people look at this screen? That decides between light and dark.
-- This prints a contrast, with the plugin's folder in place of the variable:
+- This prints a contrast, the plugin's folder in place of the variable:
   `node -p "require('${CLAUDE_PLUGIN_ROOT}/scripts/lib/color.cjs').contrast('#5b5f66', '#f4f1ea')"`
 - **Name the typeface for each system of the brief,** as in "Constantia on Windows, Charter on Apple, Noto Serif on Android", and
   why it fits this product. The default font of a system needs a reason too, and "it reads well" is none. Your two directions
@@ -125,14 +125,14 @@ together in one group.
 
 ## Craft
 
-Look at each picture of yours only for this:
+In each picture of yours:
 
 1. **Lines.** What belongs together starts on the same line, also across neighboring columns. Nothing breaks the grid without a
    reason, nothing crosses a text.
-2. **Order.** Squint. One thing comes first, one second, all else is quiet. What repeats on every item drowns the items: make the thing
-   itself the target, or the control quiet. Only the next step is strong.
-3. **Twice.** Cross out every word, line and mark that says what is said already, in the same row or in the heading above it.
+2. **Order.** Squint. One thing comes first, one second, all else is quiet. What repeats on every item drowns the items: make the
+   thing itself the target, or the control quiet. Only the next step is strong. On a phone, what leads begins in the first view.
+3. **Twice.** Cross out every word, line and mark that says what is said already, in the row or the heading above it.
 4. **Distance.** Things that belong together stand closer than things that do not.
 5. **Small things.** No text below 14 pixels, figures of equal width in columns.
 
-Then ask: would this page look poor next to the products that the person likes? Say where, and correct that first.
+Then ask: would this page look poor next to the products that the person likes? Correct that first.
