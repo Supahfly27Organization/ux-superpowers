@@ -30,6 +30,8 @@ The format, and what `ux lint project` asks for: "The page `system.html`" in ste
 4. Real content, with the longest name that can occur. A table has enough rows to show its rhythm.
 5. Classes, not elements: a rule for `table` or `button` changes the other entries as well. Names with `ux-` belong to the list of tokens.
 6. Look at it, narrow and wide. Do the parts look like one product beside each other? Does each state look different from the one before it?
+   The page forbids scripts, so `addScriptTag` of Playwright fails on it, unless the context has `bypassCSP: true`. Pictures, `evaluate` and
+   `@axe-core/playwright` need nothing.
 
 ## Use it
 

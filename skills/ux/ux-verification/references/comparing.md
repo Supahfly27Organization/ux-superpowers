@@ -40,6 +40,15 @@ a finding: the picture protects the fault.
 A picture counts as approved only when its hash is in evidence that names it. So return the paths of those that you compared, for
 `--source`. Never make them new yourself. `ux check` reports one that changed after that.
 
+## The other screens of the app
+
+Open up to three screens of the app with the same kind of content, first those that the task names, and `docs/ux-superpowers/project/system.html`
+if it is there. Do the same things look and behave the same? [The same things](../../ux-critique/references/same-things.md) says how to compare and
+how to grade a difference. Here you can also press: sort, filter and go back on both.
+
+`system.html` forbids scripts. `page.evaluate()` and `@axe-core/playwright` work on it, `page.addScriptTag()` only in a context with
+`bypassCSP: true`.
+
 ## What is no finding
 
 A difference that nobody can see and that comes from drawing: edges of letters that are a little lighter or darker, a line that lies between

@@ -61,7 +61,7 @@
   },
   {
     "name": "ux-critique", "module": "ux", "agent": "ux-reviewer",
-    "reads": ["SCR"], "oneOf": ["PROTO", "WIRE", "running app"], "optional": ["brief.md", "CMP", "TOK", "COPY", "personality.md"],
+    "reads": ["SCR"], "oneOf": ["PROTO", "WIRE", "running app"], "optional": ["brief.md", "CMP", "TOK", "COPY", "personality.md", "system.html"],
     "writes": [], "records": ["ux-critique", "finding"]
   },
   {
@@ -81,7 +81,7 @@
   },
   {
     "name": "ux-verification", "module": "ux", "agent": "ux-qa",
-    "reads": ["running app"], "optional": ["SCR", "PROTO", "AC", "PCMP", "CMP", "TOK", "COPY"],
+    "reads": ["running app"], "optional": ["SCR", "PROTO", "AC", "PCMP", "CMP", "TOK", "COPY", "system.html"],
     "writes": [], "records": ["ux-verification", "finding"]
   },
   {
@@ -96,7 +96,7 @@
   },
   {
     "name": "design-to-code", "module": "frontend", "agent": "frontend-developer",
-    "reads": ["frontend-architecture.md"], "optional": ["SCR", "PROTO", "AC", "PCMP", "CMP", "TOK", "COPY"],
+    "reads": ["frontend-architecture.md"], "optional": ["SCR", "PROTO", "AC", "PCMP", "CMP", "TOK", "COPY", "system.html"],
     "writes": ["PCMP"], "records": ["finding"]
   },
   {

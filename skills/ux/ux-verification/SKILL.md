@@ -11,9 +11,9 @@ Find out whether the running app is what was approved. Someone who made neither 
 
 - **The running app:** its address, or the command that starts it, from the task or the project's scripts. Without it, the result is
   `blocked`.
-- `AC`, `SCR`, `PROTO`, `COPY`, `CMP`, `TOK` and `PCMP` nodes: optional. In a bug fix, a refactor or an emergency the expected
-  behavior comes from the task, and the approved design from the feature that owns the component: the one whose `PCMP` node
-  lists the changed file.
+- `AC`, `SCR`, `PROTO`, `COPY`, `CMP`, `TOK` and `PCMP` nodes, and `project/system.html`: optional. In a bug fix, a refactor or an
+  emergency the expected behavior comes from the task, and the approved design from the feature that owns the component: the one whose
+  `PCMP` node lists the changed file.
 - Playwright and axe-core of the project. Install nothing. What is missing is "not run, blocked", with the command for a person, such
   as `npm install --save-dev @axe-core/playwright`.
 
@@ -22,10 +22,10 @@ Find out whether the running app is what was approved. Someone who made neither 
 ### Main session: start the review
 
 Start the agent `ux-superpowers:ux-qa` with the name of the feature, the check `ux-verification`, the address or start command and the
-changed files. For a repair, add the expected behavior and the feature that owns the component. In a later round, say that it is one
-and add the findings of the last review, also those recorded as `fixed`, what changed since, and what it did not cover:
-[review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says when to stop. Say nothing about how good
-the result is.
+changed files, and up to three approved screens like it. For a repair, add the expected behavior and the feature that owns the
+component. In a later round, say that it is one and add the findings of the last review, also those recorded as `fixed`, what changed
+since, and what it did not cover: [review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says when to
+stop. Say nothing about how good the result is.
 
 ### Reviewer: check
 
@@ -37,15 +37,16 @@ Stop only an app that you started.
    proves nothing: that is a finding.
 3. **States.** Bring the app into every state of the `SCR` nodes yourself, by answering its requests from the outside: slow, failed,
    refused, empty, long, no connection. For each one open a picture of the app and one of the prototype at the same width. Compare
-   words, order, what is biggest, typeface, color and spacing, and measure the main parts in both. Say what differs. A screen, state
+   words, order, what is biggest, typeface, color and spacing, and measure the main parts in both. A screen, state
    or message that the approved design does not show is at least `major`, also when a criterion asks for it.
-   [Comparing](references/comparing.md) says how to measure, what is no finding, and what a design that came back as a picture proves.
+   [Comparing](references/comparing.md) says how to measure and how to compare with other screens, what is no finding,
+   and what a design that came back as a picture proves.
 4. **Colors and stored pictures,** as described there: `${CLAUDE_PLUGIN_ROOT}/scripts/lib/browser-colors.cjs` lists colors that are no
-   `TOK` value. Compare each picture that a visual test uses with the prototype.
+   `TOK` value. Compare each picture of a visual test with the prototype.
 5. **Widths.** Narrow (360 to 390 pixels), medium (768) and wide (1280 or more), and the narrow one with text at 200%. Look for text
    that is cut off or covered, sideways scrolling and a wide window that is only a stretched phone.
-6. **Keyboard.** Go through each screen without a mouse. The focus is visible on every control, and not lost when the screen
-   changes, also when nobody pressed anything. Changes are announced.
+6. **Keyboard.** Go through each screen without a mouse. The focus is visible on every control, and not lost when the screen changes,
+   also by itself. Changes are announced.
 7. **axe-core** in every state. No violation means "no violation found", never "conforms to WCAG". A result for each criterion is
    the skill `accessibility-review`, if the task asks for it.
 8. **In between.** Press twice. Reload while it works. Let the answer come late, or the request after it fail. Leave the tab and
@@ -66,7 +67,7 @@ covered, and the verdict, as the agent file asks: [example](references/example.m
 
 `ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`.
 
-Each finding, and always the verdict that `ux-qa` gave, also when all tests passed: [recording](references/recording.md) has the
+Each finding, and always its verdict, also when all tests passed: [recording](references/recording.md) has the
 commands. Before you call a feature verified, run `ux status <feature>` and tell the person the open findings, and critical and major
 ones left as they are.
 
@@ -81,4 +82,4 @@ ones left as they are.
 
 - The app does not start, or shows another version than the changed files.
 - A tool is missing. Finish what works without it.
-- The design itself is wrong. Report it as a finding on the design. The agent file says what means `fail`.
+- The design itself is wrong. Report it as a finding on the design.
