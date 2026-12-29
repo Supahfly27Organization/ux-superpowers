@@ -5,9 +5,10 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const { detectStacks, profileOf, scanStacks } = require('../scripts/lib/stack.cjs');
+const stackModule = require('../scripts/lib/stack.cjs');
 const { assertGrowsInProportion, makeProject, quickest } = require('./helpers.cjs');
 
+const { AT_START, BY_HAND, detectStacks, profileOf, scanStacks } = stackModule;
 const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
 const REACT_VITE = { dependencies: { react: '^19.0.0' }, devDependencies: { vite: '^8.0.0' } };
 
@@ -146,6 +147,16 @@ test('the clients of a workspace below the root are found', (t) => {
   ]);
 });
 
+test('the clients of a workspace at the deepest level are found, and a plain folder there still ends the search', (t) => {
+  const p = setup(t, {
+    'src/teams/shop/web/package.json': { workspaces: ['apps/*'] }, 'src/teams/shop/web/apps/till/package.json': REACT_VITE,
+    'src/teams/shop/pnpm/pnpm-workspace.yaml': 'packages: [clients/*]', 'src/teams/shop/pnpm/clients/back/package.json': REACT_VITE,
+    'src/teams/shop/plain/apps/till/package.json': REACT_VITE,
+  });
+  assert.deepEqual(kinds(p.root), [['src/teams/shop/pnpm/clients/back', 'react-vite'], ['src/teams/shop/web/apps/till', 'react-vite']]);
+  assert.equal(scanStacks(p.root).isPartial, false);
+});
+
 test('damaged and strange package.json files are survived, and the command names the damaged one', (t) => {
   const p = setup(t, {
     'docs/ux-superpowers/config.json': { schema: 'ux/config@1' },
@@ -178,6 +189,19 @@ test('no link is followed out of the project, and a loop of links ends', (t) => 
   const { react, vite } = detectStacks(p.root)[0].versions;
   assert.equal(react.resolved, null);
   assert.equal(vite.resolved, '8.4.6');
+});
+
+test('the version of a package that is a link out of the project is not known, and never that of another copy above it', (t) => {
+  const outside = setup(t, { 'react/package.json': { version: '99.0.0' } });
+  const p = setup(t, {
+    'node_modules/react/package.json': { version: '18.3.1' }, 'node_modules/vite/package.json': { version: '8.4.6' },
+    'client/package.json': REACT_VITE, 'client/node_modules/vite/package.json': '{ broken',
+  });
+  fs.symlinkSync(path.join(outside.root, 'react'), path.join(p.root, 'client/node_modules/react'), 'junction');
+  const { react, vite } = detectStacks(p.root)[0].versions;
+  assert.deepEqual([react.resolved, vite.resolved], [null, null]);
+  const { stdout } = spawnSync(process.execPath, [UX, 'stack'], { cwd: p.root, encoding: 'utf8' });
+  assert.doesNotMatch(stdout, /not installed/); // It is, but nobody knows which version.
 });
 
 test('a package.json that is a link out of the project is not read', (t) => {
@@ -216,13 +240,27 @@ test('a project without a package.json has no stacks, and neither has a folder t
 
 test('a search that ends early says so, and has seen the nearest folders', (t) => {
   const p = setup(t, { 'a/deep/er/package.json': REACT_VITE, 'b/package.json': REACT_VITE });
-  const { stacks, isPartial } = scanStacks(p.root, { maxFolders: 3 });
+  const { stacks, isPartial } = scanStacks(p.root, { ...BY_HAND, maxFolders: 3 });
   assert.deepEqual([stacks.map(({ folder }) => folder), isPartial], [['b'], true]);
   assert.equal(scanStacks(p.root).isPartial, false);
-  const late = scanStacks(p.root, { maxMs: 0 });
+  const late = scanStacks(p.root, { ...BY_HAND, maxMs: 0 });
   assert.deepEqual([late.stacks, late.isPartial], [[], true]);
   const root = setup(t, { 'package.json': REACT_VITE }).root;
-  assert.equal(scanStacks(root, { maxMs: 0 }).stacks.length, 1); // The first folder is always searched.
+  assert.equal(scanStacks(root, { ...BY_HAND, maxMs: 0 }).stacks.length, 1); // The first folder is always searched.
+});
+
+test('ux stack searches longer and further than the search that starts a session', (t) => {
+  const p = setup(t, { 'docs/ux-superpowers/config.json': { schema: 'ux/config@1' }, 'client/package.json': REACT_VITE });
+  const limits = [];
+  t.mock.method(stackModule, 'scanStacks', (root, options) => {
+    limits.push(options);
+    return { stacks: [], unreadable: [], isPartial: false };
+  });
+  delete require.cache[require.resolve('../scripts/commands/stack.cjs')];
+  require('../scripts/commands/stack.cjs').stackCommand({ root: p.root, options: {} });
+  delete require.cache[require.resolve('../scripts/commands/stack.cjs')];
+  assert.deepEqual(limits, [BY_HAND]);
+  assert.ok(BY_HAND.maxMs >= 10 * AT_START.maxMs && BY_HAND.maxFolders > AT_START.maxFolders);
 });
 
 /** How often fs looks at a file or folder while run() works. */
@@ -300,7 +338,7 @@ test('ux stack shows the stacks for people and as JSON', (t) => {
   assert.equal(status, 0);
   assert.match(stdout, /^client: React with Vite$/m);
   assert.match(stdout, /react \^19\.0\.0, installed: 19\.3\.1/);
-  assert.match(stdout, /vite \^8\.0\.0, not installed/);
+  assert.match(stdout, /vite \^8\.0\.0, no installed version found/);
   assert.match(stdout, /build: tsc \[31m&& vite build/);
   assert.match(stdout, /profiles\/react-vite\/README\.md/);
   assert.match(stdout, /^shop: Next\.js$/m);
