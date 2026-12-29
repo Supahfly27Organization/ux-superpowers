@@ -4,7 +4,7 @@
 
 Write down first:
 
-- **The page that you would draw without thinking.** For most apps that is a title, a filter, and a column of rows or cards with a
+- **The page that you would draw without thinking.** Mostly a title, a filter, and a column of rows or cards with a
   button at the right.
 - **The tool that the app replaces, copied:** the paper, the board, the old program. What the tool shows stays allowed.
 - **The usual looks:** equal white cards with round corners and soft shadows; a blue or violet button; cream paper with a serif and a
@@ -19,15 +19,15 @@ Ask what people do with the things on this screen, not how often:
 - **They compare, follow or answer them: the facts lead,** in rows or groups. A small picture beside them, of the same kind in
   each row, shows the state. Rows are right here: the idea is how they are grouped, compared and pictured. The colors and shapes
   of the subject, this picture, the typeface and the words carry the character: never a bare table.
-- **They choose, make or arrange them: the thing itself leads.** It is large, with its real sizes, places, order and colors. The
-  facts and the next step stand beside it.
+- **They choose, make or arrange them: the thing itself leads.** The facts and the next step stand beside it. It is as large as
+  their text allows, with its real sizes, places, order and colors.
 
 Both: what they do most here leads. Neither, as in a result, a confirmation or settings: the facts. Decide for each screen.
 
 The person's taste goes first: it may move how much picture there is, but the subject stays recognizable. A product that they like
 is no reason for a usual look.
 
-**A picture earns its place when it answers something faster than words.** Decoration does not. All text that is needed for the
+**A picture earns its place when it answers something faster than words.** Decoration does not. All text needed for the
 next step can be read at first sight, no smaller than the running text.
 
 ## Ideas from three places

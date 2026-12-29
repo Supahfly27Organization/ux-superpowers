@@ -14,8 +14,7 @@ Draw what stands where, in grey, while a change is still cheap.
 - **Where `visual-design` has to choose a look** (a new product without a brand, a redesign that gets a new look), it writes the
   arrangement of the screen that it drew into `behavior.responsive`. Without that, stop and name that skill. For screens and
   windows that no direction shows, derive it from the chosen one, write it there, and name them to the person. How much
-  picture is decided for each screen by [the same test](../visual-design/references/directions.md#how-much-picture). Typefaces,
-  colors and tone come from the chosen direction.
+  picture is decided for each screen by [the same test](../visual-design/references/directions.md#how-much-picture).
 - **`FLOW` and `NAV` nodes:** optional, for the entries and next steps that have to be there.
 - In an existing app, its screens: the new part has to fit in.
 
@@ -64,8 +63,8 @@ In the folder of the feature:
 - `screens.json`: only an arrangement that you derived, in `behavior.responsive`.
 
 Main session: `ux lint <feature>`. Then open each page in a browser and look at every window: is something cut off, covered or
-lost in empty room? Then `ux status <feature>`. If it asks for `ux request <feature> structure`, show the person the pages. Name
-the two or three views to judge first.
+lost in empty room? Then `ux status <feature>`. If it asks for `ux request <feature> structure`, show the person the pages
+or pictures of them. Name the two or three views to judge first.
 
 ## Done when
 
