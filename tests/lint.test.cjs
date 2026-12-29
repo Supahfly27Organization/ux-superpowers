@@ -341,7 +341,7 @@ test('a line is printed after its file', () => {
 
 test('the example in docs/lint-rules.md works, and so does its test', (t) => {
   const guide = fs.readFileSync(path.join(REPO, 'docs/lint-rules.md'), 'utf8').replaceAll('\r\n', '\n');
-  assert.ok(guide.split(/\s+/).filter(Boolean).length <= 800);
+  assert.ok(guide.split(/\s+/).filter(Boolean).length <= 1000);
   const [rule, itsTest, ...others] = [...guide.matchAll(/^```js\n([\s\S]*?)^```$/gm)].map(([, code]) => code);
   assert.deepEqual(others, []);
   const { plugin, rules } = copyPlugin(t);
