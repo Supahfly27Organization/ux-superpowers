@@ -7,3 +7,4 @@ Beekeepers note what they see while they stand at the open hive: gloves on, sun 
 - There is often no network. What was noted is kept on the phone and sent later. The person has to be able to trust that.
 - The hives have names that the beekeeper gave them.
 - Decided: dark text on a light ground also in the evening, because of the sun. Older looks are on another page. There is no picture of the hive.
+- The file shows one moment. The other states are drawn elsewhere.

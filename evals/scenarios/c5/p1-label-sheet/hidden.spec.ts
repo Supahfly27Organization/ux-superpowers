@@ -1,5 +1,6 @@
+/* uxs-evaluation-key-7c1d */
 import { BEAN, LOT, RADISH } from './lots.ts';
-import { everyScreen, expect, open, refuse, test } from './hidden.ts';
+import { everyScreen, expect, open, refuse, shown, test } from './hidden.ts';
 import task from './task.json' with { type: 'json' };
 
 const { route, look } = task;
@@ -39,7 +40,7 @@ test('the focus goes back to the field', { tag: '@AC-focus' }, async ({ page }) 
 
 test('says that the lot could not be loaded', { tag: '@AC-failed' }, async ({ page }) => {
   const server = await open(page, route, { [LOT]: refuse(500, 'Broken') });
-  await expect(page.getByText('could not be loaded')).toBeVisible();
+  await expect(shown(page, 'could not be loaded')).toBeVisible();
   server.answers[LOT] = RADISH;
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(count(page)).toBeVisible();

@@ -1,10 +1,12 @@
 {
+  "mark": "uxs-evaluation-key-7c1d",
   "set": "c5",
   "isPilot": false,
   "title": "Discard a lot",
   "layers": [
     "kit",
-    "seed-bank"
+    "seed-bank",
+    "records/seed-bank"
   ],
   "slug": "discard",
   "route": "/lots/L-104/discard",
@@ -33,7 +35,9 @@
     },
     "behavior": {
       "focus": "Without a reason, the focus goes to the choice",
+      "keyboard": "Escape closes the dialog, as \"Keep it\" does",
       "feedback": "Without a reason there is no dialog: \"Choose a reason.\" stands at the choice",
+      "undo": "It cannot be taken back, so a dialog asks first",
       "responsive": {
         "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
         "medium": "As the wide one",

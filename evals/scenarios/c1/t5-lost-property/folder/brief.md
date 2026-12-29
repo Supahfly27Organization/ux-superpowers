@@ -7,4 +7,4 @@ The lost property office of a town lists what was handed in. People search for t
 - A search without a result is the usual case. The page then offers to leave a description.
 - Used on phones by people who are upset, and at a counter by the staff.
 - Decided: at most 20 results on a page, the newest first. There are no pictures of the things. The word is "claim".
-- The file shows three moments below each other: a search with results, a search without any, and the message after a claim.
+- The file shows three moments below each other: a search with results, a search without any, and the message after a claim. The other states are drawn elsewhere.

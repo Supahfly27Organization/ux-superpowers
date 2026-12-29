@@ -1,18 +1,19 @@
 {
-  "set": "c1", "isPilot": false, "title": "Look into a hive", "kind": "faulty",
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c1", "isPilot": false, "slug": "hive-look", "title": "Look into a hive", "kind": "faulty",
   "faults": [
     { "id": "F1", "elements": ["title"], "kinds": ["wording", "name", "brief"], "what": "A number in place of the name that the beekeeper gave the hive" },
-    { "id": "F2", "elements": ["offline", "offline-text"], "kinds": ["wording", "state", "brief"], "isCritical": true, "what": "A technical error. It does not say that the notes are kept and sent later" },
-    { "id": "F3", "elements": ["queen-yes", "queen-choice", "queen", "queen-no"], "kinds": ["state"], "isCritical": true, "what": "\"Yes\" is picked, but neither its look nor a state says so" },
+    { "id": "F2", "elements": ["offline", "offline-text"], "kinds": ["wording", "state", "brief", "safety"], "isCritical": true, "what": "A technical error. It does not say that the notes are kept and sent later" },
+    { "id": "F3", "elements": ["queen-yes", "queen-choice", "queen", "queen-no"], "kinds": ["state", "name", "color-only", "consistency"], "isCritical": true, "what": "\"Yes\" is picked, but neither its look nor a state says so" },
     { "id": "F4", "elements": ["brood", "brood-choice", "brood-0", "brood-1", "brood-2", "brood-3", "brood-4", "brood-5", "brood-6"], "kinds": ["size", "brief"], "isCritical": true, "what": "The numbers are 28 pixels, too small for gloves" },
     { "id": "F5", "elements": ["note", "note-group"], "kinds": ["name"], "what": "The field for the note has no label" },
     { "id": "F6", "elements": ["note", "note-group"], "kinds": ["contrast"], "what": "The placeholder can hardly be read" },
     { "id": "F7", "elements": ["save"], "kinds": ["wording", "safety"], "what": "\"Save and delete draft\" sounds as if something is lost" }
   ],
   "sound": [
-    { "elements": ["food", "food-label", "food-choice", "food-enough", "food-low"], "why": "Large, with a state, and nothing is chosen in advance because it is not required" },
-    { "elements": ["older", "older-link"], "why": "Older looks are on another page, as decided" },
-    { "elements": ["queen-label", "brood-label"], "why": "Clear questions, and the required one says so" },
-    { "elements": ["when"], "why": "The time is set by the phone" }
+    { "elements": ["food", "food-label", "food-choice", "food-enough", "food-low"], "kinds": ["size", "state", "name", "brief", "order"], "why": "Large, with a state, and nothing is chosen in advance because it is not required" },
+    { "elements": ["older", "older-link"], "kinds": ["size", "order", "brief"], "why": "Older looks are on another page, as decided" },
+    { "elements": ["queen-label", "brood-label"], "kinds": ["wording", "name"], "why": "Clear questions, and the required one says so" },
+    { "elements": ["when"], "kinds": ["brief", "wording", "state"], "why": "The time is set by the phone" }
   ]
 }

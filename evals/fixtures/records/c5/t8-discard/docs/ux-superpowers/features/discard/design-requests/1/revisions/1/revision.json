@@ -1,0 +1,50 @@
+{
+  "schema": "ux/design-revision@1",
+  "feature": "discard",
+  "request": 1,
+  "at": "2026-12-29T12:20:33.399Z",
+  "source": "ux design lTe2qo",
+  "fidelity": "html",
+  "open": [],
+  "files": [
+    {
+      "path": "files/SCR-discard-k3wy--default--wide.html",
+      "sha256": "192d7714b58c14657e338a5e95ea11bdd8328a41c2062c7af467baebdd144f3c"
+    }
+  ],
+  "artboards": {
+    "matched": [
+      {
+        "name": "SCR-discard-k3wy--default--wide",
+        "files": [
+          "files/SCR-discard-k3wy--default--wide.html"
+        ],
+        "fidelity": "html"
+      }
+    ],
+    "missing": [
+      "SCR-discard-k3wy--default--narrow",
+      "SCR-discard-k3wy--default--medium",
+      "SCR-discard-k3wy--loading--narrow",
+      "SCR-discard-k3wy--loading--wide",
+      "SCR-discard-k3wy--empty--narrow",
+      "SCR-discard-k3wy--empty--wide",
+      "SCR-discard-k3wy--error--narrow",
+      "SCR-discard-k3wy--error--wide",
+      "SCR-discard-k3wy--success--narrow",
+      "SCR-discard-k3wy--success--wide",
+      "SCR-discard-k3wy--disabled--narrow",
+      "SCR-discard-k3wy--disabled--wide",
+      "SCR-discard-k3wy--offline--narrow",
+      "SCR-discard-k3wy--offline--wide",
+      "SCR-discard-k3wy--destructive-action--narrow",
+      "SCR-discard-k3wy--destructive-action--wide"
+    ],
+    "duplicate": [],
+    "unknown": []
+  },
+  "outside": [],
+  "absent": [],
+  "renamed": [],
+  "leftOut": []
+}

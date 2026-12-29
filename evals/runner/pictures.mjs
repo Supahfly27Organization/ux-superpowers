@@ -1,4 +1,4 @@
-// Draws the screens of C1 at three widths, once, for both sides: node pictures.mjs <screen.html> <folder>. Runs in the folder with the packages.
+// Draws a screen of C1 at three widths, once, for both sides: node pictures.mjs <screen.html> <folder>. Runs in the folder with the packages.
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -13,7 +13,7 @@ try {
     // The window gets as high as the page. Otherwise what sticks to its edge would lie in the middle of the picture.
     const height = await tab.evaluate(() => document.documentElement.scrollHeight);
     await tab.setViewportSize({ width, height: Math.max(800, height) });
-    await tab.screenshot({ path: path.join(folder, `${width}.png`) });
+    await tab.screenshot({ path: path.join(folder, `default-${width}.png`) });
     await tab.close();
   }
 } finally {

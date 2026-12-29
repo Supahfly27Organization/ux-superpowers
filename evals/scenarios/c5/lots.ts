@@ -1,3 +1,4 @@
+/* uxs-evaluation-key-7c1d */
 /** The seed lots that the hidden tests use. They differ from those in the app that the agent gets. */
 export const RADISH = {
   id: 'L-104', name: 'Black Radish', shelf: 'A2', grams: 340, viability: 74, origin: 'Upper Thornfield', harvested: '2023-09-18',

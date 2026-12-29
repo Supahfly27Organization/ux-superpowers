@@ -1,3 +1,4 @@
+/* uxs-evaluation-key-7c1d */
 import { useEffect, useRef, useState } from 'react';
 import { useTexts } from '../app/texts.ts';
 import { useRequest } from '../app/useRequest.ts';

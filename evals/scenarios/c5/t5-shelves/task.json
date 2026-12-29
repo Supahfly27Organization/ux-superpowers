@@ -1,10 +1,12 @@
 {
+  "mark": "uxs-evaluation-key-7c1d",
   "set": "c5",
   "isPilot": false,
   "title": "Shelves",
   "layers": [
     "kit",
-    "seed-bank"
+    "seed-bank",
+    "records/seed-bank"
   ],
   "slug": "shelves",
   "route": "/shelves",
@@ -35,7 +37,16 @@
       }
     },
     "behavior": {
+      "focus": {
+        "notApplicable": "No action opens, covers or closes anything"
+      },
+      "keyboard": {
+        "notApplicable": "There is nothing to press but \"Try again\", which the browser handles"
+      },
       "feedback": "The numbers stand at the right edge of their column, so that they can be compared. A shelf without a free place says \"Full\" in place of 0",
+      "undo": {
+        "notApplicable": "Nothing is changed here"
+      },
       "responsive": {
         "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
         "medium": "As the wide one",

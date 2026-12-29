@@ -21,7 +21,7 @@ Written by `node evals/runner/run.cjs report`. Do not edit it. The rules are in 
 | C6, component-development and frontend-performance | 0 | not run | - |
 | C7, wireframe-design | 0 | not run | - |
 
-Only a set that passed may be called evaluated. C8 describes its four tasks and proves nothing beyond them.
+Only C1 and C5 can make a skill "evaluated", when they passed. C8 describes its four tasks and proves nothing beyond them. The set find-skill says something about names and descriptions, and nothing about what a skill does.
 
 ## Cases of behavior
 
@@ -51,5 +51,7 @@ Only a set that passed may be called evaluated. C8 describes its four tasks and 
 None.
 
 ## All runs
+
+New tokens are those that were sent for the first time or written. Tokens read again come from the store of the service and count far less. "Known by" says where the figures come from.
 
 None yet.

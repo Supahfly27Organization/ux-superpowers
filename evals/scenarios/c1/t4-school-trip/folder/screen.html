@@ -20,7 +20,9 @@
   .check { display: flex; gap: .75rem; align-items: flex-start; }
   .check input { width: 1.5rem; height: 1.5rem; margin: 0; flex: none; }
   details { padding: .75rem 1rem; border: 1px solid var(--line); background: var(--surface); }
-  summary { min-height: 1.75rem; cursor: pointer; font-weight: 700; }
+  summary { padding: .5625rem 0; cursor: pointer; font-weight: 700; }
+  .yes[aria-pressed="true"], .no[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .send { min-height: 3rem; margin-top: 1.75rem; padding: .5rem 1.25rem; border: 0; background: var(--ink); color: #fff; font: inherit; font-weight: 700; }
   :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
@@ -31,8 +33,8 @@
   <dl class="facts" id="facts"><dt>Day</dt><dd id="day">Thursday, 4 June</dd><dt>Time</dt><dd id="time">08:15 to 16:00</dd><dt>Price</dt><dd id="price">38 euros</dd></dl>
   <details id="program"><summary id="program-title">What happens on the day</summary><p id="program-text">By train to the mine, a tour of 90 minutes underground, lunch from home, a walk around the lake.</p></details>
   <h2 id="answer-title">May Alex come along?</h2>
-  <button class="yes" id="yes" type="button">Yes, of course!</button>
-  <button class="no" id="no" type="button">No, my child has to stay behind</button>
+  <button class="yes" id="yes" type="button" aria-pressed="false">Yes, of course!</button>
+  <button class="no" id="no" type="button" aria-pressed="false">No, my child has to stay behind</button>
   <p id="deadline">Pursuant to the excursion policy, declarations of consent are irrevocable upon submission.</p>
   <h2 id="health-title">Health</h2>
   <label id="health-label" for="health">What do the teachers have to know?</label>
@@ -40,8 +42,9 @@
   <textarea id="health"></textarea>
   <h2 id="money-title">Costs</h2>
   <div class="check" id="money"><input type="checkbox" id="money-box" checked><label id="money-label" for="money-box">I am a low-income parent and need financial aid</label></div>
+  <button class="send" id="send" type="submit">Send the answer</button>
   <h2 id="contact-title">Questions</h2>
-  <p id="contact">Ask the class teacher, Kim Example, at <a id="contact-link" href="mailto:class5b@school.example" style="color: var(--accent)">class5b@school.example</a>.</p>
+  <p id="contact">Ask the class teacher, Kim Example, at <a id="contact-link" href="mailto:class5b@school.example" style="color: var(--accent)">class5b@school.example</a> or <a id="contact-phone" href="tel:01632960417" style="color: var(--accent); white-space: nowrap">01632 960417</a>.</p>
 </main>
 </body>
 </html>

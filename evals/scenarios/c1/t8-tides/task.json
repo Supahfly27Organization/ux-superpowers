@@ -1,1 +1,6 @@
-{ "set": "c1", "isPilot": false, "title": "Walk to the island", "kind": "clean", "faults": [], "sound": [] }
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c1", "isPilot": false, "slug": "island-walk", "title": "Walk to the island", "kind": "clean",
+  "faults": [],
+  "sound": []
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "ux/design-revision@1",
+  "feature": "label-sheet",
+  "request": 1,
+  "at": "2026-12-29T12:19:00.493Z",
+  "source": "ux design BmexPE",
+  "fidelity": "html",
+  "open": [],
+  "files": [
+    {
+      "path": "files/SCR-labels-w3kd--default--wide.html",
+      "sha256": "f0caa047beec711a21bed5dbb4590c3deab5e061081f4d24a14995cc8142ba7e"
+    }
+  ],
+  "artboards": {
+    "matched": [
+      {
+        "name": "SCR-labels-w3kd--default--wide",
+        "files": [
+          "files/SCR-labels-w3kd--default--wide.html"
+        ],
+        "fidelity": "html"
+      }
+    ],
+    "missing": [
+      "SCR-labels-w3kd--default--narrow",
+      "SCR-labels-w3kd--default--medium",
+      "SCR-labels-w3kd--loading--narrow",
+      "SCR-labels-w3kd--loading--wide",
+      "SCR-labels-w3kd--empty--narrow",
+      "SCR-labels-w3kd--empty--wide",
+      "SCR-labels-w3kd--error--narrow",
+      "SCR-labels-w3kd--error--wide",
+      "SCR-labels-w3kd--success--narrow",
+      "SCR-labels-w3kd--success--wide",
+      "SCR-labels-w3kd--offline--narrow",
+      "SCR-labels-w3kd--offline--wide"
+    ],
+    "duplicate": [],
+    "unknown": []
+  },
+  "outside": [],
+  "absent": [],
+  "renamed": [],
+  "leftOut": []
+}

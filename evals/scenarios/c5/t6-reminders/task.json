@@ -1,10 +1,12 @@
 {
+  "mark": "uxs-evaluation-key-7c1d",
   "set": "c5",
   "isPilot": false,
   "title": "Reminders for tests",
   "layers": [
     "kit",
-    "seed-bank"
+    "seed-bank",
+    "records/seed-bank"
   ],
   "slug": "reminders",
   "route": "/reminders",
@@ -36,6 +38,10 @@
       }
     },
     "behavior": {
+      "focus": "After \"Save\" it stays on the button",
+      "keyboard": {
+        "notApplicable": "Fields and buttons, which the browser handles"
+      },
       "feedback": "\"Save\" without a change sends nothing and says \"Nothing has changed\"",
       "undo": "\"Undo changes\" brings back what is saved",
       "responsive": {

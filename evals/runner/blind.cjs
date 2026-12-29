@@ -2,8 +2,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { sha256 } = require('../../scripts/lib/hash.cjs');
-const { writeFile } = require('./files.cjs');
+const { sha256, writeFile } = require('./files.cjs');
+const { placesOf } = require('./places.cjs');
 const { plan } = require('./plan.cjs');
 
 // Pictures of both sides for people, under the names A and B. The key lies in another file, which they open when their choices are written
@@ -11,10 +11,11 @@ const { plan } = require('./plan.cjs');
 
 /** Gives {folder, keyFile, pairs}. Only runs with pictures of both sides are in it. */
 function makeBlind(set, { store, work }) {
-  const folder = path.join(work, 'blind', set);
-  const keyFile = path.join(work, `blind-key-${set}.json`);
+  const { office } = placesOf(work);
+  const folder = path.join(office, 'blind', set);
+  const keyFile = path.join(office, `blind-key-${set}.json`);
   const found = store.all().filter((run) => run.set === set && !run.isPilot && run.status === 'done')
-    .map((run) => ({ ...run, from: path.join(work, 'grading', run.name, 'hidden/pictures') })).filter(({ from }) => fs.existsSync(from));
+    .map((run) => ({ ...run, from: path.join(office, 'grading', run.name, 'hidden/pictures') })).filter(({ from }) => fs.existsSync(from));
   const key = {};
   fs.rmSync(folder, { recursive: true, force: true });
   for (const run of found) {

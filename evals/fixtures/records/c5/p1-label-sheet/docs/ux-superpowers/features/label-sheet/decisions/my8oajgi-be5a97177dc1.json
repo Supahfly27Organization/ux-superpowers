@@ -1,0 +1,28 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "label-sheet",
+  "checkpoint": "design",
+  "covers": {
+    "CMP-label-sheet-aaa2": {
+      "own": "31d5d4330bd3f7297edee9b77864d77ecc17ac56bcf8ffa85ce0806b910dd589",
+      "deps": {
+        "SCR-labels-w3kd": "abbe01ba6796461f69b4dc5a9a1141a5c1d72ca9ff778f1ef13a77ae59e4e4b0"
+      }
+    },
+    "PROTO-label-sheet-aaa2": {
+      "own": "51e3e56f47b39a473a8e2ab9103c4a1437bc2c4147c4cdc87e3aeb9d15393467",
+      "deps": {
+        "SCR-labels-w3kd": "abbe01ba6796461f69b4dc5a9a1141a5c1d72ca9ff778f1ef13a77ae59e4e4b0",
+        "CMP-label-sheet-aaa2": "31d5d4330bd3f7297edee9b77864d77ecc17ac56bcf8ffa85ce0806b910dd589"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T12:19:01.468Z",
+  "request": "jqbtl5"
+}

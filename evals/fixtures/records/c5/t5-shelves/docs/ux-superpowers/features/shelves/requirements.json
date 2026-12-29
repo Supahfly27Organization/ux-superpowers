@@ -1,0 +1,12 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "REQ-shelves-aaa2",
+      "kind": "REQ",
+      "title": "A person can see which shelves are too warm, and how many places are free",
+      "deps": [],
+      "text": "A person can see which shelves are too warm, and how many places are free."
+    }
+  ]
+}

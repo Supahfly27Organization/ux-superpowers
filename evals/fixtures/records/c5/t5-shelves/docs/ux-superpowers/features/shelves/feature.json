@@ -1,0 +1,25 @@
+{
+  "schema": "ux/feature@1",
+  "slug": "shelves",
+  "title": "Shelves",
+  "changeType": "feature",
+  "sources": [
+    "src/shelves/Shelves.*"
+  ],
+  "documents": [
+    {
+      "id": "DOC-brief-aaa2",
+      "kind": "brief",
+      "path": "docs/ux-superpowers/features/shelves/brief.md",
+      "deps": []
+    },
+    {
+      "id": "DOC-blueprint-aaa2",
+      "kind": "blueprint",
+      "path": "docs/ux-superpowers/features/shelves/blueprint.md",
+      "deps": [
+        "DOC-brief-aaa2"
+      ]
+    }
+  ]
+}

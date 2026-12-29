@@ -3,10 +3,10 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { EVALS, LIMITS, hashOfAll, hashFolder, readJson, writeFile } = require('./files.cjs');
+const { EVALS, LIMITS, REPOSITORY, hashOfAll, hashFolder, readJson, sha256, writeFile } = require('./files.cjs');
 
 // What is kept: evals/results/runs/<id>/ with run.json, message.md, the files that the agent wrote, and grade.json. All of it is committed,
-// so that everybody can grade again. evals/results/tmp/ is only for this computer.
+// after each batch, so that everybody can grade again and nobody can drop a run without a trace. evals/results/tmp/ is only for this computer.
 
 /** Everything that must not change after the first run. */
 const FROZEN = ['scenarios', 'fixtures', 'runner'];
@@ -15,12 +15,11 @@ const frozenFile = path.join(EVALS, 'frozen.json');
 /** The rules in README.md, from the heading "The rules" to the end of its part. */
 const rulesText = (readme = fs.readFileSync(path.join(EVALS, 'README.md'), 'utf8')) => /^## The rules$[^]*?(?=^## )/m.exec(readme.replaceAll('\r\n', '\n'))?.[0] ?? '';
 function hashFrozen() {
-  const { sha256 } = require('../../scripts/lib/hash.cjs');
   const files = Object.fromEntries(FROZEN.flatMap((folder) => Object.entries(hashFolder(path.join(EVALS, folder))).map(([rel, hash]) => [`${folder}/${rel}`, hash])));
   return { ...files, 'README.md, The rules': sha256(rulesText()) };
 }
 const readFrozen = () => readJson(frozenFile);
-/** The files that differ from the frozen ones. */
+/** The files that differ from the frozen ones. While there are any, nothing is prepared, graded or reported. */
 function changedSinceFrozen() {
   const { files } = readFrozen();
   const now = hashFrozen();
@@ -57,7 +56,7 @@ function withoutPlaces(text, { folder, kit, work }) {
     const start = /^[a-z]:$/i.test(first) ? `(?:${first}|/${first[0]}(?=/))` : literal(first);
     return new RegExp(`${[start, ...rest.map(literal)].join('(?:\\\\{1,4}|/)')}(?![\\w-])`, /^[a-z]:$/i.test(first) ? 'gi' : 'g');
   };
-  const places = [[folder, '.'], [kit, '<kit>'], [work, '<work>'], [os.homedir(), '~']];
+  const places = [[folder, '.'], [kit, '<kit>'], [work, '<work>'], [work && `${work}-plugin`, '<plugin>'], [work && `${work}-office`, '<office>'], [REPOSITORY, '<repository>'], [os.homedir(), '~']];
   return places.filter(([place]) => place && place.length > 3).reduce((clean, [place, name]) => clean.replace(patternOf(place), () => name), text);
 }
 

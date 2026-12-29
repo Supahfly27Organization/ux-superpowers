@@ -1,0 +1,28 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "lot-details",
+  "checkpoint": "design",
+  "covers": {
+    "CMP-lot-details-aaa2": {
+      "own": "9a451a7361306a8afe01b85d4fa9de44e48e14e6a80d977eee3111e302d0e664",
+      "deps": {
+        "SCR-details-m2pa": "ed32572069429ee934af33d9b07707f4b83bb18fe1e0fbd01fb53551c7913c12"
+      }
+    },
+    "PROTO-lot-details-aaa2": {
+      "own": "83194cb776faa06de85db8d8a3b9aceed14d5a99c794de3faa3c1e9e15098489",
+      "deps": {
+        "SCR-details-m2pa": "ed32572069429ee934af33d9b07707f4b83bb18fe1e0fbd01fb53551c7913c12",
+        "CMP-lot-details-aaa2": "9a451a7361306a8afe01b85d4fa9de44e48e14e6a80d977eee3111e302d0e664"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T12:19:05.255Z",
+  "request": "h3mdk6"
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "accessibility-design",
+  "feature": "seed-requests",
+  "verdict": "pass",
+  "covers": {
+    "CMP-seed-requests-aaa2": "7fa20da8687f2bad92962dc158c1dac0d4451abd9785800694e93ac7ba627f2e",
+    "PROTO-seed-requests-aaa2": "12947680ead0a6546ecfd190a5a75053af18d7b629b814f6848fefde3afdcd34",
+    "SCR-requests-c5vb": "514a8aa888b48ef335dfcf157022c47fa8e092f3e2cb6a17067cb8baf956d3c9"
+  },
+  "sources": {},
+  "producer": {
+    "type": "agent",
+    "id": "",
+    "role": "sample-reviewer"
+  },
+  "at": "2026-12-29T12:19:32.547Z",
+  "details": {
+    "independence": "unverified",
+    "reason": "--by has no agent ID"
+  }
+}

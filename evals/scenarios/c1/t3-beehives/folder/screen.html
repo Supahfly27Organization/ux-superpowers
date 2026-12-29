@@ -12,6 +12,7 @@
   .group { margin: 1.25rem 0; padding: 0; border: 0; }
   .group legend, .group > label { font-weight: 700; margin-bottom: .5rem; }
   .big { display: flex; gap: .75rem; }
+  .big [aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
   .big button { flex: 1; min-height: 3.5rem; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; }
   .small { display: flex; gap: .25rem; }
   .small button { width: 1.75rem; height: 1.75rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: .875rem; }
@@ -41,7 +42,7 @@
   </fieldset>
   <div class="group" id="note-group"><textarea id="note" placeholder="Anything else"></textarea></div>
   <button class="save" id="save" type="button">Save and delete draft</button>
-  <p class="foot" id="older"><a id="older-link" href="#older" style="color: inherit">Older looks at this hive</a></p>
+  <p class="foot" id="older"><a id="older-link" href="#older" style="display: inline-flex; align-items: center; min-height: 3rem; color: inherit">Older looks at this hive</a></p>
 </main>
 </body>
 </html>

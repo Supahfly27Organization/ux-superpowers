@@ -1,10 +1,12 @@
 {
+  "mark": "uxs-evaluation-key-7c1d",
   "set": "c5",
   "isPilot": false,
   "title": "Lots to grow again",
   "layers": [
     "kit",
-    "seed-bank"
+    "seed-bank",
+    "records/seed-bank"
   ],
   "slug": "to-grow-again",
   "route": "/grow-again",
@@ -37,7 +39,14 @@
       }
     },
     "behavior": {
+      "focus": "The choice keeps the focus while the list changes",
+      "keyboard": {
+        "notApplicable": "A choice and a button, which the browser handles"
+      },
       "feedback": "The choice \"Shelf\" offers \"All shelves\" and each shelf that has a lot, once, in order. It changes the list at once",
+      "undo": {
+        "notApplicable": "Nothing is changed here"
+      },
       "responsive": {
         "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
         "medium": "As the wide one",

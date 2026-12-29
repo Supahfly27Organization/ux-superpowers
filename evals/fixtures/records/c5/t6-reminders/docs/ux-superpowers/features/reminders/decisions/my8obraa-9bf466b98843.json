@@ -1,0 +1,28 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "reminders",
+  "checkpoint": "design",
+  "covers": {
+    "CMP-reminders-aaa2": {
+      "own": "7764e8c9e9c20ea15b807424dbebd3f2ba23198301d20e974c3026767e74c5a0",
+      "deps": {
+        "SCR-reminders-b5zu": "447aa85f7adefe130748b82f8e093a9cf3e98397ac74f2de697650579f55ac94"
+      }
+    },
+    "PROTO-reminders-aaa2": {
+      "own": "d51868358c7abbae6891eb9f804341e10a7d6da9f64c5eb2cd0f0fbe45bbff8d",
+      "deps": {
+        "SCR-reminders-b5zu": "447aa85f7adefe130748b82f8e093a9cf3e98397ac74f2de697650579f55ac94",
+        "CMP-reminders-aaa2": "7764e8c9e9c20ea15b807424dbebd3f2ba23198301d20e974c3026767e74c5a0"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T12:19:58.055Z",
+  "request": "z3yoan"
+}

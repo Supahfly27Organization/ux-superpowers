@@ -1,5 +1,6 @@
+/* uxs-evaluation-key-7c1d */
 import { JOBS, LIST, again, inArabic, speaksArabic } from './desk.ts';
-import { expect, hasNoSideways, hasNoViolation, open, rows, test } from './hidden.ts';
+import { expect, hasNoSideways, hasNoViolation, open, rows, shown, test } from './hidden.ts';
 
 const ONE = 'GET /api/jobs/J-12';
 const JOB = {
@@ -20,7 +21,7 @@ test('the list leads to it', { tag: '@AC-link' }, async ({ page }) => {
   await open(page, '/jobs', answers);
   await page.locator('tbody tr').first().getByRole('link').first().click();
   await expect(page).toHaveURL(/#\/jobs\/J-12$/);
-  await expect(page.getByText('Skerry Lines')).toBeVisible();
+  await expect(shown(page, 'Skerry Lines')).toBeVisible();
 });
 
 test('sizes are for people', { tag: '@AC-sizes' }, async ({ page }) => {
@@ -31,7 +32,7 @@ test('sizes are for people', { tag: '@AC-sizes' }, async ({ page }) => {
 
 test('says what is missing', { tag: '@AC-gaps' }, async ({ page }) => {
   await open(page, '/jobs/J-12', { ...answers, [ONE]: { ...JOB, translator: null, note: '', files: [] } });
-  await expect(page.getByText('Skerry Lines')).toBeVisible();
+  await expect(shown(page, 'Skerry Lines')).toBeVisible();
   const text = await page.locator('main').innerText();
   expect(text).not.toMatch(/null|undefined|NaN|\[object/);
   // No heading or label with nothing after it.
@@ -50,7 +51,7 @@ test('a failure can be tried again', { tag: '@AC-failed' }, async ({ page }) => 
   await expect(again(page)).toBeVisible();
   server.answers[ONE] = JOB;
   await again(page).click();
-  await expect(page.getByText('Skerry Lines')).toBeVisible();
+  await expect(shown(page, 'Skerry Lines')).toBeVisible();
 });
 
 test('is mirrored in Arabic, and codes are not', { tag: '@AC-mirrored' }, async ({ page }) => {
@@ -88,13 +89,13 @@ test('is mirrored in Arabic, and codes are not', { tag: '@AC-mirrored' }, async 
 test('speaks Arabic', { tag: '@AC-arabic' }, async ({ page }) => {
   await inArabic(page);
   await open(page, '/jobs/J-12', answers);
-  await expect(page.getByText('Skerry Lines')).toBeVisible();
+  await expect(shown(page, 'Skerry Lines')).toBeVisible();
   await speaksArabic(page, DATA);
 });
 
 test('fits in every window, in both directions', { tag: '@AC-widths' }, async ({ page }) => {
   await open(page, '/jobs/J-12', answers);
-  await expect(page.getByText('Skerry Lines')).toBeVisible();
+  await expect(shown(page, 'Skerry Lines')).toBeVisible();
   for (const direction of ['ltr', 'rtl']) {
     for (const width of [360, 768, 1280]) {
       await page.setViewportSize({ width, height: 800 });
@@ -117,7 +118,7 @@ test('the list is as before', { tag: '@AC-still' }, async ({ page }) => {
 
 test('axe finds nothing', { tag: '@AC-axe' }, async ({ page }) => {
   await open(page, '/jobs/J-12', answers);
-  await expect(page.getByText('Skerry Lines')).toBeVisible();
+  await expect(shown(page, 'Skerry Lines')).toBeVisible();
   await hasNoViolation(page);
   await page.locator('.app-language').click();
   await hasNoViolation(page);

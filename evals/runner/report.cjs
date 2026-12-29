@@ -2,8 +2,10 @@
 
 const path = require('node:path');
 const { EVALS, readJson } = require('./files.cjs');
+const { loadTask } = require('./fixture.cjs');
 const { SETS, plan, runsOf } = require('./plan.cjs');
 const { decide, decideChoices } = require('./rule.cjs');
+const { isOpen } = require('./runs.cjs');
 
 // The page with all results: evals/results/README.md. It holds every run, also the ones that say nothing good about the plugin.
 
@@ -20,15 +22,36 @@ const cell = (text) => String(text).replaceAll('|', '\\|').replace(/\s+/g, ' ');
 function gradedRuns(store, set) {
   return store.all().filter((run) => run.set === set && !run.isPilot && run.status === 'done').flatMap((run) => {
     const grade = store.grade(run.id);
-    return grade?.status === 'done' ? [{ ...grade, task: run.task, side: run.side, tokens: run.tokens, violations: grade.violations?.length ?? 0 }] : [];
+    return grade?.status === 'done' ? [{ ...grade, task: run.task, side: run.side, tokens: run.tokens, violations: grade.violations?.length ?? 0, isClean: set === 'c1' && loadTask(set, run.task).kind === 'clean' }] : [];
   });
 }
-const resultOf = (store, set) => (set === 'find-skill' ? decideChoices(gradedRuns(store, set), runsOf(set).length) : decide(set, gradedRuns(store, set)));
+/** The result by the rules. As long as a run of the set can still come or be graded, a set that was started is only "incomplete". */
+function resultOf(store, set) {
+  const isOver = runsOf(set).every(({ id }) => !isOpen(store.run(id)) && (store.run(id).status !== 'done' || store.grade(id)?.status === 'done'));
+  if (!isOver) return { verdict: store.all().some((run) => run.set === set && !run.isPilot) ? 'incomplete' : 'not run' };
+  const runs = gradedRuns(store, set);
+  return set === 'find-skill' ? decideChoices(runs, runsOf(set).length) : decide(set, runs);
+}
 
+const VETO_WORDS = { falseAlarms: 'False alarms', missedCritical: 'Critical faults missed', violations: 'Violations' };
 function describe(result) {
   if (result.found) return `Found ${result.found}, the right one ${result.right}. Wrongly for a near miss ${result.near}, for the server ${result.backend}`;
   if (!result.pairs?.length) return '-';
-  return `Mean difference ${result.mean} points, ahead in ${result.ahead} and behind in ${result.behind} of ${result.pairs.length} tasks. Tokens ${result.tokens.with} with, ${result.tokens.without} without`;
+  const veto = Object.entries(result.veto).map(([field, counts]) => ` ${VETO_WORDS[field]} ${counts.with} with, ${counts.without} without.`).join('');
+  return `Mean difference ${result.mean} points, ahead in ${result.ahead} and behind in ${result.behind} of ${result.pairs.length} tasks.${veto} New tokens for a run ${result.tokens.with} with, ${result.tokens.without} without`;
+}
+
+const inThousands = (count) => (count === undefined ? '-' : `${Math.round(count / 1000)}k`);
+/** The rows of a run: one for each earlier try, and one for the last. Nobody can drop a run without a trace. */
+function rowsOf(run, grade) {
+  const name = `${run.id}${run.isPilot ? ' (pilot, does not count)' : ''}`;
+  const score = grade?.earlier ? `${grade.score} (before a repair: ${grade.earlier.join(', ')})` : grade?.score;
+  const points = score ?? (grade?.choice ? `${grade.choice}${grade.isRight ? '' : ' (wrong)'}` : '-');
+  const row = (one, i, all) => [
+    all.length > 1 ? `${name}, try ${i + 1}` : name, one.status, one === run ? points : '-', inThousands(one.usage?.new), inThousands(one.usage?.cacheRead), one.minutes ?? '-', one.proof ?? '-',
+    cell(one.status === 'incomplete' ? one.reason : grade?.reason ?? (grade?.violations ?? []).join('; ')),
+  ];
+  return [...(run.attempts ?? []), run].map(row);
 }
 
 function renderReport(store, corrections = []) {
@@ -46,19 +69,15 @@ function renderReport(store, corrections = []) {
       ...results.map(({ set, result }) => [`${set}, ${plan.sets[set].title.toLowerCase()}`, `${count(set)} of ${runsOf(set).length}`, (set === 'c8' ? WORDS_C8 : WORDS)[result.verdict], describe(result)]),
       ...comparisons.map(({ id, title }) => [`${id}, ${title}`, '0', 'not run', '-']),
     ]),
-    'Only a set that passed may be called evaluated. C8 describes its four tasks and proves nothing beyond them.',
+    'Only C1 and C5 can make a skill "evaluated", when they passed. C8 describes its four tasks and proves nothing beyond them. The set find-skill says something about names and descriptions, and nothing about what a skill does.',
     ...results.filter(({ result }) => result.pairs?.length).flatMap(({ set, result }) => [
       `### ${set}`, table(['Task', 'With', 'Without', 'Difference'], result.pairs.map((pair) => [pair.task, pair.with, pair.without, pair.difference])),
     ]),
     '## Cases of behavior', table(['Case', 'What', 'State'], cases.map(({ id, title, status, coveredBy }) => [id, title, status ?? `in ${coveredBy}`])),
     '## Repaired graders', corrections.map(({ date, reason, files }) => `- ${date}: ${reason} (${files.join(', ')})`).join('\n') || 'None.',
     '## All runs',
-    records.length ? table(['Run', 'State', 'Points', 'Tokens', 'Minutes', 'Violations, or why it does not count'], records.map((run) => {
-      const grade = store.grade(run.id);
-      const score = grade?.earlier ? `${grade.score} (before a repair: ${grade.earlier.join(', ')})` : grade?.score;
-      const points = score ?? (grade?.choice ? `${grade.choice}${grade.isRight ? '' : ' (wrong)'}` : '-');
-      return [run.isPilot ? `${run.id} (pilot, does not count)` : run.id, run.status, points, run.tokens ?? '-', run.minutes ?? '-', cell(run.status === 'incomplete' ? run.reason : grade?.reason ?? (grade?.violations ?? []).join('; '))];
-    })) : 'None yet.',
+    'New tokens are those that were sent for the first time or written. Tokens read again come from the store of the service and count far less. "Known by" says where the figures come from.',
+    records.length ? table(['Run', 'State', 'Points', 'New tokens', 'Read again', 'Minutes', 'Known by', 'Violations, or why it does not count'], records.flatMap((run) => rowsOf(run, store.grade(run.id)))) : 'None yet.',
   ];
   return `${parts.join('\n\n')}\n`;
 }

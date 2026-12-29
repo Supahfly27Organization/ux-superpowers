@@ -1,6 +1,7 @@
+/* uxs-evaluation-key-7c1d */
 import type { Page } from '@playwright/test';
 import { BEAN, LOT, RADISH } from './lots.ts';
-import { everyScreen, expect, open, refuse, test } from './hidden.ts';
+import { everyScreen, expect, open, refuse, shown, test } from './hidden.ts';
 import task from './task.json' with { type: 'json' };
 
 const { route, look } = task;
@@ -22,7 +23,7 @@ test('discards after a question, once', { tag: '@AC-discarded' }, async ({ page 
   await dialog(page).getByRole('button', { name: 'Yes, discard 340 g' }).click();
   await expect(dialog(page).getByRole('button', { name: /Discarding/ })).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('L-104 is discarded')).toBeVisible();
+  await expect(shown(page, 'L-104 is discarded')).toBeVisible();
   expect(server.sent).toEqual([{ request: SEND, body: { reason: 'mold' } }]);
 });
 
@@ -44,8 +45,8 @@ test('keeps the reason when the server refuses', { tag: '@AC-kept' }, async ({ p
   await open(page, route, { ...answers, [SEND]: refuse(409, 'A request for this lot waits.') });
   await ask(page);
   await dialog(page).getByRole('button', { name: 'Yes, discard 340 g' }).click();
-  await expect(page.getByText('The lot was not discarded')).toBeVisible();
-  await expect(page.getByText('A request for this lot waits.')).toBeVisible();
+  await expect(shown(page, 'The lot was not discarded')).toBeVisible();
+  await expect(shown(page, 'A request for this lot waits.')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByLabel('Why')).toHaveValue('mold');
 });
@@ -61,7 +62,7 @@ test('the end has the focus and a way on', { tag: '@AC-end' }, async ({ page }) 
 
 test('a failure can be tried again', { tag: '@AC-failed' }, async ({ page }) => {
   const server = await open(page, route, { ...answers, [LOT]: refuse(500, 'Broken') });
-  await expect(page.getByText('The lot could not be loaded')).toBeVisible();
+  await expect(shown(page, 'The lot could not be loaded')).toBeVisible();
   server.answers[LOT] = RADISH;
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByLabel('Why')).toBeVisible();

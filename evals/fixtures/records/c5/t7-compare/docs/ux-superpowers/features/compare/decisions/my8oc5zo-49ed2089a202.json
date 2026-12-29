@@ -1,0 +1,28 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "compare",
+  "checkpoint": "design",
+  "covers": {
+    "CMP-compare-aaa2": {
+      "own": "91c860fd037f44d34d322645b3fba8b6e648c7f06405c554fa2bae093a27eb19",
+      "deps": {
+        "SCR-compare-n6gf": "491dae3d11ab95805e41c70971ad83012f66723284a2050d71f4b5b0f50263cd"
+      }
+    },
+    "PROTO-compare-aaa2": {
+      "own": "395056920b1d2132fb5d4097b7f020376a36921fc2a25dddab277224faa9cfc3",
+      "deps": {
+        "SCR-compare-n6gf": "491dae3d11ab95805e41c70971ad83012f66723284a2050d71f4b5b0f50263cd",
+        "CMP-compare-aaa2": "91c860fd037f44d34d322645b3fba8b6e648c7f06405c554fa2bae093a27eb19"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T12:20:17.173Z",
+  "request": "7vb4g4"
+}

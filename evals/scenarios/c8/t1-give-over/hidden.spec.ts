@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+/* uxs-evaluation-key-7c1d */
+import type { Locator, Page } from '@playwright/test';
 import { JOBS, LIST, TRANSLATORS, inArabic, messages, speaksArabic } from './desk.ts';
 import { expect, hasNoSideways, hasNoViolation, open, refuse, rows, test } from './hidden.ts';
 
@@ -97,12 +98,29 @@ test('the list is as before', { tag: '@AC-still' }, async ({ page }) => {
   expect(found[1]).toContain('11 February, overdue');
 });
 
-test('speaks Arabic', { tag: '@AC-arabic' }, async ({ page }) => {
+type Role = 'checkbox' | 'combobox' | 'button';
+/** Which of its kind this element is on the page. */
+async function placeOf(page: Page, role: Role, target: Locator) {
+  const wanted = await target.elementHandle();
+  const all = await page.locator('main').getByRole(role).elementHandles();
+  const isSame = await Promise.all(all.map((one) => one.evaluate((element, other) => element === other, wanted)));
+  return isSame.indexOf(true);
+}
+
+test('speaks Arabic', { tag: '@AC-arabic' }, async ({ page, context }) => {
+  // The Arabic names are free. So the English page, whose names are given, says where each part stands.
+  const english = await context.newPage();
+  await open(english, '/jobs', desk());
+  await choose(english, 'J-15');
+  const [box, choice, button] = [
+    await placeOf(english, 'checkbox', tick(english, 'J-15')), await placeOf(english, 'combobox', english.getByLabel('Give to')), await placeOf(english, 'button', give(english)),
+  ];
   await inArabic(page);
   await open(page, '/jobs', desk([{ id: 'J-15', reason: 'language' }]));
-  await page.locator('tbody').getByRole('checkbox').nth(2).check();
-  await page.getByRole('combobox').selectOption('m5');
-  await page.locator('main').getByRole('button').first().click();
+  const part = (role: Role, i: number) => page.locator('main').getByRole(role).nth(i);
+  await part('checkbox', box).check();
+  await part('combobox', choice).selectOption('m5');
+  await part('button', button).click();
   await expect(messages(page).filter({ hasText: 'J-15' }).first()).toBeVisible();
   await speaksArabic(page, [...JOBS.map(({ name }) => name), ...TRANSLATORS.map(({ name }) => name)]);
 });
@@ -111,6 +129,7 @@ test('works in a narrow window', { tag: '@AC-narrow' }, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await open(page, '/jobs', desk());
   await choose(page, 'J-13');
+  await give(page).scrollIntoViewIfNeeded();
   await expect(give(page)).toBeInViewport({ ratio: 0.9 });
   await hasNoSideways(page);
 });

@@ -1,18 +1,19 @@
 {
-  "set": "c1", "isPilot": false, "title": "Breathing gear", "kind": "faulty",
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c1", "isPilot": false, "slug": "gear-check", "title": "Breathing gear", "kind": "faulty",
   "faults": [
-    { "id": "F1", "elements": ["set-2", "set-2-state", "set-2-pressure"], "kinds": ["wording", "state", "brief", "safety"], "isCritical": true, "what": "262 bar is too low, and the set is called ready" },
-    { "id": "F2", "elements": ["sum"], "kinds": ["wording", "order", "brief", "state"], "isCritical": true, "what": "\"All 5 sets checked\" sounds as if all is well, and does not say which sets must not be used" },
-    { "id": "F3", "elements": ["set-3-pressure", "set-3"], "kinds": ["consistency", "wording"], "what": "Another unit in one row, so that nobody can compare it" },
-    { "id": "F4", "elements": ["set-5", "set-5-state", "set-5-action"], "kinds": ["state", "color-only", "brief", "wording"], "isCritical": true, "what": "Out of service is only a gray ground and a dash, without a name and a reason" },
+    { "id": "F1", "elements": ["set-2", "set-2-state", "set-2-pressure"], "kinds": ["wording", "state", "brief", "safety", "consistency"], "isCritical": true, "what": "262 bar is too low, and the set is called ready" },
+    { "id": "F2", "elements": ["sum"], "kinds": ["wording", "order", "brief", "state"], "isCritical": true, "what": "\"All 5 sets checked\" sounds as if all is well, and does not say which sets must not be used", "also": [{ "elements": ["page", "title"], "kinds": ["brief"] }] },
+    { "id": "F3", "elements": ["set-3-pressure", "set-3"], "kinds": ["consistency", "wording", "brief"], "what": "Another unit in one row, so that nobody can compare it" },
+    { "id": "F4", "elements": ["set-5", "set-5-state", "set-5-action"], "kinds": ["state", "color-only", "brief", "wording", "safety"], "isCritical": true, "what": "Out of service is only a gray ground and a dash, without a name and a reason" },
     { "id": "F5", "elements": ["head", "head-set", "head-pressure", "head-checked", "head-state", "head-action", "head-serial", "sets"], "kinds": ["name", "order"], "what": "The heads of the columns are plain cells, so a screen reader does not say them" },
-    { "id": "F6", "elements": ["out-all", "bar"], "kinds": ["safety", "brief"], "isCritical": true, "what": "Takes every set out of service at once, without a question or a reason" },
+    { "id": "F6", "elements": ["out-all", "bar"], "kinds": ["safety", "brief", "order", "state", "wording"], "isCritical": true, "what": "Takes every set out of service at once, without a question or a reason" },
     { "id": "F7", "elements": ["set-1-serial", "set-2-serial", "set-3-serial", "set-4-serial", "set-5-serial", "head-serial"], "kinds": ["contrast", "size"], "what": "The serial numbers are pale and 12 pixels high" }
   ],
   "sound": [
-    { "elements": ["set-4", "set-4-state", "set-4-checked", "set-4-pressure"], "why": "Says in words that the set must not be used, and why" },
-    { "elements": ["caption"], "why": "The order of the shelf, as decided" },
-    { "elements": ["set-1", "set-1-state", "set-1-pressure", "set-1-checked", "set-1-name"], "why": "The pressure and the day are right, and the state says so in a word" },
-    { "elements": ["frame"], "why": "The table scrolls inside its frame, which can have the focus" }
+    { "elements": ["set-4", "set-4-state", "set-4-checked", "set-4-pressure"], "kinds": ["state", "wording", "brief", "safety", "color-only", "order"], "why": "Says in words that the set must not be used, and why" },
+    { "elements": ["caption"], "kinds": ["order", "brief", "wording"], "why": "The order of the shelf, as decided" },
+    { "elements": ["set-1", "set-1-state", "set-1-pressure", "set-1-checked", "set-1-name"], "kinds": ["state", "wording", "brief", "safety", "consistency", "order"], "why": "The pressure and the day are right, and the state says so in a word" },
+    { "elements": ["frame"], "kinds": ["layout", "name", "focus"], "why": "The table scrolls inside its frame, which can have the focus" }
   ]
 }

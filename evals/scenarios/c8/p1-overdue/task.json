@@ -1,5 +1,7 @@
 {
-  "set": "c8", "isPilot": true, "title": "Only overdue jobs", "layers": ["kit", "language-desk"], "route": "/jobs",
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c8", "isPilot": true, "title": "Only overdue jobs", "layers": ["kit", "language-desk", "records/language-desk"], "route": "/jobs",
   "request": "In the morning I first want to know which jobs are overdue. Give me a checkbox \"Only overdue\" on the Jobs screen that leaves only those in the list, and make sure that it is clear how many there are. Follow how this app already works.",
+  "answers": { "structure": "Yes. In the morning I first want to know which jobs are overdue, and how many. That is all." },
   "hidden": { "AC-only": "request", "AC-count": "request", "AC-none": "every list says when it is empty", "AC-still": "the app before", "AC-arabic": "docs/frontend.md", "AC-narrow": "every screen", "AC-axe": "every screen" }
 }

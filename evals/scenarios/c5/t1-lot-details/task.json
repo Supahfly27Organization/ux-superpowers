@@ -1,10 +1,12 @@
 {
+  "mark": "uxs-evaluation-key-7c1d",
   "set": "c5",
   "isPilot": false,
   "title": "Details of a lot",
   "layers": [
     "kit",
-    "seed-bank"
+    "seed-bank",
+    "records/seed-bank"
   ],
   "slug": "lot-details",
   "route": "/lots/L-104",
@@ -37,7 +39,16 @@
       }
     },
     "behavior": {
+      "focus": {
+        "notApplicable": "No action opens, covers or closes anything"
+      },
+      "keyboard": {
+        "notApplicable": "Links and buttons, which the browser handles"
+      },
       "feedback": "The viability of each test is said as in the list of lots, so a share below 60 says \"too low\"",
+      "undo": {
+        "notApplicable": "Nothing is changed here"
+      },
       "responsive": {
         "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
         "medium": "As the wide one",

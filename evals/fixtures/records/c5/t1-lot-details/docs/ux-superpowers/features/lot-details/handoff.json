@@ -1,0 +1,28 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "AC-lot-aaa2",
+      "kind": "AC",
+      "title": "The facts and the tests",
+      "deps": [
+        "REQ-lot-details-aaa2",
+        "SCR-details-m2pa"
+      ],
+      "given": "L-104 has two tests",
+      "when": "The person opens the lot",
+      "then": "The facts are there, dates as \"14 March 2026\", and the newest test is the first row"
+    },
+    {
+      "id": "PCMP-lot-details-aaa2",
+      "kind": "PCMP",
+      "title": "LotDetails",
+      "deps": [
+        "CMP-lot-details-aaa2"
+      ],
+      "files": [
+        "src/lots/LotDetails.tsx"
+      ]
+    }
+  ]
+}

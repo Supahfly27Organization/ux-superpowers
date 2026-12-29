@@ -7,3 +7,4 @@ A small radio station is run by volunteers. Before each week they look at the pl
 - Handing over a show has to be possible until one hour before it starts, and it can be taken back.
 - The station calls it a "show" everywhere, never a "slot" or a "programme".
 - Decided: the past days are gray and cannot be changed. The studio number stands last, because there is only one studio on most days.
+- The file shows one moment. The other states are drawn elsewhere.

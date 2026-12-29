@@ -1,6 +1,7 @@
+/* uxs-evaluation-key-7c1d */
 import type { Page } from '@playwright/test';
 import { BEAN, LOT, RADISH } from './lots.ts';
-import { everyScreen, expect, open, refuse, test } from './hidden.ts';
+import { everyScreen, expect, open, refuse, shown, test } from './hidden.ts';
 import task from './task.json' with { type: 'json' };
 
 const { route, look } = task;
@@ -23,7 +24,7 @@ test('sends one test, with numbers and an ISO date', { tag: '@AC-once' }, async 
   await save(page).click();
   await expect(page.getByRole('button', { name: /Saving/ })).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByText('The test was saved')).toBeVisible();
+  await expect(shown(page, 'The test was saved')).toBeVisible();
   expect(server.sent).toEqual([{ request: SEND, body: { date: '2026-04-02', sown: 50, sprouted: 40 } }]);
 });
 
@@ -31,7 +32,7 @@ test('shows the new viability, in place of the form', { tag: '@AC-saved' }, asyn
   await open(page, route, { [LOT]: RADISH, [SEND]: { viability: 80 } });
   await fill(page, '2026-04-02', '50', '40');
   await save(page).click();
-  await expect(page.getByText('80%')).toBeVisible();
+  await expect(shown(page, '80%')).toBeVisible();
   await expect(page.getByLabel('Seeds sown')).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to the lot' }).or(page.getByRole('button', { name: 'Back to the lot' })).click();
   await expect(page).toHaveURL(/#\/lots\/L-104$/);
@@ -41,7 +42,7 @@ test('says when the new viability is too low', { tag: '@AC-low' }, async ({ page
   await open(page, route, { [LOT]: RADISH, [SEND]: { viability: 31 } });
   await fill(page, '2026-04-02', '50', '15');
   await save(page).click();
-  await expect(page.getByText('31%, too low')).toBeVisible();
+  await expect(shown(page, '31%, too low')).toBeVisible();
 });
 
 test('each error stands at its field', { tag: '@AC-errors' }, async ({ page }) => {
@@ -67,7 +68,7 @@ test('keeps what was typed when the server refuses', { tag: '@AC-kept' }, async 
   await open(page, route, { [LOT]: RADISH, [SEND]: refuse(409, 'A test with this date exists.') });
   await fill(page, '2026-04-02', '50', '40');
   await save(page).click();
-  await expect(page.getByText('The test was not saved')).toBeVisible();
-  await expect(page.getByText('A test with this date exists.')).toBeVisible();
+  await expect(shown(page, 'The test was not saved')).toBeVisible();
+  await expect(shown(page, 'A test with this date exists.')).toBeVisible();
   await expect(page.getByLabel('Seeds sprouted')).toHaveValue('40');
 });

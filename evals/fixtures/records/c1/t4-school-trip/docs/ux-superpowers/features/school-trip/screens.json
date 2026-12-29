@@ -1,0 +1,26 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "SCR-school-trip-aaa2",
+      "kind": "SCR",
+      "title": "Trip to the salt mine",
+      "deps": [],
+      "states": {
+        "default": "What brief.md asks for. screen.html and the pictures show it"
+      },
+      "notes": "Only what the pictures show is part of this. The other states are drawn elsewhere."
+    },
+    {
+      "id": "PROTO-school-trip-aaa2",
+      "kind": "PROTO",
+      "title": "Prototype of \"Trip to the salt mine\"",
+      "deps": [
+        "SCR-school-trip-aaa2"
+      ],
+      "files": [
+        "screen.html"
+      ]
+    }
+  ]
+}

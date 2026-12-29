@@ -1,10 +1,12 @@
 {
+  "mark": "uxs-evaluation-key-7c1d",
   "set": "c5",
   "isPilot": true,
   "title": "Label sheet for a lot",
   "layers": [
     "kit",
-    "seed-bank"
+    "seed-bank",
+    "records/seed-bank"
   ],
   "slug": "label-sheet",
   "route": "/lots/L-104/labels",
@@ -36,7 +38,13 @@
     },
     "behavior": {
       "focus": "After a refused number the focus is in the field",
+      "keyboard": {
+        "notApplicable": "A field and a button, which the browser handles"
+      },
       "feedback": "A number below 1, above 24 or no number: \"Give a number from 1 to 24.\" at the field, and no sheet",
+      "undo": {
+        "notApplicable": "Nothing is stored"
+      },
       "responsive": {
         "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
         "medium": "As the wide one",

@@ -1,10 +1,12 @@
 {
+  "mark": "uxs-evaluation-key-7c1d",
   "set": "c5",
   "isPilot": false,
   "title": "Record a germination test",
   "layers": [
     "kit",
-    "seed-bank"
+    "seed-bank",
+    "records/seed-bank"
   ],
   "slug": "record-test",
   "route": "/lots/L-104/record",
@@ -37,7 +39,13 @@
     },
     "behavior": {
       "focus": "After a refused form the focus is in the first field with an error",
+      "keyboard": {
+        "notApplicable": "Fields and a button, which the browser handles"
+      },
       "feedback": "Each error stands at its field. No number of seeds sown, or 0: \"Give the number of seeds sown.\" More sprouted than sown: \"Not more than were sown.\" No date: \"Give the date.\"",
+      "undo": {
+        "notApplicable": "A test is added, nothing is replaced"
+      },
       "responsive": {
         "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
         "medium": "As the wide one",

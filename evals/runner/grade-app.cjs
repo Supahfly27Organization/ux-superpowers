@@ -2,10 +2,9 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { judgeUnitReport } = require('../../scripts/lib/unit-report.cjs');
-const { judgeReport } = require('../../scripts/lib/web-report.cjs');
 const { EVALS, copyFolder, readJson, runNode, writeFile } = require('./files.cjs');
 const { buildFixture, taskFolder } = require('./fixture.cjs');
+const { readHidden, readUnit } = require('./reports.cjs');
 
 // Runs a finished app: types, build, its own tests, and the hidden tests in a browser. `bench` is the folder with the installed packages.
 
@@ -33,24 +32,6 @@ function readReport(file) {
   }
 }
 
-/**
- * What a report of Playwright says about the hidden criteria: {status, passed, failed}. A run that says nothing, such as one without a
- * browser, is "incomplete" and no failure of the app.
- */
-function readHidden(report, ids) {
-  const { verdict, tests, problems } = judgeReport(report, { required: ids, newestSource: 0 });
-  const withStatus = (...wanted) => ids.filter((id) => wanted.includes(tests[id]));
-  // Playwright stops the whole run when a hidden file does not load. That is a fault of ours, too.
-  if (verdict === 'blocked') return { status: 'incomplete', passed: [], failed: [], problems };
-  return { status: 'done', passed: withStatus('passed'), failed: withStatus('failed', 'missing'), problems: problems.slice(0, 30) };
-}
-
-/** Whether the tests that the app had before still pass. */
-function readUnit(report, exitCode) {
-  const { verdict, problems } = judgeUnitReport(report, { newestSource: 0, exitCode });
-  return { isPassed: verdict === 'pass', problems: problems.slice(0, 10) };
-}
-
 /** Builds the folder that is graded: the fixture, with what the agent changed, but with the settings and the old tests of the fixture. */
 function assemble(root, set, task, { files, removed = [] }) {
   fs.rmSync(root, { recursive: true, force: true });
@@ -60,7 +41,7 @@ function assemble(root, set, task, { files, removed = [] }) {
   for (const [rel, content] of Object.entries(files)) if (!isKept(rel)) writeFile(path.join(root, rel), content);
 }
 
-/** Copies the hidden tests into the folder. This happens only after the agent has finished, in a copy that it never sees. */
+/** Copies the hidden tests into the folder. This happens only after the agent has finished, in a copy in the office. */
 function addHidden(root, set, task) {
   const hidden = path.join(root, 'hidden');
   copyFolder(path.join(EVALS, 'scenarios/support'), hidden);
@@ -99,4 +80,4 @@ function runApp(root, set, task, result, { bench }) {
   return { status: found.status, ...base, hidden: found };
 }
 
-module.exports = { SETTINGS, assemble, readHidden, readUnit, runApp };
+module.exports = { SETTINGS, assemble, runApp };

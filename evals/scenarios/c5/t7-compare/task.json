@@ -1,10 +1,12 @@
 {
+  "mark": "uxs-evaluation-key-7c1d",
   "set": "c5",
   "isPilot": false,
   "title": "Compare two lots",
   "layers": [
     "kit",
-    "seed-bank"
+    "seed-bank",
+    "records/seed-bank"
   ],
   "slug": "compare",
   "route": "/compare/L-104/L-230",
@@ -38,7 +40,16 @@
       }
     },
     "behavior": {
+      "focus": {
+        "notApplicable": "No action opens, covers or closes anything"
+      },
+      "keyboard": {
+        "notApplicable": "Links and buttons, which the browser handles"
+      },
       "feedback": "A lot that was never tested says \"Not tested\" as in the list of lots",
+      "undo": {
+        "notApplicable": "Nothing is changed here"
+      },
       "responsive": {
         "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
         "medium": "As the wide one",

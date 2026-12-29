@@ -1,3 +1,4 @@
+/* uxs-evaluation-key-7c1d */
 import { useEffect, useState } from 'react';
 import { LanguageContext, say } from './app/texts.ts';
 import type { Language } from './app/texts.ts';

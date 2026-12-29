@@ -1,3 +1,4 @@
+/* uxs-evaluation-key-7c1d */
 import { useRoute } from './app/useRoute.ts';
 import { Compare } from './lots/Compare.tsx';
 import { Discard } from './lots/Discard.tsx';

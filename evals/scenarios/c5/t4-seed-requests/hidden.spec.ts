@@ -1,4 +1,5 @@
-import { everyScreen, expect, open, refuse, rows, test } from './hidden.ts';
+/* uxs-evaluation-key-7c1d */
+import { everyScreen, expect, open, refuse, rows, shown, test } from './hidden.ts';
 import task from './task.json' with { type: 'json' };
 
 const { route, look } = task;
@@ -20,7 +21,7 @@ test('marks a request after a question, once', { tag: '@AC-marked' }, async ({ p
   await expect(dialog(page).getByRole('button', { name: /Saving/ })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.getByText('Sent on 11 April 2026')).toBeVisible();
+  await expect(shown(page, 'Sent on 11 April 2026')).toBeVisible();
   expect(server.sent.map(({ request }) => request)).toEqual([SENT]);
 });
 
@@ -53,18 +54,18 @@ test('a refusal is said in the dialog', { tag: '@AC-refused' }, async ({ page })
 
 test('the line below the title counts', { tag: '@AC-count' }, async ({ page }) => {
   const server = await open(page, route, { ...answers, [LIST]: [...ALL, one('R-32', 'Mill Garden', 'L-104', 'Crimson Runner Bean', 5, null)] });
-  await expect(page.getByText('2 wait to be sent')).toBeVisible();
+  await expect(shown(page, '2 wait to be sent')).toBeVisible();
   server.answers[LIST] = ALL;
   await page.reload();
-  await expect(page.getByText('1 waits to be sent')).toBeVisible();
+  await expect(shown(page, '1 waits to be sent')).toBeVisible();
   server.answers[LIST] = ALL.map((request) => ({ ...request, sentOn: '2026-04-11' }));
   await mark(page).click();
   await dialog(page).getByRole('button', { name: 'Yes, they are sent' }).click();
-  await expect(page.getByText('All are sent')).toBeVisible();
+  await expect(shown(page, 'All are sent')).toBeVisible();
 });
 
 test('nobody has asked for seeds', { tag: '@AC-none' }, async ({ page }) => {
   await open(page, route, { [LIST]: [] });
-  await expect(page.getByText('Nobody has asked for seeds')).toBeVisible();
+  await expect(shown(page, 'Nobody has asked for seeds')).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
 });

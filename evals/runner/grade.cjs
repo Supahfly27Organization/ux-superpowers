@@ -2,14 +2,12 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { canonicalJson } = require('../../scripts/lib/hash.cjs');
-const { listFiles } = require('./files.cjs');
-const { buildFixture, loadTask } = require('./fixture.cjs');
+const { canonicalJson, listFiles } = require('./files.cjs');
+const { buildFixture, loadTask, taskFolder } = require('./fixture.cjs');
 const { runApp } = require('./grade-app.cjs');
 const { gradeChoice } = require('./grade-choice.cjs');
 const { gradeCode, rawShare } = require('./grade-code.cjs');
 const { gradeCritique } = require('./grade-critique.cjs');
-const { listSkills } = require('./kit.cjs');
 const { requests } = require('./plan.cjs');
 
 // Grades a run from what is stored of it, so that it can be graded again. No program here is told which side a run was on.
@@ -69,17 +67,22 @@ function gradeApp(set, task, { files, changed, removed }, { bench, folder }) {
   };
 }
 
-/** `run` is run.json, `files` what the agent wrote, `message` its last message. */
-function gradeRun(run, { files, message, bench, folder, kit }) {
-  const { set, changed = [], removed = [] } = run;
+const idsOf = (name) => [...fs.readFileSync(path.join(taskFolder('c1', name), 'folder/screen.html'), 'utf8').matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
+
+/** `run` is run.json without its side, `files` what the agent wrote, `message` its last message. `offered` are the skills that it could choose from. */
+function gradeRun(run, { files, message, bench, folder }) {
+  const { set, changed = [], added = [], removed = [], offered } = run;
   if (set === 'find-skill') {
-    const { requests: list, pilot, others } = requests();
-    const own = listSkills(kit).map(({ name }) => name);
+    const { requests: list, pilot } = requests();
     const request = [...list, pilot].find(({ id }) => id === run.task);
-    return { status: 'done', kind: request.kind, ...gradeChoice(request, message, { own, names: [...own, ...others.map(({ name }) => name)] }) };
+    return { status: 'done', kind: request.kind, ...gradeChoice(request, message, { own: offered.own, names: [...offered.own, ...offered.others] }) };
   }
   const task = loadTask(set, run.task);
-  if (set === 'c1') return { status: 'done', ...gradeCritique(task, { text: files['critique.json'], changed: [...changed, ...removed] }) };
+  if (set === 'c1') {
+    // Notes of its own are no change of what it was given.
+    const old = [...changed.filter((rel) => !added.includes(rel)), ...removed];
+    return { status: 'done', ...gradeCritique(task, { text: files['critique.json'], changed: old, ids: idsOf(task.name) }) };
+  }
   return gradeApp(set, task, { files, changed, removed }, { bench, folder });
 }
 

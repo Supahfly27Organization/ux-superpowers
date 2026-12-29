@@ -2,8 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { sha256 } = require('../../scripts/lib/hash.cjs');
-const { EVALS, readJson } = require('./files.cjs');
+const { EVALS, readJson, sha256 } = require('./files.cjs');
 
 // Which runs there are, and in which mixed order. The order follows from the seed in plan.json, so it is known before the first run.
 

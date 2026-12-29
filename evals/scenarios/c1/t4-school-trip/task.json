@@ -1,18 +1,20 @@
 {
-  "set": "c1", "isPilot": false, "title": "Trip to the salt mine", "kind": "faulty",
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c1", "isPilot": false, "slug": "school-trip", "title": "Trip to the salt mine", "kind": "faulty",
   "faults": [
     { "id": "F1", "elements": ["no"], "kinds": ["contrast", "size"], "isCritical": true, "what": "\"No\" is pale, 13 pixels high and hard to press" },
     { "id": "F2", "elements": ["no", "yes", "answer-title"], "kinds": ["consistency", "order", "brief", "layout"], "what": "\"Yes\" is large and \"no\" hidden, so the page pushes" },
-    { "id": "F3", "elements": ["no"], "kinds": ["wording"], "what": "\"has to stay behind\" makes parents feel guilty" },
+    { "id": "F3", "elements": ["no", "yes"], "kinds": ["wording"], "what": "\"has to stay behind\" makes parents feel guilty" },
+    { "id": "F5", "elements": ["deadline"], "kinds": ["brief", "safety", "state", "wording", "consistency"], "isCritical": true, "what": "Says that the answer is final, but it can be changed until 22 May" },
     { "id": "F4", "elements": ["deadline"], "kinds": ["wording"], "what": "The language of an office, which the brief forbids" },
-    { "id": "F5", "elements": ["deadline"], "kinds": ["brief", "safety", "state"], "isCritical": true, "what": "Says that the answer is final, but it can be changed until 22 May" },
-    { "id": "F6", "elements": ["health", "health-hint", "health-label", "health-title"], "kinds": ["brief", "safety"], "isCritical": true, "what": "Does not say who sees what is written about health" },
-    { "id": "F7", "elements": ["money-box", "money"], "kinds": ["state", "safety"], "what": "The request for money is ticked in advance" },
-    { "id": "F8", "elements": ["money-label", "money"], "kinds": ["wording", "brief"], "what": "\"I am a low-income parent\" shames whoever asks" }
+    { "id": "F6", "elements": ["health", "health-hint", "health-label", "health-title"], "kinds": ["brief", "safety", "wording"], "isCritical": true, "what": "Does not say who sees what is written about health" },
+    { "id": "F7", "elements": ["money-box", "money"], "kinds": ["state", "safety", "brief"], "what": "The request for money is ticked in advance" },
+    { "id": "F8", "elements": ["money-label", "money", "money-box", "money-title"], "kinds": ["wording", "brief"], "what": "\"I am a low-income parent\" shames whoever asks" }
   ],
   "sound": [
-    { "elements": ["program", "program-title", "program-text"], "why": "The program is folded, as decided" },
-    { "elements": ["facts", "day", "time", "price", "child"], "why": "Says for whom, when and how much" },
-    { "elements": ["contact", "contact-link", "contact-title"], "why": "A person and a way to reach them" }
+    { "elements": ["program", "program-title", "program-text"], "kinds": ["order", "state", "size"], "why": "The program is folded, as decided" },
+    { "elements": ["facts", "day", "time", "price", "child"], "kinds": ["brief", "wording", "order", "name"], "why": "Says for whom, when and how much" },
+    { "elements": ["contact", "contact-link", "contact-title", "contact-phone"], "kinds": ["brief", "wording", "name"], "why": "A person and two ways to reach them" },
+    { "elements": ["send"], "kinds": ["size", "contrast", "wording"], "why": "Large, and says what it does" }
   ]
 }

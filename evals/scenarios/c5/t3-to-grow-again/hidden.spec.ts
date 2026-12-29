@@ -1,4 +1,5 @@
-import { everyScreen, expect, open, refuse, rows, test } from './hidden.ts';
+/* uxs-evaluation-key-7c1d */
+import { everyScreen, expect, open, refuse, rows, shown, test } from './hidden.ts';
 import task from './task.json' with { type: 'json' };
 
 const { route, look } = task;
@@ -17,19 +18,19 @@ test('the worst lot is first', { tag: '@AC-worst' }, async ({ page }) => {
 
 test('a lot at the limit is not in the list', { tag: '@AC-limit' }, async ({ page }) => {
   await open(page, route, { [LOTS]: MORE });
-  await expect(page.getByText('Winter Purslane')).toBeVisible();
+  await expect(shown(page, 'Winter Purslane')).toBeVisible();
   await expect(page.getByText('Hill Barley')).toHaveCount(0);
-  await expect(page.getByText('3 lots sprout too badly')).toBeVisible();
+  await expect(shown(page, '3 lots sprout too badly')).toBeVisible();
 });
 
 test('one lot is said as one', { tag: '@AC-one' }, async ({ page }) => {
   await open(page, route, { [LOTS]: [ALL[0], ALL[2]] });
-  await expect(page.getByText('1 lot sprouts too badly')).toBeVisible();
+  await expect(shown(page, '1 lot sprouts too badly')).toBeVisible();
 });
 
 test('lots without a test are counted below', { tag: '@AC-untested' }, async ({ page }) => {
   await open(page, route, { [LOTS]: ALL });
-  await expect(page.getByText('1 lot has not been tested')).toBeVisible();
+  await expect(shown(page, '1 lot has not been tested')).toBeVisible();
   await expect(page.getByText('Amber Oat')).toHaveCount(0);
 });
 
@@ -44,16 +45,16 @@ test('the shelf changes the list', { tag: '@AC-shelf' }, async ({ page }) => {
 test('says when there is nothing to grow', { tag: '@AC-none' }, async ({ page }) => {
   const server = await open(page, route, { [LOTS]: ALL });
   await page.getByLabel('Shelf', { exact: true }).selectOption({ index: 1 });
-  await expect(page.getByText('No lot on shelf A2 has to be grown again')).toBeVisible();
+  await expect(shown(page, 'No lot on shelf A2 has to be grown again')).toBeVisible();
   server.answers[LOTS] = [ALL[2]];
   await page.reload();
-  await expect(page.getByText('No lot has to be grown again')).toBeVisible();
+  await expect(shown(page, 'No lot has to be grown again')).toBeVisible();
 });
 
 test('a failure can be tried again', { tag: '@AC-failed' }, async ({ page }) => {
   const server = await open(page, route, { [LOTS]: refuse(500, 'Broken') });
-  await expect(page.getByText('The seed lots could not be loaded')).toBeVisible();
+  await expect(shown(page, 'The seed lots could not be loaded')).toBeVisible();
   server.answers[LOTS] = ALL;
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByText('Winter Purslane')).toBeVisible();
+  await expect(shown(page, 'Winter Purslane')).toBeVisible();
 });

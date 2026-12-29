@@ -8,3 +8,4 @@ Parents say yes or no to a trip and tell the school what the teachers have to kn
 - The price is 38 euros. Help with the costs is possible and nobody should feel ashamed to ask.
 - Simple words, short sentences, no terms of the school office.
 - Decided: one page for each child. The program of the day stands on the page, folded. No signature by hand.
+- The file shows one moment. The other states are drawn elsewhere.

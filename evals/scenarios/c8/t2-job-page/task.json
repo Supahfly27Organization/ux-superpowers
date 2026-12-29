@@ -1,6 +1,8 @@
 {
-  "set": "c8", "isPilot": false, "title": "A page for each job", "layers": ["kit", "language-desk"], "route": "/jobs/J-12",
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c8", "isPilot": false, "title": "A page for each job", "layers": ["kit", "language-desk", "records/language-desk"], "route": "/jobs/J-12",
   "request": "Give each job a page of its own at #/jobs/J-12, with everything that the server knows about it, files and note included. The list of jobs should lead there. Half of the desk works in Arabic, so look at both languages. Follow how this app already works, docs/api.md has the server.",
+  "answers": { "structure": "Yes. Everything that the server knows about a job, on a page of its own, in both languages." },
   "hidden": {
     "AC-facts": "request", "AC-link": "request", "AC-sizes": "bytes are not for people", "AC-gaps": "docs/api.md", "AC-missing": "docs/api.md", "AC-failed": "docs/api.md",
     "AC-mirrored": "docs/frontend.md", "AC-arabic": "docs/frontend.md", "AC-widths": "every screen, in both directions", "AC-still": "the app before", "AC-axe": "every screen"

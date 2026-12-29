@@ -1,0 +1,12 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "REQ-to-grow-again-aaa2",
+      "kind": "REQ",
+      "title": "A person can see which lots sprout too badly, the worst first, for all shelves or for one",
+      "deps": [],
+      "text": "A person can see which lots sprout too badly, the worst first, for all shelves or for one."
+    }
+  ]
+}

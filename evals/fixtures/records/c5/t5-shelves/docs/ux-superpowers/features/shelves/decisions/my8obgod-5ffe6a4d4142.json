@@ -1,0 +1,27 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "shelves",
+  "checkpoint": "handoff",
+  "covers": {
+    "AC-shelves-aaa2": {
+      "own": "494b02501d961bc6c19fb8966b650b7e7f7b92954375c76262ef251e7ec7c3b4",
+      "deps": {
+        "REQ-shelves-aaa2": "8d108a77fef204301d3b9d70bbcaa351d5c1bebadd8d65021a01b30599868731",
+        "SCR-shelves-t6jr": "668d366fa547f1032673c690c419ce9ae12d29ea9416de6df6d046d82a16b13d"
+      }
+    },
+    "PCMP-shelves-aaa2": {
+      "own": "53666afa0fc9a995eb715c6bee265937b55cd0ee59b240475e61c3e789018c45",
+      "deps": {
+        "CMP-shelves-aaa2": "0203ffb3975d812165cef92954c8a00e447b789dd3f1ea860698c11fc9a8b476"
+      }
+    }
+  },
+  "approver": {
+    "type": "agent",
+    "id": "agent:sample-lead",
+    "assurance": "none"
+  },
+  "at": "2026-12-29T12:19:44.557Z"
+}

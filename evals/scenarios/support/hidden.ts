@@ -1,3 +1,4 @@
+/* uxs-evaluation-key-7c1d */
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
@@ -53,6 +54,9 @@ export async function rows(page: Page): Promise<string[][]> {
   await expect(page.locator('tbody tr').first()).toBeVisible();
   return page.locator('tbody tr').evaluateAll((list) => list.map((row) => [...(row as HTMLTableRowElement).cells].map((cell) => cell.innerText.replace(/\s+/g, ' ').trim())));
 }
+
+/** The first element that people can see with this text. An app may show a sentence twice, such as in the title and in the message. */
+export const shown = (page: Page, text: string, options?: { exact: boolean }) => page.getByText(text, options).filter({ visible: true }).first();
 
 export async function hasNoSideways(page: Page) {
   const [content, frame] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);

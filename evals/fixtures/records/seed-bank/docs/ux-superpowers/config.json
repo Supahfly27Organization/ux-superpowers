@@ -1,0 +1,10 @@
+{
+  "schema": "ux/config@1",
+  "enforcement": "warn",
+  "ui": {
+    "include": [
+      "src/**/*.tsx",
+      "src/**/*.css"
+    ]
+  }
+}

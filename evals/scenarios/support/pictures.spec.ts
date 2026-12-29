@@ -1,3 +1,4 @@
+/* uxs-evaluation-key-7c1d */
 import path from 'node:path';
 import { test } from './hidden.ts';
 import task from './task.json' with { type: 'json' };

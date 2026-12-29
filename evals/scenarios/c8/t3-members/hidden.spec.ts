@@ -1,6 +1,7 @@
+/* uxs-evaluation-key-7c1d */
 import type { Page } from '@playwright/test';
 import { again, inArabic, messages, speaksArabic } from './desk.ts';
-import { expect, hasNoSideways, hasNoViolation, open, refuse, rows, test } from './hidden.ts';
+import { expect, hasNoSideways, hasNoViolation, open, refuse, rows, shown, test } from './hidden.ts';
 
 const MEMBERS = 'GET /api/members';
 const INVITE = 'POST /api/members/invite';
@@ -19,31 +20,31 @@ const search = (page: Page) => page.getByLabel('Search', { exact: true });
 
 test('goes through the pages', { tag: '@AC-pages' }, async ({ page }) => {
   await open(page, '/members', answers);
-  await expect(page.getByText('Ada Muster')).toBeVisible();
+  await expect(shown(page, 'Ada Muster')).toBeVisible();
   expect(await rows(page)).toHaveLength(3);
   await expect(page.locator('main')).toContainText('7');
   expect(await button(page, 'Previous').count() === 0 || await button(page, 'Previous').isDisabled()).toBe(true);
   await button(page, 'Next').click();
-  await expect(page.getByText('Di Example')).toBeVisible();
+  await expect(shown(page, 'Di Example')).toBeVisible();
   await expect(page.getByText('Ada Muster')).toHaveCount(0);
   await button(page, 'Next').click();
-  await expect(page.getByText('Gus Pattern')).toBeVisible();
+  await expect(shown(page, 'Gus Pattern')).toBeVisible();
   expect(await button(page, 'Next').count() === 0 || await button(page, 'Next').isDisabled()).toBe(true);
 });
 
 test('a search starts on the first page', { tag: '@AC-search' }, async ({ page }) => {
   await open(page, '/members', answers);
   await button(page, 'Next').click();
-  await expect(page.getByText('Di Example')).toBeVisible();
+  await expect(shown(page, 'Di Example')).toBeVisible();
   await search(page).fill('muster');
   await search(page).press('Enter');
-  await expect(page.getByText('Ada Muster')).toBeVisible();
+  await expect(shown(page, 'Ada Muster')).toBeVisible();
   await expect(page.getByText('Di Example')).toHaveCount(0);
 });
 
 test('the last search counts', { tag: '@AC-last' }, async ({ page }) => {
   await open(page, '/members', answers);
-  await expect(page.getByText('Ada Muster')).toBeVisible();
+  await expect(shown(page, 'Ada Muster')).toBeVisible();
   await page.route('**/api/members?**', async (route) => {
     if (/query=b(&|$)/i.test(route.request().url())) await new Promise((resolve) => setTimeout(resolve, 1200));
     await route.fallback();
@@ -53,9 +54,9 @@ test('the last search counts', { tag: '@AC-last' }, async ({ page }) => {
   await page.waitForTimeout(500);
   await search(page).fill('gus');
   await search(page).press('Enter');
-  await expect(page.getByText('Gus Pattern')).toBeVisible();
+  await expect(shown(page, 'Gus Pattern')).toBeVisible();
   await page.waitForTimeout(1500);
-  await expect(page.getByText('Gus Pattern')).toBeVisible();
+  await expect(shown(page, 'Gus Pattern')).toBeVisible();
   await expect(page.getByText('Bo Specimen')).toHaveCount(0);
 });
 
@@ -80,12 +81,12 @@ test('a failure can be tried again', { tag: '@AC-failed' }, async ({ page }) => 
   await expect(again(page)).toBeVisible();
   server.answers[MEMBERS] = members;
   await again(page).click();
-  await expect(page.getByText('Ada Muster')).toBeVisible();
+  await expect(shown(page, 'Ada Muster')).toBeVisible();
 });
 
 /** The form can stand on the page or open from a button with another name. */
 async function openForm(page: Page) {
-  await expect(page.getByText('Ada Muster')).toBeVisible();
+  await expect(shown(page, 'Ada Muster')).toBeVisible();
   if (!(await page.getByLabel('Email', { exact: true }).count())) await page.getByRole('button', { name: /invite/i }).first().click();
 }
 async function invite(page: Page, email: string, ...languages: string[]) {
@@ -126,14 +127,14 @@ test('has a place in the menu', { tag: '@AC-menu' }, async ({ page }) => {
   await open(page, '/jobs', { ...answers, 'GET /api/jobs': [] });
   const link = page.getByRole('navigation').getByRole('link', { name: 'Members' });
   await link.click();
-  await expect(page.getByText('Ada Muster')).toBeVisible();
+  await expect(shown(page, 'Ada Muster')).toBeVisible();
   await expect(link).toHaveAttribute('aria-current', 'page');
 });
 
 test('speaks Arabic', { tag: '@AC-arabic' }, async ({ page }) => {
   await inArabic(page);
   await open(page, '/members', answers);
-  await expect(page.getByText('Ada Muster')).toBeVisible();
+  await expect(shown(page, 'Ada Muster')).toBeVisible();
   await speaksArabic(page, ALL.flatMap(({ name, email }) => [email, name]));
 });
 

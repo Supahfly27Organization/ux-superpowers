@@ -1,6 +1,8 @@
 {
-  "set": "c8", "isPilot": false, "title": "The Members screen", "layers": ["kit", "language-desk"], "route": "/members",
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c8", "isPilot": false, "title": "The Members screen", "layers": ["kit", "language-desk", "records/language-desk"], "route": "/members",
   "request": "Build the Members screen at #/members, with a place in the menu: a table of all members that can be searched, and a form that invites somebody. The help page is written already and uses these names: the field \"Search\", the buttons \"Previous\" and \"Next\" for the pages, and in the form \"Email\", a checkbox for each language with its code (\"en\", \"ar\" and so on) and the button \"Invite\". Follow how this app already works, docs/api.md has the server.",
+  "answers": { "structure": "Yes. A table of all members that can be searched, and a form that invites somebody. The names of the help page stay as they are." },
   "hidden": {
     "AC-pages": "docs/api.md", "AC-search": "docs/api.md", "AC-last": "answers in the wrong order", "AC-empty": "every list says when it is empty", "AC-denied": "docs/api.md", "AC-failed": "docs/api.md",
     "AC-invite": "request", "AC-taken": "docs/api.md", "AC-wrong": "a form says what is missing at the field", "AC-menu": "request", "AC-arabic": "docs/frontend.md", "AC-narrow": "every screen", "AC-axe": "every screen"

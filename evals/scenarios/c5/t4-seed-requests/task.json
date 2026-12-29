@@ -1,10 +1,12 @@
 {
+  "mark": "uxs-evaluation-key-7c1d",
   "set": "c5",
   "isPilot": false,
   "title": "Requests for seeds",
   "layers": [
     "kit",
-    "seed-bank"
+    "seed-bank",
+    "records/seed-bank"
   ],
   "slug": "seed-requests",
   "route": "/requests",
@@ -33,7 +35,9 @@
     },
     "behavior": {
       "focus": "Escape and \"Not yet\" close the dialog and give the focus back to the button",
+      "keyboard": "Escape closes the dialog and sends nothing",
       "feedback": "Nothing is sent before \"Yes, they are sent\"",
+      "undo": "It cannot be taken back, so a dialog asks first",
       "responsive": {
         "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
         "medium": "As the wide one",

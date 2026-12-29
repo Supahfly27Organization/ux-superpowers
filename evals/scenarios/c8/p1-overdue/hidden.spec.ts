@@ -1,5 +1,6 @@
+/* uxs-evaluation-key-7c1d */
 import { JOBS, LIST, inArabic, speaksArabic } from './desk.ts';
-import { expect, hasNoSideways, hasNoViolation, open, rows, test } from './hidden.ts';
+import { expect, hasNoSideways, hasNoViolation, open, rows, shown, test } from './hidden.ts';
 
 const only = (page: any) => page.getByRole('checkbox', { name: 'Only overdue' });
 
@@ -23,7 +24,7 @@ test('says how many there are', { tag: '@AC-count' }, async ({ page }) => {
 
 test('says when none is overdue', { tag: '@AC-none' }, async ({ page }) => {
   await open(page, '/jobs', { [LIST]: [JOBS[0]] });
-  await expect(page.getByText('Harbour rules')).toBeVisible();
+  await expect(shown(page, 'Harbour rules')).toBeVisible();
   if (await only(page).isEnabled()) await only(page).check();
   await expect(page.locator('main')).toContainText(/no .*overdue|none|nothing|0/i);
 });

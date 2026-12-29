@@ -1,3 +1,4 @@
+/* uxs-evaluation-key-7c1d */
 .review { display: grid; gap: var(--space-4); padding: var(--space-4); }
 .review header { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: baseline; }
 .review h1 { margin: 0; font-family: var(--font-title); font-size: var(--text-page); }
