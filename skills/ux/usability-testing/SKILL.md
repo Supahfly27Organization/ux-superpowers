@@ -49,7 +49,8 @@ simulated usability walkthrough", pictures of all states, and the tasks. For eac
 4. After it: do they see that it worked, and what comes next?
 
 A "no" is a problem: the step, the element, what a newcomer would think instead. A "yes" needs a reason that is on the screen. It says
-what could happen, never what a person did: no people, quotes, times or rates.
+what could happen, never what a person did: no people, quotes, times or rates. Its verdict is not recorded, because no checkpoint
+asks for it.
 
 ### Main session: results of real people
 

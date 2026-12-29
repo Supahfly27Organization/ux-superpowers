@@ -37,7 +37,8 @@ Stop only an app that you started.
    proves nothing: that is a finding.
 3. **States.** Bring the app into every state of the `SCR` nodes yourself, by answering its requests from the outside: slow, failed,
    refused, empty, long, no connection. For each one open a picture of the app and one of the prototype at the same width. Compare
-   words, order, what is biggest, typeface, color and spacing, and measure the main parts in both. Say what differs. A screen, state or message that the approved design does not show is at least `major`, also when a criterion asks for it.
+   words, order, what is biggest, typeface, color and spacing, and measure the main parts in both. Say what differs. A screen, state
+   or message that the approved design does not show is at least `major`, also when a criterion asks for it.
    [Comparing](references/comparing.md) says how to measure, what is no finding, and what a design that came back as a picture proves.
 4. **Colors and stored pictures,** as described there: `${CLAUDE_PLUGIN_ROOT}/scripts/lib/browser-colors.cjs` lists colors that are no
    `TOK` value. Compare each picture that a visual test uses with the prototype.
