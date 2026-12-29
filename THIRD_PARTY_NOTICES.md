@@ -44,3 +44,6 @@ it runs. The MIT license of this repository does not cover them: they stay the p
 
 The plugin runs on Node.js and Claude Code, and CI workflows built from `docs/ci.md` use GitHub Actions. None of these is
 included here.
+
+The example app and the evaluation list packages such as React, Vite and Playwright in a `package.json` of their own. They are not
+included either: whoever runs them installs them.

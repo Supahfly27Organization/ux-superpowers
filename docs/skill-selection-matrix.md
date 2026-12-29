@@ -101,7 +101,7 @@ Stars are from GitHub on 2026-12-28.
 
 The choices from before the build. What each skill really took is in [section 7](#7-what-was-built).
 
-In the last column, **planned** means that a comparison (C1 to C7) was designed here, and none of them has been run. Of these, tasks and graders exist for C1 and C5, and for C8 below. **Exempt** means a comparison would not settle anything, for the reason given.
+In the last column, **planned** means that a comparison (C1 to C7) was designed here, and none of them has a result. Of these, tasks and graders exist for C1 and C5, and for C8 below. Four pilot runs of C1 and C5 only tried the machinery and do not count, see the [results](../evals/results/README.md). **Exempt** means a comparison would not settle anything, for the reason given.
 
 ### UX and UI design
 
@@ -685,7 +685,7 @@ No text of these sources is in the plugin, so none of these actions is due now. 
 
 Taken from the notes of each build. "Read" names what the authors opened, and "in part" what they did not read to the end. Everything under "Method that we use" is in our own words.
 
-A search on 2026-12-29 compared our skills, agents, playbooks, commands and profiles with the text files of all sources here that we have at hand. For Playwright and Angular these were only the skills. It looked for runs of 12 equal words, and in the prose also of 6 to 8. It found standard HTML, addresses, names of standards and short common phrases, and one piece of outside code: the random generator in `frontend-testing`, which is in the [notices](../THIRD_PARTY_NOTICES.md#mulberry32).
+A search on 2026-12-29, repeated when all skills were merged, compared our skills, agents, playbooks, commands, profiles, code, documentation, examples, tests and evaluation with the text files of all sources here that we have at hand. For Playwright and Angular these were only the skills. It looked for runs of 12 and 8 equal words, and in the skills, agents, playbooks and profiles also of 6. It found usual code and HTML, addresses, names of standards and short common phrases, and one piece of outside code: the random generator in `frontend-testing`, which is in the [notices](../THIRD_PARTY_NOTICES.md#mulberry32).
 
 ### Skills
 
@@ -700,17 +700,17 @@ A search on 2026-12-29 compared our skills, agents, playbooks, commands and prof
 | interaction-design | Intent `fortify` and `include`; cuellarfr `interaction-design` (in part); Designer Skills `form-design` and `state-machine`; Impeccable `harden` | States that mix. Undo before asking | |
 | wireframe-design | Intent `wireframe`; Designer Skills `wireframe-spec` and `responsive-design`; richhemsley3 `wireframe-agent` | Structure before look. Notes that say why | |
 | ux-writing | content-designer `ux-writing-skill` (in full); Intent `localize` and `articulate`; Designer Skills `localization-design` and `ux-writing`; Impeccable `clarify`; Anthropic `ux-copy` | Parts of an error, and tone by situation. No promise of a cause that the system cannot know. Whole sentences, plural forms, room for longer languages | The "8 words = 100%" figures were left out |
-| design-system | Impeccable `document`; cuellarfr `design-systems` and `design-tokens` (in part); Anthropic `design-system`; Designer Skills `motion-system` | Search the code for tokens in an order, and overwrite nothing. States and variants of a component | |
+| design-system | Impeccable `document`; cuellarfr `design-systems` and `design-tokens` (in part); Anthropic `design-system`; Designer Skills `motion-system` | Search the code for tokens in an order, and overwrite nothing. States and variants of a component | The page `system.html` with the whole system is our own |
 | visual-design | Anthropic `frontend-design`; Impeccable `craft-floor`, `new-work` and `new-work-world`; Designer Skills `concept-selection` and `parallel-concepts` | One bold thing. Look at your own pictures. Say where and in what light people look at the screen (`craft-floor`). Inherit an established look. Know the usual looks of machines. Every direction must be able to win, and the choice is recorded | gstack `design-consultation` was not read |
 | prototype-design | None noted | Our own: the request, the return and the revisions of a design | |
-| ux-critique | Impeccable `critique`, finish reviewer and `audit`; cuellarfr `design-critique` (in part); Designer Skills `critique-screen`; Intent `evaluate` (in part) | A first look before the files. An element and a reason for each finding. Critique by fidelity | One reviewer, not two that work apart from each other |
+| ux-critique | Impeccable `critique`, finish reviewer and `audit`; cuellarfr `design-critique` (in part); Designer Skills `critique-screen`; Intent `evaluate` (in part) | A first look before the files. An element and a reason for each finding. Critique by fidelity | One reviewer, not two that work apart from each other. The comparison with earlier screens is our own |
 | accessibility-review | cuellarfr `accessibility-audit`; Intent `include` (in part); Anthropic `accessibility-review` | Automated and manual checks apart | The Vercel guidelines were not read for this skill. 44 pixels are not called an AA requirement, and there are no percentages of what automation finds. Of axe-core only rule IDs are named |
 | usability-testing | Intent `investigate` and `evaluate` (in part); cuellarfr `ux-research` (in part); Designer Skills `test-scenario` | Four questions of a walkthrough. A task names the goal and not the way | |
 | ux-handoff | None noted | Our own: criteria for each requirement, trace, questions left open | The planned base, Anthropic `design-handoff`, is not noted as read |
 | ux-verification | Impeccable finish reviewer and `audit`; Playwright `playwright-trace` and `playwright-cli`; dotnet/skills `test-evidence`; Next.js `next-dev-loop`; Microsoft `winui-ui-testing` | Open every picture. Compare state by state. Keep "checked", "not proven" and "not covered" apart | Web only. The adapters for native apps are not built |
 | frontend-architecture | vuejs-ai `vue-best-practices`; Angular `angular-developer` (in part) | Split by what changes together. Look at the version first | |
 | component-development | Vercel `composition-patterns` and web interface guidelines; Angular `angular-aria.md` (in part) | Switches that exclude each other become one named property. Children replace properties for each piece. The list of states was checked against the guidelines | Nothing from Angular |
-| design-to-code | Vercel `composition-patterns`; gstack `design-html` | Variants instead of flags. Compare pictures at three widths | As planned |
+| design-to-code | Vercel `composition-patterns`; gstack `design-html` | One value for the state of a screen instead of several flags. Compare pictures, the most important states at three widths | The way to build from a design that came from outside is our own |
 | client-state-management | vuejs-ai `state-management.md`; ten rules of Vercel `react-best-practices` | The lightest place that fits. Compute instead of store | Nothing from Angular signals |
 | api-integration | Angular `http-client.md`; OpenAI `security-best-practices` (in part) | A type of an answer is only a claim. No status means no answer. Nothing secret in the bundle, no token in `localStorage` | |
 | frontend-performance | Vercel `react-best-practices`, about 16 rules (in part); web.dev, MDN and W3C on what is measured | The three limits of Core Web Vitals and their 75th percentile. Measure before and after | The Vercel rules were only compared. The Vue and Angular files were not read |
@@ -726,4 +726,5 @@ A search on 2026-12-29 compared our skills, agents, playbooks, commands and prof
 ### Agents, playbooks and comparisons
 
 - The ten agents and the four playbooks name no source. They follow our own architecture and skills.
-- C1, C5 and C8 have tasks and graders in `evals/`. The other comparisons are not built.
+- The order of work beside Superpowers and Product Superpowers was written after reading both. It names their skills and takes no text from them.
+- C1, C5 and C8 have tasks and graders in `evals/`, and so has a set of 60 short requests that asks if Claude finds the right skill. The set and the graders are our own. The other comparisons are not built.
