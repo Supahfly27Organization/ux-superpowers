@@ -108,14 +108,19 @@ function changedProject(t, { files, features }) {
 }
 
 test('many changed files of many features are judged quickly', async (t) => {
-  const grows = async (what, size, doubled, limit) => {
-    const [small, large] = [size, doubled].map((counts) => changedProject(t, counts));
-    assert.equal(large.calls, small.calls, `${what}: git is not called for each of them`);
-    await assertGrowsInProportion(t, what, small.run, large.run, limit);
+  const grows = async (what, countsOf, size, limit) => {
+    const calls = [];
+    const runOf = (n) => {
+      const project = changedProject(t, countsOf(n));
+      calls.push(project.calls);
+      return project.run;
+    };
+    await assertGrowsInProportion(t, what, runOf, size, limit);
+    assert.equal(calls[1], calls[0], `${what}: git is not called for each of them`);
   };
-  await grows('200 changed files', { files: 200, features: 0 }, { files: 400, features: 0 }, 250);
-  // With the feature of the fixture, 8 features and 16.
-  await grows('8 features', { files: 20, features: 7 }, { files: 20, features: 15 }, 400);
+  await grows('400 changed files', (files) => ({ files, features: 0 }), 400, 250);
+  // The fixture has a feature, too.
+  await grows('16 features', (features) => ({ files: 20, features: features - 1 }), 16, 400);
 });
 
 test('features of the merge base do not add calls of git', (t) => {

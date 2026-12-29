@@ -105,8 +105,10 @@ async function quickest(run) {
 
 /** A sample is at least this long, so that one interruption by another program does not decide it. */
 const SAMPLE_MS = 20;
-/** Between work that grows in proportion, which gives about 2, and with the square, which gives about 4. */
-const GROWTH_LIMIT = 3;
+/** The larger size is this many times the smaller one. At only twice the size, a busy computer hides the difference. */
+const GROWTH = 4;
+/** Between work that grows in proportion, which gives about 4, and with the square, which gives about 16. */
+const GROWTH_LIMIT = 8;
 const ROUNDS = 20;
 
 async function timeRuns(run, count) {
@@ -124,20 +126,20 @@ async function runsPerSample(run, count = 1) {
 }
 
 /**
- * How many times longer the work takes at twice the size: `small` does it at size n, `large` at size 2n.
+ * How many times longer the work takes at four times the size: `small` does it at size n, `large` at size 4n.
  * The two take turns, so a busy computer slows both, and the fastest sample of each counts. A sample of
- * the small size runs it twice as often as one of the large size, so both samples are about as long and
+ * the small size runs it four times as often as one of the large size, so both samples are about as long and
  * equally likely to be interrupted. The rounds end early once nothing speaks against the code any more: one
  * run of `large` under `limit` ms, or after three rounds a ratio that is not too high. A busy computer can
  * keep either from showing for many rounds.
  */
 async function growth(small, large, limit) {
-  const count = Math.ceil(await runsPerSample(small) / 2);
+  const count = Math.ceil(await runsPerSample(small) / GROWTH);
   let [best, bestLarge] = [Infinity, Infinity];
   const isDoubted = (round) => bestLarge >= limit && (round < 3 || bestLarge / best >= GROWTH_LIMIT);
   for (let round = 0; round < ROUNDS && isDoubted(round); round += 1) {
     const turns = [
-      async () => { best = Math.min(best, await timeRuns(small, 2 * count) / (2 * count)); },
+      async () => { best = Math.min(best, await timeRuns(small, GROWTH * count) / (GROWTH * count)); },
       async () => { bestLarge = Math.min(bestLarge, await timeRuns(large, count) / count); },
     ];
     for (const turn of round % 2 ? turns.reverse() : turns) await turn();
@@ -146,10 +148,13 @@ async function growth(small, large, limit) {
 }
 
 /**
- * Passes when a run of `large` takes less than `limit` ms: well above what it takes on an idle computer, and
- * below what a quadratic step takes. After three runs over it, the growth decides as well: see growth().
+ * `runOf(n)` gives a function that does the work at size n. Passes when a run at `size` takes less than `limit` ms: well above
+ * what it takes on an idle computer, and below what a quadratic step takes. After three runs over it, the growth
+ * from a quarter of the size decides: see growth(). So a slow or busy computer alone makes no test fail.
  */
-async function assertGrowsInProportion(t, what, small, large, limit) {
+async function assertGrowsInProportion(t, what, runOf, size, limit) {
+  assert.ok(Number.isInteger(size / GROWTH), `${what}: the size is a number that can be divided by ${GROWTH}`);
+  const [small, large] = [runOf(size / GROWTH), runOf(size)];
   let fastest = Infinity;
   for (let i = 0; i < 3 && fastest >= limit; i += 1) fastest = Math.min(fastest, await timeRuns(large, 1));
   t.diagnostic(`${what}: ${fastest.toFixed(2)} ms, limit ${limit} ms`);
@@ -157,7 +162,7 @@ async function assertGrowsInProportion(t, what, small, large, limit) {
   const found = await growth(small, large, limit);
   if (found.large < limit) return;
   const text = `${what}: over ${limit} ms, and ${found.small.toFixed(2)} ms grows to ${found.large.toFixed(2)} ms `
-    + `at twice the size, ratio ${found.ratio.toFixed(2)}`;
+    + `at ${GROWTH} times the size, ratio ${found.ratio.toFixed(2)}`;
   t.diagnostic(text);
   assert.ok(found.ratio < GROWTH_LIMIT, text);
 }

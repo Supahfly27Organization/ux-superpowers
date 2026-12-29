@@ -785,14 +785,21 @@ test('what a page loads from elsewhere, or what did not come with it, is named',
   assert.doesNotMatch(out, /elsewhere/);
 });
 
-test('hostile pages do not stop or slow the matching', () => {
-  const start = performance.now();
-  const chain = Array.from({ length: 20_000 }, (_, i) => `--a${i}: var(--a${i + 1});`).join('');
-  matchArtboards(request, [page('x.html', `<style>:root { ${chain} --a20000: url(x.png) } p { background: var(--a0) }</style><p>x`)]);
-  for (const text of ['<a>'.repeat(100_000) + '</b>'.repeat(100_000), `<i id="${NARROW}">`.repeat(20_000), `<p>${NARROW}</p>`.repeat(20_000), '<'.repeat(200_000), '"SCR-'.repeat(50_000), `"SCR-${'a-'.repeat(100_000)}`, '<a '.repeat(50_000), `<img src="${'a.'.repeat(100_000)}">`]) {
-    matchArtboards(request, [page('x.html', text)]);
+test('hostile pages do not stop or slow the matching', async (t) => {
+  const chain = (n) => Array.from({ length: n }, (_, i) => `--a${i}: var(--a${i + 1});`).join('');
+  const textsOf = (size) => [
+    `<style>:root { ${chain(size)} --a${size}: url(x.png) } p { background: var(--a0) }</style><p>x`,
+    '<a>'.repeat(5 * size) + '</b>'.repeat(5 * size), `<i id="${NARROW}">`.repeat(size), `<p>${NARROW}</p>`.repeat(size),
+    '<'.repeat(10 * size), '"SCR-'.repeat(2.5 * size), `"SCR-${'a-'.repeat(5 * size)}`, '<a '.repeat(2.5 * size),
+    `<img src="${'a.'.repeat(5 * size)}">`,
+  ];
+  for (const [i, text] of textsOf(20_000).entries()) {
+    const match = (size) => {
+      const pages = [page('x.html', textsOf(size)[i])];
+      return () => matchArtboards(request, pages);
+    };
+    await assertGrowsInProportion(t, text.slice(0, 20), match, 20_000, 1000);
   }
-  assert.ok(performance.now() - start < 5000);
 });
 
 // ---- Files that tools read or run by themselves
@@ -1069,10 +1076,10 @@ test('brackets in a selector are read in proportion to its length, and one that 
   assert.equal(read('.x:not(.b:is(.c)), .a:not(:has(.d, .e))'), 'image');
   for (const selector of ['.x:not(.b', '.x[title', `.x${':not('.repeat(50)}`]) assert.equal(read(selector), 'image', selector);
   const nested = (count, close = ')') => () => read(`.x${':not('.repeat(count)}.b${close.repeat(count)}`);
-  await assertGrowsInProportion(t, 'nested brackets', nested(20_000), nested(40_000), 2000);
-  await assertGrowsInProportion(t, 'brackets that never end', nested(20_000, ''), nested(40_000, ''), 2000);
+  await assertGrowsInProportion(t, 'nested brackets', nested, 40_000, 2000);
+  await assertGrowsInProportion(t, 'brackets that never end', (count) => nested(count, ''), 40_000, 2000);
   const open = (count) => () => read(`.x${'['.repeat(count)}`);
-  await assertGrowsInProportion(t, 'square brackets that never end', open(50_000), open(100_000), 2000);
+  await assertGrowsInProportion(t, 'square brackets that never end', open, 100_000, 2000);
 });
 
 test('a page and a PNG of each artboard, as the prompt asks for, is a page', () => {

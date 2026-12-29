@@ -120,7 +120,7 @@ test('repeated wildcards stay fast', async (t) => {
         assert.equal(matchGlob(name, glob), false);
       };
     };
-    await assertGrowsInProportion(t, glob, match(500), match(1_000), 5);
+    await assertGrowsInProportion(t, glob, match, 1_000, 5);
   }
 });
 

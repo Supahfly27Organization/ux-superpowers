@@ -170,8 +170,11 @@ test('a large file of texts takes time in proportion to its size', async (t) => 
     const text = JSON.stringify(nodesFile({ id: COPY, strings }));
     return { slug: 'checkout', nodes: new Map([[COPY, node]]), readText: () => text };
   };
-  const [small, large] = [contextOf(1000), contextOf(2000)];
-  await assertGrowsInProportion(t, '2000 texts', () => check(small), () => check(large), 400);
+  const run = (size) => {
+    const context = contextOf(size);
+    return () => check(context);
+  };
+  await assertGrowsInProportion(t, '2000 texts', run, 2000, 400);
 });
 
 test('a node with two lists of texts is an error, because the first one is lost', (t) => {

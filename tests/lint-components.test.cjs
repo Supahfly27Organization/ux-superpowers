@@ -8,7 +8,7 @@ const { performance } = require('node:perf_hooks');
 const { DESIGNED } = require('../scripts/lib/gates.cjs');
 const { lint } = require('../scripts/lib/lint.cjs');
 const { check } = require('../scripts/lib/lint/components.cjs');
-const { makeFeature, makeNode } = require('./helpers.cjs');
+const { assertGrowsInProportion, makeFeature, makeNode } = require('./helpers.cjs');
 
 const PCMP = 'PCMP-payform-aaaa';
 const CONTRACT = {
@@ -375,51 +375,53 @@ test('broken code is no reason to fail', (t) => {
   }
 });
 
-test('a large file takes no time that anybody notices', (t) => {
+test('a large file takes no time that anybody notices', async (t) => {
   const nodes = new Map([['PCMP-a-aaaa', { id: 'PCMP-a-aaaa', kind: 'PCMP', scope: 'feature', file: 'x.json', data: {} }],
     ['TOK-space-aaaa', { id: 'TOK-space-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Space', value: '8px' } }],
     ['TOK-size-aaaa', { id: 'TOK-size-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Text size', value: '14px' } }],
     ['TOK-face-aaaa', { id: 'TOK-face-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Typeface', value: 'Lora' } }]]);
-  const files = {
-    'src/a.css': '.a { color: var(--ink); margin: 3px; } /* x */\n'.repeat(20_000),
-    'src/a.tsx': "const a = <p style={{ color: ink }} className='b'>{f(`x${y}`)}</p>; // it's\n".repeat(5_000),
-    'src/b.tsx': '`${'.repeat(100_000),
-    'src/c.tsx': '<svg '.repeat(100_000),
-    'src/d.css': 'a{'.repeat(100_000),
-    'src/e.tsx': '{('.repeat(100_000),
-    'src/f.tsx': "a = b ? '' : ".repeat(40_000),
-    'src/g.vue': '<style>'.repeat(100_000),
-    'src/o.tsx': 'const a = {b: '.repeat(40_000),
-    'src/p.tsx': 'className={'.repeat(60_000),
-    'src/q.tsx': 'const a: '.repeat(60_000),
-    'src/r.tsx': "const a = b\nconst c = <p className={a} style={c} title='x' />\n".repeat(10_000),
-    'src/u.tsx': 'function a() { const b = 1; return <p style={b} />; }\n'.repeat(10_000),
-    'src/v.tsx': `${'{ <p style={b} /> '.repeat(20_000)}${'}'.repeat(20_000)}${' const b = 1; { const b = 2; }'.repeat(10_000)}`,
-    'src/s.vue': 'a: (a) :class="a" '.repeat(20_000),
-    'src/t.tsx': 'const a = a + '.repeat(40_000) + 'className={a}',
-    'src/j.css': `a { color: ${'a.'.repeat(40_000)}; }`,
-    'src/k.css': `a { margin: ${'1'.repeat(80_000)}; }`,
-    'src/l.css': `a { margin: ${'a'.repeat(80_000)}; color: ${'a'.repeat(80_000)}#111; }`,
-    'src/m.css': `a { ${'a'.repeat(80_000)} b: red; }`,
-    'src/n.css': `a { margin: ${'('.repeat(40_000)}; }`,
-    'src/h.css': `:root ${' '.repeat(28)}.a { color: var(--ink); }`,
-    'src/i.css': `:root /* ${'x'.repeat(50_000)} */ .a { color: var(--ink); }`,
-    'src/type-a.css': 'a { font-size: 13px; font-family: "Open Sans" }\n'.repeat(10_000),
-    'src/type-b.css': `a { font: ${'700 '.repeat(40_000)}; }`,
-    'src/type-c.css': `a { font-family: ${'"a",'.repeat(40_000)}; }`,
-    'src/type-d.css': `a { font-size: 13px${' '.repeat(80_000)}!x; border-radius: ${'a('.repeat(40_000)}; }`,
-    'src/type-e.tsx': 'fontSize: 13 ? '.repeat(40_000),
-    'src/type-f.tsx': `fontSize: ${' '.repeat(80_000)}`,
-    'src/type-g.tsx': `<p className="${'text-sm text-[13px] '.repeat(10_000)}" />`,
-  };
-  for (const [file, text] of Object.entries(files)) {
-    const start = performance.now();
+  const filesOf = (size) => ({
+    'src/a.css': '.a { color: var(--ink); margin: 3px; } /* x */\n'.repeat(size / 5),
+    'src/a.tsx': "const a = <p style={{ color: ink }} className='b'>{f(`x${y}`)}</p>; // it's\n".repeat(size / 20),
+    'src/b.tsx': '`${'.repeat(size),
+    'src/c.tsx': '<svg '.repeat(size),
+    'src/d.css': 'a{'.repeat(size),
+    'src/e.tsx': '{('.repeat(size),
+    'src/f.tsx': "a = b ? '' : ".repeat(0.4 * size),
+    'src/g.vue': '<style>'.repeat(size),
+    'src/o.tsx': 'const a = {b: '.repeat(0.4 * size),
+    'src/p.tsx': 'className={'.repeat(0.6 * size),
+    'src/q.tsx': 'const a: '.repeat(0.6 * size),
+    'src/r.tsx': "const a = b\nconst c = <p className={a} style={c} title='x' />\n".repeat(size / 10),
+    'src/u.tsx': 'function a() { const b = 1; return <p style={b} />; }\n'.repeat(size / 10),
+    'src/v.tsx': `${'{ <p style={b} /> '.repeat(size / 5)}${'}'.repeat(size / 5)}${' const b = 1; { const b = 2; }'.repeat(size / 10)}`,
+    'src/s.vue': 'a: (a) :class="a" '.repeat(size / 5),
+    'src/t.tsx': 'const a = a + '.repeat(0.4 * size) + 'className={a}',
+    'src/j.css': `a { color: ${'a.'.repeat(0.4 * size)}; }`,
+    'src/k.css': `a { margin: ${'1'.repeat(0.8 * size)}; }`,
+    'src/l.css': `a { margin: ${'a'.repeat(0.8 * size)}; color: ${'a'.repeat(0.8 * size)}#111; }`,
+    'src/m.css': `a { ${'a'.repeat(0.8 * size)} b: red; }`,
+    'src/n.css': `a { margin: ${'('.repeat(0.4 * size)}; }`,
+    'src/h.css': `:root ${' '.repeat(28 * size / 100_000)}.a { color: var(--ink); }`,
+    'src/i.css': `:root /* ${'x'.repeat(size / 2)} */ .a { color: var(--ink); }`,
+    'src/type-a.css': 'a { font-size: 13px; font-family: "Open Sans" }\n'.repeat(size / 10),
+    'src/type-b.css': `a { font: ${'700 '.repeat(0.4 * size)}; }`,
+    'src/type-c.css': `a { font-family: ${'"a",'.repeat(0.4 * size)}; }`,
+    'src/type-d.css': `a { font-size: 13px${' '.repeat(0.8 * size)}!x; border-radius: ${'a('.repeat(0.4 * size)}; }`,
+    'src/type-e.tsx': 'fontSize: 13 ? '.repeat(0.4 * size),
+    'src/type-f.tsx': `fontSize: ${' '.repeat(0.8 * size)}`,
+    'src/type-g.tsx': `<p className="${'text-sm text-[13px] '.repeat(size / 10)}" />`,
+  });
+  for (const file of Object.keys(filesOf(0))) {
     // Not through lint: a virus scanner can hold a new file for seconds.
-    nodes.get('PCMP-a-aaaa').data = { files: [file], contract: CONTRACT };
-    check({ slug: 'x', changeType: 'feature', nodes, config: { ui: { exclude: [] } }, readText: () => text });
-    const time = Math.round(performance.now() - start);
-    t.diagnostic(`${file}: ${time} ms`);
-    assert.ok(time < 3000, `${file}: ${time} ms`);
+    const read = (size) => {
+      const text = filesOf(size)[file];
+      return () => {
+        nodes.get('PCMP-a-aaaa').data = { files: [file], contract: CONTRACT };
+        check({ slug: 'x', changeType: 'feature', nodes, config: { ui: { exclude: [] } }, readText: () => text });
+      };
+    };
+    await assertGrowsInProportion(t, file, read, 100_000, 1000);
   }
 });
 

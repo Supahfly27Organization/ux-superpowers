@@ -396,8 +396,11 @@ test('declarations are read as a browser reads them', () => {
 
 test('reading grows in proportion to the size', async (t) => {
   for (const [what, part] of [['rules', 'a{--b:#fff;c:d}\n'], ['open braces', '{'], ['closed braces', '}'], ['quotes', '"'], ['comments', '/*'], ['colons', 'a:'], ['spaces', ' ']]) {
-    const [small, large] = [10000, 20000].map((count) => part.repeat(count));
-    await assertGrowsInProportion(t, what, () => [...declarationsIn(small)], () => [...declarationsIn(large)], 800);
+    const read = (count) => {
+      const text = part.repeat(count);
+      return () => [...declarationsIn(text)];
+    };
+    await assertGrowsInProportion(t, what, read, 20_000, 800);
   }
 });
 

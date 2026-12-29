@@ -9,7 +9,7 @@ const { deriveFeature } = require('../scripts/lib/derive.cjs');
 const { describeProblem, lint } = require('../scripts/lib/lint.cjs');
 const { isNamedWithPlace } = require('../scripts/lib/lint/trace.cjs');
 const { judgeReport } = require('../scripts/lib/web-report.cjs');
-const { makeFeature, makeNode } = require('./helpers.cjs');
+const { assertGrowsInProportion, makeFeature, makeNode } = require('./helpers.cjs');
 
 const REPO = path.join(__dirname, '..');
 const UX = path.join(REPO, 'scripts', 'ux.cjs');
@@ -161,36 +161,20 @@ test('a designed component that no code builds is an error, unless it exists alr
   assert.deepEqual(f.found(), []);
 });
 
-/** The time of one run in milliseconds: the fastest of five samples, each of which is long enough to be measured. */
-function timeOf(run) {
-  let best = Infinity;
-  for (let i = 0; i < 5; i += 1) {
-    const start = performance.now();
-    let count = 0;
-    do {
-      run();
-      count += 1;
-    } while (performance.now() - start < 20);
-    best = Math.min(best, (performance.now() - start) / count);
-  }
-  return best;
-}
-
-test('a long line after the name of a component takes time in proportion to its length', (t) => {
+test('a long line after the name of a component takes time in proportion to its length', async (t) => {
   const shapes = {
     'slashes': (n) => `CMP-sum: ${'a/'.repeat(n / 2)}`, 'a picture as text': (n) => `CMP-sum: data:image/png;base64,${'iVBORw0KGgo/'.repeat(n / 12)}`,
     'one word': (n) => `CMP-sum: ${'a'.repeat(n)}`, 'dots': (n) => `CMP-sum: /${'.'.repeat(n)}`, 'capitals': (n) => `CMP-sum: ${'AB-'.repeat(n / 3)}`,
     'the name again and again': (n) => 'CMP-sum '.repeat(n / 8), 'spaces': (n) => `CMP-sum${' '.repeat(n)}`, 'scopes': (n) => `CMP-sum: ${'@a'.repeat(n / 2)}`,
   };
   // The short lines come first, so that a pattern that grows too fast is found before it takes minutes.
-  for (const length of [600, 30_000]) {
+  for (const [length, limit] of [[600, 5], [30_000, 100]]) {
     for (const [name, shape] of Object.entries(shapes)) {
-      const [short, long] = [shape(length), shape(4 * length)];
-      assert.equal(isNamedWithPlace('CMP-sum-aaaa', long), false, name);
-      const ratio = timeOf(() => isNamedWithPlace('CMP-sum-aaaa', long)) / timeOf(() => isNamedWithPlace('CMP-sum-aaaa', short));
-      t.diagnostic(`${name}, ${length}: ${ratio.toFixed(1)}`);
-      // In proportion it is 4, with the square 16.
-      assert.ok(ratio < 9, `${name}: four times ${length} characters take ${ratio.toFixed(1)} times as long`);
+      const read = (size) => {
+        const line = shape(size);
+        return () => assert.equal(isNamedWithPlace('CMP-sum-aaaa', line), false, name);
+      };
+      await assertGrowsInProportion(t, `${name}, ${length}`, read, length, limit);
     }
   }
 });
