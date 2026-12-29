@@ -46,7 +46,7 @@ not write it here a second time.
 - `screens.json`: one `SCR` node for each screen, with `priority` and `roles`. Its `deps` name every `REQ` or `US` that it serves, and
   the shared components that it uses. It has no `states` yet, so `ux lint` still reports them as missing.
 
-Main session: `ux status <feature>`. Then load `interaction-design` and after it `wireframe-design`. With several screens or roles, also
+Main session: `ux status <feature>`. Then load `interaction-design` and after it `wireframe-design`, in a new product `visual-design` between them. With several screens or roles, also
 `information-architecture`, and `user-flow-design` for a way with choices and failures. `structure` is signed when all of that is done.
 
 ## Done when

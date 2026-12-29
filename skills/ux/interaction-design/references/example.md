@@ -2,7 +2,8 @@
 
 The blueprint names the screens "Repair", where customers see whether their bike is ready, and "Ticket", where mechanics write what they do.
 The brief says: customers come from a link on their paper ticket, nearly all of them on a phone. Mechanics have a tablet at the bench and one
-computer at the counter. The server takes one answer about a price, and none once the work has started.
+computer at the counter. The server takes one answer about a price, and none once the work has started. The shop has a look that
+stays, so `responsive` also says where things stand.
 
 ## `screens.json`
 
@@ -17,7 +18,7 @@ computer at the counter. The server takes one answer about a price, and none onc
       "id": "SCR-repair-aaaa", "kind": "SCR", "title": "Repair", "deps": ["REQ-state-aaaa", "REQ-extra-aaaa"],
       "priority": "must", "roles": ["customer"],
       "states": {
-        "default": "The day in large letters, the reason for the wait, and when the ticket was last touched. A question of the shop about the price comes first",
+        "default": "When can I fetch my bike? Always in sight: the day in large letters, the reason for the wait, and when the ticket was last touched. A question of the shop about the price comes first. What was done so far waits behind a press",
         "loading": "The number and the word Looking. As in every state, the phone number of the shop stands below",
         "empty": "No number typed yet: one field, and where the number is on the ticket",
         "error": "There is no ticket with this number, and the number stays in the field. An answer about the price that did not arrive: the question again, and that it has to be sent again",

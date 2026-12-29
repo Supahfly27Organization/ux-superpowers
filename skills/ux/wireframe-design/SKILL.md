@@ -1,6 +1,6 @@
 ---
 name: wireframe-design
-description: "Use when the states and behavior of the screens are written and it has to be settled what stands where in a narrow and in a wide window, before anybody decides how it looks."
+description: "Use when the states and behavior of the screens are written and it has to be drawn in grey what stands where in a narrow and in a wide window. In a new product, after the look is chosen."
 ---
 
 # Wireframe design
@@ -11,6 +11,8 @@ Draw what stands where, in grey, so that a person can object to the structure wh
 
 - **`SCR` nodes with `states` and `behavior`:** required. Without the nodes, stop and name the skill `ux-blueprint`. Without one of the fields:
   `interaction-design`.
+- **In a new product, or a redesign that gets a new look,** `visual-design` writes the arrangement into `behavior.responsive` after
+  the choice. Without it, stop and name that skill.
 - **`FLOW` and `NAV` nodes:** optional. They say which entries and which next steps have to be there.
 - In an existing app, its screens: the new part has to fit between what is there.
 
@@ -28,14 +30,15 @@ Draw what stands where, in grey, so that a person can object to the structure wh
    - each state in which parts appear, go away or cover others. If only that part changes, draw only it, in a `.window.part`.
 
    Name the state in the heading of the view. The other states need no picture.
-4. Draw each view in a narrow and in a wide window, even if little differs. The arrangement comes from
-   `behavior.responsive`. If it does not work once it is drawn, say so and propose the change: do not draw something else. Add the medium window where it is neither of the two.
-   - Columns are read from left to right. Whoever reads the wide window column by column meets the same order as in the narrow one.
+4. Draw each view in a narrow and in a wide window, even if little differs. The arrangement comes from `behavior.responsive` and,
+   after a choice, the pictures in `directions/`. If it does not work once it is drawn, say so and propose
+   the change: do not draw something else. Add the medium window where it is neither of the two.
+   - Whoever reads the wide window column by column, from the left, meets the same order as in the narrow one.
    - Both windows have the same actions. What waits behind a press in the narrow one is named there.
 5. Use real words and data that fit together, the longest that can occur, and enough rows to fill the first screen. Every action that a
    state mentions is in a view, as a real `<button>`, `<a>` or field with its label.
 6. Look at the first screen of the wide window. If a third of it is empty, look once more for something that people compare, or that waits
-   behind a press or a scroll. If there is really nothing, or the column is narrow on purpose (`.measure`), a note says why.
+   behind a press or a scroll. If there is nothing, or the column is narrow on purpose (`.measure`), a note says why.
 7. Number at most five decisions for each view and say below it why it is so, not what it is. A decision that someone could object to
    belongs there.
 
@@ -43,7 +46,7 @@ Draw what stands where, in grey, so that a person can object to the structure wh
 that stay are boxes with the class `same` and their names.
 
 Everything is grey. The page uses only the stylesheet of the plugin: no color, font, image, `style` or script of its own. Size, weight and
-place say what matters. A wish about the look goes into your answer, for whoever designs it.
+place say what matters.
 
 ## Write
 
@@ -58,9 +61,9 @@ In the folder of the feature:
 - `wireframes/<screen>.html`: one page for each screen, with the ID of the screen in its heading.
 - `wireframes.json`: one `WIRE` node for each page. Its `deps` name the `SCR`, its `files` the page and the stylesheet.
 
-Main session: `ux lint <feature>`. Then open each page in a browser and look at every window: is something cut off, on top of something else or
+Main session: `ux lint <feature>`. Then open each page in a browser and look at every window: is something cut off, covered or
 lost in empty room? Then `ux status <feature>`. If it asks for `ux request <feature> structure`, show the person the pages
-or pictures of them. Name the two or three views to judge first, such as the hardest state.
+or pictures of them. Name the two or three views to judge first.
 
 ## Done when
 
@@ -72,5 +75,4 @@ or pictures of them. Name the two or three views to judge first, such as the har
 
 ## Stop when
 
-- A question about the structure is open, as in step 1.
 - A drawing shows that two states or two roles need different screens. Propose that for `ux-blueprint`.
