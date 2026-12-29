@@ -14,7 +14,7 @@ const { createRequest, pendingRequests } = require('../scripts/lib/requests.cjs'
 const { readFeature } = require('../scripts/lib/support.cjs');
 const preToolUse = require('../scripts/hooks/pre-tool-use.cjs');
 const {
-  UX, at, beforeEdit, beforeShell, contextOf, denialOf, edit, eventsOf, hook, review, setup, setupEdited, start, type,
+  UX, at, beforeEdit, beforeShell, contextOf, denialOf, edit, eventsOf, hook, review, setup, setupEdited, start, stop, type,
 } = require('./hooks-helpers.cjs');
 const { authorsOf } = require('./helpers.cjs');
 
@@ -209,6 +209,22 @@ test('a file in the place of the features folder is not "no features"', async (t
   // Without the folder there are no features.
   remove(project, FEATURES);
   assert.equal(await release(project), null);
+});
+
+test('a claim that the work is done gets a message, once, when nobody can read which features there are', async (t) => {
+  for (const enforcement of ['warn', 'block']) {
+    const project = await setupEdited(t, { config: { enforcement } });
+    replaceByFile(project, FEATURES);
+    assert.equal(await stop(project, 'The form is still open.'), null);
+    const { systemMessage, ...others } = await stop(project);
+    assert.match(systemMessage, /^UX Superpowers: docs\/ux-superpowers\/features is not a folder.*person has to repair it.*nobody knows whether .* verified\.\nNext: .*ux\.cjs" status$/);
+    // Claude cannot repair it, so nothing makes it go on.
+    assert.deepEqual(others, {});
+    assert.equal(await stop(project), null);
+  }
+  const off = await setupEdited(t, { config: { enforcement: 'off' } });
+  replaceByFile(off, FEATURES);
+  assert.equal(await stop(off), null);
 });
 
 test('a release names a feature whose feature.json is damaged', async (t) => {
