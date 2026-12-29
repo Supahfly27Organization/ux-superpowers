@@ -9,8 +9,8 @@ Write down the values and components that new screens are built from, and show t
 
 ## Needs
 
-- **The code, or a chosen look.** An app that exists is the source. For a new product it is `personality.md` with a choice. If its "Choice"
-  is open, stop and name the skill `visual-design`.
+- **The code, or a chosen look.** An app that exists is the source. For a new product it is its brand, or `personality.md` with a choice.
+  With an open "Choice", stop and name `visual-design`.
 - `tokens.json`, `components.json` and `system.html` in `docs/ux-superpowers/project/`: if they are there, add only what is missing. An
   approved value stays.
 - Optional: `SCR` nodes, for the states of components.

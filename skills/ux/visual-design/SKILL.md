@@ -5,14 +5,14 @@ description: "Use when a new product or a redesign needs a look and a personalit
 
 # Visual design
 
-Show what this product could feel like in three directions, before a wireframe fixes what stands where, and record the choice.
+Show what this product could feel like in three directions, before a wireframe fixes what stands where.
 
 ## Needs
 
 - **`brief.md`, and `SCR` nodes with states and `behavior`:** required. Without them, stop and name the skill `ux-brief`,
   `ux-blueprint` or `interaction-design`.
 - **An approved brand, design system, token file or existing interface wins.** A new screen of an existing app inherits its look: stop
-  and name the skill `prototype-design`. In a redesign, what stays is fixed in all directions.
+  and name the skill `prototype-design`, in a new product `design-system`. In a redesign, what stays is fixed in all directions.
 - **The person** names three to five products that they like and why, and one or two that they dislike. The main session asks.
   Without answers, take the character from the brief, and write your guesses under "Assumed".
 - **New agents and a browser,** from the main session. Without a browser: "pictures: not run, blocked", with the install
@@ -47,7 +47,8 @@ and nothing else.
 
 1. **Each direction is a page of its own.** Only the facts and the lines of step 1 are the same.
 2. Draw both states at 390 and 1440 pixels. No look costs contrast, visible focus, targets of 44 pixels or reduced motion.
-3. Check each picture of yours by "Craft" in the reference.
+3. Check each picture of yours by "Craft" in the reference. Then fill in the free one's column: if one of yours is like it,
+   change yours.
 
 ### 6. A stranger, then the person
 
@@ -55,13 +56,13 @@ and nothing else.
    person sees says which was drawn freely.
 2. **Before the person sees them,** the main session shows another new agent all three and says who uses the screen: no names,
    traits or skill. It asks: what would you do first, what did you have to work out, which would you rather work with and why,
-   what is the worst fault, is the wide window only the narrow one made wider?
+   is the wide window only the narrow one made wider?
 3. Where the stranger had to work something out, or would begin at the wrong place, change the largest thing or what drowns it. The
    free one gets only the stranger's words, and a limit that it broke. Correct once, and ask another agent.
 4. Show the person the pictures and, in the same words for all three, what each is best at, what it costs and what the strangers
-   said. Say which you recommend. **The person chooses.** A mix or a change is drawn and shown again. Without a person, "Choice"
+   said. Recommend one. **The person chooses.** A mix or a change is drawn and shown again. Without a person, "Choice"
    says "open" and you stop, or "by an agent" if the task says to go on.
-5. Then say which one was drawn freely. If it won, write the traits again from its pictures. Write the chosen arrangement into
+5. Say which one was drawn freely. If it won, write the traits again from its pictures. Write the chosen arrangement into
    `behavior.responsive` of the drawn screen: if `structure` is signed, ask first. Next: `wireframe-design`, then `design-system`.
 
 ## Write
@@ -82,7 +83,6 @@ After wireframes and tokens: `ux request project foundation`.
   or open.
 - Each color has the job that the table names, and kinds can be told apart at a glance.
 - `personality.md` has the headings of the example and every row of the table. "Choice" names who chose and why, and the free one.
-- `behavior.responsive` says where things stand in the chosen direction.
 
 ## Stop when
 
