@@ -1,0 +1,88 @@
+{
+ "numFailedTestSuites": 1,
+ "numFailedTests": 1,
+ "numPassedTestSuites": 0,
+ "numPassedTests": 1,
+ "numPendingTestSuites": 0,
+ "numPendingTests": 0,
+ "numRuntimeErrorTestSuites": 0,
+ "numTodoTests": 0,
+ "numTotalTestSuites": 1,
+ "numTotalTests": 2,
+ "openHandles": [],
+ "snapshot": {
+  "added": 0,
+  "didUpdate": false,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 0,
+  "matched": 0,
+  "total": 0,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 0
+ },
+ "startTime": 1798527017831,
+ "success": false,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [],
+     "duration": 8,
+     "failing": false,
+     "failureDetails": [
+      {
+       "matcherResult": {
+        "actual": 4,
+        "expected": 5,
+        "message": "expect(received).toBe(expected) // Object.is equality\n\nExpected: 5\nReceived: 4",
+        "name": "toBe",
+        "pass": false
+       }
+      }
+     ],
+     "failureMessages": [
+      "Error: expect(received).toBe(expected) // Object.is equality\n\nExpected: 5\nReceived: 4\n    at Object.toBe (C:\\project\\tests\\failed.test.js:1:62)\n    at Promise.finally.completed (C:\\project\\node_modules\\jest-circus\\build\\jestAdapterInit.js:1834:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (C:\\project\\node_modules\\jest-circus\\build\\jestAdapterInit.js:1774:10)\n    at _callCircusTest (C:\\project\\node_modules\\jest-circus\\build\\jestAdapterInit.js:1167:40)\n    at processTicksAndRejections (node:internal/process/task_queues:105:5)\n    at _runTestInContext (C:\\project\\node_modules\\jest-circus\\build\\jestAdapterInit.js:1103:3)\n    at runTestWithContext (C:\\project\\node_modules\\jest-circus\\build\\jestAdapterInit.js:996:5)\n    at _runTestsForDescribeBlockOnce (C:\\project\\node_modules\\jest-circus\\build\\jestAdapterInit.js:1008:11)\n    at _runTestsForDescribeBlock (C:\\project\\node_modules\\jest-circus\\build\\jestAdapterInit.js:824:5)\n    at run (C:\\project\\node_modules\\jest-circus\\build\\jestAdapterInit.js:789:3)\n    at runAndTransformResultsToJestFormat (C:\\project\\node_modules\\jest-circus\\build\\jestAdapterInit.js:2300:21)\n    at jestAdapter (C:\\project\\node_modules\\jest-circus\\build\\runner.js:111:19)\n    at runTestInternal (C:\\project\\node_modules\\jest-runner\\build\\index.js:247:16)\n    at runTest (C:\\project\\node_modules\\jest-runner\\build\\index.js:315:7)"
+     ],
+     "fullName": "adds the prices @AC-order-aaaa",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 0,
+     "retryMessages": [],
+     "retryReasons": [],
+     "status": "failed",
+     "title": "adds the prices @AC-order-aaaa",
+     "startAt": 1798527018656
+    },
+    {
+     "ancestorTitles": [],
+     "duration": 1,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "one price stays as it is @AC-order-bbbb",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryMessages": [],
+     "retryReasons": [],
+     "status": "passed",
+     "title": "one price stays as it is @AC-order-bbbb",
+     "startAt": 1798527018668
+    }
+   ],
+   "endTime": 1798527018697,
+   "message": "  ● adds the prices @AC-order-aaaa\n\n    expect(received).toBe(expected) // Object.is equality\n\n    Expected: 5\n    Received: 4\n\n    \u001b[0m\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 1 |\u001b[39m test(\u001b[32m'adds the prices @AC-order-aaaa'\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[35m2\u001b[39m \u001b[33m+\u001b[39m \u001b[35m2\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m5\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n     \u001b[90m   |\u001b[39m                                                              \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n     \u001b[90m 2 |\u001b[39m test(\u001b[32m'one price stays as it is @AC-order-bbbb'\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[35m7\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m7\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n     \u001b[90m 3 |\u001b[39m\u001b[0m\n\n      at Object.toBe (t/failed.test.js:1:62)\n",
+   "name": "C:\\project\\tests\\failed.test.js",
+   "startTime": 1798527018144,
+   "status": "failed",
+   "summary": ""
+  }
+ ],
+ "wasInterrupted": false
+}

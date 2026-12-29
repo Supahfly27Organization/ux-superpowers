@@ -1,23 +1,14 @@
 'use strict';
 
-const fs = require('node:fs');
-const path = require('node:path');
-const { stripVTControlCharacters } = require('node:util');
-const { resolveProjectFile } = require('./artifacts.cjs');
-const { hashBuffer } = require('./hash.cjs');
 const { quotedPath, uxCommand } = require('./paths.cjs');
-const { refusal } = require('./support.cjs');
+const { assertSources, findNewest, findWrongTime, list, readReport, settleVerdict, show } = require('./report-file.cjs');
 const { cleanText } = require('./text.cjs');
 const { LOWEST_PLAYWRIGHT, findWebTools, isPlaywrightTooOld } = require('./web-tools.cjs');
 
-// The verdict of a browser check, computed from the JSON report of Playwright. The report comes from the
-// project, so every value in it may be missing, of another type or made to mislead.
+// The verdict of a browser check, computed from the JSON report of Playwright.
 
-const MAX_MEGABYTES = 64;
 const MAX_LISTED = 20;
 const MAX_ERRORS = 5;
-/** How far the clock that wrote the report may be ahead of this one. */
-const CLOCK_DIFFERENCE_MS = 5 * 60_000;
 const RUN_COMMAND = 'npx playwright test --reporter=json --forbid-only --update-snapshots=none';
 /** Modes in which a screenshot without a match fails. The others replace the approved picture or add one. */
 const STRICT_SNAPSHOTS = ['none', 'default'];
@@ -36,12 +27,6 @@ const OUTCOMES = {
 };
 /** The outcomes of a test that ran and does not prove anything. */
 const FAILING = ['failed', 'flaky', 'expected-to-fail'];
-const RANKS = { fail: 0, blocked: 1, 'not-verified': 1, pass: 2 };
-
-const list = (value) => (Array.isArray(value) ? value : []);
-/** Text of the report for one line. It is cut first, because cleaning a very long text is slow. */
-const show = (value, limit = 200) =>
-  cleanText(stripVTControlCharacters(typeof value === 'string' ? value.slice(0, 4 * limit) : ''), limit);
 
 const startOf = (report) => Date.parse(typeof report?.stats?.startTime === 'string' ? report.stats.startTime : '');
 const isStale = (report, newestSource) => startOf(report) < newestSource;
@@ -131,15 +116,7 @@ function findWrongSettings({ config }) {
 
 /** Why the run does not count at all, whatever its tests say. */
 function findInvalid(report, newestSource) {
-  const invalid = [];
-  const date = (time) => new Date(time).toISOString();
-  const start = startOf(report);
-  if (isStale(report, newestSource)) {
-    invalid.push(`The report is from ${date(start)}, before the last change at ${date(newestSource)}: run the tests again`);
-  }
-  if (start > Date.now() + CLOCK_DIFFERENCE_MS) {
-    invalid.push(`The report is from ${date(start)}, which is in the future: check the clock and run the tests again`);
-  }
+  const invalid = findWrongTime(startOf(report), newestSource);
   const version = versionOf(report);
   if (version && !isPlaywrightTooOld(version)) return [...invalid, ...findWrongSettings(report)];
   return [...invalid, `The report is from ${version ? `Playwright ${version}` : 'an unknown version of Playwright'}: `
@@ -201,32 +178,10 @@ function judgeReport(report, { required, newestSource }) {
   return { verdict, problems, tests: Object.fromEntries(criteria.map(({ id, status }) => [id, status])) };
 }
 
-/** A report inside the project with the hash of exactly the content that was read. */
-function readReport(root, rel) {
-  const refuse = (why) => refusal(`No evidence was recorded: the report ${rel} ${why}`);
-  const file = resolveProjectFile(root, rel);
-  let buffer;
-  try {
-    const stat = fs.statSync(file);
-    if (stat.size > MAX_MEGABYTES * 1024 * 1024) {
-      throw refuse(`is larger than ${MAX_MEGABYTES} MB. Run only the tests of this feature`);
-    }
-    buffer = stat.isFile() ? fs.readFileSync(file) : null; // Reading a pipe would wait forever.
-  } catch (error) {
-    if (error.exitCode) throw error;
-  }
-  if (!buffer) throw refuse('cannot be read in this project');
-  let report;
-  try {
-    report = JSON.parse(buffer.toString('utf8').replace(/^\uFEFF/, ''));
-  } catch {
-    // Handled below, like JSON of another kind.
-  }
-  if (!isPlaywrightReport(report)) {
-    throw refuse('is not a JSON report of Playwright, or it is damaged. Write it with --reporter=json and PLAYWRIGHT_JSON_OUTPUT_FILE');
-  }
-  return { report, sha256: hashBuffer(buffer) };
-}
+const REPORT_KIND = {
+  isReport: isPlaywrightReport,
+  hint: 'is not a JSON report of Playwright, or it is damaged. Write it with --reporter=json and PLAYWRIGHT_JSON_OUTPUT_FILE',
+};
 
 /**
  * Judges a report file for a feature. `criteria` are its AC nodes and `sources` the files that the evidence
@@ -234,25 +189,16 @@ function readReport(root, rel) {
  * than the tests do.
  */
 function judgeReportFile(root, rel, { criteria, sources, given }) {
-  if (!sources.length) {
-    throw refusal('No evidence was recorded: without a source file nobody can tell whether the report is about the current code. '
-      + 'Name the code with --source <glob>');
-  }
-  const { report, sha256 } = readReport(root, rel);
+  assertSources(sources);
+  const { report, sha256 } = readReport(root, rel, REPORT_KIND);
   // A criterion that was changed after the run is not proven by it either.
-  const files = [...new Set([...sources, ...criteria.map(({ file }) => file)])];
-  const newest = files.map((file) => ({ file, time: fs.statSync(path.join(root, file)).mtimeMs }))
-    .reduce((a, b) => (b.time > a.time ? b : a));
+  const newest = findNewest(root, [...sources, ...criteria.map(({ file }) => file)]);
   const { verdict: computed, problems, tests } = judgeReport(report, {
     required: criteria.map(({ id }) => id), newestSource: newest.time,
   });
   // A pattern in --source may also match files that the run itself writes.
   if (isStale(report, newest.time)) problems.push(`The file that changed last is ${cleanText(newest.file)}`);
-  if (RANKS[given] > RANKS[computed]) {
-    throw refusal(`No evidence was recorded: --verdict "${given}" is better than what the report shows, which is "${computed}". `
-      + `Give --verdict ${computed} to record that. ${problems.join('; ')}`);
-  }
-  const verdict = RANKS[given] < RANKS[computed] ? given : computed;
+  const verdict = settleVerdict({ given, computed, problems });
   return { verdict, computed, problems, sha256, details: { toolVersion: versionOf(report), computed, tests } };
 }
 
