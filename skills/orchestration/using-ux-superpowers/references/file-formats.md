@@ -123,10 +123,28 @@ use, not the whole library. Get the IDs with `ux id TOK action` and `ux id CMP b
 {
   "schema": "ux/nodes@1",
   "nodes": [
-    { "id": "TOK-action-aaaa", "kind": "TOK", "title": "Action color", "deps": [], "value": "#0b5fff" }
+    {
+      "id": "TOK-paper-aaaa", "kind": "TOK", "title": "Ground of every page", "deps": [],
+      "name": "--color-paper", "$type": "color", "$value": "#ffffff"
+    },
+    {
+      "id": "TOK-action-aaaa", "kind": "TOK", "title": "Action color: main buttons and links", "deps": [],
+      "name": "--color-action", "$type": "color", "$value": "#0b5fff", "pairs": [{ "on": "TOK-paper-aaaa", "use": "text" }]
+    }
   ]
 }
 ```
+
+- `name`: the variable in the CSS, or the path in a token file. A value that the code has keeps its name.
+- `$type` and `$value` go together. The types: `color`, `dimension`, `fontFamily`, `fontWeight`, `duration`, `cubicBezier`, `number`,
+  `strokeStyle`, `border`, `transition`, `shadow`, `gradient`, `typography`. Write the value as in CSS, or as `{<ID>}` to take that of
+  another token, which then stands in `deps`. A dark theme has nodes of its own.
+- `pairs`: what a color stands on, with its `use`. `text` needs a contrast of 4.5, `large-text` (from 24 pixels, or bold from 18.66) and
+  `ui` (icons, edges of fields, focus) need 3. `ux lint` calculates it, and a pair below is an error. It calculates with hex, `rgb()`, `hsl()` and
+  `oklch()`. All else, such as `color-mix()`, a gradient or a transparent ground, is a note: check it in a picture.
+- Older tokens have only `value`. They stay valid, and without `pairs` nobody checks their contrast.
+
+A `CMP` that exists in the code names its file in `exists`. `ux tokens` lists the variables and token files that the code has.
 
 `docs/ux-superpowers/project/components.json`:
 
@@ -308,6 +326,9 @@ ux request reorder structure
 
 Needed: an approved structure, a prototype, two passed reviews and no open critical finding.
 
+A new product, or a redesign that may look different, first needs a chosen look: `visual-design`, then `design-system`. The pages that the
+person chooses from are in `directions/` of the feature. They are sketches: no node lists them.
+
 Write the prototype first, for example `docs/ux-superpowers/features/reorder/prototype/order.html`, with real content and every
 state. While a file that a `PROTO` node lists does not exist, no checkpoint of the feature passes.
 
@@ -343,6 +364,10 @@ without an approved design as soon as `ui.include` matches it.
 
 A feature component depends on every screen it appears on. `files` must list every file of the prototype, styles and images
 included: only listed files are part of the approval.
+
+In the CSS of a prototype, colors come from the tokens: `var(--color-action)`. As soon as the feature or the project has a color as a `TOK` node, a color that
+stands in a rule itself is an error in `ux lint`. The bar that switches the states has the class `tool`, and its colors, typeface and sizes do not
+count. More than six text sizes, or a default typeface or color without a reason in `personality.md` or `direction`, is a note.
 
 A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
 In `strings`, each text has a key of your choice, the `text` itself and, if you like, a `note` for translators and `max`, the most
