@@ -291,7 +291,7 @@ function findUnreleasable(root, limits) {
   const what = 'have code that is not verified';
   return { held, gaps: [
     ...(unknown.length ? [`${gap ?? OUT_OF_TIME} whether these features ${what}: ${listOf(unknown.map(nameOf))}.`] : []),
-    ...(damaged.length ? [`Nobody knows whether some features ${what}, because these cannot be read: ${listOf(damaged.map((file) => quote(file)))}. `
+    ...(damaged.length ? [`Nobody knows whether some features ${what}, because these cannot be read: ${listOf([...new Set(damaged)].map((file) => quote(file)))}. `
       + 'Repair them first.'] : []),
   ] };
 }
