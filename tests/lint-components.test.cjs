@@ -158,6 +158,26 @@ test('a constant that the file uses as a class or a style is as certain as the p
   }
 });
 
+test('a constant of another function with the same name is no style', (t) => {
+  const f = setup(t);
+  const draw = 'function draw(c) {\n  const card = { color: "#b3261e" };\n  c.paint(card);\n}\n';
+  const page = (body) => `export function Pay() {\n${body}\n}`;
+  const none = {
+    'src/Beside.tsx': draw + page('  const card = { margin: 0 };\n  return <p style={card} />;'),
+    'src/Above.tsx': `const card = { margin: 0 };\n${draw}${page('  return rows.map((row) => { return <p style={card} />; });')}`,
+    'src/Below.tsx': page('  const card = { margin: 0 };\n  const paint = () => {\n    const card = { color: "#b3261e" };\n    c.paint(card);\n  };\n  return <p style={card} />;'),
+  };
+  for (const [file, text] of Object.entries(none)) assert.deepEqual(f.places(file, text).filter(([severity]) => severity === 'error'), [], file);
+  const errors = {
+    'src/Own.tsx': `const card = { margin: 0 };\n${page('  const card = { color: "#b3261e" };\n  return rows.map((row) => { return <p style={card} />; });')}`,
+    // The name in the function is its own one, and not that of the file.
+    'src/Inside.tsx': `const card = { margin: 0 };\nconst look = (size) => {\n  const text = \`\${size}px\`;\n  if (size) {\n    const card = { color: "#b3261e" };\n    return card;\n  }\n};\n${page('  return <p style={look(1)} />;')}`,
+    // A "var" is known in the whole function.
+    'src/Var.jsx': page('  if (isBad) { var card = { color: "#b3261e" }; }\n  return <p style={card} />;'),
+  };
+  for (const [file, text] of Object.entries(errors)) assert.deepEqual(f.places(file, text).map(([severity]) => severity), ['error'], file);
+});
+
 test('only a logo and the sign of a company have colors of their own', (t) => {
   const f = setup(t);
   const error = {
@@ -373,6 +393,8 @@ test('a large file takes no time that anybody notices', (t) => {
     'src/p.tsx': 'className={'.repeat(60_000),
     'src/q.tsx': 'const a: '.repeat(60_000),
     'src/r.tsx': "const a = b\nconst c = <p className={a} style={c} title='x' />\n".repeat(10_000),
+    'src/u.tsx': 'function a() { const b = 1; return <p style={b} />; }\n'.repeat(10_000),
+    'src/v.tsx': `${'{ <p style={b} /> '.repeat(20_000)}${'}'.repeat(20_000)}${' const b = 1; { const b = 2; }'.repeat(10_000)}`,
     'src/s.vue': 'a: (a) :class="a" '.repeat(20_000),
     'src/t.tsx': 'const a = a + '.repeat(40_000) + 'className={a}',
     'src/j.css': `a { color: ${'a.'.repeat(40_000)}; }`,
