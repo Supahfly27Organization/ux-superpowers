@@ -143,7 +143,8 @@ use, not the whole library. Get the IDs with `ux id TOK action` and `ux id CMP b
 - `name`: the variable in the CSS, or the path in a token file. A value that the code has keeps its name.
 - `$type` and `$value` go together. The types: `color`, `dimension`, `fontFamily`, `fontWeight`, `duration`, `cubicBezier`, `number`,
   `strokeStyle`, `border`, `transition`, `shadow`, `gradient`, `typography`. Write the value as in CSS, or as `{<ID>}` to take that of
-  another token, which then stands in `deps`. A dark theme has nodes of its own, with the same `name` and with `"theme": "dark"`.
+  another token, which then stands in `deps`. A dark theme has nodes of its own, with the same `name` and with `"theme": "dark"`. The ID names one
+  node, not whatever its name means in the dark theme: a color that is taken from another one and changes there too needs its own dark node.
 - `pairs`: what a color stands on, with its `use`. `text` needs a contrast of 4.5, `large-text` (from 24 pixels, or bold from 18.66) and
   `ui` (icons, edges of fields, focus) need 3. `ux lint` calculates it, and a pair below is an error. It calculates with hex, `rgb()`,
   `hsl()` and `oklch()`. All else, such as `color-mix()`, a gradient or a transparent ground, is a note: check it in a picture.
@@ -178,7 +179,8 @@ ux render project
 ```
 
 - This writes the tokens onto the page, between the marks `<!-- ux:tokens ... -->` and `<!-- /ux:tokens -->`: as variables for the whole page and as a
-  list. Without a page it makes one. Run it after each change of `tokens.json`. Nobody edits that part, and the rest of the page stays as it is.
+  list. Without a page it makes one. Run it after each change of `tokens.json`. The rest of the page stays as it is. Nobody writes between the marks:
+  if somebody did, the command changes nothing and says how to save that text. The page is saved as UTF-8.
 - Below it, each `CMP` node has one entry, written by hand: a `<section>` with the ID of the node, its own `<style>`, and the examples. A new entry goes
   to the end of the page, so that the diff of a later part is one block:
 
@@ -195,15 +197,21 @@ ux render project
 
 - Every variant and every state stands in at least one `data-show-variant` or `data-show-state`, with the words of the node. If two of them together
   look different from each alone, show that too. A state that the browser makes, such as focus, also gets a class, such as `is-focus`.
+- A component without variants and states, such as a page header, has one example with `data-show-state="default"`. An example without a text or a
+  picture, such as a turning circle, counts only with an `aria-label` that says what it is.
 - A component that is arranged differently in a narrow and in a wide window has `"widths": ["narrow", "wide"]`, and an example with
   `data-show-width` for each. Such a box is 360 or 1200 pixels wide. `@media` does not notice that, `@container (min-width: 48rem)` does.
-- The page loads and runs nothing: no script, no style file, no picture or font from another file. Only the page is signed.
-- Once a component exists in the code, its node has `exists` and its entry names that file. Since both are signed, add them with the next change of the
-  system. If the project shows its components itself, the entry links there instead of showing examples:
+- The page loads and runs nothing: no script, no `onclick`, no `<link>`, no `@import`, no picture or font from another file. Only the page is signed.
+  A line in its head, which `ux render project` writes into a new page, tells the browser the same. A small picture can stand in it as `data:image/…`.
+- Once a component exists in the code, its node has `exists` and its entry names that file. `exists`, `theme` and `widths` are signed like every other
+  field: in a system that is approved, add them together with its next change. If the project shows its components itself, the entry links there instead of showing examples:
   `<a data-shown-in="Storybook" href="...">`.
 
 `ux lint project` compares the page with the nodes. What the page does not show is an error in a new product, and a note where the system comes
-from existing code. A list of tokens that is old, and a color, typeface, text size or variable that is no token, are errors everywhere.
+from existing code, and so is a distance that no token has. Errors everywhere are: a list of tokens that is old, a color, a typeface, a text size in
+`px` or `rem` or a variable that is no token, CSS for the list of tokens, a backslash in CSS, and whatever would load or run. Corners, weights, line
+heights and calculated text sizes are only notes, as in the code of components. Nobody checks widths, shadows, borders, opacity and durations: look
+at them yourself.
 
 The page is part of `foundation`, and the request names it. A project that was signed without a page stays signed.
 

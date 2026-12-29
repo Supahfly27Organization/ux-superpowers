@@ -13,7 +13,7 @@ Write down the values and components that new screens are built from, and show t
   is open, stop and name the skill `visual-design`.
 - `tokens.json`, `components.json` and `system.html` in `docs/ux-superpowers/project/`: if they are there, add only what is missing. An
   approved value stays.
-- `SCR` nodes: optional. They show which states a component needs.
+- Optional: `SCR` nodes, for the states of components.
 
 If sources contradict each other, the order is: what a person approved, the token files or theme of the code, what most components use,
 `personality.md`. Report it.
@@ -22,7 +22,8 @@ If sources contradict each other, the order is: what a person approved, the toke
 
 ### 1. Collect
 
-1. `ux tokens` lists variables, `@theme` and token files with their lines. An agent without a shell gets it from the main session.
+1. `ux tokens` lists variables, `@theme` and token files with their lines. An agent without a shell gets it from the main session,
+   or reads the files.
 2. Then search the components and styles for what they write themselves: colors, type, distances, corners, shadows, durations. Look in inline
    styles, class names such as `bg-[#…]`, theme objects and pictures too.
 3. Count where each value stands, and for what. The same value for two jobs is two jobs.
@@ -47,17 +48,15 @@ name them in the title, and give them no pair.
 
 ### 4. In a new product, make few
 
-Take the values from the chosen direction. Name them by their job, such as `var(--color-edge)`, not by their look. Every token is used. Six text
-sizes, one row of distances and two or three corners are usually enough. Each component has the states that the `SCR` nodes ask for, and
-focus.
+Take the values from the chosen direction. Name them by their job, such as `var(--color-edge)`. Every token is used. Six text sizes, one row
+of distances and two or three corners are usually enough. Each component has the states that the `SCR` nodes ask for, and focus.
 
 ### 5. Show it on one page
 
-Later parts of the product are built from `system.html`, often by somebody who saw nothing else. Read
-[the page](references/system-page.md). In a new product make it now, before any screen is designed in full.
+Later parts are built from `system.html`. Read [the page](references/system-page.md). In a new product make it now, before any screen is
+designed in full.
 
-**A later part adds only what is missing.** Try the parts on the page first, then a new variant of one. A new one goes to the end, and its
-entry says why no other does.
+**A later part adds only what is missing.** Try the parts on the page first, then a new variant of one. A new one says why no other does.
 
 ## Write
 
@@ -68,10 +67,9 @@ entry says why no other does.
 - `tokens.json`: one `TOK` node for each value, with `name` if the code has one, `$type`, `$value`, `pairs`, and `places` with file
   and line. A theme has nodes of its own. Titles say "text size" or "radius": `ux lint` needs that word.
 - `components.json`: one `CMP` node for each component, with its tokens in `deps`, `variants`, `states`, and its file in `exists`.
-- `system.html`: one entry for each `CMP` node. The part with the tokens is written by `ux render project`.
+- `system.html`: the entries of the components. `ux render project` writes the tokens.
 - What belongs together and is not decided: `notes` in each of these nodes, starting with "Open:", with the IDs of the others.
-- Change no code, style or token file of the project. Once a person decided, that is a task of its own, and the node says who decided and
-  when.
+- Change no code, style or token file of the project. Once a person decided, that is a task of its own.
 
 Then the main session runs `ux render project` and `ux lint project`, looks at the page, asks the questions, and requests the approval:
 `ux request project foundation`.
@@ -80,8 +78,10 @@ Then the main session runs `ux render project` and `ux lint project`, looks at t
 
 - Every value of the code is in a node, or in the report with the reason why not.
 - What is there twice, values and components, is a question with places and a recommendation.
+- No node replaces another without the name of the person who decided it, and when.
 - Every text color has its pairs, and each error of `ux lint project` is in the report with its place.
-- The page shows each component in each variant and state, and somebody looked at it.
+- Somebody looked at the page. In a new product it shows each component in each variant and state. For collected code: the tokens and the
+  components that the next part uses.
 
 ## Stop when
 

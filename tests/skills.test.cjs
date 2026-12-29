@@ -264,7 +264,7 @@ describe('the skill catalog', () => {
   };
   // The last three are added to the schema by the other half of the same task.
   const known = new Set([...kinds, 'NAV', 'WIRE', 'COPY']);
-  const isDocument = (item) => /^[a-z][a-z-]*\.(?:md|json)$/.test(item);
+  const isDocument = (item) => /^[a-z][a-z-]*\.(?:md|json|html)$/.test(item);
   /** What a skill can need that no skill writes: the project has it. */
   const FROM_PROJECT = ['running app'];
   /** All inputs of a skill. `oneOf` is there only when any one of several inputs is enough. */

@@ -11,10 +11,9 @@ Make one local HTML file for each screen, with real content and every state.
 
 - **`SCR` nodes:** required. Without them, stop and name the skill `ux-blueprint`. Reviews and the signature need a passed
   `structure`.
-- **The existing interface,** if there is one.
 - **The look,** optional: `personality.md` from the skill `visual-design`, and from `design-system` tokens (`TOK`), components (`CMP`) and
   the page with both, `project/system.html`. They decide.
-- Optional: `WIRE` and `COPY` nodes.
+- Optional: the existing interface, `WIRE` and `COPY` nodes.
 - **A browser for screenshots,** such as Playwright in the project. Without one, write "screenshots: not run, blocked" and the command
   that would install it, to approve.
 
@@ -28,10 +27,10 @@ HTML? An open request in `design-requests/` is the answer. If nobody answers, yo
 
 ### Look at what is there
 
-1. **`system.html`:** take the style and markup of its entries as they are, and change only the content. A part that is missing and that a second
-   screen could use goes there first, with the skill `design-system`.
-2. **The two approved screens closest to yours,** and without a page the variables, components and page frame in the code. Keep pictures beside
-   yours. The same thing looks, reads and behaves the same.
+1. **`system.html`:** take the style and markup of its entries as they are, and change only the content. A missing part that a second screen could
+   use goes there first, with the skill `design-system`.
+2. **The two screens closest to yours,** approved ones first, else those of the running app. Keep pictures beside yours. Without a page, read
+   the variables, components and page frame in the code. The same thing looks, reads and behaves the same.
 
 ### Decide the look in writing
 
@@ -39,25 +38,24 @@ Before any HTML, write the field `direction` of the `PROTO` node. Several screen
 others name it. Read:
 
 - [an existing look](references/existing-look.md): what is inherited and what is new
-- [a new look](references/new-look.md): in a new product or a redesign
+- [a new look](references/new-look.md): in a new product, or a redesign that wants one
 
 ### Settle the layout, narrow and wide
 
 1. Take the hardest state: the person cannot have what they came for, and the content is at its longest. Draw it narrow and wide, and look
    at both, before any other state.
-2. Read [wide windows](references/wide-windows.md). The layout changes where the content needs it, not at the width of a device. Groups
-   with a fixed order run in one row or one column.
-3. A wide window that stays mostly empty needs a reason in `direction.wide`, from the content. "Calm" is none.
+2. Read [wide windows](references/wide-windows.md).
+3. A wide window that stays mostly empty needs a reason in `direction.wide`, from the content or the task. "Calm" is none.
 
 ### Build it
 
 1. Each file opens without a server or a build. Each state of the `SCR` node has its own address, such as
    `book.html#offline`. The actions work: a press leads through `loading` to what comes next.
 2. A small bar switches the states and says that the data is made up. `?bare` hides it.
-3. Use real content: names and times that fit together, and the longest that can occur.
+3. Use real content: names and times that fit together, and the longest that can occur, also one long word.
 4. A part that you add later goes through every state again. Do the main action several times in a row: its messages may not push the content
    away. Where one action is forbidden, try the others: does one of them do harm?
-5. Every color, size and distance is a variable from a token.
+5. Every color is a variable from a token, and so is each size and distance that is used twice.
 6. Give it what a picture does not show: semantic elements, visible focus, calculated contrast, targets of 44 pixels, changes that a
    screen reader announces, less motion on request.
 
@@ -77,11 +75,11 @@ An agent without a shell leaves pictures and `ux` commands to the main session.
 
 - `prototype/*.html` and `screenshots/`, in the folder of the feature.
 - `design.json`: one `PROTO` node for each screen with its `direction` and every file it uses, and one `CMP` node for each component
-  that only this feature has, with its variants and states. As long as the project has no tokens, add those you use as `TOK`
-  nodes, with the names and values of the code.
+  that only this feature has, with its variants and states. As long as the project has no tokens or components, add those you use as `TOK`
+  and `CMP` nodes, with the names and values of the code and the file in `exists`.
 
 Main session: `ux lint <feature>`. Then let two other agents review it, see step 5: `ux-critique` with all screenshots, and
-`accessibility-design`. Record both. Fix each finding that means `fail`, then review again:
+`accessibility-review`. Record both. Fix each finding that means `fail`, then review again:
 [when to stop](../../orchestration/using-ux-superpowers/references/review-rounds.md). After both pass: `ux request <feature> design`.
 
 ## Done when

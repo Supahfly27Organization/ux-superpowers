@@ -8,13 +8,27 @@ The format, and what `ux lint project` asks for: "The page `system.html`" in ste
 
 ## Make it
 
-1. Main session: `ux render project` makes the page with all tokens. An agent without a shell writes the page itself, with the two lines
-   `<!-- ux:tokens -->` and `<!-- /ux:tokens -->` before the components, and the main session fills them.
+1. Main session: `ux render project` makes the page with all tokens. An agent without a shell writes the page itself, and the main session fills in the
+   tokens. It starts like this, with **nothing between the two marks**, and everything else comes below them:
+
+   ```html
+   <!doctype html>
+   <html lang="en">
+   <meta charset="utf-8">
+   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:; base-uri 'none'; form-action 'none'">
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>The system: tokens and components</title>
+   <body>
+   <!-- ux:tokens -->
+   <!-- /ux:tokens -->
+   ```
+
 2. Directly after the tokens stands one `<style>` for what holds everywhere: typeface, text color and ground of `body`, headings, links, focus.
-3. Then one entry for each component. Besides controls, these are parts too, and they drift apart first: the header of the app, the head of a page,
+3. Then one entry for each component. Of a system that was collected from existing code, show the components that the next part of the product
+   uses. The others come with the parts that need them. Besides controls, these are parts too, and they drift apart first: the header of the app, the head of a page,
    a table with its way of sorting, a row of filters, what stands there when a list is empty, a message, a date and an amount.
 4. Real content, with the longest name that can occur. A table has enough rows to show its rhythm.
-5. Classes, not elements: a rule for `table` or `button` changes the other entries as well.
+5. Classes, not elements: a rule for `table` or `button` changes the other entries as well. Names with `ux-` belong to the list of tokens.
 6. Look at it, narrow and wide. Do the parts look like one product beside each other? Does each state look different from the one before it?
 
 ## Use it
