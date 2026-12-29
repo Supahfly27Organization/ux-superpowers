@@ -221,7 +221,7 @@ A source is a link or a path from the project folder. Say after a comma where in
 without its class or source is an error in every type of work, also in a bug fix or an audit. The heading `## Findings` has to be there
 only in a new product, a feature or a redesign.
 
-`blueprint.md`: the screens, and how people get from one to the next.
+`blueprint.md`: which screens there are, for whom and why, and how people get from one to the next.
 
 `requirements.json`:
 
@@ -274,6 +274,17 @@ only in a new product, a feature or a redesign.
         "offline": "Shows the order from the last visit. The button says that it needs a connection",
         "partial-data": "Names the items that are sold out and offers to add the rest",
         "destructive-action": { "notApplicable": "Nothing is deleted or replaced: the items are added to the cart" }
+      },
+      "behavior": {
+        "focus": "After items were added: on the heading of the cart. After a failure: it stays on the button",
+        "keyboard": { "notApplicable": "Links and one button, which the browser handles" },
+        "feedback": "The button says Adding at once. A failure stands below it until the next try, and is announced",
+        "undo": "Nothing is asked. The cart opens with the new items on top, each with its own Remove",
+        "responsive": {
+          "narrow": "Items one below the other, the total and the button in sight at the foot",
+          "medium": "Items on the left, with their pictures. Total, address and button stay in sight on the right",
+          "wide": "The same two parts, and on the left the list of past orders, so that a customer can compare two orders before choosing one"
+        }
       }
     },
     {
@@ -282,7 +293,7 @@ only in a new product, a feature or a redesign.
     },
     {
       "id": "WIRE-order-aaaa", "kind": "WIRE", "title": "Wireframe of the past order screen", "deps": ["SCR-order-aaaa"],
-      "files": ["docs/ux-superpowers/features/reorder/wireframes/order.html"]
+      "files": ["docs/ux-superpowers/features/reorder/wireframes/order.html", "docs/ux-superpowers/features/reorder/wireframes/wireframe.css"]
     }
   ]
 }
@@ -291,6 +302,22 @@ only in a new product, a feature or a redesign.
 **`states` of a `SCR` node** has exactly the ten names of this example. Each value is a text that says what the screen shows, or
 `{ "notApplicable": "<reason>" }` when that cannot happen. An empty text or reason does not count. While a name is missing or
 unknown, `structure` does not pass.
+
+**`behavior` of a `SCR` node** says what happens on the screen. It has these five parts. The first four are each a text or
+`{ "notApplicable": "<reason>" }`:
+
+| Part | Says |
+|---|---|
+| `focus` | Where the focus is after each change that takes away, covers or replaces the place where the person was |
+| `keyboard` | What keys do beyond what the browser does by itself |
+| `feedback` | What a press changes at once, and where and how long its result is shown |
+| `undo` | What can be taken back, what is asked before, and why |
+| `responsive` | An object with `narrow`, `medium` and `wide`, about 360, 768 and 1280 pixels. Each has a text or a reason of its own, never one reason for all. A text says how the content is arranged there and what the extra room is for. "The same, wider" does not count |
+
+A reason comes from the content or the task, such as "Mechanics write only at the bench, on a tablet". "Phone first" is none.
+
+`ux lint` reports a part or a width that is missing. A screen without any `behavior`, such as one from before this field existed, gets only
+a note: adding it changes what was signed, so it is added with the next change of that screen.
 
 **`steps` of a `FLOW` node** is a list of objects:
 
@@ -313,7 +340,7 @@ diagrams, run this after each change. It writes `flows.md`, which nobody edits o
 ux render reorder
 ```
 
-**`NAV` and `WIRE`** are optional:
+**`NAV` and `WIRE`:** a `NAV` node is optional. `ux lint` asks for a `WIRE` node for each screen in scope.
 
 - One `NAV` node is one navigation area, such as the main menu. Each entry of `items` needs a `label`, a `target` (the ID of a screen,
   or an address) and `roles`, the list of who sees it. The first entry of a role in the main area is its first screen. These are optional:
@@ -322,9 +349,18 @@ ux render reorder
   - `place`, a text that says where it stands in a narrow and in a wide window
   - `group` in an entry, the heading under which it stands
   - `search`, a text in the main area: where people can search and for what, or that there is no search, and why
-- One `WIRE` node is the wireframe of one screen. `files` needs at least one file. As with a prototype, the content of these files is part
-  of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
+- One `WIRE` node is the wireframe of one screen. `files` lists its HTML page and the stylesheet. As with a prototype, the content of these
+  files is part of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
   Keep them under `docs/ux-superpowers/`, so that they never count as UI code.
+  - The page shows the screen in a narrow and in a wide window, unless `behavior.responsive` says that nobody uses it that way.
+  - Everything is grey. The stylesheet is an unchanged copy of `providers/manual/wireframe.css` from the plugin, beside the pages. The page
+    has no color, font, image, `style` or script of its own.
+  - The copy makes a signed wireframe look the same next year and on every computer. `ux lint` knows each version that the plugin ever had by
+    its content, so a copy stays valid after an update of the plugin. Do not replace it: that would reopen what is signed. If a new
+    wireframe of the same feature needs a newer version, copy that one under another name, such as `wireframe-2.css`.
+  - For a small change of an existing screen, draw only the part that changes.
+  - A screen that was signed without a wireframe stays signed, and `ux lint` reports it as an error. Draw it before the next request for
+    `structure`. `"outOfScope": true` in a `SCR` node takes it out, and so does a screen that serves only requirements out of scope.
 
 A screen depends on the shared project components it uses. It never depends on the components of its own feature: those are
 designed later and depend on the screen.
@@ -605,9 +641,9 @@ passing. The states are also a rule of `structure`, which does.
 | `REQ` | Requirement. `"outOfScope": true` keeps it on record without work | Nothing, or the `requirements` document | structure |
 | `US` | User story | Its `REQ` | structure |
 | `FLOW` | Steps through screens. Has `steps` | Its `US` or `REQ` | structure |
-| `SCR` | Screen. Needs all ten `states` | Its `FLOW`, `US` or `REQ`, and the shared project components it uses | structure |
+| `SCR` | Screen. Needs all ten `states`, and has a `behavior` | Its `FLOW`, `US` or `REQ`, and the shared project components it uses | structure |
 | `NAV` | Navigation area. Needs `items` | The screens it leads to | structure |
-| `WIRE` | Wireframe of one screen. Needs `files` | Its `SCR` | structure |
+| `WIRE` | Grey wireframe of one screen. Needs `files` | Its `SCR` | structure |
 | `COPY` | Texts of one screen. Needs `strings` | Its `SCR` | design |
 | `CMP` | Designed component | In a feature: the screens it appears on and the shared components it uses | design |
 | `TOK` | Color, spacing, type size and so on | Nothing, or other tokens | design |

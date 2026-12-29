@@ -30,4 +30,4 @@ function explainStates(states) {
   return sentences.join('. ') || null;
 }
 
-module.exports = { explainStates };
+module.exports = { explainStates, isObject, isReason, isText };

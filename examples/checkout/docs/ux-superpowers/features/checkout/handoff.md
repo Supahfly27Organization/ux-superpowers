@@ -12,12 +12,12 @@ The browser test of a criterion has the tag `@<AC ID>`.
 
 ### `AC-pay-y7mk`
 
-- title: The button shows the amount that will be charged
+- title: The button shows the amount that will be charged, and the screen shows each ticket with date, place and price
 - depends on: `REQ-pay-b5ye`, `SCR-pay-j6sc`
 
 ### `AC-receipt-f3dw`
 
-- title: The receipt shows the amount and the number of tickets
+- title: The receipt shows the amount, the number of tickets, and each ticket with date, place and price
 - depends on: `REQ-receipt-m4qa`, `SCR-receipt-w3pi`
 
 ## Components
@@ -28,13 +28,13 @@ The files may not exist yet, but their paths are decided.
 
 - title: payForm()
 - depends on: `CMP-payform-e5tb`
-- files: `src/checkout/pay-form.js`
+- files: `src/checkout/pay-form.js`, `src/checkout/tickets.js`
 
 ### `PCMP-receipt-v2cx`
 
 - title: receipt()
 - depends on: `CMP-receipt-q2gv`
-- files: `src/checkout/receipt.js`
+- files: `src/checkout/receipt.js`, `src/checkout/tickets.js`
 
 ## Contracts with the server
 
@@ -50,6 +50,7 @@ None.
 ## Open for the build
 
 - How the page learns that the payment went through
+- Where the tickets come from. The code takes a list of `{ name, when, place, cents }`, and no contract with a server says so yet
 
 ## Questions
 

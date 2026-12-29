@@ -1,0 +1,29 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "WIRE-pay-yilc",
+      "kind": "WIRE",
+      "title": "Wireframe of the pay screen",
+      "deps": [
+        "SCR-pay-j6sc"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/checkout/wireframes/pay.html",
+        "docs/ux-superpowers/features/checkout/wireframes/wireframe.css"
+      ]
+    },
+    {
+      "id": "WIRE-receipt-wl3b",
+      "kind": "WIRE",
+      "title": "Wireframe of the receipt screen",
+      "deps": [
+        "SCR-receipt-w3pi"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/checkout/wireframes/receipt.html",
+        "docs/ux-superpowers/features/checkout/wireframes/wireframe.css"
+      ]
+    }
+  ]
+}
