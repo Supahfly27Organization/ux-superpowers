@@ -45,17 +45,17 @@ and last week.
 
 Set aside: a list of beds with a check box, and the paper on the shed. The numbers come from the lot.
 
-| | 3. The question | 1. Another world: harbor pilots | 2. Drawn freely |
+| | 3. The question | 1. Another world: harbor pilots | 2. Drawn freely, as its pictures show it |
 |---|---|---|---|
 | Idea | The garden shows where it is dry | Whoever takes a job moves it to their side | A card for each dry bed, the driest on top |
-| Largest thing, what people take it for, and its traits | Twelve fields as they lie in the garden: "our garden". In full color (hearty), one word in each (brief), wide paths (patient) | Two halves: "to do, and done". Hearty, with names only (brief). What is taken stays until evening (patient) | – |
+| Largest thing, what people take it for, and its traits | Twelve fields as they lie in the garden: "our garden". In full color (hearty), one word in each (brief), wide paths (patient) | Two halves: "to do, and done". Hearty, with names only (brief). What is taken stays until evening (patient) | A pile of cards: "my tasks". Brief, and neither hearty nor patient |
 | Narrow | The garden from above | Open above, taken below | Cards one below the other |
 | Wide | The garden with paths, gate and tap | Three columns: open, taken, done | The cards, and the week as a table beside them |
 | Usual state, only wide | Who comes when, written on the path to each bed | What was done today, and by whom | Who waters on the other days |
 | "The beans are taken", only wide | The name on the path to the beans, and at the right what else is dry | The beans under "taken", with their old place still open | The card of the beans turns pale and names who has it |
 | The next step, and where | Touching a brown field | Moving a bed over the line | "I will" on the top card |
 | Colors, and what each tells apart | Earth brown: dry. Leaf green: watered. Beet red: today, and nothing else. The word in the field says it too | Sun yellow: open. Black: taken. The halves have their names | Blue for vegetables, pink for flowers, green for herbs, each with a small picture. Orange: "I will" |
-| Typeface, and why | Roboto Slab on all systems, a file with the app (Apache 2.0). The pictures show Cambria in its place. Its thick feet stay readable in the sun | Bahnschrift on Windows, Avenir Next Condensed on Apple, Roboto Condensed on Android. Narrow letters let one word fill the screen | – |
+| Typeface, and why | Roboto Slab on all systems, a file with the app (Apache 2.0). The pictures show Cambria in its place. Its thick feet stay readable in the sun | Bahnschrift on Windows, Avenir Next Condensed on Apple, Roboto Condensed on Android. Narrow letters let one word fill the screen | The typeface of each system. No reason given |
 | Lowest contrast of a text | 6.4 | 12.0 | 4.6 |
 
 ## What strangers saw
@@ -79,7 +79,7 @@ beds is small". Only made wider: none.
 
 Direction 3, by the chair of the garden, 9 May: "I see my bed at once, and I do not have to read."
 
-- Told after the choice: 2 was drawn freely, by an agent that had the brief, the taste and the three lines above.
+- Told after the choice, and only then written here: 2 was drawn freely, by an agent that had the brief, the taste and the three lines above.
 - It costs: it needs the plan of the garden, and somebody has to change it when beds move.
 - Direction 1 lost because most come alone. It comes back if two groups share the garden.
 - Direction 2 lost because people want to see all beds before they go home.

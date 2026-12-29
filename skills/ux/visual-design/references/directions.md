@@ -1,7 +1,5 @@
 # Three directions that are really three
 
-Two come from this page, from two different places. The third is drawn freely, by an agent that never saw it.
-
 ## First, set the usual aside
 
 Write down in a few lines, before anything else:
@@ -22,8 +20,7 @@ idea.
 
 ## Ideas from three places
 
-Collect at least three ideas from each place, as sentences with a verb: "The heavier a parcel is, the lower it lies". A noun such as "a
-notebook" is a costume. Draw the best idea of two places.
+Collect at least three ideas from each place, as sentences with a verb: "The heavier a parcel is, the lower it lies". Draw the best idea of two places.
 
 | Place | Ask |
 |---|---|
@@ -45,37 +42,43 @@ product, the look is not made yet. The main thing stands free on the ground, and
 
 ## The table, before any HTML
 
-| | First | Second | Drawn freely, filled in from its pictures |
+| | First | Second | The free one, from its pictures |
 |---|---|---|---|
 | Place, and the idea as a sentence | | | |
-| Largest thing, what the person takes it for at once, and the traits that it carries | | | – |
+| Largest thing, what the person takes it for at once, and the traits that it carries | | | |
 | Arrangement, narrow | | | |
 | Arrangement, wide | | | |
 | Usual state: only the wide picture shows | | | |
 | Lost state: only the wide picture shows | | | |
 | The next step, and where it stands | | | |
 | Colors, and what each one tells apart or marks | | | |
-| Typeface on each system of the brief, and its reason from this product | | | – |
+| Typeface on each system of the brief, and its reason from this product | | | |
 
 Read the rows of the idea, the arrangement and the colors across. Two cells that say the same in other words, such as "list" and
-"table", are alike. If one of yours is like the free one, change yours. No cell of yours stays empty. All three must be able to win, so
-all three are drawn with the same content and care.
+"table", are alike. If one of yours is like the free one, change yours. No cell stays empty: of the free one, write what its
+pictures show. All three must be able to win, so all three are drawn with the same content and care.
 
 ## The free direction
 
-The main session gives a new agent this, and nothing else:
+The main session starts a `general-purpose` agent, never one of this plugin: `ui-designer` loads this skill. It works in an empty
+folder outside the project, and the main session copies its page into `directions/` afterwards. It gets this, and nothing else:
 
 - the brief, and what the person said about taste, in their words
 - the three lines of step 1, the facts of the screen, and its two states with the real content
-- the windows: 390 and 1440 pixels, one HTML file that opens without a server, and the folder to write in
+- what the person can do there, and that nothing is added: no function, no figure
+- in a redesign, what stays
+- the windows: 390 and 1440 pixels, and one HTML file that opens without a server and loads nothing from the network
 - the limits: contrast 4.5 for text and 3 for large text, icons and edges; visible focus; targets of 44 pixels; reduced motion
+- that it looks at pictures of its page and corrects them before it hands over
 
-It gets no traits, no table, no idea of yours, no path of this plugin and no rule about looks. Without a second agent there are two
-directions, and `personality.md` says so.
+It gets no traits, no table, no idea of yours, no path of this plugin and no rule about looks. A limit that it broke, such as a
+contrast, a target or a cut-off text, goes back to it as a fact with its place, without advice about looks. Without a second
+agent there are two directions, and `personality.md` says so.
 
 **The order by lot,** before anybody else sees a picture. This prints it:
 `node -p "const a=['first','second','free'];for(let i=2;i>0;i--){const j=require('crypto').randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}a.join(', ')"`
-Name the files and the pictures by it, `1`, `2` and `3`. Which one was drawn freely stands in `personality.md` only after the choice.
+Name the files, the pictures and the columns of the table by it, `1`, `2` and `3`. Which one was drawn freely is kept outside of what
+the person is shown, and enters `personality.md` only after the choice.
 
 ## The wide window
 
@@ -87,13 +90,13 @@ A wide window is not a phone with more air. Something has to be visible in the s
 - what comes before and after the current step
 
 What appears only when somebody points or presses does not count. Neither do larger type, larger boxes, the same list in more columns, or
-the controls at the side. More room is no reason for more things.
+the controls at the side.
 
 **When the person cannot have what they came for,** the usual view stays where it was. The loss is marked in it, at its place, with
 the message beside it, and what is still possible stays in view. A new page with a sentence and a button loses the idea.
 
 Cover the text and look at the shapes. Could it be the narrow page, moved, enlarged or cut in two? Draw it again. If there is little
-content, it stays together in one group. Never pull its parts apart to fill the window. Lines of text stay below 80 characters.
+content, it stays together in one group. Never pull its parts apart to fill the window.
 
 ## Color and type
 
@@ -101,14 +104,13 @@ content, it stays together in one group. Never pull its parts apart to fill the 
   Things that differ in kind differ in color where that helps to tell them apart, and a word, a shape or a place says it too, never
   the color alone. One color marks the next step and nothing else.
 - Say in one sentence where and in what light people look at this screen: that decides between light and dark.
-- Contrast is 4.5 for text, and 3 for large text, icons and edges. This prints it, with the plugin's folder in place of the variable:
+- This prints a contrast, with the plugin's folder in place of the variable:
   `node -p "require('${CLAUDE_PLUGIN_ROOT}/scripts/lib/color.cjs').contrast('#5b5f66', '#f4f1ea')"`
 - **Name the typeface for each system of the brief,** as in "Constantia on Windows, Charter on Apple, Noto Serif on Android", and why it
   fits this product. The default font of a system needs a reason too. "It is there", "it reads well" and "the pictures carry the
   character" fit every product and are none. Your two directions share none on any system.
-  Android has little more than Roboto, Roboto Condensed and Noto Serif, and many typefaces come with Office, not with Windows. If
-  nothing fits, propose a font file with an open license that ships with the app: name it, its license, and what the picture shows in
-  its place. Load nothing from a font service, and download nothing without a yes.
+  If no system has one that fits, propose a font file with an open license that ships with the app: name it, its license, and what
+  the picture shows in its place. Load nothing from a font service, and download nothing without a yes.
 - One family or two. At most six sizes, with clear steps.
 
 ## Craft
@@ -122,5 +124,3 @@ Look at each picture of yours only for this, before anybody else sees it:
 3. **Twice.** Cross out every word, line and mark that says what is said already, in the same row or in the heading above it.
 4. **Distance.** Things that belong together stand closer than things that do not. One row of distances, no gap by accident.
 5. **Small things.** No text below 14 pixels, figures of equal width in columns, no single word on a last line, equal heights in a row.
-
-Then ask: would this page look poor next to the products that the person likes? Say where, and correct that first.
