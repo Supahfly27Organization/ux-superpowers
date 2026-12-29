@@ -10,7 +10,7 @@ const { appendEvent, ensureLocal } = require('./events.cjs');
 const { CHECKPOINTS, isOpenCritical, neverWaivedBy, openCriticalFindings } = require('./gates.cjs');
 const { canonicalJson } = require('./hash.cjs');
 const nodeStatus = require('./node-status.cjs');
-const { layout, toRel, uxCommand } = require('./paths.cjs');
+const { isMissing, layout, toRel, uxCommand } = require('./paths.cjs');
 const { pause } = require('./records.cjs');
 const { validate } = require('./schema.cjs');
 const {
@@ -210,7 +210,7 @@ function readRequest(root, code) {
     text = fs.readFileSync(requestFile(root, code), 'utf8');
   } catch (error) {
     // Windows answers with a permission error while another session deletes the request that it used.
-    if (error.code === 'ENOENT' || isUsed(root, code)) return null;
+    if (isMissing(error) || isUsed(root, code)) return null;
     throw error;
   }
   let request;
@@ -361,7 +361,7 @@ function pendingRequests(root, { now = new Date() } = {}) {
   try {
     names = fs.readdirSync(layout(root).requests);
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    if (!isMissing(error)) throw error;
   }
   const codes = names.filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
   return codes.filter((code) => CODE.test(code) && !isUsed(root, code)).flatMap((code) => {

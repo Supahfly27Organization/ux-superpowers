@@ -97,7 +97,8 @@ UI files are those that `ui.include` in `config.json` names. The list starts emp
 For shell commands, in `Bash`, `PowerShell` and `Monitor`:
 
 - `gh pr create`, `gh pr merge`, `gh release create` and `npm publish`, while a feature whose UI files Claude edited here is
-  not verified: a note in `warn`, refused in `block`.
+  not verified: a note in `warn`, refused in `block`. When the log of edits cannot be read, this goes for every feature that is
+  not verified.
 - A command that starts `claude` with a typed approval or rejection: refused in every mode.
 - A command that runs `hook.cjs` with `user-prompt-expansion`, the hook that records a typed approval: refused in every mode.
   To test that hook, run it in a terminal of your own.

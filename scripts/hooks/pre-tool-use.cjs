@@ -23,6 +23,7 @@ const MAX_ISSUES = 3;
 const GUARDING = ['enforcement', 'ui', 'approvals'];
 /** When looking through the log and when the whole release check stops, well before the time limit of the hook. */
 const LIMITS = { log: 4000, all: 7000 };
+const OUT_OF_TIME = 'The check ran out of time before it knew';
 
 const note = (text) => addContext('PreToolUse', text);
 const deny = (permissionDecisionReason) => ({
@@ -141,6 +142,15 @@ function isOnlyAudited(root, { features, components }) {
   return !components.some((id) => nodes.has(id));
 }
 
+/** The requests that a person can answer. They only add to a refusal, so it does not wait for a folder that cannot be read. */
+function readPending(root) {
+  try {
+    return pendingRequests(root);
+  } catch {
+    return [];
+  }
+}
+
 /** The next command for an issue. A person who has a request already should not get another one. */
 function describeNext({ feature, next, waitsAt }, pending) {
   const open = pending.find((request) => request.feature === waitsAt.feature && request.checkpoint === waitsAt.checkpoint);
@@ -154,7 +164,7 @@ function findProblem(root, config, found, rel) {
   if (found.kind === 'unknown-ui' || isOnlyAudited(root, found)) return { ...describeUnknown(root, config, rel), isUnknown: true };
   const issues = openIssues(root, found);
   if (!issues.length) return null;
-  const pending = pendingRequests(root);
+  const pending = readPending(root);
   const texts = issues.slice(0, MAX_ISSUES).map((issue) => `${quote(issue.message, 400)}${describeNext(issue, pending)}`);
   if (issues.length > MAX_ISSUES) texts.push(`And ${issues.length - MAX_ISSUES} more.`);
   // The denial would ask for a repair that the rule for records denies.
@@ -211,11 +221,17 @@ function checkFile(input, touched) {
 // ---- Shell
 
 /**
- * The features for which the event log has an edit of a UI file, as {built, isComplete}. The search ends
- * at `end`, and then it is not complete.
+ * The features for which the event log has an edit of a UI file, as {built, gap}. `gap` says why the search is
+ * not complete, or is null: it ends at `end`, and a log that cannot be read says nothing about any feature.
  */
 function findBuilt(root, names, end) {
-  const paths = readEvents(root)
+  let events;
+  try {
+    events = readEvents(root);
+  } catch (error) {
+    return { built: new Set(), gap: `The event log cannot be read (${error.code ?? error.message}), so nobody knows` };
+  }
+  const paths = events
     .filter(({ type, subject }) => EDITS.includes(type) && typeof subject === 'string')
     .flatMap(({ subject, data }) => (typeof data?.typed === 'string' ? [subject, data.typed] : [subject]));
   const nodes = new Map();
@@ -227,32 +243,32 @@ function findBuilt(root, names, end) {
   const built = new Set();
   for (const rel of new Set(paths.reverse())) {
     if (names.every((name) => built.has(name))) break;
-    if (Date.now() >= end) return { built, isComplete: false };
+    if (Date.now() >= end) return { built, gap: OUT_OF_TIME };
     // Not the feature in the event: a file can belong to several, and to others than on that day.
     for (const name of ownersOf(root, classify(root, path.resolve(root, rel), cache), nodesOf)) built.add(name);
   }
-  return { built, isComplete: true };
+  return { built, gap: null };
 }
 
-/** The features with code that lack verified, as `held`, and those for which there was no time, as `unknown`. */
+/** The features with code that lack verified, as `held`, and those that could not be checked, as `unknown`. `why` is the reason. */
 function findUnreleasable(root, limits) {
   const start = Date.now();
   const names = featureSlugs(root);
-  const { built, isComplete } = findBuilt(root, names, start + limits.log);
+  const { built, gap } = findBuilt(root, names, start + limits.log);
   const held = [];
   const unknown = [];
   for (const name of [...names].sort((a, b) => built.has(b) - built.has(a))) {
-    if (!built.has(name) && isComplete) continue;
+    if (!built.has(name) && !gap) continue;
     const isLate = Date.now() >= start + limits.all;
     const [status] = isLate ? [] : unverified(root, [name]);
     if (status && built.has(name)) held.push(status);
     else if (status || isLate) unknown.push(name);
   }
-  return { held, unknown };
+  return { held, unknown, why: gap ?? OUT_OF_TIME };
 }
 
-const describeUnchecked = (names, isBlocking) =>
-  `The check ran out of time before it knew whether these features have code that is not verified: ${listOf(names.map(nameOf))}.\n`
+const describeUnchecked = (names, why, isBlocking) =>
+  `${why} whether these features have code that is not verified: ${listOf(names.map(nameOf))}.\n`
   + (isBlocking ? 'Tell the user, who can run this command themselves when none of them does.\n' : '')
   + `Next: ${uxCommand('status')}`;
 
@@ -268,10 +284,10 @@ function checkShell({ tool_input: input }, { root, config, limits = LIMITS }) {
   if (config.enforcement === 'off') return null;
   const release = findRelease(input?.command);
   if (!release) return null;
-  const { held, unknown } = findUnreleasable(root, limits);
+  const { held, unknown, why } = findUnreleasable(root, limits);
   const isBlocking = config.enforcement === 'block';
   const texts = [
-    ...(held.length ? [describeUnverified(held)] : []), ...(unknown.length ? [describeUnchecked(unknown, isBlocking)] : []),
+    ...(held.length ? [describeUnverified(held)] : []), ...(unknown.length ? [describeUnchecked(unknown, why, isBlocking)] : []),
   ];
   if (!texts.length) return null;
   const text = `${release}: ${texts.join('\n')}`;

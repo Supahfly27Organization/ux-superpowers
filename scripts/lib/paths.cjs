@@ -38,6 +38,12 @@ function findRoot(startPath) {
   }
 }
 
+/**
+ * True for the error about a path that does not exist. A file in the place of one of its folders is ENOENT on
+ * Windows and ENOTDIR elsewhere, and on every system when that folder itself is listed.
+ */
+const isMissing = (error) => ['ENOENT', 'ENOTDIR'].includes(error.code);
+
 function segments(absPath) {
   return path.resolve(absPath).split(path.sep).filter(Boolean);
 }
@@ -297,5 +303,5 @@ const REVIEW_ROUNDS = inPlugin('skills/orchestration/using-ux-superpowers/refere
 
 module.exports = {
   CI_GUIDE, REVIEW_ROUNDS, describeUnmatched, explainPattern, fileKeys, fileMatcher, findFiles, findRoot, globsBehind, layout, matchGlob,
-  namesThrough, pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
+  isMissing, namesThrough, pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
 };

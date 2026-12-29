@@ -7,7 +7,7 @@ const {
   KINDS_WITH_CONTENT, featureSlugs, hashDefinition, hashProjectFile, loadFeature, loadProject,
 } = require('./artifacts.cjs');
 const { hashLoosely, sha256 } = require('./hash.cjs');
-const { fileKeys, layout, pathKey, samePath, toRel } = require('./paths.cjs');
+const { fileKeys, isMissing, layout, pathKey, samePath, toRel } = require('./paths.cjs');
 
 // The files that these nodes list are part of what a reviewer judges.
 const LISTS_FILES = [...KINDS_WITH_CONTENT, 'PCMP'];
@@ -60,7 +60,7 @@ function namesIn(folder) {
   try {
     return fs.readdirSync(folder).sort();
   } catch (error) {
-    if (error.code === 'ENOENT') return [];
+    if (isMissing(error)) return [];
     throw error;
   }
 }
@@ -74,7 +74,7 @@ function readLog(file, isWanted = () => true) {
   try {
     text = fs.readFileSync(file, 'utf8');
   } catch (error) {
-    if (error.code === 'ENOENT') return [];
+    if (isMissing(error)) return [];
     throw error;
   }
   return text.split('\n').flatMap((line) => {
