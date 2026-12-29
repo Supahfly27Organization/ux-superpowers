@@ -23,62 +23,75 @@ Asked on 4 May, the chair of the garden:
 
 ## Traits
 
-| Is | Is not | Shows in |
-|---|---|---|
-| Brief | Curt | Wording: no sentence over eight words. Type: one size for the answer, one for all else. Density: only beds that need water |
-| Hearty | Cute | Color: whole areas in beet red and leaf green, no pastels. Type: heavy, wide letters. Imagery: no faces, no badges |
-| Patient | Slow | Behavior: nothing disappears by itself. Shape: targets of 64 pixels. Motion: a finished bed fades only after the next touch |
+| Is | Is not | In the picture, after five seconds | Also in |
+|---|---|---|---|
+| Brief | Curt | One word for each bed, never a second line | Wording: no sentence over eight words |
+| Hearty | Cute | Whole areas in full green or beet red, thick letters. No pastels, no faces | Imagery: no badges |
+| Patient | Slow | Few things, each as large as three fingers, with much ground around it. Nothing counts or warns | Behavior: nothing disappears by itself |
 
 ## Signature
 
-The dry edge: the lower a bed has dried out, the lower its color stands. A full field needs nothing.
+The garden from above, in which a bed that is watered turns from earth to full green.
 
 ## Volume
 
-Loud when all beds are done: the whole screen turns green. Quiet when a bed was forgotten: same layout, one sentence, nobody is blamed.
+Loud when all beds are done: the whole garden is green. Quiet when a bed was forgotten: same picture, one word, nobody is blamed.
 
 ## Directions
 
 Set aside: a list of beds with a check box, and the paper on the shed.
 
-| | 1. The question | 2. The voice | 3. Another world: harbor pilots |
+| | 1. The question | 2. The person | 3. Another world: harbor pilots |
 |---|---|---|---|
-| Idea | Each bed is a field that empties as it dries | "Beans and roses. Then you are done." | Whoever takes a job moves it to their side of the board |
-| Largest thing | The fields | The sentence | The line between "open" and "taken" |
-| Narrow | All twelve in a grid, as they lie in the garden | One sentence and one button | Two halves, open above taken |
-| Wide | The plan of the garden, with the paths | The sentence across the window, the week below it | Three columns: open, taken with names, done |
+| Idea | The garden shows where it is dry | The neighbor over the fence says what is left to do | Whoever takes a job moves it to their side |
+| Largest thing, and its two traits | Twelve fields as they lie in the garden, in full color (hearty), one word in each (brief) | "Beans. Roses. Then tea." (brief), alone on the screen (patient) | Two halves, sun yellow and black (hearty), with names only (brief) |
+| Third trait | Patient: wide paths between the fields | Hearty: beet red up to all edges | Patient: what is taken stays there until evening |
+| Narrow | The garden from above | One sentence, and "I will" under it | Open above, taken below |
+| Wide | The garden with paths, gate and tap | The sentence, and the week with its people on one line | Three columns: open, taken, done |
+| Usual state, only wide | Who comes when, written on the path to each bed | Who came on the days before | What was done today, and by whom |
+| "The beans are taken", only wide | The name on the path to the beans, and at the right what else is dry | Today's place in the week has the name | The beans under "taken", with their old place still open |
 | Beds in the first view | 12 | 2 | 7 |
-| A choice is | Touching the field | "I will do it" for all, or one by one | Moving the bed over the line |
-| Goes wrong | The field stays empty, with a sentence in it | "Nobody can today. Ask Hanna?" | The bed falls back to open |
-| Brief shows as | One word in each field | One sentence | Names only, no sentence |
-| Hearty shows as | Fields full of green | Letters as tall as a thumb | Yellow halves, black type |
-| Patient shows as | Nothing asks to be touched | One question, and a lot of ground | Finished beds stay on the board |
-| Only the wide window | The paths, and what the pointed bed needs | The week | Who took what, by name |
-| Typeface | Rockwell, fallback Roboto Slab, serif | Gill Sans, fallback Candara, Roboto | Franklin Gothic, fallback Arial Narrow |
-| Colors | Leaf green on earth brown | Beet red on white | Signal yellow, black |
+| A choice is | Touching the field | "I will", for both or one | Moving the bed over the line |
+| Typeface | Roboto Slab on all systems, a file with the app (Apache 2.0). The pictures show Cambria in its place | Constantia on Windows, Charter on Apple, Noto Serif on Android | Bahnschrift on Windows, Avenir Next Condensed on Apple, Roboto Condensed on Android |
+| Colors | Leaf green, earth brown | White on beet red | Black, sun yellow |
+| Lowest contrast of a text | 6.4 | 8.8 | 12.0 |
+
+## What strangers saw
+
+Agents that saw only the pictures. No person was asked.
+
+| | First | After the correction |
+|---|---|---|
+| 1 | "warm, plain, calm": all three | Not changed |
+| 2 | "polite, literary, slow": none. The sentence stood on white, in thin letters | "direct, warm, calm": all three, on beet red and with "Then tea" |
+| 3 | "loud, clear, strict": brief and hearty | "clear, strong, orderly": brief and hearty. Patient is not seen |
 
 ## Choice
 
 Direction 1, by the chair of the garden, 9 May: "I see my bed at once, and I do not have to read."
 
 - It costs: it needs the plan of the garden, and somebody has to change it when beds move.
-- Direction 2 tested if one answer is enough. It lost because people want to see all beds before they go home.
-- Direction 3 tested if people care who does it. It lost because most come alone. It comes back if two groups share the garden.
+- Direction 2 lost because people want to see all beds before they go home.
+- Direction 3 lost because most come alone. It comes back if two groups share the garden.
 
 ## Look
 
-- Typeface: Rockwell on Windows and Mac, Roboto Slab on Android. Its thick feet stay readable in the sun. Turned down: a handwritten one,
+- Typeface: Roboto Slab, because its thick feet stay readable in the sun. The chair said yes to the file. Turned down: a handwritten one,
   because it makes the garden cute.
-- Colors: leaf green for water, earth brown for the ground, beet red only for "today". All from the beds themselves.
-- Wide: the plan with its paths, and at the right what the pointed bed needs. The phone shows only the plan.
+- Colors: leaf green for watered, earth brown for dry, beet red only for "today". All from the beds themselves.
+- Wide: the garden with its paths, and the names on them. The phone shows the fields without names.
 
 ## Voice
 
 Short main sentences, "you", the bed by what grows in it and not by its number. "Beans need water", never "Task overdue".
 ```
 
-**What the first pictures showed:** direction 3 had started as a table with a row for each bed. Small and gray it looked like the list that
-had been set aside, so the idea was built again as two halves. On the computer, direction 2 was a phone in the middle of a white page. Now
-the sentence runs across the window and the week stands below it.
+**How direction 1 was found.** The first idea from this place was a bar for each bed that gets shorter as it dries. A stranger would call that
+"exact" and "technical", and neither is a trait here. The garden from above carries "hearty" before any color is chosen, because it is the
+garden itself.
+
+**What the look at the pictures changed.** In direction 3, the names in the left column started 6 pixels lower than those beside them, and
+"taken" stood in the heading and again on each bed. When the beans were taken, the computer first showed a new page with a sentence and a
+button. Now the board stays, and the beans lie under "taken".
 
 The person had no look to keep. If the garden had approved colors, all three directions would have them, and differ in the other rows.

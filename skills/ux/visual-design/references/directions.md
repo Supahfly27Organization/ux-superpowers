@@ -2,73 +2,97 @@
 
 ## First, set the usual aside
 
-Write down in five lines, before anything else:
+Write down in a few lines, before anything else:
 
 - **The page that you would draw without thinking:** what stands on top, how the items are arranged, where the button is. For most apps that
   is a title, a filter, and a column of rows or cards with a button at the right.
 - **The first object that comes to mind:** what the app replaces, or what stands where people use it. Everybody has this idea.
 - **The usual looks:** equal white cards with round corners and soft shadows; a blue or violet button; cream paper with a serif and a
   rust-red accent; black with one neon color; small gray capitals above each heading; a large number with a small label.
+- **The usual three:** a chart of the list, one huge sentence on a colored ground, and a small picture for each item. Whoever hurries
+  through the table below gets these. At most one of them may stay, and only if it carries the traits better than anything else.
 
-None of the three directions may be one of these. A look from the last line needs a reason that only this product has. A product
-that the person likes is no such reason.
+None of the directions may be one of the first two. A look from the third line needs a reason that only this product has. A product that
+the person likes is no such reason.
 
-## One idea from each place
+## Ideas from three places
 
-| Place | Ask | What it leads to |
-|---|---|---|
-| **1. The question** | What do people compare or wait for here: a time, an amount, a distance, an order? | That quantity is drawn, and its size or position is the answer. People see it before they read. Many items at once |
-| **2. The voice** | What would the best person at this job say, in one or two sentences? | The words are the interface. One answer, very large, with its action. The rest is one step away. Hardly any boxes |
-| **3. Another world** | Who else has this problem, in a trade far away from this one? How do they sort, mark and close things? | Their rule, not their surface: the way of sorting or marking changes what stands where. No wood, no paper, no screws |
+Collect at least three ideas from each place, as sentences with a verb: "The heavier a parcel is, the lower it lies". A noun such as "a
+notebook" is a costume.
 
-For the third, list five candidates from different trades and take none that people see at the place where they use the app.
+| Place | Ask |
+|---|---|
+| **1. The question** | What do people want to know or decide here? What would make the answer visible before anybody reads? It can be an order, a gap, a place, a change, a size, or one thing alone |
+| **2. The person** | How would the best person at this job help somebody who stands in front of them? What do they put on the table first, what do they hold back, what do they say? |
+| **3. Another world** | Who has the same problem in a trade far away? How do they sort, mark and close things? Take their rule, not their surface: no wood, no paper, no screws. List five trades, and none that people see where they use the app |
 
-Write each idea as one sentence with a verb: "The heavier a parcel is, the lower it lies". A noun such as "a notebook" is a costume.
+A place says where an idea comes from, not what it looks like. The app may say what it knows. It may choose for the person only if a
+requirement gives the rule.
 
-## Then the table, before any HTML
+**Then choose by the traits.** For each idea, imagine the largest thing on the screen, alone, without color and without the name of the
+product. Which of the traits would a stranger name? Take the idea with two or more. "Generous" is a thing that is larger than it has to be,
+not a soft background. "Exact" is a mark at one precise place, not a technical typeface.
+
+## The table, before any HTML
 
 | | 1 | 2 | 3 |
 |---|---|---|---|
 | Idea, as a sentence | | | |
-| Largest thing on the screen | | | |
+| Largest thing, and the two traits that it carries | | | |
+| Where the third trait shows | | | |
 | Arrangement, narrow | | | |
 | Arrangement, wide | | | |
+| Usual state: only the wide picture shows | | | |
+| Lost state: only the wide picture shows | | | |
 | Items in the first view of a phone | | | |
 | How a choice is made | | | |
-| When it goes wrong | | | |
-| Trait 1, 2, 3: where a stranger sees each in the picture | | | |
-| Only the wide window shows this | | | |
-| Typeface and its jobs | | | |
+| Typeface on each system of the brief | | | |
 | Ground and colors | | | |
 
-Read each row across. Two cells that say the same in other words, such as "list" and "table", are alike: change the idea.
-No cell stays empty. Colors and typefaces come last, because they are the easiest way to look different without being it.
-
-All three must be able to win. Do not add a weak one so that another looks good.
+Read each row across. Two cells that say the same in other words, such as "list" and "table", are alike: change the idea. No cell stays
+empty. Colors and typefaces come last, because they are the easiest way to look different without being it. All three must be able to win.
 
 ## The wide window
 
-A wide window is not a phone with more air. For each direction, write what it shows or does that the narrow one cannot, such as:
+A wide window is not a phone with more air. Something has to be visible in the still picture that the narrow one does not have, such as:
 
 - a second dimension, for example people across and their tasks down
 - everything at once, where the phone shows one after the other
-- the choice and its consequence side by side, or what the thing that is pointed at would mean
+- the choice and its consequence side by side
 - what comes before and after the current step
 
-None of these counts: larger type, larger boxes, the same list in more columns, the controls at the side.
+What appears only when somebody points or presses does not count. Neither do larger type, larger boxes, the same list in more columns, or
+the controls at the side.
 
-Then test the picture of each state:
+**When the person cannot have what they came for,** the usual view stays where it was, and the loss is marked in it, at its place. The
+message stands next to that place, and what is still possible stays in the view. A new page with a sentence at the left and a button at
+the right is the usual way out, and it loses the idea.
 
-- Cover the text. Could it be the narrow page, moved to the middle or to the left, or its blocks next to each other? Draw it again.
-- Do the main parts reach across the window, and down to the last quarter of its height, with the usual amount of content? If there is
-  little content, it stays together in one group and becomes larger. Never pull its parts away from each other to fill the window.
-  Air is fine where it separates or stresses something, not as what was left over.
-- Lines of text stay below 80 characters, and an action stays close to what it acts on.
+Cover the text and look at the shapes. Could it be the narrow page, moved, enlarged or cut in two? Draw it again. If there is little
+content, it stays together in one group. Never pull its parts apart to fill the window. Lines of text stay below 80 characters.
 
 ## Type and color
 
-- Use a typeface that the project has or that comes with the systems of the brief, and name the fallback for each system. Load nothing
-  from a font service. If a better one would have to be downloaded, propose it with its license.
+- **Name the typeface for each system of the brief,** as in "Constantia on Windows, Charter on Apple, Noto Serif on Android". No two
+  directions share one on any system. Android has little more than Roboto, Roboto Condensed and Noto Serif, and many typefaces come with
+  Office and not with Windows. If the systems have nothing that fits, propose a font file with an open license that ships with the app: name
+  it, its license, and what the picture shows in its place. Load nothing from a font service, and download nothing without a yes.
 - One family or two. At most six sizes, with clear steps. The type carries more of the character than the colors.
 - Give each color one job. Say in one sentence where and in what light people look at this screen: that decides between light and dark.
-- Between traits that can be felt and a page that nobody could object to, choose the traits.
+- Contrast is 4.5 for text, and 3 for large text, icons and edges. This prints it, with the plugin's folder in place of the variable:
+  `node -p "require('${CLAUDE_PLUGIN_ROOT}/scripts/lib/color.cjs').contrast('#5b5f66', '#f4f1ea')"`
+
+## Craft
+
+An idea is not yet a good-looking page. Look at each picture only for this, before anybody else sees it:
+
+1. **Lines.** Follow every left edge, right edge and baseline with a ruler. What belongs together starts on the same line, also across
+   neighboring columns. Nothing breaks the grid without a reason, nothing crosses a text.
+2. **Order.** Squint. One thing comes first, one second, all else is quiet. Ten equal dark buttons are louder than what they belong
+   to: make the thing itself the target, or the button quiet. An action stays next to what it acts on, and everybody sees that it can be
+   pressed.
+3. **Twice.** Cross out every word, line and mark that says what is said already, in the same row or in the heading above it.
+4. **Distance.** Things that belong together stand closer than things that do not. Use one row of distances, and no gap by accident.
+5. **Small things.** No text below 14 pixels, figures of equal width in columns, no single word on a last line, equal heights in a row.
+
+Then ask: would this page look poor next to the products that the person likes? Say where, and correct that first.

@@ -49,4 +49,5 @@ Only your final report reaches the main session: your last message or, if you ha
    recommendation.
 3. What exists twice or contradicts itself, with the places.
 4. What you assumed, and what you would change in something approved.
-5. For the main session: the pages, window sizes and states to photograph, and `ux lint <feature>` or `ux lint project`.
+5. For the main session: the pages, window sizes and states to photograph, `ux lint <feature>` or `ux lint project`, and for directions
+   also the contrast to calculate and the pictures to show to an agent that knows nothing. Give it no names and no traits.
