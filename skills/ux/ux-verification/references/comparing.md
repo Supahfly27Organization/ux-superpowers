@@ -1,0 +1,58 @@
+# Compare the app with the prototype
+
+For the reviewer. Eyes find what is missing or in the wrong order. They miss small deviations, so measure too.
+
+## Measure
+
+Open the app and the prototype in the same state, at the same width, and read from both, for each main part (title, main content, each
+kind of control, each message):
+
+- its left and top edge, width and height (`getBoundingClientRect()`)
+- `color`, `background-color`, `font-family`, `font-size`, `font-weight`, `line-height` and the spaces around it (`getComputedStyle()`)
+
+Put the values side by side. For a token, the name in the code counts too: a color can be an approved one and still the wrong one for
+this part.
+
+## Colors that no token has
+
+In a script with Playwright, for each state, and again while a control has the focus or the pointer on it. The path of the script is in the skill:
+
+```js
+const { findUnknownColors } = require('<path of browser-colors.cjs>');
+console.log(await findUnknownColors(page, { root: '<project folder>', feature: '<feature>' }));
+```
+
+It prints element, property and value. Each line is a question, not yet a finding: is it on the screen, and does the prototype have it?
+Pictures, frames and the colors of the browser itself, such as those of a menu, may stay. An empty list says only that every color is a
+token.
+
+## The focus
+
+Go to every control with Tab, not to one of each kind. Take a picture of it with and without the focus: they have to differ, as they do
+in the prototype. The value of `outline` alone proves nothing: the ring can be a shadow or stand on the element around it.
+
+## Pictures that tests compare with
+
+A visual test passes with any picture that somebody stored, so a passed one proves only that nothing changed since then. List the
+pictures of this feature's tests, in the folders `*-snapshots` or `__screenshots__`. Open each one beside the prototype. One that differs is
+a finding: the picture protects the fault.
+
+A picture counts as approved only when its hash is in evidence that names it. So return the paths of those that you compared, for
+`--source`. Never make them new yourself. `ux check` reports one that changed after that.
+
+## What is no finding
+
+A difference that nobody can see and that comes from drawing: edges of letters that are a little lighter or darker, a line that lies between
+two pixels, another browser or system. Test it with the values: if edges and styles are the same to the pixel, leave it out. Do not ask
+for a higher tolerance or new pictures because of it. What is written down as an agreed difference, such as in `handoff.md`, is none
+either.
+
+## What is only `minor`
+
+The words of a `COPY` node, or a component of the project with its own look, stand in place of what is drawn. If a signed `CMP` or `TOK` node has
+the drawn look, the difference is graded like any other.
+
+## A design that came back as a picture
+
+For an artboard with `open` in `revision.json`, compare words, order and look. The picture proves nothing about tokens, semantics and
+interaction. Check these in the app against `TOK`, `CMP` and `SCR`, and write that no design was there to compare with.

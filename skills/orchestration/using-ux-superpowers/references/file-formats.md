@@ -26,6 +26,7 @@ docs/ux-superpowers/              commit this folder
     flows.md  handoff.md          written by ux render, never by hand
     decisions/  evidence/  findings/    written by ux only
     design-requests/              written by ux design only
+    accessibility/  usability/    numbered results of reviews and tests with people
 .ux-superpowers/                  local and ignored by git
 ```
 
@@ -467,8 +468,11 @@ own, so it gets errors again. This is intended.
 
 `fidelity` says what the files can prove, and it counts for each artboard: with `image`, the checks of tokens, semantics and interaction stay
 open for that one, as its field `open` says. They stay open for the whole revision only when nothing was matched or a picture has no place.
-The `fidelity` of the revision is the lowest value of all, for information. Import the same files again with `ux design import reorder <folder> --json` to see the value that counts. Do not read it from `revision.json` alone: a file in
-`corrections/` beside it can lower it, and then the lowest value counts. The steps are in `providers/manual/README.md` and
+The `fidelity` of the revision is the lowest value of all, for information. To see the value that counts, give
+`ux design import reorder <folder> --json` the folder `files/` of the revision: it reads that one and stores nothing. With `--request` and the
+number of another request, it stores the design there too, and nothing in it proves more than before. Do not read the
+value from `revision.json` alone: a file in `corrections/` beside it can lower it, and then the lowest value counts. The steps are in
+`providers/manual/README.md` and
 `providers/claude-design/README.md` of the plugin.
 
 A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
@@ -485,7 +489,7 @@ that wrote none of the design and changes nothing:
 Give a reviewer what it cannot find out itself:
 
 - the name of the feature and of the check
-- `ux-critique`: screenshots of the screens in every state. Without them the look cannot be judged, and the verdict is `not-verified`
+- `ux-critique`: screenshots of the screens in every state and width. Without them the look cannot be judged, and the verdict is `not-verified`
 - `frontend-review`: the list of changed files
 - `ux-verification`: the address of the running app, or the command that starts it, and the changed files
 - for a bug fix, a refactor or an emergency: the behavior that is expected, and the feature that owns the component, if there is one
@@ -506,6 +510,11 @@ Record each result:
 ux evidence reorder ux-critique --verdict pass --by ux-reviewer:<agent-id>
 ux evidence reorder accessibility-design --verdict pass --by ux-qa:<agent-id>
 ```
+
+The accessibility review also returns a file with a result for each of the 55 criteria of WCAG 2.2 A and AA. Store it as
+`accessibility/<n>.json` in the folder of the feature, with the next number, and add `--report <path>` to its evidence. Results of a usability
+test are `usability/real-<n>.json` with people and `usability/simulated-<n>.json` without. They name nobody, only "person 3". Never change or
+delete an older one: the newest counts. The skills `accessibility-review` and `usability-testing` have the forms.
 
 - `--verdict` is `pass`, `fail`, `blocked` or `not-verified`. Only `pass` counts. Record what the reviewer found, not what you
   hoped for.
@@ -671,6 +680,10 @@ acceptance criterion. If it is worse than the verdict that you give, the command
 refused without `--verdict`, and for a `pass` without a report while the feature has criteria. Work without criteria of its own, such
 as a bug fix, can pass with `--verdict` alone, when `ux-qa` checked it by its own steps with screenshots.
 
+A picture that a visual test compares with is part of the evidence: name each one that `ux-qa` compared with the prototype with `--source`.
+Without that there is no `pass`. If the picture changes later, `ux check` gives an error until a reviewer has compared it again. A picture
+of a feature that was never verified is only a warning.
+
 Before you tell the person that a feature is verified, tell them the open findings, and critical and major ones left as they are.
 `ux status <feature>` lists both. An open `major` one stops the checkpoint only through the review that says `fail` because of it.
 
@@ -721,8 +734,28 @@ Pages that are pictures of the app, banners and parodies have type of their own 
 
 It is quiet when one uses the other, or names it in `reuses`.
 
-Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from
-passing. The states are also a rule of `structure`, which does.
+**Results of reviews** are checked by the rule `reports`. It is an error when the newest accessibility report of the design or of the app
+leaves out a criterion, calls one a `pass` that only a tool or a picture shows, or when a simulated usability result says that it is real.
+A `pass` of `accessibility-design` whose report has a criterion with `fail` is a note.
+
+**The chain** from a requirement to its test: the rule `trace` follows it by the `deps` of the [table below](#kinds-and-dependencies). It names both
+ends of a gap that no checkpoint sees:
+
+- Errors: a story, flow or screen that serves no requirement, a component on no screen, one that no `PCMP` builds, a `PCMP` that names nothing it is for,
+  a requirement without a criterion of its own, a criterion that names no requirement, and a test with the tag of a criterion that is gone.
+- Notes: a story or flow that no screen takes up, a screen without a criterion, and a criterion without a screen.
+
+A step that has not begun misses nothing. A bug fix, a refactor, an emergency and an audit are only checked for tests with an old tag. Whether each
+criterion has a passed test is checked by `ux evidence`.
+
+A shared component that exists is named with its file in one line of `handoff-notes.md` or one field of a `PCMP`: `CMP-button: src/ui/Button.tsx`.
+The name alone does not count. A component of a package is named by the package: `CMP-table: @scope/name`, or without a scope `CMP-table: node_modules/name`.
+
+While the handoff is signed as it stands, or waived, the errors about nodes are notes: nobody has to sign again because of this rule. They are errors
+again as soon as the handoff has to be signed again in any case. A test with an old tag stays an error.
+
+Run it before you ask for a signature: `ux request` shows the errors to the person who signs, and `ux approve` to the agent.
+Lint itself keeps no checkpoint from passing. The states are also a rule of `structure`, which does.
 
 ## Other types of work
 

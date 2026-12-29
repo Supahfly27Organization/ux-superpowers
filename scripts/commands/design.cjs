@@ -4,9 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { quoteName } = require('../lib/design-names.cjs');
 const { changedSince, requestDesign } = require('../lib/design-request.cjs');
-const { changedSinceRevision, readReturn, storeReturn } = require('../lib/design-return.cjs');
+const { changedSinceRevision, readForOther, readReturn, readStored, storeReturn } = require('../lib/design-return.cjs');
 const { featureDir } = require('../lib/artifacts.cjs');
-const { FIDELITIES, readRequest, readRevision, requestDir, requestsDir, revisionsDir } = require('../lib/design-store.cjs');
+const { FIDELITIES, readRequest, readRevision, requestDir, revisionAt, revisionsDir } = require('../lib/design-store.cjs');
 const { MAX_TEXT_BYTES } = require('../lib/lint.cjs');
 const { findIgnored } = require('../lib/git-ignored.cjs');
 const { pathKey, realPath, toRel, uxCommand } = require('../lib/paths.cjs');
@@ -153,7 +153,7 @@ function readLink(link) {
 
 /**
  * Taking in a folder that the requests are in would store them inside themselves. And a page of the project would become a design from
- * outside, in which ux lint asks nobody to correct anything. The files of a revision are one already: whoever has only these can lower a claim.
+ * outside, in which ux lint asks nobody to correct anything.
  */
 function assertElsewhere(root, slug, source, folder) {
   const inside = (folder, file) => `${pathKey(realPath(file))}/`.startsWith(`${pathKey(realPath(folder))}/`);
@@ -161,8 +161,7 @@ function assertElsewhere(root, slug, source, folder) {
   if (inside(source, folder)) {
     throw misuse(`${quoteName(path.basename(source))} holds a design request. Put the design into a folder of its own`);
   }
-  const isRevision = /^\d+\/revisions\/\d+\/files$/.test(path.relative(realPath(requestsDir(root, slug)), realPath(source)).split(path.sep).join('/'));
-  if (!isRevision && inside(featureDir(root, slug), source)) {
+  if (inside(featureDir(root, slug), source)) {
     throw misuse(`${quoteName(path.basename(source))} is in the folder of this feature, so it is the project's own work, and ux lint would stop asking for `
       + 'corrections in it. Only a design that came from outside can be imported');
   }
@@ -172,16 +171,22 @@ function takeIn(root, cwd, slug, source, options) {
   if (!source) throw misuse('The file or folder of the design is missing');
   if (options.fidelity !== undefined) assertOneOf('--fidelity', options.fidelity, FIDELITIES);
   const link = readLink(options.link);
-  const wanted = options.request;
+  const place = path.resolve(cwd, source);
+  // The files of a revision are a design from outside already: whoever has only these can read what counts, and lower a claim.
+  const known = revisionAt(root, slug, place);
+  const wanted = options.request ?? (known ? String(known.request) : undefined);
   const asked = wanted === undefined || /^[1-9]\d{0,5}$/.test(wanted) ? readRequest(root, slug, wanted && Number(wanted)) : null;
   if (!asked) {
     throw misuse(wanted === undefined
       ? `${slug} has no design request yet, so nobody knows which artboards to look for. Write one first: ${uxCommand(`design request ${slug}`)}`
       : `There is no design request ${quoteName(wanted)} of ${slug}`);
   }
-  const place = path.resolve(cwd, source);
-  assertElsewhere(root, slug, place, requestDir(root, slug, asked.number));
-  const { number, data, isNew, damaged, isCorrected } = storeReturn(root, slug, asked, readReturn(place), { fidelity: options.fidelity, link });
+  if (!known) assertElsewhere(root, slug, place, requestDir(root, slug, asked.number));
+  // The old design can still hold for a newer request.
+  const isForOther = known && known.request !== asked.number;
+  const came = isForOther ? readForOther(root, slug, known, place) : known ? null : readReturn(place);
+  const { number, data, isNew, damaged, isCorrected, kept } = came ? storeReturn(root, slug, asked, came, { fidelity: options.fidelity, link })
+    : readStored(root, slug, known, place, options.fidelity);
   const dir = `${toRel(root, revisionsDir(root, slug, asked.number))}/${number}`;
   const where = `${dir}/revision.json`;
   const changed = changedSince(root, slug, asked.data);
@@ -198,7 +203,9 @@ function takeIn(root, cwd, slug, source, options) {
     ...describeArtboards(data.artboards, where),
     ...describeSince(since),
     ...describeFidelity(data),
-    ...(isCorrected ? [`Corrected: nothing in revision ${number} counts for more than ${options.fidelity} any more`] : []),
+    ...(kept ? [`The correction of revision ${kept} counts here too, because the same files came back`] : []),
+    ...(isNew && came.limit ? [`Nothing here proves more than ${came.limit}, as in revision ${known.number} of design request ${known.request}`] : []),
+    ...(isCorrected ? [`Corrected: nothing in revision ${number} counts for more than ${isCorrected} any more`] : []),
     ...(options.fidelity && !isNew && !isCorrected && options.fidelity !== data.fidelity ? ['The fidelity is the one that was recorded with these files. Only a lower one can be recorded later'] : []),
     ...describeRenamed(data, where),
     ...describeGaps(data),

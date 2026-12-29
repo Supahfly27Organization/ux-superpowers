@@ -32,6 +32,9 @@ one run in each.
 | `releaseAssurance` is `external-verified` and `--approvers` is empty | Error |
 | A bug fix or refactor adds a UI file, or changes or removes an approved item | Error: correct `changeType` |
 | The same for an emergency, while no exception of a person is in force | Error: ask for an exception, or correct `changeType` |
+| A picture that visual tests compare with changed or is new, and its feature was verified before | Error, unless a reviewer compared it as it is now: see [stored pictures](#stored-pictures-of-visual-tests) |
+| The same, but no `ux-verification` of the feature ever passed | Warning: nobody has compared the picture yet |
+| `ux-verification` of a feature passes in this change, and no evidence names a picture that the feature claims | Warning: the picture may have been merged before |
 | A designed feature that changed to another type has an approved item changed or removed | Error: change the type back |
 | `config.json`, or the `changeType` or `sources` of an existing feature, changed | Warning |
 | A new UI file is claimed through `sources` only, so no component contract lists it | Warning: no approval names it |
@@ -94,6 +97,25 @@ node <plugin>/scripts/ux.cjs evidence <feature> engineering-tests --verdict pass
 
 Every claiming feature is judged, so an old feature with broad `sources` such as `src/**` is asked again whenever a file it
 claims changes. Give a feature the narrowest `sources` that are true, and retire one that is no longer wanted.
+
+### Stored pictures of visual tests
+
+A visual test passes with any picture that somebody stored. So a reviewer compares each one with the prototype, and the evidence of
+`ux-verification` names it with `--source`, which records its hash. Such a `pass` counts while the prototype is approved as it was, and until a later `ux-verification` of the feature is no `pass`.
+
+- Once a `ux-verification` of the feature has passed, a changed or new picture without that is an error, in `warn` too. That holds as
+  well when the feature has a new approved design and is not verified again yet. No waiver or exception lifts it.
+- Before that, nothing approved can be replaced, so it is a warning.
+- A new version of the picture is approved by the feature whose evidence named it before, or by a greenfield, feature or redesign that
+  has taken over the screen. That is one whose handoff has passed and whose own component contract lists at least one UI file that the
+  old evidence for this picture names. Its `pass` names the picture and covers its own approved prototype. As for code, `sources` take
+  nothing over. If a redesign puts only new files in the place of the old ones, nothing overlaps and the picture stays an error: give
+  the redesign tests and pictures of its own, or retire the old feature when no screen of it is left.
+- When a picture moves with its test, it still belongs to that feature. A picture of nobody that comes while one of the feature goes is
+  a warning, because it may be the same one under another name. The same picture under the same name in another folder needs no
+  new review.
+- Pictures that no greenfield, feature or redesign has recorded or claims through `sources` are left alone. Only the folders
+  `<test file>-snapshots/` and `__screenshots__/` are known.
 
 ### Bug fixes and refactors
 

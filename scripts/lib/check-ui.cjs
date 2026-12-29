@@ -65,6 +65,10 @@ function retireHint(slug, ui, head, before) {
 
 // ---- What covers a file
 
+/** True when a later result of the same check in `evidence` is no pass. It counts until there is a new pass. */
+const isFailedSince = (record, evidence) => evidence.some((other) => other.check === record.check && other.verdict !== 'pass'
+  && !(Date.parse(other.at) < Date.parse(record.at)));
+
 /** The files that current, passing evidence of the verification names. */
 function verifiedFiles(root, slug, head) {
   const evidence = readFolder(root, slug, 'evidence').map(({ data }) => data)
@@ -73,10 +77,8 @@ function verifiedFiles(root, slug, head) {
   const hashOf = once((file) => hashProjectFile(root, file));
   const isCurrent = (record) => Object.entries(record.covers).every(([id, own]) => nodes.get(id)?.own === own)
     && Object.entries(record.sources).every(([file, hash]) => hashOf(file) === hash);
-  const isFailedSince = (record) => evidence.some((other) => other.check === record.check && other.verdict !== 'pass'
-    && !(Date.parse(other.at) < Date.parse(record.at)));
   return new Set(evidence
-    .filter((record) => record.verdict === 'pass' && !isFailedSince(record) && isCurrent(record))
+    .filter((record) => record.verdict === 'pass' && !isFailedSince(record, evidence) && isCurrent(record))
     .flatMap((record) => Object.keys(record.sources))
     .flatMap((file) => fileKeys(root, file)));
 }
@@ -179,4 +181,4 @@ function checkUi(root, ui, change, head, config, report) {
   }
 }
 
-module.exports = { checkUi, uncheckedWarnings };
+module.exports = { checkUi, isFailedSince, uncheckedWarnings };

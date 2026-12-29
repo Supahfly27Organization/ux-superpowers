@@ -5,7 +5,7 @@ const path = require('node:path');
 const { MAX_LISTED, MAX_NAME, matchArtboards, stored } = require('./design-match.cjs');
 const { explainClash, explainName, findClashes, quoteName, storedName } = require('./design-names.cjs');
 const { resolveAddress } = require('./design-pictures.cjs');
-const { CHECKS, FIDELITIES, addNumbered, correctRevision, lowerFidelity, readRevision, revisionNumbers, revisionsDir, withFidelity } = require('./design-store.cjs');
+const { CHECKS, FIDELITIES, addNumbered, correctRevision, lowerFidelity, readRequest, readRevision, revisionNumbers, revisionsDir, withFidelity } = require('./design-store.cjs');
 const { canonicalJson, hashBuffer } = require('./hash.cjs');
 const { decodeEntities, readMarkup } = require('./html.cjs');
 const { misuse, now, refusal } = require('./support.cjs');
@@ -235,34 +235,92 @@ function judgeFidelity(artboards, files, claimed) {
 
 const identityOf = (list) => canonicalJson(list.map(({ path: file, sha256, original = null }) => [file, sha256, original]));
 
-/** The revision with exactly these files, and those whose stored files were changed since. */
+/** The revision with exactly these files, and those whose stored files were changed since. `isSame` says that such a one had these files. */
 function findSame(root, slug, request, list) {
   const damaged = [];
   for (const number of revisionNumbers(root, slug, request)) {
-    const { data, problems } = readRevision(root, slug, request, number);
-    if (problems.length) damaged.push({ number, problems });
+    const { data, problems, corrected } = readRevision(root, slug, request, number);
+    if (problems.length) damaged.push({ number, problems, corrected, isSame: identityOf(data.files) === identityOf(list) });
     else if (identityOf(data.files) === identityOf(list)) return { number, data, damaged };
   }
   return { number: null, data: null, damaged };
 }
 
-/** The files are stored already. A claim lower than what was recorded with them is added as a correction. */
+/** The files are stored already. A claim lower than what was recorded with them is added as a correction, and `isCorrected` is that claim. */
 function keepSame(root, slug, request, { number, data, damaged }, claimed) {
   const lowered = claimed ? lowerFidelity(data, claimed) : data;
   const isCorrected = canonicalJson(lowered) !== canonicalJson(data);
   if (isCorrected) correctRevision(root, slug, request, number, claimed);
-  return { number, damaged, isNew: false, isCorrected, data: lowered };
+  return { number, damaged, isNew: false, isCorrected: isCorrected && claimed, data: lowered };
+}
+
+/** The revision that a place lies in, as {data, listed}, with its files as listFiles gives them. Throws when it is not whole any more. */
+function openStored(root, slug, { request, number }, place) {
+  const nothing = () => misuse(`There is nothing at ${quoteName(place, 300)}. Give the file or the folder of the design`);
+  if (!revisionNumbers(root, slug, request).includes(number)) throw nothing();
+  const { data, problems } = readRevision(root, slug, request, number);
+  if (problems.length) throw nothingStored(problems.slice(0, MAX_PROBLEMS).join('. '));
+  const listed = listFiles(path.join(revisionsDir(root, slug, request), String(number), 'files'), LIMITS).files;
+  const known = new Set(data.files.map(({ path: file }) => file.normalize('NFC')));
+  const added = listed.filter((file) => !known.has(stored(file).normalize('NFC')));
+  if (added.length) {
+    throw nothingStored(`${added.slice(0, MAX_PROBLEMS).map(({ rel }) => quoteName(rel)).join(', ')}: not part of revision ${number}, and somebody has put it there. `
+      + 'Take it out. A new design is imported from a folder of its own');
+  }
+  if (!fs.existsSync(place)) throw nothing();
+  return { data, listed };
 }
 
 /**
- * Stores what readReturn gave as the next revision of the request, unless a revision holds the same files. Gives {number, data, isNew,
- * damaged, isCorrected}. What is in the files is written as it came: their names have been checked, and nothing is run.
+ * What storeReturn gives, for a place in a revision: the folder of its files, or one of them. It is read and never stored again. The
+ * names that its files came with, and its correction, are only in the revision.
  */
-function storeReturn(root, slug, { number: request, data: asked }, { name, files, leftOut }, { fidelity: claimed, link } = {}) {
+function readStored(root, slug, revision, place, claimed) {
+  const { data } = openStored(root, slug, revision, place);
+  return keepSame(root, slug, revision.request, { number: revision.number, data, damaged: [] }, claimed);
+}
+
+/**
+ * A stored revision like a design that has just come back, for another request: what readReturn gives, with the names that its files came
+ * with, and with `limit`. That is the best fidelity that it may have, or null: somebody said that these files prove less than they seem to.
+ */
+function readForOther(root, slug, revision, place) {
+  const { data, listed } = openStored(root, slug, revision, place);
+  if (!revision.isWhole) {
+    throw nothingStored(`This is only a part of revision ${revision.number} of design request ${revision.request}. For another request, give its whole folder files/`);
+  }
+  const places = new Map(listed.map((file) => [stored(file).normalize('NFC'), file]));
+  const files = data.files.map(({ path: file, original }) => {
+    const as = file.slice('files/'.length);
+    const rel = original ?? as;
+    const kind = kindOf(rel);
+    return { rel, as, kind: as !== rel && ['page', 'picture'].includes(kind) ? 'rest' : kind, bytes: readSteadily(places.get(file.normalize('NFC'))) };
+  });
+  const bestOf = ({ fidelity, artboards: { matched, duplicate, unknown } }) => {
+    const found = [fidelity, ...[...matched, ...duplicate, ...unknown].map((one) => one.fidelity)];
+    return FIDELITIES.findIndex((one) => found.includes(one));
+  };
+  const best = bestOf(data);
+  const seems = bestOf(judgeFidelity(matchArtboards(readRequest(root, slug, revision.request).data, files), files));
+  return { name: data.source, files, leftOut: data.leftOut, link: data.link, limit: best > seems ? FIDELITIES[best] : null };
+}
+
+/** The one of two fidelities that proves less. Either can be missing. */
+const lowest = (...list) => FIDELITIES.findLast((one) => list.includes(one));
+
+/**
+ * Stores what readReturn gave as the next revision of the request, unless a revision holds the same files. Gives {number, data, isNew,
+ * damaged, isCorrected, kept}. `kept` is the damaged revision with the same files whose correction counts
+ * for this one too. What is in the files is written as it came: their names have been checked, and nothing is run.
+ */
+function storeReturn(root, slug, { number: request, data: asked }, { name, files, leftOut, link: known, limit }, { fidelity: claimed, link = known } = {}) {
   const list = files.map((file) => ({ path: stored(file), sha256: hashBuffer(file.bytes), ...(file.as !== file.rel && { original: file.rel }) }));
-  const judged = judgeFidelity(matchArtboards(asked, files), files, claimed);
+  const found = judgeFidelity(matchArtboards(asked, files), files, claimed);
   const same = findSame(root, slug, request, list);
-  if (same.data) return keepSame(root, slug, request, same, claimed);
+  if (same.data) return keepSame(root, slug, request, same, lowest(claimed, limit));
+  const corrections = same.damaged.filter(({ isSame, corrected }) => isSame && corrected);
+  const limits = [...corrections.map(({ corrected }) => corrected), ...(limit ? [limit] : [])];
+  const judged = limits.reduce(lowerFidelity, found);
   const data = {
     schema: 'ux/design-revision@1', feature: slug, request, at: now(), source: cleanText(name, MAX_NAME), ...(link && { link }),
     fidelity: judged.fidelity, open: judged.open, files: list, artboards: judged.artboards,
@@ -280,8 +338,8 @@ function storeReturn(root, slug, { number: request, data: asked }, { name, files
     fs.writeFileSync(path.join(folder, 'revision.json'), `${JSON.stringify(data, null, 2)}\n`);
     return null;
   });
-  if (other.data) return keepSame(root, slug, request, other, claimed);
-  return { number, data, isNew: true, damaged: same.damaged };
+  if (other.data) return keepSame(root, slug, request, other, lowest(claimed, limit));
+  return { number, data, isNew: true, damaged: same.damaged, kept: corrections.at(-1)?.number };
 }
 
 /**
@@ -315,4 +373,4 @@ function changedSinceRevision(root, slug, request, { number, data }) {
   return { revision, ...lists, files: others.filter(differs), cameOrWent: others.filter((file) => before.has(file) !== after.has(file)) };
 }
 
-module.exports = { LIMITS, changedSinceRevision, findLoads, readReturn, storeReturn };
+module.exports = { LIMITS, changedSinceRevision, findLoads, readForOther, readReturn, readStored, storeReturn };
