@@ -1,6 +1,6 @@
 {
   "schema": "ux/config@1",
-  "enforcement": "warn",
+  "enforcement": "block",
   "ui": {
     "include": [
       "src/**/*.js"
