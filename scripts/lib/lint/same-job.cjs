@@ -1,7 +1,7 @@
 'use strict';
 
 const path = require('node:path');
-const { listFiles } = require('../existing-tokens.cjs');
+const { isWritten, listFiles } = require('../existing-tokens.cjs');
 const { DESIGNED } = require('../gates.cjs');
 const { matchGlob } = require('../paths.cjs');
 const { isOffPage, isTestFile, maskCode } = require('../style-source.cjs');
@@ -284,7 +284,9 @@ function manyProblem(list, older = []) {
  * MAX_NAMED, so that a large project is not read as a whole. Null when one of `own` uses one of them, or is used there: then it has chosen.
  */
 function findOlder(own, files, { read, isRelated, canUse }) {
-  const hints = new Set(own.flatMap((one) => [...importsOf(one.fileText).map(({ from }) => from), ...textsOf(one.node.data.contract?.reuses).map(nameOf)]));
+  // What it uses can come through an index file, so that only the element has the name.
+  const hints = new Set(own.flatMap((one) => [...importsOf(one.fileText).map(({ from }) => from), ...textsOf(one.node.data.contract?.reuses).map(nameOf),
+    ...[...one.fileText.matchAll(/<([A-Z]\w*)/g)].map(([, name]) => name)]));
   const isHinted = (file) => hints.has(nameOf(file));
   const found = [];
   for (const file of [...files.filter(isHinted), ...files.filter((one) => !isHinted(one))]) {
@@ -341,7 +343,9 @@ function check({ root, slug, changeType, nodes, config, readText, listFiles: lis
     const apart = writing.filter((one) => !writing.some((other) => other.file !== one.file && isRelated(one, other)));
     const isEnough = new Set(apart.map(({ file }) => file)).size >= MANY;
     const news = apart.filter((one) => mine.includes(one));
-    const older = isEnough || !news.length ? [] : findOlder(news, unlisted, { read: (file) => componentsIn(file, readText), isRelated, canUse });
+    // A bundle is no component, and to look through a large one takes long.
+    const readWritten = (file) => { const text = readText(file); return text !== null && isWritten(text) ? text : null; };
+    const older = isEnough || !news.length ? [] : findOlder(news, unlisted, { read: (file) => componentsIn(file, readWritten), isRelated, canUse });
     const many = older ? manyProblem(apart, older) : [];
     problems.push(...many);
     const rest = alone.filter((one) => one.isNamed && !(many.length && one.fileText && !one.isPlain));
