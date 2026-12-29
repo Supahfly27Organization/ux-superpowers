@@ -11,6 +11,7 @@ const { loadFeature } = require('../scripts/lib/artifacts.cjs');
 const { loadConfig } = require('../scripts/lib/config.cjs');
 const { readEvents } = require('../scripts/lib/events.cjs');
 const { createRequest, pendingRequests } = require('../scripts/lib/requests.cjs');
+const { readFeature } = require('../scripts/lib/support.cjs');
 const preToolUse = require('../scripts/hooks/pre-tool-use.cjs');
 const {
   UX, at, beforeEdit, beforeShell, contextOf, denialOf, edit, eventsOf, hook, review, setup, setupEdited, start, type,
@@ -237,6 +238,23 @@ for (const [rel, named] of [
     }
   });
 }
+
+test('a command names the locked folder of a feature, and not a file in it', (t) => {
+  const project = setup(t);
+  const folder = at(project, `${FEATURES}/checkout`);
+  for (const name of ['readFileSync', 'readdirSync', 'accessSync']) {
+    const real = fs[name];
+    t.mock.method(fs, name, (file, ...others) => {
+      if (path.resolve(String(file)).startsWith(folder)) throw Object.assign(new Error('EACCES: made up'), { code: 'EACCES' });
+      return real(file, ...others);
+    });
+  }
+  assert.throws(() => readFeature(project.root, 'checkout'), (error) => {
+    assert.match(error.message, /Repair docs\/ux-superpowers\/features\/checkout: cannot be read \(EACCES\)/);
+    assert.doesNotMatch(error.message, /feature\.json/);
+    return true;
+  });
+});
 
 test('a release names a damaged file that can claim the edited code', async (t) => {
   const project = setup(t, BLOCK);
