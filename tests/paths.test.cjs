@@ -2,9 +2,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
-const { findRoot, layout, toRel, samePath, matchGlob } = require('../scripts/lib/paths.cjs');
-const { makeProject, quickest } = require('./helpers.cjs');
+const {
+  describeUnmatched, explainPattern, findRoot, layout, toRel, samePath, matchGlob, unmatchedEntries, unmatchedGlobs,
+} = require('../scripts/lib/paths.cjs');
+const { makeProject, assertGrowsInProportion } = require('./helpers.cjs');
 
 const ignoresCase = process.platform !== 'linux';
 
@@ -104,16 +107,20 @@ test('composed and decomposed accents name the same path', { skip: !ignoresCase 
   assert.ok(matchGlob('src/e\u0301.tsx', 'src/\u00e9.tsx'));
 });
 
-test('repeated wildcards stay fast', async () => {
-  const deep = `${'a/'.repeat(60)}b.ts`;
+test('repeated wildcards stay fast', async (t) => {
   const globs = [`${'**/'.repeat(9)}x.tsx`, `${'**/a/'.repeat(9)}x.tsx`, `${'**'.repeat(9)}x`, `${'*a'.repeat(9)}x`,
     `${'**a'.repeat(9)}x`];
   for (const glob of globs) {
-    const ms = await quickest(() => {
-      assert.equal(matchGlob(deep, glob), false);
-      assert.equal(matchGlob('a'.repeat(120), glob), false);
-    });
-    assert.ok(ms < 200, `${glob} took ${ms} ms`);
+    /** Matches a path of many folders and a long name against the glob, each of about `length` characters. */
+    const match = (length) => {
+      const deep = `${'a/'.repeat(length / 2)}b.ts`;
+      const name = 'a'.repeat(length);
+      return () => {
+        assert.equal(matchGlob(deep, glob), false);
+        assert.equal(matchGlob(name, glob), false);
+      };
+    };
+    await assertGrowsInProportion(t, glob, match, 1_000, 5);
   }
 });
 
@@ -122,4 +129,67 @@ test('repeated folder wildcards mean the same as one', () => {
   assert.equal(matchGlob('a/yx.tsx', '**/**/x.tsx'), false);
   assert.equal(matchGlob('src/x.tsx', 'src/**/**/x.tsx'), true);
   assert.equal(matchGlob('src/\u{1F600}.tsx', 'src/?.tsx'), true);
+});
+
+test('a pattern that can never match says why', () => {
+  assert.match(explainPattern('src', 'ui.include'), /src\/\*\*/);
+  assert.match(explainPattern('/src/**', 'ui.include'), /without the leading/);
+  assert.match(explainPattern('.', 'ui.include'), /\*\*/);
+});
+
+test('only ui.include gets these hints, and only for what looks wrong', () => {
+  for (const glob of ['src', '/src/**', '.']) {
+    for (const setting of ['sources', 'ui.exclude']) assert.equal(explainPattern(glob, setting), null, `${setting} ${glob}`);
+  }
+  for (const glob of ['src/', 'src/**', 'src/App.tsx', '*']) assert.equal(explainPattern(glob, 'ui.include'), null, glob);
+});
+
+test('on Linux and macOS a backslash gets the hint to use "/"', { skip: process.platform === 'win32' }, () => {
+  assert.match(explainPattern('src\\**', 'ui.include'), /Use "\/"/);
+});
+
+test('unmatchedGlobs names only what matches no file', () => {
+  assert.deepEqual(unmatchedGlobs(['src/**', 'app/**'], ['src/a.tsx']), ['app/**']);
+});
+
+test('unmatchedGlobs reads no further once every pattern has matched', () => {
+  function* files() {
+    yield 'src/a.tsx';
+    throw new Error('read on');
+  }
+  assert.deepEqual(unmatchedGlobs(['src/**'], files()), []);
+});
+
+test('a file among the plugin documents does not count for an entry of ui.include', () => {
+  const files = ['docs/ux-superpowers/features/checkout/prototype.html', 'docs/guide.md'];
+  const entries = ['**/*.html', 'docs/ux-superpowers/**', 'docs/**'];
+  assert.deepEqual(unmatchedEntries(path.resolve('project'), entries, () => files), entries.slice(0, 2));
+});
+
+test('an entry for the documents of the plugin says that they never count', () => {
+  for (const entry of ['docs/ux-superpowers/**', './docs/ux-superpowers/features/', 'docs/ux-superpowers', '/docs/ux-superpowers/**/*.html']) {
+    const text = describeUnmatched(entry);
+    assert.match(text, /^ui\.include ".*" matches no file: .*docs\/ux-superpowers\/ never counts as UI.*Take the entry out/, entry);
+    assert.doesNotMatch(text, /yet|write/i, entry);
+  }
+  for (const entry of ['docs/ux-superpowers-app/**', 'docs/**/*.html']) assert.match(describeUnmatched(entry), /matches no file yet/, entry);
+});
+
+test('the hint for a leading "/" is also the hint for what is left', () => {
+  assert.match(explainPattern('/src', 'ui.include'), /without the leading "\/": "src"[^]*"src\/\*\*"/);
+  assert.match(explainPattern('/.', 'ui.include'), /without the leading "\/"[^]*"\*\*"/);
+  assert.doesNotMatch(explainPattern('/src/**', 'ui.include'), /For a folder/);
+});
+
+test('an entry that leads through a link matches the files behind it', (t) => {
+  const p = makeProject({ 'src/a.tsx': '' });
+  t.after(p.cleanup);
+  try {
+    fs.symlinkSync(path.join(p.root, 'src'), path.join(p.root, 'linked'), 'junction');
+  } catch (error) {
+    t.skip(`links cannot be created here: ${error.code}`);
+    return;
+  }
+  // As in the check, which knows the files only as git does: by the place behind the link.
+  assert.deepEqual(unmatchedEntries(p.root, ['linked/**', 'linked/*.vue'], () => ['src/a.tsx']), ['linked/*.vue']);
 });

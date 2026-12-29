@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-2nrk",
+  "severity": "major",
+  "status": "open",
+  "nodes": [
+    "SCR-book-mqvr"
+  ],
+  "evidence": "WCAG 4.1.3, offline and offline-no-list: 'No connection' arrives without a press, the status region stays empty, the focus does not move to the message, and the message has no live role. So a person with a screen reader is not told that the connection is gone and that booking is off",
+  "recommendation": "Announce the title and text when the connection goes, and say the same in behavior.feedback of the SCR node",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:00:33.939Z"
+}

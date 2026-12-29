@@ -1,0 +1,60 @@
+{
+ "numFailedTestSuites": 0,
+ "numFailedTests": 0,
+ "numPassedTestSuites": 1,
+ "numPassedTests": 1,
+ "numPendingTestSuites": 0,
+ "numPendingTests": 0,
+ "numRuntimeErrorTestSuites": 0,
+ "numTodoTests": 0,
+ "numTotalTestSuites": 1,
+ "numTotalTests": 1,
+ "openHandles": [],
+ "snapshot": {
+  "added": 0,
+  "didUpdate": true,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 1,
+  "matched": 0,
+  "total": 1,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 1
+ },
+ "startTime": 1798527091455,
+ "success": true,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [],
+     "duration": 8,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "adds the prices @AC-order-aaaa",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryMessages": [],
+     "retryReasons": [],
+     "status": "passed",
+     "title": "adds the prices @AC-order-aaaa",
+     "startAt": 1798527092208
+    }
+   ],
+   "endTime": 1798527092221,
+   "message": "",
+   "name": "C:\\project\\tests\\snapshot.test.js",
+   "startTime": 1798527091689,
+   "status": "passed",
+   "summary": ""
+  }
+ ],
+ "wasInterrupted": false
+}

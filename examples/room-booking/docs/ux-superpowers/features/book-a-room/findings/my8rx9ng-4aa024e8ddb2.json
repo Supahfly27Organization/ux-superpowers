@@ -1,0 +1,15 @@
+{
+  "id": "FND-book-a-room-vmcx",
+  "severity": "major",
+  "status": "open",
+  "nodes": [
+    "SCR-book-mqvr",
+    "COPY-book-ql2i",
+    "CMP-minutes-bw4l"
+  ],
+  "evidence": "Simulated: task 2, default at 1280, the rows and the minutes. 'free until 18:00' and the strip stand beside Book, and 'For how long?' is only read out, so a newcomer may think that Book gives the room that long, or that 30 and 60 only filter",
+  "recommendation": "Show the question visibly, or the resulting end time, at least on wide windows",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:00:40.731Z"
+}

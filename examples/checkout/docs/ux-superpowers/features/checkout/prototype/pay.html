@@ -1,7 +1,39 @@
 <!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
 <title>Pay</title>
-<form>
-  <p>Total: 24.00 EUR</p>
-  <label>Card number <input inputmode="numeric" autocomplete="cc-number"></label>
-  <button type="button">Pay 24.00 EUR</button>
-</form>
+<style>
+  body { margin: 0; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; }
+  main { display: grid; gap: 2rem; }
+  h1 { margin: 0; line-height: 1.25; }
+  .amount { margin: 0 0 1rem; font-size: 1.75rem; font-weight: 700; }
+  label, input, button { display: block; box-sizing: border-box; width: 100%; font: inherit; }
+  input, button { min-height: 3rem; margin-top: 0.25rem; padding: 0 0.75rem; }
+  button { margin-top: 1rem; border: 0; background: #1b3a7a; color: #fff; font-weight: 700; }
+  h2 { margin: 0; font-size: 1.25rem; line-height: 2.5rem; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { padding: 0.75rem 0; border-bottom: 1px solid #ccc; }
+  li span { display: block; }
+  @media (min-width: 44rem) { body { padding: 1.5rem; } main { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 64rem) {
+    main { grid-template-columns: 24rem minmax(0, 56rem); }
+    li { display: grid; grid-template-columns: 3fr 4fr 4fr auto; gap: 1rem; }
+  }
+</style>
+<main>
+  <form>
+    <h1>Pay</h1>
+    <p class="amount">24.00 EUR</p>
+    <label>Card number <input inputmode="numeric" autocomplete="cc-number"></label>
+    <button type="button">Pay 24.00 EUR</button>
+  </form>
+  <section>
+    <h2>2 tickets</h2>
+    <ul>
+      <li><span>Harbour Choir, adult</span> <span>Saturday, 8 May 2027, 19:30</span> <span>Old Customs House, row 7, seat 11</span> <span>14.00 EUR</span></li>
+      <li><span>Harbour Choir, under 18</span> <span>Saturday, 8 May 2027, 19:30</span> <span>Old Customs House, row 7, seat 12</span> <span>10.00 EUR</span></li>
+    </ul>
+  </section>
+</main>
+</html>

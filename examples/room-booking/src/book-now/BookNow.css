@@ -1,0 +1,87 @@
+.title {
+  padding: var(--space) 0 0.75rem;
+  font: 700 var(--size-title)/1.1 var(--type-sign);
+}
+
+.below-line {
+  padding-top: 1rem;
+}
+
+.checked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space);
+  max-width: 26rem;
+  min-height: calc(var(--target) + 0.5rem);
+  padding: 0.25rem 0;
+}
+
+/* "Check again" stays beside it: a time in a wide typeface breaks into two lines before the link goes below. */
+.checked p {
+  flex: 1 1 8rem;
+}
+
+.checked-again {
+  display: contents;
+}
+
+.checked-again.is-hidden {
+  visibility: hidden;
+}
+
+/* A narrow phone: the time and "Check again" fit on one line in most typefaces. */
+@media (max-width: 21.5rem) {
+  .checked {
+    column-gap: 0.5rem;
+    padding-top: 0.5rem;
+    font-size: var(--size-small);
+  }
+}
+
+@media (min-height: 30rem) {
+  @container page (min-width: 44rem) {
+    /* The ring of the focus stays inside the window. */
+    .title {
+      margin: 0.5rem -0.5rem 0.25rem;
+      padding: 0.5rem;
+      font-size: var(--size-notice);
+    }
+
+    /* Minutes and time of the list on one line */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 0.5rem 2rem;
+      padding-bottom: 0.75rem;
+    }
+
+    .checked {
+      flex: 0 1 22rem;
+      min-height: var(--target);
+      padding: 0;
+    }
+  }
+
+  @container page (min-width: 64rem) {
+    .title {
+      margin: 1rem -0.5rem 0.75rem;
+    }
+
+    .below-line {
+      padding-top: 0;
+    }
+
+    .controls {
+      display: block;
+    }
+
+    .checked {
+      display: block;
+      padding-top: 0.75rem;
+    }
+  }
+}

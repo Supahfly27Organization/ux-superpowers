@@ -14,16 +14,22 @@ const { parseArgs } = require('node:util');
 const { request, requestException, show, waive } = require('./commands/ask.cjs');
 const { approve, createFeature, init, printId } = require('./commands/basics.cjs');
 const { checkCommand } = require('./commands/check.cjs');
+const { designCommand } = require('./commands/design.cjs');
 const { recordEvidence } = require('./commands/evidence.cjs');
 const { recordFinding } = require('./commands/finding.cjs');
+const { lintCommand } = require('./commands/lint.cjs');
+const { stackCommand } = require('./commands/stack.cjs');
+const { renderCommand } = require('./commands/render.cjs');
 const { showStatus } = require('./commands/status.cjs');
+const { tokensCommand } = require('./commands/tokens.cjs');
 const { findRoot, uxCommand } = require('./lib/paths.cjs');
 const { misuse, requireOptions } = require('./lib/support.cjs');
 const { cleanText } = require('./lib/text.cjs');
 
 /**
  * To add a command, add an entry. `args` is [fewest, most] positional arguments and `options` maps
- * names to "text", "list" (takes every following value) or "flag". `run({root, cwd, args, options})`
+ * names to "text", "list" (takes every following value) or "flag". `required` lists the options that must
+ * be there, or is a function that gets the options and returns that list. `run({root, cwd, args, options})`
  * returns lines to print, or {lines, exitCode}, or throws refusal() for exit 1 and misuse() for exit 2.
  */
 const COMMANDS = {
@@ -36,6 +42,28 @@ const COMMANDS = {
   status: {
     usage: 'status [feature] [--json]', about: 'Shows the checkpoints, what is missing and the next command', args: [0, 1],
     options: { json: 'flag' }, run: showStatus,
+  },
+  lint: {
+    usage: 'lint <feature|project> [--json]', about: 'Checks what the files say, such as the states of every screen', args: [1, 1],
+    options: { json: 'flag' }, run: lintCommand,
+  },
+  tokens: {
+    usage: 'tokens [--json]', about: 'Lists the design tokens that the code has: variables in CSS, @theme and JSON token files', args: [0, 0],
+    options: { json: 'flag' }, run: tokensCommand,
+  },
+  stack: {
+    usage: 'stack [--json]', about: 'Shows the UI framework of each client, its tools and scripts, and the profile to read', args: [0, 0],
+    options: { json: 'flag' }, run: stackCommand,
+  },
+  render: {
+    usage: 'render <feature|project>', args: [1, 1], run: renderCommand,
+    about: 'Writes flows.md and handoff.md from the JSON files, for people to read. For the project: the tokens on system.html',
+  },
+  design: {
+    usage: 'design request <feature>\n'
+      + '      design import <feature> <file or folder> [--request <n>] [--fidelity <source|html|image>] [--link <address>] [--json]',
+    about: 'Writes the request for a design made outside the terminal, and takes the result back in as a revision', args: [2, 3],
+    options: { request: 'text', fidelity: 'text', link: 'text', json: 'flag' }, run: designCommand,
   },
   request: {
     usage: 'request <feature> <checkpoint>', about: 'Asks a person to approve. For shared files: request project foundation',
@@ -55,15 +83,21 @@ const COMMANDS = {
     args: [2, 2], options: { by: 'text' }, required: ['by'], run: approve,
   },
   evidence: {
-    usage: 'evidence <feature> <check> --verdict <verdict> [--source <glob>...] [--report <path>] --by <role>[:<agent-id>]',
-    about: 'Records the result of a check', args: [2, 2],
-    options: { verdict: 'text', source: 'list', report: 'text', by: 'text' }, required: ['verdict', 'by'], run: recordEvidence,
+    usage: 'evidence <feature> <check> --verdict <verdict> [--source <glob>...] [--report <path>] --by <role>[:<agent-id>]\n'
+      + '      evidence <feature> ux-verification --tool playwright --report <path> --verdict <verdict> [--source <glob>...]\n'
+      + '        --by <role>:<agent-id>\n'
+      + '      evidence <feature> engineering-tests --tool <vitest|jest> --report <path> --exit-code=<n>\n'
+      + '        [--verdict <verdict>] [--source <glob>...] --by <role>[:<agent-id>]',
+    about: 'Records the result of a check. With --tool, the worse of --verdict and what the report shows counts', args: [2, 2],
+    options: { verdict: 'text', source: 'list', report: 'text', tool: 'text', by: 'text', 'exit-code': 'text' },
+    required: ({ tool }) => (tool === undefined ? ['verdict', 'by'] : ['report', 'by']), run: recordEvidence,
   },
   finding: {
     usage: 'finding <feature> --severity <severity> --nodes <ids> --evidence <text> --recommendation <text>\n'
-      + '      finding <feature> --id <finding-id> --status fixed|wont-fix',
+      + '      finding <feature> --id <finding-id> --status fixed\n'
+      + '      finding <feature> --id <finding-id> --status wont-fix --reason <who decided it, and why>',
     about: 'Records a finding, or that it was dealt with', args: [1, 1],
-    options: { severity: 'text', nodes: 'list', evidence: 'text', recommendation: 'text', id: 'text', status: 'text' },
+    options: { severity: 'text', nodes: 'list', evidence: 'text', recommendation: 'text', id: 'text', status: 'text', reason: 'text' },
     run: recordFinding,
   },
   check: {
@@ -102,7 +136,7 @@ function parse({ args: [fewest, most], options: types = {}, required = [] }, arg
       : 'An argument is missing');
   }
   if (args.length > most) throw misuse(`"${cleanText(args[most])}" is one argument too many`);
-  requireOptions(values, required);
+  requireOptions(values, typeof required === 'function' ? required(values) : required);
   return { args, options: values };
 }
 

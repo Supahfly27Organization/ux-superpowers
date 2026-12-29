@@ -1,0 +1,42 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "problem": "Two people send seeds to gardens, and sometimes both send the same request.",
+  "people": "The curator and the gardener, at the packing table.",
+  "outcome": "No request is sent twice, and none is forgotten.",
+  "out": "Entering a new request.",
+  "requirement": "A person can see which requests wait, and mark one as sent after a question.",
+  "component": "SeedRequests",
+  "file": "src/requests/SeedRequests.tsx",
+  "wire": [
+    [
+      "h1",
+      "Requests for seeds"
+    ],
+    [
+      "p",
+      "1 waits to be sent"
+    ],
+    [
+      "table",
+      "Requests",
+      [
+        "Garden",
+        "Seeds",
+        "Grams",
+        "State"
+      ],
+      [
+        "Hollow Lane Garden",
+        "Sutter Pea (L-230)",
+        "20",
+        "Waiting. Mark as sent"
+      ],
+      [
+        "Quarry Allotments",
+        "Crimson Runner Bean (L-104)",
+        "35",
+        "Sent on 2 April 2026"
+      ]
+    ]
+  ]
+}

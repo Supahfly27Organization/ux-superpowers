@@ -1,0 +1,19 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "project",
+  "checkpoint": "foundation",
+  "covers": {
+    "DOC-frontend-architecture-root": {
+      "own": "9daa5097cdd5ddc12d1cd8181c39a54d76faf4bf35e4267af7dba1e50d178044",
+      "deps": {}
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-28T23:04:04.039Z",
+  "request": "h67dij"
+}

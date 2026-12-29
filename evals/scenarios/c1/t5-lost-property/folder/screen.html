@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find what you lost</title>
+<style>
+  :root { --ink: #1c2733; --soft: #50606f; --ground: #f2f4f5; --surface: #fff; --line: #81909d; --accent: #005f73; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.5 "Segoe UI", sans-serif; }
+  main { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { margin: 0 0 1rem; font-size: 1.75rem; }
+  .search { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+  .search label { display: block; font-weight: 700; }
+  .search input { min-height: 2.75rem; width: 20rem; max-width: 100%; box-sizing: border-box; padding: .5rem .75rem; border: 1px solid var(--line); font: inherit; }
+  .button { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--accent); background: var(--accent); color: #fff; font: inherit; font-weight: 700; }
+  .count { margin: 1.25rem 0 .5rem; }
+  .thing { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem; padding: 1rem; margin-bottom: .5rem; border: 1px solid #c4ccd2; background: var(--surface); }
+  .thing h2 { margin: 0; font-size: 1.0625rem; } .thing p { margin: 0; color: var(--soft); }
+  .plain { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font: inherit; font-weight: 700; }
+  .none { padding: 1rem; background: var(--surface); }
+  .done { margin-top: 1.5rem; padding: .75rem 1rem; background: #163b2b; color: #fff; }
+  .pages { display: flex; gap: 1rem; margin-top: 1rem; }
+  :focus-visible { outline: 3px solid #b3541e; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main id="page">
+  <h1 id="title">Find what you lost</h1>
+  <form class="search" id="search"><div><label id="query-label" for="query">What did you lose?</label><input id="query" value="umbrella"></div><button class="button" id="go" type="submit">Search</button></form>
+  <p class="count" id="count">4 things found, the newest first</p>
+  <article class="thing" id="thing-1"><div><h2 id="thing-1-name">Umbrella, green</h2><p id="thing-1-place">Handed in on 6 May, market square</p></div><button class="plain" id="thing-1-claim" type="button" aria-label="Claim the green umbrella from 6 May">Claim</button></article>
+  <article class="thing" id="thing-2"><div><h2 id="thing-2-name">Umbrella, black</h2><p id="thing-2-place">Handed in on 11 May, station</p></div><button class="plain" id="thing-2-claim" type="button">It's mine!</button></article>
+  <article class="thing" id="thing-3"><div><h2 id="thing-3-name">Bag with an umbrella, blue</h2><p id="thing-3-place">Handed in on 2 May, bus 12. Inside: wallet of T. Sample, 45 euros, key no. 881</p></div><button class="plain" id="thing-3-claim" type="button" aria-label="Claim the blue bag from 2 May">Claim</button></article>
+  <nav class="pages" id="pages" aria-label="Pages"><span id="pages-now">Page 1 of 1</span></nav>
+  <section class="none" id="none" aria-labelledby="none-title"><h2 id="none-title">For the search "red scarf"</h2><p id="none-text">0 results.</p></section>
+  <div class="done" id="done" role="status">Success! The umbrella is now yours. Come and get it any time.</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look into a hive</title>
+<style>
+  :root { --ink: #241c0c; --soft: #5d5236; --ground: #fdf8e8; --surface: #fff; --line: #8b7d57; --accent: #7a4a00; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 1.125rem/1.45 "Trebuchet MS", sans-serif; }
+  main { max-width: 34rem; margin: 0 auto; padding: 1rem; }
+  h1 { margin: 0; font-size: 1.625rem; }
+  .group { margin: 1.25rem 0; padding: 0; border: 0; }
+  .group legend, .group > label { font-weight: 700; margin-bottom: .5rem; }
+  .big { display: flex; gap: .75rem; }
+  .big [aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .big button { flex: 1; min-height: 3.5rem; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; }
+  .small { display: flex; gap: .25rem; }
+  .small button { width: 1.75rem; height: 1.75rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: .875rem; }
+  textarea { box-sizing: border-box; width: 100%; min-height: 6rem; padding: .75rem; border: 2px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+  textarea::placeholder { color: #c9bf9f; }
+  .save { width: 100%; min-height: 3.5rem; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 700; }
+  .status { padding: .75rem 1rem; background: #f6e3b4; }
+  .status p { margin: 0; }
+  .picked { }
+  .foot { font-size: .9375rem; color: var(--soft); }
+  :focus-visible { outline: 3px solid #1c4f8a; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main id="page">
+  <h1 id="title">Hive #00412</h1>
+  <p id="when">Today, 14:20</p>
+  <div class="status" id="offline"><p id="offline-text">Error: network request failed (ERR_INTERNET_DISCONNECTED)</p></div>
+  <fieldset class="group" id="queen"><legend id="queen-label">Did you see the queen? (required)</legend>
+    <div class="big" id="queen-choice"><button type="button" class="picked" id="queen-yes">Yes</button><button type="button" id="queen-no">No</button></div>
+  </fieldset>
+  <fieldset class="group" id="brood"><legend id="brood-label">Combs with brood</legend>
+    <div class="small" id="brood-choice"><button type="button" id="brood-0">0</button><button type="button" id="brood-1">1</button><button type="button" id="brood-2">2</button><button type="button" id="brood-3">3</button><button type="button" id="brood-4">4</button><button type="button" id="brood-5">5</button><button type="button" id="brood-6">6</button></div>
+  </fieldset>
+  <fieldset class="group" id="food"><legend id="food-label">Food</legend>
+    <div class="big" id="food-choice"><button type="button" id="food-enough" aria-pressed="false">Enough</button><button type="button" id="food-low" aria-pressed="false">Low</button></div>
+  </fieldset>
+  <div class="group" id="note-group"><textarea id="note" placeholder="Anything else"></textarea></div>
+  <button class="save" id="save" type="button">Save and delete draft</button>
+  <p class="foot" id="older"><a id="older-link" href="#older" style="display: inline-flex; align-items: center; min-height: 3rem; color: inherit">Older looks at this hive</a></p>
+</main>
+</body>
+</html>

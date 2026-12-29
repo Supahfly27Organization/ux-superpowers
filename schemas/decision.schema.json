@@ -31,10 +31,23 @@
     "checkpoint": {
       "enum": [
         "foundation",
+        "brief",
         "structure",
         "design",
         "handoff",
         "verified"
+      ]
+    },
+    "changeType": {
+      "enum": [
+        "project",
+        "greenfield",
+        "feature",
+        "redesign",
+        "bugfix",
+        "refactor",
+        "emergency",
+        "audit"
       ]
     },
     "covers": {

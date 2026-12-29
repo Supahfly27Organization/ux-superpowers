@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-adsv",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "PCMP-screen-p3u6"
+  ],
+  "evidence": "frontend-reviewer, round 1: useBookNow.ts:89. After a 409, when the fresh list answers 401 or 403, the old list with its Book buttons stays, and nothing says that the server does not let the person in",
+  "recommendation": "Show the plate for 401 and 403",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:42:55.582Z"
+}

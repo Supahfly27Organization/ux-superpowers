@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-jmac",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "AC-gone-y6cn",
+    "PCMP-screen-p3u6"
+  ],
+  "evidence": "frontend-reviewer, round 1: state.ts, action kept. A cancelled booking is found, and the reload after it fails: 'Birch is no longer booked for you.' is visible but not read out",
+  "recommendation": "Say it with kept too",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:42:55.845Z"
+}

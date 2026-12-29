@@ -1,0 +1,15 @@
+{
+  "id": "FND-book-a-room-psuh",
+  "severity": "major",
+  "status": "wont-fix",
+  "nodes": [
+    "SCR-book-mqvr",
+    "COPY-book-ql2i"
+  ],
+  "evidence": "Simulated: task 2, success. A booking is 30 or 60 minutes at most, also for a meeting of two hours, and nothing says how to keep the room longer",
+  "recommendation": "Add one sentence on the sign: to stay longer, extend it in Outlook, if that works there",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:06:03.668Z",
+  "reason": "The person who asked for the app, 2026-12-29: I do not know if that works for a room, leave it out"
+}

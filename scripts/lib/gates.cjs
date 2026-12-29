@@ -1,11 +1,15 @@
 'use strict';
 
-const { ARCHITECTURE_FILE } = require('./artifacts.cjs');
+const { ARCHITECTURE_FILE, PROJECT, UNKNOWN_TYPE } = require('./artifacts.cjs');
 const { pathKey } = require('./paths.cjs');
+const { explainStates } = require('./screen-states.cjs');
 
 const DESIGNED = ['greenfield', 'feature', 'redesign'];
 const REPAIRS = ['bugfix', 'refactor'];
 const SETTLED = ['passed', 'waived', 'not-applicable'];
+
+/** The type to judge by. An unreadable feature.json gets the strictest rules: those of a new product. */
+const judgedType = (changeType) => (changeType === UNKNOWN_TYPE ? 'greenfield' : changeType);
 
 /** True for the decision that lets an emergency go on without its checks at the time `now`. Only a person can make it. */
 const isExceptionInForce = ({ decision, checkpoint, approver, expires }, now) =>
@@ -14,12 +18,17 @@ const isExceptionInForce = ({ decision, checkpoint, approver, expires }, now) =>
 /** True when a checkpoint keeps nothing from going on. */
 const isSettled = ({ status }) => SETTLED.includes(status);
 
+/** The checkpoints that people see, as [name, checkpoint]. Only a new product has one for its brief. */
+const shownCheckpoints = ({ checkpoints }) =>
+  Object.entries(checkpoints).filter(([name, { status }]) => name !== 'brief' || status !== 'not-applicable');
+
 /** An audit reviews and changes nothing, so it does not speak for the files that it names. */
 const isAudit = (changeType) => changeType === 'audit';
 
 /**
  * The checkpoints in order, with the internal gates (G0 to G6, F0 to F6) that each part decides.
  * - `covers`: the type of each covered node. A document has the type written in feature.json.
+ *   A type that several checkpoints cover belongs to the first one that applies to the type of work.
  * - `needs`: what must hold besides approvals. `module` limits a need to projects with that module.
  *   `repairs` limits it for bug fixes and refactors: "never", or "component" for changes that touch
  *   a component with an approval. Without it the need always applies.
@@ -28,27 +37,37 @@ const CHECKPOINTS = {
   foundation: {
     appliesTo: ['project'],
     scope: 'project',
-    covers: { TOK: ['F0'], CMP: ['F0'], PCMP: ['F0'], API: ['F0'], architecture: ['F0'] },
+    covers: { TOK: ['F0'], CMP: ['F0'], PCMP: ['F0'], API: ['F0'], architecture: ['F0'], personality: ['F0'], system: ['F0'] },
     needs: [],
+  },
+  // The brief of a new product is signed on its own. Elsewhere it is part of the structure.
+  brief: {
+    appliesTo: ['greenfield'],
+    scope: 'feature',
+    covers: { brief: ['G1'], research: ['G1'] },
+    needs: [{ check: 'document', kind: 'brief', gates: ['G1'] }],
   },
   structure: {
     appliesTo: DESIGNED,
     scope: 'feature',
+    after: 'brief',
     covers: {
-      REQ: ['G0'], US: ['G0'], requirements: ['G0'], brief: ['G1'], blueprint: ['G1'], FLOW: ['G2'], SCR: ['G2'],
+      REQ: ['G0'], US: ['G0'], requirements: ['G0'], brief: ['G1'], research: ['G1'], blueprint: ['G1'],
+      FLOW: ['G2'], SCR: ['G2'], NAV: ['G2'], WIRE: ['G2'],
     },
     needs: [
       { check: 'requirement', gates: ['G0'] },
       { check: 'document', kind: 'brief', gates: ['G1'] },
       { check: 'document', kind: 'blueprint', gates: ['G1'] },
       { check: 'requirementsReached', by: ['SCR', 'FLOW'], gates: ['G1'] },
+      { check: 'statesCovered', gates: ['G2'] },
     ],
   },
   design: {
     appliesTo: DESIGNED,
     scope: 'feature',
     after: 'structure',
-    covers: { PROTO: ['G3'], prototype: ['G3'], CMP: ['G3'], TOK: ['G3'] },
+    covers: { PROTO: ['G3'], prototype: ['G3'], CMP: ['G3'], TOK: ['G3'], COPY: ['G3'] },
     needs: [
       { check: 'prototype', gates: ['G3'] },
       { check: 'evidence', name: 'ux-critique', gates: ['G4'] },
@@ -87,20 +106,21 @@ const ORDER = Object.keys(CHECKPOINTS);
 
 /** The types of feature nodes that evidence of each check must cover. */
 const EVIDENCE_COVERS = {
-  'ux-critique': ['SCR', 'PROTO', 'prototype', 'CMP', 'TOK'],
-  'accessibility-design': ['SCR', 'PROTO', 'prototype', 'CMP', 'TOK'],
+  'ux-critique': ['SCR', 'PROTO', 'prototype', 'CMP', 'TOK', 'COPY'],
+  'accessibility-design': ['SCR', 'PROTO', 'prototype', 'CMP', 'TOK', 'COPY'],
   'engineering-tests': ['AC', 'PCMP'],
   'frontend-review': ['PCMP'],
-  'ux-verification': ['SCR', 'PROTO', 'prototype', 'AC', 'PCMP'],
+  'ux-verification': ['SCR', 'PROTO', 'prototype', 'COPY', 'AC', 'PCMP'],
 };
 
 /** Checks of the built interface. Their evidence must name the files of the components it covers. */
 const VERIFIED_CHECKS = CHECKPOINTS.verified.needs.flatMap(({ name }) => name ?? []);
 
 /**
- * What can keep a checkpoint from passing. A need is {kind, id?, message}; `id` is the node, check,
- * finding, file or checkpoint it is about. A need about a covered node also has `waitsFor`: the IDs
- * that an approval of this checkpoint does not settle. The kinds:
+ * What can keep a checkpoint from passing. A need is {kind, id?, message, rule?}; `id` is the node, check,
+ * finding, file or checkpoint it is about, and `rule` tells which rule of the table above it comes from.
+ * A need about a covered node also has `waitsFor`: the IDs that an approval of this checkpoint does not
+ * settle. The kinds:
  * - blocked: an earlier checkpoint has to pass first
  * - invalid: a file cannot be read
  * - duplicate: an ID is defined more than once
@@ -116,11 +136,27 @@ const createNeed = (kind, id, message) => (id === undefined ? { kind, message } 
 
 const typeOf = (node) => (node.kind === 'DOC' ? node.data.kind : node.kind);
 
-/** The one checkpoint whose approval covers the node, or null. */
-function checkpointOf(node) {
-  const covers = (name) => CHECKPOINTS[name].scope === node.scope && Object.hasOwn(CHECKPOINTS[name].covers, typeOf(node));
+/**
+ * The one checkpoint whose approval covers the node in this type of work, or null. Work that signs no
+ * design, such as an audit, may still have nodes: they belong where a feature has them.
+ */
+function checkpointOf(node, changeType) {
+  const judged = judgedType(changeType);
+  const type = node.scope === PROJECT ? PROJECT : DESIGNED.find((name) => name === judged) ?? 'feature';
+  const covers = (name) => CHECKPOINTS[name].appliesTo.includes(type) && Object.hasOwn(CHECKPOINTS[name].covers, typeOf(node));
   return ORDER.find(covers) ?? null;
 }
+
+/** Why nothing can approve the node where it is, to follow its name, or null. */
+function explainUncovered(node, changeType) {
+  if (checkpointOf(node, changeType)) return null;
+  const hint = typeOf(node) === 'architecture' ? `: the architecture belongs in project/${ARCHITECTURE_FILE}` : '';
+  return `has the kind ${typeOf(node)}, which cannot be approved at this level${hint}`;
+}
+
+/** Every checkpoint that covers the node in some type of work. */
+const signersOf = (node) => ORDER.filter((name) =>
+  CHECKPOINTS[name].scope === node.scope && Object.hasOwn(CHECKPOINTS[name].covers, typeOf(node)));
 
 /** The feature nodes that evidence of this check must cover. */
 function nodesForCheck(check, nodes) {
@@ -217,10 +253,27 @@ function openOtherFindings(findings) {
   return ['critical', 'major', 'minor'].flatMap((severity) => others.filter((finding) => finding.severity === severity));
 }
 
+/** The critical and major findings that somebody set aside. They are listed, so that nobody can hide one in this way. */
+const leftFindings = (findings) =>
+  ['critical', 'major'].flatMap((level) => selectOpen(findings, ({ severity, status }) => severity === level && status === 'wont-fix'));
+
 /** The entry of `neverWaive` that forbids a waiver of the checkpoint: its name or that of a check it needs. */
 function neverWaivedBy(checkpoint, neverWaive) {
   const names = [checkpoint, ...CHECKPOINTS[checkpoint].needs.map((need) => need.name)];
   return neverWaive.find((name) => names.includes(name)) ?? null;
+}
+
+/**
+ * What is wrong with the states of the screens of a feature, as {node, message}. Both the checkpoint and
+ * the rule of `ux lint` ask here. Work that signs no design owes no states: the screens of an audit only
+ * say what a finding is about.
+ */
+function stateProblems(nodes, changeType) {
+  if (!DESIGNED.includes(judgedType(changeType))) return [];
+  return nodes.filter((node) => node.scope === 'feature' && node.kind === 'SCR').flatMap((node) => {
+    const message = explainStates(node.data.states);
+    return message ? [{ node, message }] : [];
+  });
 }
 
 const ofType = (state, ...types) =>
@@ -265,6 +318,11 @@ const CHECKS = {
       `No ${by.join(' or ')} depends on ${node.id}: add one, or mark the requirement "outOfScope": true`);
   },
 
+  statesCovered: (rule, state) => ({
+    needs: stateProblems([...state.nodes.values()], state.changeType)
+      .map(({ node, message }) => requirement(`${node.id} in ${node.file} ${message}`, node)),
+  }),
+
   screensHaveComponents: (rule, state) => {
     const isComponent = (id) => state.nodes.get(id)?.kind === 'CMP';
     const bare = ofType(state, 'SCR').filter((node) =>
@@ -292,17 +350,29 @@ const CHECKS = {
 
 /** The rules of a checkpoint that apply to this change and this project. */
 function rulesOf(checkpoint, { changeType, modules, touchesComponent }) {
+  const signedAt = (kind) => checkpointOf({ kind: 'DOC', scope: 'feature', data: { kind } }, changeType);
   return CHECKPOINTS[checkpoint].needs.filter((rule) => {
+    // The brief is missing only where it is signed.
+    if (rule.check === 'document' && signedAt(rule.kind) !== checkpoint) return false;
     if (rule.module && !modules.includes(rule.module)) return false;
     if (!rule.repairs || !REPAIRS.includes(changeType)) return true;
     return rule.repairs === 'component' && touchesComponent;
   });
 }
 
-const checkRule = (rule, state) => CHECKS[rule.check](rule, state);
+/** The fields that tell a rule of the table from the others. */
+const RULE_FIELDS = ['check', 'kind', 'by', 'name'];
+
+/** The needs of a rule that are not met. Each says in `rule` which one it comes from, which tells what can settle it. */
+function checkRule(rule, state) {
+  const result = CHECKS[rule.check](rule, state);
+  const origin = Object.fromEntries(Object.entries(rule).filter(([field]) => RULE_FIELDS.includes(field)));
+  return { ...result, needs: result.needs.map((need) => ({ ...need, rule: origin })) };
+}
 
 module.exports = {
   CHECKPOINTS, DESIGNED, EVIDENCE_COVERS, REPAIRS, VERIFIED_CHECKS,
-  checkRule, checkpointOf, createNeed, isAudit, isExceptionInForce, isOpenCritical, isSettled, neverWaivedBy, nodesForCheck,
-  latest, openCriticalFindings, openOtherFindings, rulesOf, typeOf,
+  checkRule, checkpointOf, createNeed, explainUncovered, isAudit, isExceptionInForce, isOpenCritical, isSettled, judgedType,
+  neverWaivedBy, nodesForCheck, latest, leftFindings, openCriticalFindings, openOtherFindings, rulesOf, shownCheckpoints, signersOf,
+  stateProblems, typeOf,
 };

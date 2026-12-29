@@ -1,0 +1,40 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "checkout",
+  "checkpoint": "handoff",
+  "covers": {
+    "AC-pay-y7mk": {
+      "own": "ff552d3f03e08a087329c2a065e7f859d097df021a15e7d477dde88adf3be356",
+      "deps": {
+        "REQ-pay-b5ye": "b7c2222fdf4e9f113d187d9d265f902272562619ef9c2ade8063639857d44a01",
+        "SCR-pay-j6sc": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb"
+      }
+    },
+    "AC-receipt-f3dw": {
+      "own": "df3ed9f5372e9abbc7f6ea53748722c270f8f14a917f562d46a1e9e10168b554",
+      "deps": {
+        "REQ-receipt-m4qa": "0c05f17724e92813cd940105bd3a2a77846c7ac31d80a1c3febebcc0d250f999",
+        "SCR-receipt-w3pi": "260139b93b8043dd49028b3046b72ce60df744f85a0f4d4ce3c69edea79b0598"
+      }
+    },
+    "PCMP-payform-s5ao": {
+      "own": "1cc47ff8df1d34460c94bef8edd9de45d34ad8d503e37aa33c1ee3bae29ffd80",
+      "deps": {
+        "CMP-payform-e5tb": "a97dc556ce5a0f7a1e1ff5d0d73230e23b1b75452e175e28f90f472686d0ef0b"
+      }
+    },
+    "PCMP-receipt-v2cx": {
+      "own": "5c4dac0799b341aaa05d178f63a0a10153e7d05a81a00a93735a32363b4747b0",
+      "deps": {
+        "CMP-receipt-q2gv": "47be6a20541300daeea6b25cbb6d765e3cbe447cd4cc6b431a5f4009b6a1d4c2"
+      }
+    }
+  },
+  "approver": {
+    "type": "agent",
+    "id": "agent:example-lead",
+    "assurance": "none"
+  },
+  "at": "2026-12-29T07:15:54.805Z"
+}

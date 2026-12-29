@@ -28,6 +28,7 @@ Every key is optional. An empty object gives these defaults:
     "unknown": "warn"
   },
   "approvals": {
+    "brief": "human",
     "structure": "human",
     "design": "human",
     "handoff": "agent",
@@ -94,11 +95,13 @@ How strict the plugin is.
 | Edit of a UI file whose design is not approved | nothing | a note to Claude, once per file and session | the edit is refused |
 | `gh pr create`, `gh pr merge`, `gh release create` or `npm publish` while a feature with UI files edited here is not verified | nothing | a note to Claude | the command is refused |
 | Claude says the work is done while such a feature is not verified | nothing | a message to you | Claude is told to continue, see `retries.stopBlocks` |
+| A reviewer of the plugin ends without a verdict | nothing | it is asked once | it is asked once |
 | Hint to Claude on a prompt that clearly asks for UX work | none | yes | yes |
 | `ux check` in CI, open checkpoint | not checked | warning, exit code 0 | error, exit code 1 |
 
 `warn` can still fail `ux check`. These are errors with `warn` too: a changed or removed record, an invalid file, a bug fix
-or refactor that adds a UI file or changes an approved item, an emergency that does so without an exception, an approved item that changes together with the type of its
+or refactor that adds a UI file or changes an approved item, an emergency that does so without an exception, a changed or new picture of the visual tests of a feature that was verified before, until
+a reviewer has compared it, an approved item that changes together with the type of its
 feature, and `external-verified` without `--approvers`. [ci.md](ci.md) has the whole list.
 
 In every mode, the hooks refuse an edit by Claude's file editing tools of a record file (approvals, check results,
@@ -121,7 +124,10 @@ With `frontend`, the checkpoint `handoff` of a new feature or redesign also need
 approved `project/frontend-architecture.md`. Without it, neither is needed. The check `frontend-review` is needed for
 `verified` either way.
 
-`ux` changes nothing in this version.
+A module that is off also has its skills left out: `ux status` names none of them, and Claude skips their rows in a playbook. The
+checkpoints stay. So without `frontend` you build the code from `handoff.md` yourself, or with another tool, and record the result of
+its tests as `engineering-tests`, as `ux status` says. Without `ux` you make the structure, the design and the handoff yourself, or with
+another tool, and they are still signed.
 
 ```json
 { "modules": ["ux"] }
@@ -134,6 +140,18 @@ approved `project/frontend-architecture.md`. Without it, neither is needed. The 
 
 Which files are user interface code. **While the list is empty, no file is checked**, neither by the hooks nor by
 `ux check`, whatever the `sources` of your features say. Files under `docs/ux-superpowers/` never count.
+
+An entry that matches no file checks nothing, so `ux status` and `ux check` name it. `ux status` looks at the files in the
+project folder, without what a wildcard finds in `.git`, `node_modules` or `.ux-superpowers`. `ux check` looks at the files
+of the head commit, and says nothing with `"enforcement": "off"`. It is a warning and leaves `config.json` valid, so you
+can list a folder before its first file is there. Where the entry looks mistyped, the message says what to write:
+
+| Entry | Write |
+|---|---|
+| A folder without a pattern, such as `src` | `src/**` |
+| A leading `/`, such as `/src/**` | `src/**` |
+| Only `.` | `**`, or a folder |
+| A backslash, on Linux and macOS | `/` |
 
 ```json
 { "ui": { "include": ["src/**/*.tsx", "src/**/*.css"] } }
@@ -187,6 +205,18 @@ The project's shared files (checkpoint `foundation`) always need a person.
 { "approvals": { "structure": "agent" } }
 ```
 
+### `approvals.brief`
+
+- Default: `"human"`
+- Allowed: `human`, `agent`
+
+The same for the checkpoint `brief`, which only a new product (`greenfield`) has. In other features the brief is approved
+with `structure`, and this setting does nothing.
+
+```json
+{ "approvals": { "brief": "agent" } }
+```
+
 ### `approvals.design`
 
 - Default: `"human"`
@@ -238,7 +268,7 @@ to take them from a trusted place ([ci.md](ci.md)). With `"enforcement": "off"` 
 ### `approvals.neverWaive`
 
 - Default: `[]`
-- Allowed: a list of `foundation`, `structure`, `design`, `ux-critique`, `accessibility-design`, `handoff`, `verified`, `engineering-tests`, `frontend-review`, `ux-verification`
+- Allowed: a list of `foundation`, `brief`, `structure`, `design`, `ux-critique`, `accessibility-design`, `handoff`, `verified`, `engineering-tests`, `frontend-review`, `ux-verification`
 
 A waiver lets work go on although a checkpoint has not passed. In `ux check`, a waiver of `verified` releases only the files
 that its record names. A checkpoint cannot be waived when the list holds its name
@@ -247,6 +277,7 @@ or the name of a check it needs. A waiver recorded earlier stops counting too.
 | Checkpoint | Names that forbid its waiver |
 |---|---|
 | foundation | `foundation` |
+| brief | `brief` |
 | structure | `structure` |
 | design | `design`, `ux-critique`, `accessibility-design` |
 | handoff | `handoff` |
@@ -330,8 +361,9 @@ Which checkpoints apply.
 
 | Value | Checkpoints |
 |---|---|
-| `greenfield`, `feature` | `structure`, `design`, `handoff`, `verified`. The two behave the same in this version |
-| `redesign` | The same four. It also claims files of existing components, see below |
+| `greenfield` | `brief`, `structure`, `design`, `handoff`, `verified`. For a new product: its brief is approved before the rest |
+| `feature` | `structure`, `design`, `handoff`, `verified` |
+| `redesign` | The same as `feature`. It also claims files of existing components, see below |
 | `bugfix`, `refactor` | Only `verified`, with `engineering-tests`. `ux-verification` too when the change touches an approved component |
 | `emergency` | Only `verified`, with all three checks. A person can grant an exception until a date; the checks are still owed. In `ux check` it releases only files that no other feature claims, audits aside. Without it, `ux check` lets an emergency add no UI file and change no approved item |
 | `audit` | None. It reviews and changes nothing, so neither its `sources` nor its component contracts claim a file |
@@ -342,6 +374,10 @@ Which checkpoints apply.
 `ux check` warns when a change alters `changeType` or `sources` of an existing feature. An approved `greenfield`, `feature` or
 `redesign` that changes to any other type loses its claims: a UI file of it that changes in the same pull request is then
 reported, as an error with `block`.
+
+A change of the type ends every waiver of the feature. A new product has its brief signed on its own, so a change to or from
+`greenfield` asks for new signatures: for the brief, and for `structure`, which loses or gains it. A rejection stays
+until the content changes or a person approves the same content after all.
 
 ### `sources`
 
@@ -378,11 +414,12 @@ Other items name the document by this ID in their `deps`.
 ### `documents[].kind`
 
 - Default: none, required
-- Allowed: `brief`, `blueprint`, `requirements`, `architecture`, `prototype`
+- Allowed: `brief`, `research`, `blueprint`, `requirements`, `architecture`, `prototype`
 
-`brief`, `blueprint` and `requirements` are approved with `structure`, `prototype` with `design`. `structure` needs a
-`brief` and a `blueprint`. Do not list `architecture` here: the architecture belongs in `project/frontend-architecture.md`,
-and here no checkpoint covers it.
+`brief`, `research`, `blueprint` and `requirements` are approved with `structure`, `prototype` with `design`. In a
+`greenfield` feature, `brief` and `research` are approved with the checkpoint `brief` instead. A new
+product, feature or redesign needs a `brief` and a `blueprint`. Do not list `architecture` here: the architecture belongs in
+`project/frontend-architecture.md`, and here no checkpoint covers it.
 
 ### `documents[].path`
 

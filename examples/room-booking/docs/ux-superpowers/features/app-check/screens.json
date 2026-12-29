@@ -1,0 +1,6 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    { "id": "SCR-book-dtlc", "kind": "SCR", "title": "Book a room now, as it was signed in book-now", "deps": [], "notes": "The open findings of book-now that are still true in the app of 2026-12-29. book-a-room solves them" }
+  ]
+}

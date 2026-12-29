@@ -5,7 +5,7 @@ const { hashProjectFile } = require('./artifacts.cjs');
 const { handover, isHeldWithout, judges, speakers } = require('./check-claims.cjs');
 const { statusCommand } = require('./check-repairs.cjs');
 const { DESIGNED, REPAIRS, VERIFIED_CHECKS, isSettled } = require('./gates.cjs');
-const { isUiFile, openIssues, unknownLevel } = require('./mapping.cjs');
+const { openIssues, unknownLevel } = require('./mapping.cjs');
 const { docsFolder } = require('./merge-base.cjs');
 const { CI_GUIDE, fileKeys, pathKey, quotedPath, uxCommand } = require('./paths.cjs');
 const { readFolder } = require('./support.cjs');
@@ -23,15 +23,15 @@ const once = (load) => {
 // ---- Files that are not checked
 
 /** Files that are meant to be UI and that the check does not see. */
-function uncheckedWarnings(root, { changed, renamed }, head, ui) {
+function uncheckedWarnings(root, { changed, renamed }, head, isUi) {
   const moved = [...renamed]
-    .filter(([from, to]) => isUiFile(from, ui) && !isUiFile(to, ui))
+    .filter(([from, to]) => isUi(from) && !isUi(to))
     .map(([from, to]) => `${to}: renamed from the UI file ${from}, and ui.include does not match the new name, `
       + `so it is not checked. ${INCLUDE_IT}`);
   const listed = new Set([head.shared, ...[...head.features.values()].map(({ files }) => files)]
     .flatMap((files) => [...files.keys()]));
   const missed = changed
-    .filter(({ path: file, status }) => status !== 'D' && !isUiFile(file, ui) && listed.has(pathKey(path.join(root, file))))
+    .filter(({ path: file, status }) => status !== 'D' && !isUi(file) && listed.has(pathKey(path.join(root, file))))
     .map(({ path: file }) => `${file}: a component contract lists this file and ui.include does not match it, `
       + `so it is not checked. ${INCLUDE_IT}`);
   return [...moved, ...missed];
@@ -65,6 +65,10 @@ function retireHint(slug, ui, head, before) {
 
 // ---- What covers a file
 
+/** True when a later result of the same check in `evidence` is no pass. It counts until there is a new pass. */
+const isFailedSince = (record, evidence) => evidence.some((other) => other.check === record.check && other.verdict !== 'pass'
+  && !(Date.parse(other.at) < Date.parse(record.at)));
+
 /** The files that current, passing evidence of the verification names. */
 function verifiedFiles(root, slug, head) {
   const evidence = readFolder(root, slug, 'evidence').map(({ data }) => data)
@@ -73,10 +77,8 @@ function verifiedFiles(root, slug, head) {
   const hashOf = once((file) => hashProjectFile(root, file));
   const isCurrent = (record) => Object.entries(record.covers).every(([id, own]) => nodes.get(id)?.own === own)
     && Object.entries(record.sources).every(([file, hash]) => hashOf(file) === hash);
-  const isFailedSince = (record) => evidence.some((other) => other.check === record.check && other.verdict !== 'pass'
-    && !(Date.parse(other.at) < Date.parse(record.at)));
   return new Set(evidence
-    .filter((record) => record.verdict === 'pass' && !isFailedSince(record) && isCurrent(record))
+    .filter((record) => record.verdict === 'pass' && !isFailedSince(record, evidence) && isCurrent(record))
     .flatMap((record) => Object.keys(record.sources))
     .flatMap((file) => fileKeys(root, file)));
 }
@@ -90,7 +92,9 @@ function isReleased(root, item, slug, head) {
   if (head.hasException(slug) && speakers(item, head).every((other) => other === slug)) return true;
   const names = ([name, { own }]) => name.startsWith('file:')
     && fileKeys(root, name.slice(5)).includes(item.key) && own === hashProjectFile(root, item.file);
+  const { changeType } = head.features.get(slug);
   return readFolder(root, slug, 'decisions').some(({ data }) => data.decision === 'waive' && data.checkpoint === 'verified'
+    && data.changeType === changeType
     && data.approver.type === 'human' && Date.parse(data.expires) > Date.now() && Object.entries(data.covers).some(names));
 }
 
@@ -177,4 +181,4 @@ function checkUi(root, ui, change, head, config, report) {
   }
 }
 
-module.exports = { checkUi, uncheckedWarnings };
+module.exports = { checkUi, isFailedSince, uncheckedWarnings };

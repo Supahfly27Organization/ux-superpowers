@@ -32,11 +32,15 @@ one run in each.
 | `releaseAssurance` is `external-verified` and `--approvers` is empty | Error |
 | A bug fix or refactor adds a UI file, or changes or removes an approved item | Error: correct `changeType` |
 | The same for an emergency, while no exception of a person is in force | Error: ask for an exception, or correct `changeType` |
+| A picture that visual tests compare with changed or is new, and its feature was verified before | Error, unless a reviewer compared it as it is now: see [stored pictures](#stored-pictures-of-visual-tests) |
+| The same, but no `ux-verification` of the feature ever passed | Warning: nobody has compared the picture yet |
+| `ux-verification` of a feature passes in this change, and no evidence names a picture that the feature claims | Warning: the picture may have been merged before |
 | A designed feature that changed to another type has an approved item changed or removed | Error: change the type back |
 | `config.json`, or the `changeType` or `sources` of an existing feature, changed | Warning |
 | A new UI file is claimed through `sources` only, so no component contract lists it | Warning: no approval names it |
 | A whole feature folder was removed | Warning: the feature is retired |
 | `ui.include` is empty | Warning: no UI file is checked |
+| An entry of `ui.include` matches no file of the head commit | Warning: it says what to write when the entry looks mistyped |
 | A UI file was renamed to a name that `ui.include` does not match | Warning: it is not checked |
 | A changed file that a component contract lists is not matched by `ui.include` | Warning: it is not checked |
 
@@ -54,7 +58,8 @@ submodule are not checked**: the diff shows the submodule as one entry. Run the 
 
 A feature claims a file through its `sources` or through a component contract (PCMP) that lists it. A component contract of
 the project claims it for everyone. An audit claims nothing. A path or pattern that starts with a linked folder also stands
-for the files behind the link, because git knows only those.
+for the files behind the link, because git knows only those. An entry of `ui.exclude` does so only for files that `ui.include`
+reaches through the same folder, and leaves files that `ui.include` names by their real path.
 
 Claims count both as they are and as they were at the merge base. A change cannot take an approved claim away and rewrite
 the file in the same step: not by removing the feature, narrowing its `sources`, shortening or removing a contract, and not
@@ -93,6 +98,25 @@ node <plugin>/scripts/ux.cjs evidence <feature> engineering-tests --verdict pass
 Every claiming feature is judged, so an old feature with broad `sources` such as `src/**` is asked again whenever a file it
 claims changes. Give a feature the narrowest `sources` that are true, and retire one that is no longer wanted.
 
+### Stored pictures of visual tests
+
+A visual test passes with any picture that somebody stored. So a reviewer compares each one with the prototype, and the evidence of
+`ux-verification` names it with `--source`, which records its hash. Such a `pass` counts while the prototype is approved as it was, and until a later `ux-verification` of the feature is no `pass`.
+
+- Once a `ux-verification` of the feature has passed, a changed or new picture without that is an error, in `warn` too. That holds as
+  well when the feature has a new approved design and is not verified again yet. No waiver or exception lifts it.
+- Before that, nothing approved can be replaced, so it is a warning.
+- A new version of the picture is approved by the feature whose evidence named it before, or by a greenfield, feature or redesign that
+  has taken over the screen. That is one whose handoff has passed and whose own component contract lists at least one UI file that the
+  old evidence for this picture names. Its `pass` names the picture and covers its own approved prototype. As for code, `sources` take
+  nothing over. If a redesign puts only new files in the place of the old ones, nothing overlaps and the picture stays an error: give
+  the redesign tests and pictures of its own, or retire the old feature when no screen of it is left.
+- When a picture moves with its test, it still belongs to that feature. A picture of nobody that comes while one of the feature goes is
+  a warning, because it may be the same one under another name. The same picture under the same name in another folder needs no
+  new review.
+- Pictures that no greenfield, feature or redesign has recorded or claims through `sources` are left alone. Only the folders
+  `<test file>-snapshots/` and `__screenshots__/` are known.
+
 ### Bug fixes and refactors
 
 A change counts as one when it touches the folder of such a feature, or when one of its UI files is claimed by such a feature
@@ -104,8 +128,10 @@ in the same diff: a designed feature whose artifacts or decisions changed and wh
 that is approved again.
 
 An emergency is held to the same two rules until a person allows more: it adds no UI file and changes no approved item. An
-exception in force lifts both for that emergency, and one that has expired does not. Another unfinished bug fix, refactor or
-emergency in the same pull request can still be blamed for the added file: use separate pull requests. Ask for the exception
+exception in force lifts both for that emergency, and one that has expired does not. With another unfinished bug fix, refactor
+or emergency in the same pull request, the exception covers the added files that its emergency claims and the other one does
+not, and the approved items in its own folder. An approved item of another feature or of the project can then still be blamed on
+the other one, because the diff does not show who changed it: use separate pull requests. Ask for the exception
 before the fix goes out:
 
 ```bash
@@ -137,8 +163,9 @@ Removing single records stays an error. Deleting a UI file that no feature claim
 
 ## GitHub Actions
 
-Save as `.github/workflows/ux-check.yml`. **This workflow has not been run on GitHub**; only its shell script was tried
-locally, with a stand-in for `gh`.
+Save as `.github/workflows/ux-check.yml`. It ran on GitHub on 2026-12-29 with the example project: a pull
+request with an approved change passed, and one with a changed file that nobody had approved failed. Not tried there: approvals by
+people in a review of the pull request. That part was only run locally, with a stand-in for `gh`.
 
 ```yaml
 name: UX check

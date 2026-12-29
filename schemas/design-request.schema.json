@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ux/design-request@1",
+  "title": "Request for a design",
+  "description": "What a design outside the terminal was asked for. prompt.md is written from it. Only ux writes it.",
+  "type": "object",
+  "required": ["schema", "feature", "title", "at", "windows", "documents", "requirements", "outOfScope", "screens", "navigation", "flows", "look", "artboards", "findings", "basis"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "ux/design-request@1" },
+    "feature": { "type": "string", "pattern": "^(?!project$)[a-z0-9]+(-[a-z0-9]+)*$" },
+    "title": { "type": "string", "minLength": 1 },
+    "at": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)$" },
+    "windows": {
+      "description": "The three windows of behavior.responsive, in pixels. first is the height of the first screen.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "pixels", "first"],
+        "properties": { "name": { "enum": ["narrow", "medium", "wide"] }, "pixels": { "type": "integer" }, "first": { "type": "integer" } }
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "text"],
+        "properties": { "id": { "type": "string" }, "kind": { "type": "string" }, "text": { "type": "string" } }
+      }
+    },
+    "requirements": { "type": "array", "items": { "type": "object" } },
+    "outOfScope": { "type": "array", "items": { "type": "string" } },
+    "navigation": { "type": "array", "items": { "type": "object" } },
+    "flows": { "type": "array", "items": { "type": "object" } },
+    "screens": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "states", "copy", "wireframes", "directions"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^SCR-[a-z0-9-]+-[a-z2-7]{4}$" },
+          "title": { "type": "string", "minLength": 1 },
+          "states": { "type": "object" },
+          "behavior": { "type": "object" },
+          "copy": { "type": "array", "items": { "type": "object" } },
+          "directions": { "type": "array" },
+          "wireframes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "files", "views"],
+              "properties": {
+                "id": { "type": "string" },
+                "files": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+                "views": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["title", "windows", "notes"],
+                    "properties": {
+                      "title": { "type": "string" },
+                      "windows": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": ["width", "order"],
+                          "properties": { "width": { "type": "string" }, "order": { "type": "string" } }
+                        }
+                      },
+                      "notes": { "type": "array", "items": { "type": "string" } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "look": {
+      "type": "object",
+      "required": ["tokens", "components"],
+      "properties": {
+        "tokens": { "type": "array", "items": { "type": "object" } },
+        "components": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "artboards": {
+      "description": "One for each state of a screen and each window that it is drawn in. The name connects what comes back with the screen.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["name", "screen", "state", "width"],
+        "properties": {
+          "name": { "type": "string", "pattern": "^SCR-[a-z0-9-]+-[a-z2-7]{4}--[a-z-]+--(narrow|medium|wide)$" },
+          "screen": { "type": "string", "pattern": "^SCR-[a-z0-9-]+-[a-z2-7]{4}$" },
+          "state": { "type": "string", "pattern": "^[a-z]+(-[a-z]+)*$" },
+          "width": { "enum": ["narrow", "medium", "wide"] }
+        }
+      }
+    },
+    "previous": {
+      "description": "The revision that this request asks to change.",
+      "type": "object",
+      "required": ["request", "revision"],
+      "properties": { "request": { "type": "integer" }, "revision": { "type": "integer" } }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "severity", "nodes", "evidence", "recommendation"],
+        "properties": {
+          "id": { "type": "string" },
+          "severity": { "enum": ["critical", "major", "minor"] },
+          "nodes": { "type": "array", "items": { "type": "string" } },
+          "evidence": { "type": "string" },
+          "recommendation": { "type": "string" }
+        }
+      }
+    },
+    "basis": {
+      "description": "The hash of each item that the request was written from, to see later what changed.",
+      "type": "object",
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "FND-app-check-rzqc",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-dtlc"
+  ],
+  "evidence": "FND-book-now-pfxf: ux-qa, app round 5: 'The server does not know this device' says 'Nothing was booked.' directly below 'Birch is yours until 14:40'. It is meant for the last press only, and after 'Check again' nothing was being booked",
+  "recommendation": "Leave the sentence out while a booking runs, as with 'You have no room yet.' That changes an approved text",
+  "schema": "ux/finding@1",
+  "feature": "app-check",
+  "at": "2026-12-29T15:42:57.514Z"
+}

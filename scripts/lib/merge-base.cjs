@@ -4,8 +4,8 @@ const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { PROJECT, featureDir, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
-const { fileKeys, globsBehind, layout, uxCommand } = require('./paths.cjs');
+const { PROJECT, artifactFiles, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
+const { fileKeys, globsBehind, uxCommand } = require('./paths.cjs');
 const { misuse, readFolder } = require('./support.cjs');
 
 const DOCS = 'docs/ux-superpowers';
@@ -128,22 +128,13 @@ const filesOf = (node) => (Array.isArray(node.files) ? node.files : []);
 
 /** The files that nodes are hashed from: documents and prototype files, wherever they are. */
 function referencedFiles(folder) {
-  const lists = owners(folder).flatMap((owner) => {
-    const dir = owner === PROJECT ? layout(folder).project : featureDir(folder, owner);
-    let names = [];
+  const lists = owners(folder).flatMap((owner) => artifactFiles(folder, owner)).map((file) => {
     try {
-      names = fs.readdirSync(dir).filter((name) => name.endsWith('.json'));
+      const data = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+      return [...objectsIn(data?.documents).map((item) => item.path), ...objectsIn(data?.nodes).flatMap(filesOf)];
     } catch {
-      return [];
+      return []; // It is not a valid artifact, so it holds no node.
     }
-    return names.map((name) => {
-      try {
-        const data = JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8').replace(/^\uFEFF/, ''));
-        return [...objectsIn(data?.documents).map((item) => item.path), ...objectsIn(data?.nodes).flatMap(filesOf)];
-      } catch {
-        return []; // It is not a valid artifact, so it holds no node.
-      }
-    });
   });
   return lists.flat().filter((file) => typeof file === 'string').map((file) => path.posix.normalize(file));
 }
@@ -151,11 +142,9 @@ function referencedFiles(folder) {
 /** Replaces old paths by new ones in the file lists of every artifact below `folder`. */
 function applyRenames(folder, renamed) {
   if (!fs.existsSync(path.join(folder, DOCS))) return; // The project is new in this change.
-  const files = fs.readdirSync(path.join(folder, DOCS), { recursive: true })
-    .filter((name) => name.endsWith('.json'))
-    .map((name) => path.join(folder, DOCS, name));
   const rename = (file) => renamed.get(path.posix.normalize(String(file))) ?? file;
-  for (const file of files) {
+  // Another file, such as one of a design that came back, is content that a prototype can list. It stays as it is.
+  for (const file of owners(folder).flatMap((owner) => artifactFiles(folder, owner))) {
     let data;
     try {
       data = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
@@ -252,7 +241,9 @@ function readBase(root, commit, renamed) {
 function compareWithBase(root, base) {
   const { commit, prefix } = findMergeBase(root, base);
   const { changed, renamed } = readChanges(root, commit);
-  return { prefix, changed, renamed, before: readBase(root, commit, renamed) };
+  // Submodules have no name here.
+  const files = [...listTree(root, 'HEAD').keys()].filter(Boolean);
+  return { prefix, files, changed, renamed, before: readBase(root, commit, renamed) };
 }
 
 module.exports = { compareWithBase, docsFolder };

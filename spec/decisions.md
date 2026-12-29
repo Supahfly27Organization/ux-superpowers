@@ -85,8 +85,9 @@ log. Decisions about the build itself, tests and wording are left out.
   already has (R36, R89).
 - **A waiver covers a whole checkpoint.** It lets through everything that is open there, and the request names each open
   critical finding. The architecture had critical findings waived one at a time, but the command works on checkpoints (R32).
-- **A waiver ends early** when the content it covers changes or a new critical finding is recorded. A waiver of `verified` also
-  covers the files of the component contracts, so changed code ends it. An emergency has the exception for that (R28).
+- **A waiver ends early** when the content it covers changes or a new critical finding is recorded, and since milestone 2 also
+  when the type of work changes. A waiver of `verified` also covers the files of the component contracts, so changed
+  code ends it. An emergency has the exception for that (R28).
 - **A waiver of `verified` that could be bound to nothing is refused.** Only its date would end it. For the other checkpoints
   such a waiver is valid until something is added (R37, R38).
 - **`neverWaive` takes names of checkpoints and of checks, and also stops waivers signed earlier.** Otherwise an old or
@@ -120,7 +121,8 @@ log. Decisions about the build itself, tests and wording are left out.
 - **Whoever edited a file while it could not be read counts as an author of everything in it.** Nobody can tell what they
   changed (R73).
 - **Findings are closed with `ux finding --id <id> --status fixed`.** `wont-fix` is refused for a critical finding: it has to be
-  fixed, or a person waives the checkpoint (R9).
+  fixed, or a person waives the checkpoint (R9). A major one needs `--reason`, which says which person decided it, and stays listed
+  in `ux status` and in requests. Accepted limit: the tool cannot tell whether that person really did.
 
 ### Hooks
 
@@ -213,3 +215,31 @@ The rules themselves:
   folders (R20).
 - **`ux` is not installed as a command.** Messages print the full `node "<plugin>/scripts/ux.cjs"` call, because a plugin with a
   `bin/` folder cannot be installed on claude.ai (R3).
+
+## D5. Next milestones (2026-12-28)
+
+Decided by the project owner.
+
+- **Milestones 2 and 3 are built side by side,** with one plan. The first step takes one simple screen from the brief to working
+  code. It settles the handoff between the two, and work stops there for a review by the owner.
+- **The brief of a brand-new product gets a signature of its own,** before the rest of `structure`. Work on an existing product
+  has no such step. This restores what the architecture asked for.
+- **A change of the type of work lets nothing through.** A rejection of the brief stays, whichever checkpoint signs the brief
+  now. An approval counts only for the checkpoint it was given for. A waiver names the type of work it was given for and ends
+  when that changes, because another type has other needs. A waiver without that name does not count. Decided by the agent that
+  leads the build.
+- **The frontend is React with TypeScript and Vite.** This profile comes first. .NET is used only for the server, so .NET MAUI
+  and WPF are dropped from the roadmap. Next.js and the other frameworks wait until a project needs them.
+- **Evaluation runs use the owner's Claude subscription and nothing else.** No API key, no separate bill.
+
+## D6. After the first screen (2026-12-29)
+
+The project owner saw the first screen, agreed to build the remaining skills, and to these additions:
+
+- **Wide windows get a layout of their own.** The first screen was correct at 768 and 1440 pixels, but empty.
+- **Reviews have an end.** `minor` findings start no new round, and after the third failed review in a row the person decides. Reaching the
+  limit is never a pass. The details of the rule were proposed by the agent that leads the build.
+- **The corrected checks are tried early,** before other skills copy their texts.
+- **One look over many weeks** (agreed the same day, while Part 3 was being built). Lint finds type, sizes and corners that are not in the system,
+  and a second component for the same job. All shared parts stand on one page that a person signs. Reviews compare a new screen with
+  earlier ones. The details were proposed by the agent that leads the build.

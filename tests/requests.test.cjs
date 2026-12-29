@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadFeature } = require('../scripts/lib/artifacts.cjs');
 const { coversFor, deriveFeature } = require('../scripts/lib/derive.cjs');
-const { appendEvent, authorship } = require('../scripts/lib/events.cjs');
+const { appendEvent, authorship, editLog } = require('../scripts/lib/events.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { readRecords } = require('../scripts/lib/records.cjs');
 const { createRequest, decideByHuman, openRequest, pendingRequests } = require('../scripts/lib/requests.cjs');
@@ -81,12 +81,28 @@ test('a used code stays used when its request file could not be deleted', (t) =>
   assert.match(approve(feature, code).message, /already used or unknown/);
 });
 
+test('a record that another session writes slowly is waited for', (t) => {
+  const feature = setup(t);
+  const { code } = createRequest(feature.root, structure);
+  const request = `.ux-superpowers/requests/${code}.json`;
+  const text = feature.read(request);
+  approve(feature, code);
+  feature.write(request, text);
+  const folder = path.join(feature.root, 'docs/ux-superpowers/features/checkout/decisions');
+  const [record] = fs.readdirSync(folder);
+  const [there, away] = [path.join(folder, record), path.join(feature.root, 'record')];
+  fs.renameSync(there, away);
+  spawn(process.execPath, ['-e', 'setTimeout(() => fs.renameSync(...process.argv.slice(1)), 1500)', away, there], { stdio: 'ignore' });
+  assert.match(approve(feature, code).message, /already used or unknown/);
+  assert.equal(decisions(feature).length, 1);
+});
+
 test('a code that was used without a record says that nothing was recorded', (t) => {
   const feature = setup(t);
   const { code } = createRequest(feature.root, structure);
   // What a crash between the claim and the record leaves behind.
   feature.write(`.ux-superpowers/requests/${code}.used`, '');
-  assertRefused(feature, approve(feature, code), /stopped before.*ux\.cjs" request checkout structure/s);
+  assertRefused(feature, approve(feature, code), /no decision .* found.*ux\.cjs" status checkout before you ask again.*ux\.cjs" request checkout structure/s);
   assert.deepEqual(pendingRequests(feature.root), []);
 });
 
@@ -353,6 +369,14 @@ test('a rejection needs a reason', (t) => {
   assert.equal(data.reason, 'Too many steps');
   assert.equal(data.approver.type, 'human');
   assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.structure.status, 'rejected');
+});
+
+test('a reason that is a whole sentence does not end with two full stops', (t) => {
+  for (const [reason, shown] of [['Too many steps.', 'Too many steps.'], ['Too many steps', 'Too many steps.'], ['Why so many?', 'Why so many?']]) {
+    const feature = setup(t);
+    const { message } = reject(feature, createRequest(feature.root, structure).code, { reason });
+    assert.ok(message.includes(`Reason: ${shown} The checkpoint is now rejected.`), message);
+  }
 });
 
 test('approving rejected content lists the rejection in supersedes and overrides it', (t) => {
@@ -678,7 +702,9 @@ test('pending requests are those that a person can still confirm', (t) => {
 
 const wrote = (subject, id, data) =>
   ({ type: 'artifact.revised', feature: 'checkout', subject, actor: { type: 'agent', id }, data });
-const eventFiles = ({ root }) => fs.readdirSync(path.join(root, '.ux-superpowers/events'));
+/** What is in the log that holds the edits of the file, or all other events when there is no file. */
+const logOf = ({ root }, rel) =>
+  fs.readFileSync(rel ? editLog(root, rel) : path.join(root, '.ux-superpowers/events/other.jsonl'), 'utf8');
 const ownOf = ({ root }, id) => loadFeature(root, 'checkout').nodes.get(id).own;
 const shaOf = ({ root }, rel) => hashFile(path.join(root, rel));
 
@@ -695,11 +721,8 @@ const logFile = (feature, rel, id) => appendEvent(feature.root, wrote(rel, id, {
 test('an event is one line that starts and ends with a newline', (t) => {
   const feature = setup(t);
   appendEvent(feature.root, wrote('a.json', 'a-1', { sha256: 'x' }));
-  appendEvent(feature.root, wrote('b.json', 'a-1', { sha256: 'y' }));
-  const [file, ...others] = eventFiles(feature);
-  assert.deepEqual(others, []);
-  assert.match(file, /^events-\d{8}\.jsonl$/);
-  const text = feature.read(`.ux-superpowers/events/${file}`);
+  appendEvent(feature.root, wrote('a.json', 'a-1', { sha256: 'y' }));
+  const text = logOf(feature, 'a.json');
   assert.match(text, /^\n\{.*\}\n\n\{.*\}\n$/);
   const event = JSON.parse(text.split('\n')[1]);
   assert.ok(Date.parse(event.at));
@@ -753,10 +776,13 @@ test('authors are unknown after an edit that was not logged', (t) => {
   assert.equal(authorsOf(feature.root, covers), null);
 });
 
-test('the authors of prototype and component files count', (t) => {
+test('the authors of wireframe, prototype and component files count', (t) => {
   const feature = setup(t);
+  feature.write('wireframes/pay.html', '<p>Pay</p>\n');
+  feature.addNodes('screens.json', [makeNode('WIRE-pay-aaaa', ['SCR-pay-aaaa'], { files: ['wireframes/pay.html'] })]);
   for (const [name, id, file] of [
-    ['design.json', 'PROTO-pay-aaaa', 'prototype/pay.html'], ['handoff.json', 'PCMP-payform-aaaa', 'src/PayForm.tsx'],
+    ['screens.json', 'WIRE-pay-aaaa', 'wireframes/pay.html'], ['design.json', 'PROTO-pay-aaaa', 'prototype/pay.html'],
+    ['handoff.json', 'PCMP-payform-aaaa', 'src/PayForm.tsx'],
   ]) {
     logArtifact(feature, name, 'planner');
     const covers = { [id]: ownOf(feature, id) };
@@ -786,8 +812,8 @@ test('a document and a covered file belong to whoever wrote the file', (t) => {
 
 test('damaged lines in the event log are skipped', (t) => {
   const feature = setup(t);
-  logArtifact(feature, 'screens.json', 'writer');
-  const file = path.join(feature.root, '.ux-superpowers/events', eventFiles(feature)[0]);
+  logArtifact(feature, 'design.json', 'writer');
+  const file = editLog(feature.root, `${feature.dir}/design.json`);
   fs.appendFileSync(file, '{"type":"artifact.rev');
   fs.appendFileSync(file, '\nnull\n{}\n');
   feature.addNodes('design.json', [makeNode('CMP-new-aaaa')]);
@@ -799,9 +825,74 @@ test('a typed decision is logged with its session', (t) => {
   const feature = setup(t);
   const { code } = createRequest(feature.root, structure);
   const { file } = approve(feature, code, { sessionId: 's-1' });
-  const event = JSON.parse(feature.read(`.ux-superpowers/events/${eventFiles(feature)[0]}`));
+  const event = JSON.parse(logOf(feature));
   assert.equal(event.type, 'approval.recorded');
   assert.equal(event.subject, file);
   assert.equal(event.actor.type, 'human');
   assert.deepEqual(event.data, { decision: 'approve', checkpoint: 'structure', request: code, session: 's-1' });
+});
+
+test('the brief of a new product is requested and signed on its own', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const { code, covers } = createRequest(feature.root, { ...structure, checkpoint: 'brief' });
+  assert.deepEqual(Object.keys(covers), ['DOC-brief-aaaa']);
+  assert.equal(approve(feature, code).ok, true);
+  assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.brief.status, 'passed');
+});
+
+test('a rejected brief of a new product is overridden by a later request', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const ask = () => createRequest(feature.root, { ...structure, checkpoint: 'brief' }).code;
+  const status = () => deriveFeature(feature.root, 'checkout').checkpoints.brief.status;
+  assert.equal(reject(feature, ask(), { reason: 'Too vague' }).ok, true);
+  assert.equal(status(), 'rejected');
+  assert.equal(approve(feature, ask()).ok, true);
+  assert.equal(status(), 'passed');
+});
+
+test('work without a signature for the brief is sent to structure, or told that there is nothing to sign', (t) => {
+  const ask = (changeType, more) => {
+    const { root } = setup(t, { changeType });
+    return () => createRequest(root, { ...structure, checkpoint: 'brief', ...more });
+  };
+  for (const changeType of ['feature', 'redesign']) {
+    assert.throws(ask(changeType), { exitCode: 1, message: /brief is signed with structure.*request checkout structure/ });
+  }
+  assert.throws(ask('feature', { ...waiver, checkpoint: 'brief' }), { exitCode: 1, message: /waive checkout structure/ });
+  assert.throws(ask('bugfix'), { exitCode: 1, message: /nothing to sign there/ });
+});
+
+const setType = ({ edit }, type) => edit('feature.json', (data) => { data.changeType = type; });
+
+test('a request after a change of the type names the earlier rejection and overrides it', (t) => {
+  for (const [from, first, to, second] of [
+    ['greenfield', 'brief', 'feature', 'structure'], ['feature', 'structure', 'greenfield', 'brief'],
+  ]) {
+    const feature = setup(t, { changeType: from });
+    const ask = (checkpoint) => createRequest(feature.root, { ...structure, checkpoint }).code;
+    const { file } = reject(feature, ask(first), { reason: 'Too vague' });
+    setType(feature, to);
+    const code = ask(second);
+    assert.deepEqual(openRequest(feature.root, code).supersedes, [path.basename(file)]);
+    assert.match(approve(feature, code).message, /overrides 1 earlier rejection/);
+    assert.equal(deriveFeature(feature.root, 'checkout').nodes['DOC-brief-aaaa'], 'approved');
+  }
+});
+
+test('a waiver records the type of work, and its code ends when that changes', (t) => {
+  const feature = setup(t);
+  const typesOf = (owner) => decisions(feature, owner).map(({ data }) => data.changeType);
+  assert.equal(approve(feature, createRequest(feature.root, waiver).code).ok, true);
+  assert.deepEqual(typesOf(), ['feature']);
+  assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.structure.status, 'waived');
+  const shared = createRequest(feature.root, { ...waiver, feature: 'project', checkpoint: 'foundation' });
+  assert.equal(approve(feature, shared.code).ok, true);
+  assert.deepEqual(typesOf('project'), ['project']);
+
+  // Nothing else that the person was shown differs between these two types.
+  const other = setup(t);
+  const { code } = createRequest(other.root, designs.waive);
+  setType(other, 'redesign');
+  assertRefused(other, approve(other, code), /type of checkout changed from feature to redesign.*waive checkout design/s);
+  assert.deepEqual(pendingRequests(other.root), []);
 });

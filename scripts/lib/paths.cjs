@@ -38,6 +38,42 @@ function findRoot(startPath) {
   }
 }
 
+/**
+ * True for the error about a path that does not exist. A file in the place of one of its folders is ENOENT on
+ * Windows and ENOTDIR elsewhere, and on every system when that folder itself is listed.
+ */
+const isMissing = (error) => ['ENOENT', 'ENOTDIR'].includes(error.code);
+
+/** True when something has this name, also a link that leads nowhere. */
+function isThere(absPath) {
+  try {
+    return Boolean(fs.lstatSync(absPath));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What stands in the way at the first of these folders that is not one or cannot be opened, as {path, why}. Null
+ * when all of them can be used, and when one does not exist: then nothing is at the ones below it either. `folders` go from the
+ * outside in. This tells a folder that somebody deleted from a file or a dead link in its place.
+ */
+function findObstacle(folders) {
+  for (const folder of folders) {
+    try {
+      if (!fs.statSync(folder).isDirectory()) return { path: folder, why: 'is not a folder' };
+      fs.accessSync(folder, fs.constants.R_OK | fs.constants.X_OK); // stat only needs the folder around it.
+    } catch (error) {
+      if (!isMissing(error)) return { path: folder, why: cannotRead(error) };
+      return isThere(folder) ? { path: folder, why: 'is a link that leads nowhere' } : null;
+    }
+  }
+  return null;
+}
+
+/** What to say about a file or folder that exists, to follow its name. */
+const cannotRead = (error) => `cannot be read (${error.code ?? error.message})`;
+
 function segments(absPath) {
   return path.resolve(absPath).split(path.sep).filter(Boolean);
 }
@@ -85,17 +121,39 @@ function fileKeys(root, rel) {
 }
 
 /**
+ * The folders that a glob starts with, when they lead through a link: `typed` as the glob names them,
+ * `real` for the place behind the link and `rest` for the rest of the glob. Null when there is no link.
+ */
+function linkIn(root, glob) {
+  const text = glob.replace(/^\.\//, '');
+  const [fixed] = text.split(/[*?]/, 1);
+  const end = fixed === text && !text.endsWith('/') ? text.length : fixed.lastIndexOf('/');
+  if (end <= 0) return null;
+  const typed = text.slice(0, end);
+  const real = toRel(realPath(path.resolve(root)), realPath(path.resolve(root, typed)));
+  return fold(real) === fold(typed) ? null : { typed, real, rest: text.slice(end) };
+}
+
+/**
  * The glob and, when the folders that it starts with lead through a link, the glob for the place behind
  * it. Git knows a file only by that place.
  */
 function globsBehind(root, glob) {
-  const text = glob.replace(/^\.\//, '');
-  const [fixed] = text.split(/[*?]/, 1);
-  const end = fixed === text && !text.endsWith('/') ? text.length : fixed.lastIndexOf('/');
-  if (end <= 0) return [glob];
-  const start = text.slice(0, end);
-  const real = toRel(realPath(path.resolve(root)), realPath(path.resolve(root, start)));
-  return fold(real) === fold(start) ? [glob] : [glob, (real + text.slice(end)).replace(/^\//, '')];
+  const link = linkIn(root, glob);
+  return link ? [glob, (link.real + link.rest).replace(/^\//, '')] : [glob];
+}
+
+/**
+ * A function that gives all names of a project-relative path behind links: the path itself, and the names
+ * that it has when it is reached through the links that these globs start with.
+ */
+function namesThrough(root, globs) {
+  const links = globs.flatMap((glob) => linkIn(root, glob) ?? []);
+  return (rel) => [rel, ...links.flatMap(({ typed, real }) => {
+    if (fold(rel) !== fold(real) && real && !fold(rel).startsWith(`${fold(real)}/`)) return [];
+    const below = rel.split('/').slice(real ? real.split('/').length : 0);
+    return [[typed, ...below].join('/')];
+  })];
 }
 
 /**
@@ -144,11 +202,72 @@ function matchGlob(rel, glob) {
   return reached[chars.length] === 1;
 }
 
+/** Folders that a wildcard does not enter when the files of a project are searched. */
+const SKIPPED_FOLDERS = new Set(['.git', '.ux-superpowers', 'node_modules']);
+
+/**
+ * The files below the root that match, as they are spelled on disk, one at a time, so a caller can stop
+ * at the first. Leading folders without a wildcard are not searched.
+ */
+function* findFiles(root, glob) {
+  const parts = glob.split(path.sep).join('/').replace(/^\.\//, '').replace(/\/$/, '/**').split('/');
+  const wild = parts.findIndex((part) => /[*?]/.test(part));
+  const fixed = wild < 0 ? parts.length - 1 : wild;
+  const isDeep = parts.some((part) => part.includes('**'));
+  function* walk(folder, depth) {
+    for (const entry of fs.readdirSync(path.join(root, folder), { withFileTypes: true })) {
+      const rel = folder ? `${folder}/${entry.name}` : entry.name;
+      const isLink = entry.isSymbolicLink();
+      const leads = depth < fixed && matchGlob(rel, parts.slice(0, depth + 1).join('/'));
+      // Where such a link leads does not matter, so a broken one elsewhere stops nothing.
+      if (isLink && !leads && !matchGlob(rel, glob)) continue;
+      const target = isLink ? fs.statSync(path.join(root, rel), { throwIfNoEntry: false }) : entry;
+      if (target?.isFile() && matchGlob(rel, glob)) yield rel;
+      if (!target?.isDirectory()) continue;
+      const isOnPath = depth < fixed
+        ? leads
+        // Links are not followed here, because they can lead back to a folder above.
+        : !isLink && !SKIPPED_FOLDERS.has(entry.name) && (isDeep || depth < parts.length - 1);
+      if (isOnPath) yield* walk(rel, depth + 1);
+    }
+  }
+  yield* walk('', 0);
+}
+
+/** The globs that match none of the files. Reads no further once each of them has matched. */
+function unmatchedGlobs(globs, files) {
+  const left = new Set(globs);
+  for (const file of files) {
+    for (const glob of left) if (matchGlob(file, glob)) left.delete(glob);
+    if (!left.size) break;
+  }
+  return [...left];
+}
+
+/** The folder with the plugin's own documents. They are never UI. */
+const DOCUMENTS = 'docs/ux-superpowers';
+
+/** The files that can be UI. */
+function* withoutDocuments(files) {
+  for (const file of files) if (!matchGlob(file, `${DOCUMENTS}/**`)) yield file;
+}
+
+/**
+ * The entries of ui.include that match no file that can be UI, neither as written nor behind links.
+ * `filesFor(glob)` gives the files to look through.
+ */
+function unmatchedEntries(root, entries, filesFor) {
+  return entries.filter((entry) =>
+    globsBehind(root, entry).every((glob) => unmatchedGlobs([glob], withoutDocuments(filesFor(glob))).length));
+}
+
 const PER_ENDING = 'Write one pattern per ending, such as "src/**/*.ts" and "src/**/*.tsx"';
 
-/** Why a pattern in `setting` can match no file, and what to write instead, or null. */
-function explainPattern(glob, setting) {
-  const explain = (why) => `${JSON.stringify(glob)} matches no file: ${why}`;
+const matchesNone = (glob, why) => `${JSON.stringify(glob)} matches no file: ${why}`;
+
+/** Why a pattern makes its file invalid, because it can match no file, or null. */
+function refusedPattern(glob, setting) {
+  const explain = (why) => matchesNone(glob, why);
   if (/[{}]/.test(glob)) return explain(`braces are not read as a choice. ${PER_ENDING}. In place of a brace in a file name, write "?"`);
   if (glob.startsWith('!')) return explain('a leading "!" excludes nothing. List what is not UI under ui.exclude in config.json, without the "!"');
   if (setting !== 'ui.exclude' && glob === './') return explain('it is empty. Name a folder, such as "src/", or files');
@@ -157,6 +276,49 @@ function explainPattern(glob, setting) {
     return explain(`square brackets are not read as a choice. ${PER_ENDING}. In place of a bracket in a file name, write "?"`);
   }
   return null;
+}
+
+/** A name without a wildcard, an ending or a closing "/": a folder, or a file without an ending. */
+const isBareName = (glob) => !/[*?]|\/$/.test(glob) && !path.posix.extname(glob);
+
+/** What to write for an entry that began with "/", so that the next run finds nothing left to say. */
+function withoutSlash(rest) {
+  if (rest === '' || rest === '.') return '"**"';
+  if (!isBareName(rest)) return JSON.stringify(rest);
+  return `${JSON.stringify(rest)} for a file, ${JSON.stringify(`${rest}/**`)} for a folder`;
+}
+
+/**
+ * What looks wrong in an entry of ui.include. These do not make config.json invalid: a name without a
+ * wildcard can be a file, so this counts only for an entry that matched nothing.
+ */
+function doubtfulEntry(glob) {
+  const explain = (why) => matchesNone(glob, why);
+  if (`${fold(glob).replace(/^(?:\.?\/)+/, '')}/`.startsWith(`${DOCUMENTS}/`)) {
+    return explain(`what is in ${DOCUMENTS}/ never counts as UI, because it belongs to this plugin. Take the entry out`);
+  }
+  if (path.sep === '/' && glob.includes('\\')) return explain('a backslash is part of a name here. Use "/" between folders');
+  if (glob.startsWith('/')) {
+    return explain('it is matched against the path from the project folder. Write it without the leading "/": '
+      + withoutSlash(glob.replace(/^\/+/, '')));
+  }
+  if (glob === '.') return explain('it names no file. Write "**" for every file, or name a folder, such as "src/**"');
+  if (!isBareName(glob)) return null;
+  return explain(`no file has this name. For a folder, write ${JSON.stringify(`${glob}/**`)}`);
+}
+
+/**
+ * Why a pattern in `setting` can match no file, and what to write instead, or null. What it says about
+ * an entry of ui.include can also be a hint that holds only if the entry matched nothing: "src" may be a file.
+ */
+function explainPattern(glob, setting) {
+  return refusedPattern(glob, setting) ?? (setting === 'ui.include' ? doubtfulEntry(glob) : null);
+}
+
+/** What to say about an entry of ui.include that matches no file. */
+function describeUnmatched(glob) {
+  return `ui.include ${explainPattern(glob, 'ui.include') ?? `${JSON.stringify(glob)} matches no file yet, so it checks `
+    + 'nothing until there is one. If it should match by now, correct it'}`;
 }
 
 /** A path as one argument in a shell. Inside double quotes `$` and backticks would be read as its own. */
@@ -168,10 +330,15 @@ function uxCommand(args) {
   return `node "${script}" ${args}`;
 }
 
+const inPlugin = (rel) => path.join(__dirname, '..', '..', rel).split(path.sep).join('/');
+
 /** The guide to the CI check, for messages. */
-const CI_GUIDE = path.join(__dirname, '..', '..', 'docs', 'ci.md').split(path.sep).join('/');
+const CI_GUIDE = inPlugin('docs/ci.md');
+/** The rule for when to stop reviewing, for messages. */
+const REVIEW_ROUNDS = inPlugin('skills/orchestration/using-ux-superpowers/references/review-rounds.md');
 
 module.exports = {
-  CI_GUIDE, explainPattern, fileKeys, fileMatcher, findRoot, globsBehind, layout, matchGlob, pathKey, quotedPath, realPath, samePath,
-  toRel, uxCommand,
+  cannotRead, findObstacle,
+  CI_GUIDE, REVIEW_ROUNDS, describeUnmatched, explainPattern, fileKeys, fileMatcher, findFiles, findRoot, globsBehind, layout, matchGlob,
+  isMissing, namesThrough, pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
 };

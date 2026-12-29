@@ -1,0 +1,119 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "REQ-free-gp46",
+      "kind": "REQ",
+      "title": "A person can see which rooms are free now",
+      "deps": [],
+      "priority": "must",
+      "text": "A person learns which rooms are free from now on for the time they need, where each one is, how many seats it has and until when it is free, and at what time this was true."
+    },
+    {
+      "id": "REQ-minutes-mtmn",
+      "kind": "REQ",
+      "title": "A person can choose 30 or 60 minutes",
+      "deps": [],
+      "priority": "must",
+      "text": "A person can say that they need a room for 30 or for 60 minutes, and only learns of rooms that are free for that long."
+    },
+    {
+      "id": "REQ-book-dmew",
+      "kind": "REQ",
+      "title": "A person can book a free room from now on",
+      "deps": [],
+      "priority": "must",
+      "text": "A person can book one of the free rooms for the chosen time, starting now. One decision books one room, never two."
+    },
+    {
+      "id": "REQ-confirm-owhj",
+      "kind": "REQ",
+      "title": "A person knows which room is theirs and until when",
+      "deps": [],
+      "priority": "must",
+      "text": "After a booking, the person knows the room, its floor and the end time that the server gave. They can read it again until the booking ends, also after a reload in the same tab. Nothing says that a room is booked unless the server has said so."
+    },
+    {
+      "id": "REQ-taken-bxtm",
+      "kind": "REQ",
+      "title": "A person who was too slow learns it and can take another room",
+      "deps": [],
+      "priority": "must",
+      "text": "When somebody else was faster, the person learns that this room is not theirs and which rooms are free now, without having to ask for them."
+    },
+    {
+      "id": "REQ-unclear-ep5y",
+      "kind": "REQ",
+      "title": "A person learns when it is not certain that a booking worked",
+      "deps": [],
+      "priority": "must",
+      "text": "When the server does not confirm a booking, the person learns that the result is not certain, what is known about the room now, and how to find out. This holds as long as the booking would run, also when the server does not know the person any more. The booking is not sent again unless they decide so."
+    },
+    {
+      "id": "REQ-none-3mtr",
+      "kind": "REQ",
+      "title": "A person learns that no room is free, and what else is possible",
+      "deps": [],
+      "priority": "must",
+      "text": "When no room is free for the chosen time, the person learns that. If rooms are free for a shorter time, they learn that too."
+    },
+    {
+      "id": "REQ-compare-tssg",
+      "kind": "REQ",
+      "title": "A person at a wide window can compare all free rooms at once",
+      "deps": [],
+      "priority": "must",
+      "text": "On a laptop with 1280 x 800 pixels, a person sees up to twelve free rooms without scrolling or pressing, and can compare for each of them how long it is free, how many seats it has and on which floor it is."
+    },
+    {
+      "id": "REQ-truth-cclp",
+      "kind": "REQ",
+      "title": "Every sentence is true for as long as it stands there",
+      "deps": [],
+      "priority": "must",
+      "text": "Nothing on the screen says something that the app does not know, or something that can have become untrue while it stands there, unless it names the time at which it was true."
+    },
+    {
+      "id": "REQ-phone-ckum",
+      "kind": "REQ",
+      "title": "On a phone the screen stays as it was signed",
+      "deps": [],
+      "priority": "must",
+      "text": "On a phone, each state of the screen looks as it did before, except for sentences that were not true and for the line about a room that may be theirs. On its side the rooms stand in one column, floor below floor, and all else looks as before."
+    },
+    {
+      "id": "REQ-cancel-fzs5",
+      "kind": "REQ",
+      "title": "A person can cancel or extend a booking",
+      "deps": [],
+      "outOfScope": true,
+      "text": "Waits: the server has no request for it. People cancel the way they do today."
+    },
+    {
+      "id": "REQ-later-3ifw",
+      "kind": "REQ",
+      "title": "A person can book a room for later",
+      "deps": [],
+      "outOfScope": true,
+      "text": "Waits: the need is a room right now."
+    },
+    {
+      "id": "US-room-xvpo",
+      "kind": "US",
+      "title": "A room right now",
+      "deps": [
+        "REQ-free-gp46",
+        "REQ-minutes-mtmn",
+        "REQ-book-dmew",
+        "REQ-confirm-owhj",
+        "REQ-taken-bxtm",
+        "REQ-unclear-ep5y",
+        "REQ-none-3mtr",
+        "REQ-compare-tssg",
+        "REQ-truth-cclp",
+        "REQ-phone-ckum"
+      ],
+      "text": "As a colleague who needs a meeting room now, in front of the rooms or at my desk, I want to take the free room that suits us at once, so that we can start and nobody sends us out again."
+    }
+  ]
+}

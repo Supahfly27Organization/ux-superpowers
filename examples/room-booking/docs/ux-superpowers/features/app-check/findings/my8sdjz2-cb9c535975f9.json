@@ -1,0 +1,13 @@
+{
+  "id": "FND-app-check-wcf2",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-book-dtlc"
+  ],
+  "evidence": "FND-book-now-qa7h: frontend-reviewer, app round 6: the connection goes while the list is loaded again under a plate. onLost returns because the phase is loading, so 'Try X again' stays usable until the request ends, up to 10 seconds if it hangs. A press sends the booking into no connection and ends at 'We do not know if X is yours', although nothing left the device",
+  "recommendation": "In onLost, also handle loading with kept: end the run and dispatch offline with kept.list",
+  "schema": "ux/finding@1",
+  "feature": "app-check",
+  "at": "2026-12-29T14:13:20.605Z"
+}

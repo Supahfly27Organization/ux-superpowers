@@ -1,0 +1,138 @@
+{
+ "numFailedTestSuites": 0,
+ "numFailedTests": 0,
+ "numPassedTestSuites": 2,
+ "numPassedTests": 4,
+ "numPendingTestSuites": 0,
+ "numPendingTests": 1,
+ "numRuntimeErrorTestSuites": 0,
+ "numTodoTests": 0,
+ "numTotalTestSuites": 2,
+ "numTotalTests": 5,
+ "openHandles": [],
+ "snapshot": {
+  "added": 0,
+  "didUpdate": false,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 0,
+  "matched": 0,
+  "total": 0,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 0
+ },
+ "startTime": 1798531599702,
+ "success": true,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "the total"
+     ],
+     "duration": 4,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "the total adds the prices @AC-order-aaaa",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryMessages": [],
+     "retryReasons": [],
+     "status": "passed",
+     "title": "adds the prices @AC-order-aaaa",
+     "startAt": 1798531600123
+    },
+    {
+     "ancestorTitles": [
+      "the total"
+     ],
+     "duration": 1,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "the total is nothing for an empty order",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryMessages": [],
+     "retryReasons": [],
+     "status": "passed",
+     "title": "is nothing for an empty order",
+     "startAt": 1798531600128
+    },
+    {
+     "ancestorTitles": [],
+     "duration": 1,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "one price stays as it is",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryMessages": [],
+     "retryReasons": [],
+     "status": "passed",
+     "title": "one price stays as it is",
+     "startAt": 1798531600129
+    }
+   ],
+   "endTime": 1798531600132,
+   "message": "",
+   "name": "C:\\project\\tests\\passed.test.js",
+   "startTime": 1798531599936,
+   "status": "passed",
+   "summary": ""
+  },
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [],
+     "duration": null,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "adds the prices @AC-order-aaaa",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 0,
+     "retryMessages": [],
+     "retryReasons": [],
+     "status": "pending",
+     "title": "adds the prices @AC-order-aaaa",
+     "startAt": 1798531600170
+    },
+    {
+     "ancestorTitles": [],
+     "duration": 4,
+     "failing": false,
+     "failureDetails": [],
+     "failureMessages": [],
+     "fullName": "one price stays as it is @AC-order-bbbb",
+     "invocations": 1,
+     "location": null,
+     "numPassingAsserts": 1,
+     "retryMessages": [],
+     "retryReasons": [],
+     "status": "passed",
+     "title": "one price stays as it is @AC-order-bbbb",
+     "startAt": 1798531600170
+    }
+   ],
+   "endTime": 1798531600175,
+   "message": "",
+   "name": "C:\\project\\tests\\skipped.test.js",
+   "startTime": 1798531600140,
+   "status": "focused",
+   "summary": ""
+  }
+ ],
+ "wasInterrupted": false
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "ux/feature@1",
+  "slug": "book-a-room",
+  "title": "Book a room now, on every window",
+  "changeType": "redesign",
+  "sources": [
+    "index.html",
+    "src/**"
+  ],
+  "documents": [
+    {
+      "id": "DOC-brief-fxj7",
+      "kind": "brief",
+      "path": "docs/ux-superpowers/features/book-a-room/brief.md",
+      "deps": []
+    },
+    {
+      "id": "DOC-blueprint-xw7p",
+      "kind": "blueprint",
+      "path": "docs/ux-superpowers/features/book-a-room/blueprint.md",
+      "deps": [
+        "DOC-brief-fxj7"
+      ]
+    }
+  ]
+}

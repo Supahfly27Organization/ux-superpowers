@@ -1,0 +1,61 @@
+{
+ "numTotalTestSuites": 1,
+ "numPassedTestSuites": 1,
+ "numFailedTestSuites": 0,
+ "numPendingTestSuites": 0,
+ "numTotalTests": 2,
+ "numPassedTests": 1,
+ "numFailedTests": 0,
+ "numPendingTests": 0,
+ "numTodoTests": 1,
+ "snapshot": {
+  "added": 0,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 0,
+  "matched": 0,
+  "total": 0,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 0,
+  "didUpdate": false
+ },
+ "startTime": 1798526954705,
+ "success": true,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [],
+     "fullName": "adds the prices @AC-order-aaaa",
+     "status": "todo",
+     "title": "adds the prices @AC-order-aaaa",
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    },
+    {
+     "ancestorTitles": [],
+     "fullName": "one price stays as it is @AC-order-bbbb",
+     "status": "passed",
+     "title": "one price stays as it is @AC-order-bbbb",
+     "duration": 2.789800000000014,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    }
+   ],
+   "startTime": 1798526955049,
+   "endTime": 1798526955051.7898,
+   "status": "passed",
+   "message": "",
+   "name": "C:/project/tests/todo.test.js"
+  }
+ ]
+}

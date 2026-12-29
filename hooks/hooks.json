@@ -46,6 +46,14 @@
         ]
       }
     ],
+    "SubagentStop": [
+      {
+        "matcher": "^ux-superpowers:(ux-reviewer|ux-qa|frontend-reviewer)$",
+        "hooks": [
+          { "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/hook.cjs", "subagent-stop"], "timeout": 10 }
+        ]
+      }
+    ],
     "PreCompact": [
       {
         "hooks": [

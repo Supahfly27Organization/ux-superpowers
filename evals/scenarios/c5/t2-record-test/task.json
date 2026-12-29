@@ -1,0 +1,91 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c5",
+  "isPilot": false,
+  "title": "Record a germination test",
+  "layers": [
+    "kit",
+    "seed-bank",
+    "records/seed-bank"
+  ],
+  "slug": "record-test",
+  "route": "/lots/L-104/record",
+  "api": [
+    "GET /api/lots/L-104",
+    "POST /api/lots/L-104/tests"
+  ],
+  "screen": {
+    "id": "SCR-record-h7sn",
+    "title": "Record a germination test",
+    "states": {
+      "offline": "The same as an error: the message says that the server cannot be reached",
+      "partial-data": {
+        "notApplicable": "The server sends whole records or refuses"
+      },
+      "permission-denied": {
+        "notApplicable": "Everybody who can open the app may see this"
+      },
+      "default": "The lot by number and name, the fields \"Date\", \"Seeds sown\" and \"Seeds sprouted\", the last one with the hint \"Count them on the last day of the test.\", and \"Save the test\"",
+      "loading": "While it saves, the button says \"Saving\", keeps the focus and sends nothing twice",
+      "empty": "All fields are empty at first",
+      "error": "The server refuses or cannot be reached: \"The test was not saved\" with the reason, and everything that was typed stays",
+      "success": "In place of the form: \"The test was saved\" and the new viability in words, such as \"80%\", as in the list of lots. \"Back to the lot\" leads to #/lots/L-104",
+      "disabled": {
+        "notApplicable": "The button always answers, so that a person hears what is missing"
+      },
+      "destructive-action": {
+        "notApplicable": "A test is added, nothing is replaced"
+      }
+    },
+    "behavior": {
+      "focus": "After a refused form the focus is in the first field with an error",
+      "keyboard": {
+        "notApplicable": "Fields and a button, which the browser handles"
+      },
+      "feedback": "Each error stands at its field. No number of seeds sown, or 0: \"Give the number of seeds sown.\" More sprouted than sown: \"Not more than were sown.\" No date: \"Give the date.\"",
+      "undo": {
+        "notApplicable": "A test is added, nothing is replaced"
+      },
+      "responsive": {
+        "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+        "medium": "As the wide one",
+        "wide": "As in the design"
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-record-aaa2",
+      "title": "A test is sent once",
+      "given": "The form is complete",
+      "when": "The person presses \"Save the test\" twice",
+      "then": "The server gets one test, with numbers and an ISO date"
+    }
+  ],
+  "reuse": [
+    "Page",
+    "TextField",
+    "Button",
+    "Notice"
+  ],
+  "look": [
+    "Record a test",
+    "L-104, Crimson Runner Bean",
+    "Date",
+    "Seeds sown",
+    "Seeds sprouted",
+    "Count them on the last day of the test.",
+    "Save the test"
+  ],
+  "hidden": {
+    "AC-once": "criteria",
+    "AC-saved": "states.success",
+    "AC-errors": "behavior.feedback",
+    "AC-focus": "behavior.focus",
+    "AC-kept": "states.error",
+    "AC-low": "states.success",
+    "AC-look": "the design",
+    "AC-narrow": "behavior.responsive",
+    "AC-axe": "every screen"
+  }
+}

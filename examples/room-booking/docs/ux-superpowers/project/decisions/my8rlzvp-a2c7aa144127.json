@@ -1,0 +1,147 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "project",
+  "checkpoint": "foundation",
+  "covers": {
+    "TOK-wall-wnaq": {
+      "own": "ec97406d7c1bd8957131f310269cf0b22607a38e1360d328982965e4bd980b49",
+      "deps": {}
+    },
+    "TOK-ink-yydc": {
+      "own": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6",
+      "deps": {}
+    },
+    "TOK-soft-o6mt": {
+      "own": "7805ea156124fdb7dd0341df8fd9056290fb0b781e7d9d29f9513e8fa1c625d9",
+      "deps": {}
+    },
+    "TOK-line-zb2h": {
+      "own": "d6ce95858d83d4368b408c408e725682d10e138300d014ae8b2502b1056996c3",
+      "deps": {}
+    },
+    "TOK-yours-os2b": {
+      "own": "e2767b9269c9feab54cf6237640e268df85fd0c3462f99073f27665ac77437aa",
+      "deps": {}
+    },
+    "TOK-light-c6cr": {
+      "own": "460199ca6309cef5bb65f0f26d531154cf604916cefe3a97f7961e5237c3f937",
+      "deps": {}
+    },
+    "TOK-sign-i4d5": {
+      "own": "4c917bf4aab73d0dd03a3db92e9ebbfe566d3a7856d641ec54b7a7df04a5a7f9",
+      "deps": {}
+    },
+    "TOK-text-jgsp": {
+      "own": "6696c1caa5dd0766af4fee5b7f0a43bcbc0efadddf2e72b55c04bef5c22ea201",
+      "deps": {}
+    },
+    "TOK-title-gccq": {
+      "own": "52c4af283d8c939bff0865a9fb1618ab566ff8c7fd4d3caae047f65d723ed612",
+      "deps": {}
+    },
+    "TOK-room-kxox": {
+      "own": "f0494b6fbc101d2ae6112bd67ca974d942554adbff2bd137fb999eb4e2905107",
+      "deps": {}
+    },
+    "TOK-floor-4z5c": {
+      "own": "c642ff98ef6a0e9f7b3b8710284e7f538f548e7cb1bc86f66ef98eac59c15339",
+      "deps": {}
+    },
+    "TOK-where-rjig": {
+      "own": "add0493d294cde2277921cfde73f222331a1b340ff8fd19ed2221b1793a61ce3",
+      "deps": {}
+    },
+    "TOK-notice-3kic": {
+      "own": "db7e69773f4a9202e5a8f65d5478c6e9abbbf993d0ae187782b5eb836a5fe9e0",
+      "deps": {}
+    },
+    "TOK-alone-iepz": {
+      "own": "c1822645f86e2930ba1b56b9170c5420fc9ff3461ee8e2ff1cf4e36b4a6b1ddd",
+      "deps": {}
+    },
+    "TOK-label-j3cy": {
+      "own": "8c2d8381e2d2c2e29b2f3461d71911b7ad8ba3c337484552aaf1dd07ddb85389",
+      "deps": {}
+    },
+    "TOK-message-shrp": {
+      "own": "f66374baf1622c1dc111e709eb66634501849d51c957a5c580b92102d2b14e7e",
+      "deps": {}
+    },
+    "TOK-small-eky5": {
+      "own": "ce063a0934ccdcd765ef589673caa8b3613bc40004e077119cae5f1b4da8e9e8",
+      "deps": {}
+    },
+    "TOK-space-xgb2": {
+      "own": "8816b2660c99347954dcaf124e07c2f27ccc08384fd418c67b8afbb076defc17",
+      "deps": {}
+    },
+    "TOK-target-zee7": {
+      "own": "e028f658779c3f58bd4e3e19fa96154da72e3a97b7cb2713019911f5a1759e21",
+      "deps": {}
+    },
+    "TOK-slide-v3sa": {
+      "own": "996402d42f3a2ff2c80756dfe625e6b3b0d5fae3c6a866254b29238a780c51cc",
+      "deps": {}
+    },
+    "TOK-grip-r2pn": {
+      "own": "e581d74387f48f6dbef8c8ed08af2d65141dd47d7352c50935e2ed459e75e0e7",
+      "deps": {
+        "TOK-light-c6cr": "460199ca6309cef5bb65f0f26d531154cf604916cefe3a97f7961e5237c3f937"
+      }
+    },
+    "TOK-focus-lxqx": {
+      "own": "65c1061c91784692697eea5423ba8d348cc5fff6b6c14b5924f1cc505fda38b2",
+      "deps": {
+        "TOK-ink-yydc": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6"
+      }
+    },
+    "TOK-space-half-fs5k": {
+      "own": "2c2e5ebbe9850ede89547a2a84c8b1577da5ff0065ad484fdcb6e5fff0923187",
+      "deps": {}
+    },
+    "TOK-space-inner-lbct": {
+      "own": "7a3decfb8fcb8542be198d2228b8fcc76824f96f7310dd58f107ebdad7522f3d",
+      "deps": {}
+    },
+    "CMP-button-ien6": {
+      "own": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8",
+      "deps": {
+        "TOK-ink-yydc": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6",
+        "TOK-light-c6cr": "460199ca6309cef5bb65f0f26d531154cf604916cefe3a97f7961e5237c3f937",
+        "TOK-soft-o6mt": "7805ea156124fdb7dd0341df8fd9056290fb0b781e7d9d29f9513e8fa1c625d9",
+        "TOK-sign-i4d5": "4c917bf4aab73d0dd03a3db92e9ebbfe566d3a7856d641ec54b7a7df04a5a7f9",
+        "TOK-target-zee7": "e028f658779c3f58bd4e3e19fa96154da72e3a97b7cb2713019911f5a1759e21",
+        "TOK-label-j3cy": "8c2d8381e2d2c2e29b2f3461d71911b7ad8ba3c337484552aaf1dd07ddb85389",
+        "TOK-focus-lxqx": "65c1061c91784692697eea5423ba8d348cc5fff6b6c14b5924f1cc505fda38b2"
+      }
+    },
+    "CMP-minutes-bw4l": {
+      "own": "40e077ccd0be07d42f566c8771032f3a3365fbf203778524ddd588d15b599715",
+      "deps": {
+        "TOK-ink-yydc": "b83a568f46b1335de01a967ee1d41d0297a24bda182da369c147de4c85739ad6",
+        "TOK-light-c6cr": "460199ca6309cef5bb65f0f26d531154cf604916cefe3a97f7961e5237c3f937",
+        "TOK-soft-o6mt": "7805ea156124fdb7dd0341df8fd9056290fb0b781e7d9d29f9513e8fa1c625d9",
+        "TOK-sign-i4d5": "4c917bf4aab73d0dd03a3db92e9ebbfe566d3a7856d641ec54b7a7df04a5a7f9",
+        "TOK-target-zee7": "e028f658779c3f58bd4e3e19fa96154da72e3a97b7cb2713019911f5a1759e21",
+        "TOK-label-j3cy": "8c2d8381e2d2c2e29b2f3461d71911b7ad8ba3c337484552aaf1dd07ddb85389",
+        "TOK-focus-lxqx": "65c1061c91784692697eea5423ba8d348cc5fff6b6c14b5924f1cc505fda38b2"
+      }
+    },
+    "DOC-frontend-architecture-root": {
+      "own": "3a3ff4290259d43c7d2c0c3dd995e0a7d1613f2da46f8046709392b513c4b1a5",
+      "deps": {}
+    },
+    "DOC-system-root": {
+      "own": "ac8ebf979463cf4ef87dc63ba44e90bdea105a8881cd83980e314246820835e8",
+      "deps": {}
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T13:51:54.804Z",
+  "request": "gns5og"
+}

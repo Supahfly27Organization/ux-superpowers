@@ -16,4 +16,18 @@ function cleanText(text, limit = 300) {
   return `${characters.slice(0, limit).join('')} [cut: ${characters.length - limit} more characters]`;
 }
 
-module.exports = { cleanText };
+/** A function that gives the number of the line of a place in the text. */
+function lineFinder(text) {
+  const starts = [0, ...[...text.matchAll(/\n/g)].map(({ index }) => index + 1)];
+  return (at) => {
+    let [low, high] = [0, starts.length];
+    while (high - low > 1) {
+      const middle = (low + high) >> 1;
+      if (starts[middle] <= at) low = middle;
+      else high = middle;
+    }
+    return low + 1;
+  };
+}
+
+module.exports = { cleanText, lineFinder };

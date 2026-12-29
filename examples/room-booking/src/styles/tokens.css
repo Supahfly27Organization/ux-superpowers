@@ -1,0 +1,33 @@
+/* The approved values: the TOK nodes in docs/ux-superpowers/project/tokens.json, and those of a wide window in
+   docs/ux-superpowers/features/book-a-room/design.json. */
+:root {
+  --color-wall: #dbe3e1;
+  --color-ink: #14201d;
+  --color-ink-soft: #43514d;
+  --color-line: #9fb0ab; /* decoration only */
+  --color-yours: #00744a; /* only for what can be yours, or is yours */
+  --color-on-dark: #ffffff;
+  --type-sign: "DIN Alternate", Bahnschrift, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --type-text: system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+  --size-title: 1.5rem;
+  --size-room: 1.375rem;
+  --size-floor: 3.25rem;
+  --space: 1rem;
+  --target: 3rem;
+  --slide-time: 250ms;
+  --grip: repeating-linear-gradient(90deg, var(--color-on-dark) 0 1px, transparent 1px 4px);
+  --focus: var(--color-ink); /* parts with a dark ground set it to --color-on-dark */
+
+  --size-sign: 32.5rem; /* shared by the letters of the longest word: at most 6.5rem for five letters. A wide window takes three times as much */
+  --size-where: 2rem;
+  --size-notice: 1.75rem;
+  --size-notice-alone: 2.25rem;
+  --size-label: 1.125rem;
+  --size-message: 1.0625rem;
+  --size-small: 0.9375rem;
+
+  /* Only a tablet and a laptop */
+  --size-door: 3.25rem; /* title of a closed plate that fills the door */
+  --row: 3.5rem; /* lowest line of a room: twelve of them fit on a laptop */
+  --panel: clamp(18rem, 26cqi, 26rem); /* left part of a laptop */
+}

@@ -1,0 +1,17 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "WIRE-book-3rw2",
+      "kind": "WIRE",
+      "title": "Wireframe of Book a room now: phone, tablet and laptop",
+      "deps": [
+        "SCR-book-mqvr"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/book-a-room/wireframes/book.html",
+        "docs/ux-superpowers/features/book-a-room/wireframes/wireframe.css"
+      ]
+    }
+  ]
+}

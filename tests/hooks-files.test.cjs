@@ -3,6 +3,7 @@
 const { describe, it, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { createRequest, decideByHuman } = require('../scripts/lib/requests.cjs');
 const { makeProject, makeNode } = require('./helpers.cjs');
 const {
   DOCS, hook, at, contextOf, denialOf, beforeEdit, beforeShell, edit, stop, setup, review, eventsOf,
@@ -10,7 +11,55 @@ const {
 } = require('./hooks-helpers.cjs');
 
 describe('hooks', { concurrency: 8 }, () => {
+  it('the text before an edit names the open request instead of a new one', async (t) => {
+    const project = setup(t);
+    const ask = (feature, checkpoint, more) => createRequest(project.root, { feature, checkpoint, kind: 'approve', ...more }).code;
+    const code = (session) => beforeEdit(project, 'src/PayForm.tsx', { session_id: session });
+    const shows = (request) => new RegExp(`waits for a person.*\\nNext: node ".*ux\\.cjs" show ${request}$`, 's');
+    assert.match(contextOf(await code('a')), /\nNext: node ".*ux\.cjs" request project foundation$/);
+    const shared = ask('project', 'foundation');
+    assert.match(contextOf(await code('b')), shows(shared));
+    project.passUpTo('foundation');
+    // The request for the foundation is used up, and one for another checkpoint does not matter.
+    ask('checkout', 'handoff', { kind: 'waive', reason: 'Trial', until: '2099-01-01' });
+    assert.match(contextOf(await code('c')), /\nNext: node ".*ux\.cjs" request checkout structure$/);
+    const own = ask('checkout', 'structure');
+    assert.match(contextOf(await code('d')), shows(own));
+    // It is no longer open once the content changes.
+    project.editNode('screens.json', 'SCR-pay-aaaa', { title: 'another' });
+    assert.match(contextOf(await code('e')), /\nNext: node ".*ux\.cjs" request checkout structure$/);
+    // Missing points can be waived: then the person already has the request for that.
+    project.write('docs/ux-superpowers/config.json', { schema: 'ux/config@1', enforcement: 'block', ui: { include: ['src/**'] } });
+    project.passUpTo('structure');
+    assert.match(denialOf(await code('f')), /\nNext: node ".*ux\.cjs" status checkout$/);
+    const waiver = ask('checkout', 'design', { kind: 'waive', reason: 'Trial', until: '2099-01-01' });
+    assert.match(denialOf(await code('g')), shows(waiver));
+  });
+
   // ---- PreToolUse: files
+
+  it('code of a new product is denied until its handoff is signed, and an edit of its brief says what that reopens', async (t) => {
+    const project = setup(t, { changeType: 'greenfield', config: { enforcement: 'block' } });
+    const code = () => beforeEdit(project, 'src/PayForm.tsx');
+    const brief = `${DOCS}/features/checkout/brief.md`;
+    assert.match(denialOf(await code()), /its brief checkpoint is awaiting-approval.*request checkout brief/s);
+    assert.equal(await beforeEdit(project, brief), null);
+
+    project.passUpTo('brief');
+    assert.match(denialOf(await code()), /its structure checkpoint is awaiting-approval.*request checkout structure/s);
+    assert.match(contextOf(await beforeEdit(project, brief)), /reopens brief of checkout and what comes after it/);
+
+    const finished = setup(t, { changeType: 'greenfield', config: { enforcement: 'block' } });
+    finished.passUpTo('handoff');
+    assert.equal(await beforeEdit(finished, 'src/PayForm.tsx'), null);
+    finished.write(brief, '# Another brief\n');
+    assert.match(denialOf(await beforeEdit(finished, 'src/PayForm.tsx')), /its brief checkpoint is stale/);
+    const start = contextOf(await hook(finished, 'session-start', { source: 'startup' }));
+    assert.match(start, /checkout \(greenfield\): brief stale, structure blocked/);
+
+    const ordinary = contextOf(await hook(setup(t), 'session-start', { source: 'startup' }));
+    assert.match(ordinary, /checkout \(feature\): structure /);
+  });
 
   it('writing a decision file is denied even in warn mode', async (t) => {
     const project = setup(t);
@@ -56,6 +105,17 @@ describe('hooks', { concurrency: 8 }, () => {
   it('a UI edit after the handoff prints nothing in block mode', async (t) => {
     const project = setup(t, { config: { enforcement: 'block' } });
     project.passUpTo('handoff');
+    assert.equal(await beforeEdit(project, 'src/PayForm.tsx'), null);
+  });
+
+  // The way out stands in skills/ux/ux-verification/references/recording.md.
+  it('an open critical finding stops also the edit that solves it, until a person waives the design', async (t) => {
+    const project = setup(t, { config: { enforcement: 'block' } });
+    project.passUpTo('handoff');
+    const finding = project.find();
+    assert.match(denialOf(await beforeEdit(project, 'src/PayForm.tsx')), /checkout is not ready for code/);
+    const terms = { feature: 'checkout', checkpoint: 'design', kind: 'waive', reason: 'Being corrected', until: '2099-01-01' };
+    decideByHuman(project.root, { code: createRequest(project.root, terms).code, action: 'approve' });
     assert.equal(await beforeEdit(project, 'src/PayForm.tsx'), null);
   });
 
@@ -235,6 +295,14 @@ describe('hooks', { concurrency: 8 }, () => {
     project.editNode('design.json', 'PROTO-pay-aaaa', { files: ['proto/pay.html'] });
     await edit(project, 'prototype/pay.html');
     assert.deepEqual(Object.keys(eventsOf(project)[0].data.nodes), ['PROTO-pay-aaaa']);
+  });
+
+  it('an edit of a wireframe file is an edit of its node, by the agent that made it', async (t) => {
+    const project = setup(t);
+    project.write('wireframes/pay.html', '<p>Pay</p>\n');
+    project.addNodes('screens.json', [makeNode('WIRE-pay-aaaa', ['SCR-pay-aaaa'], { files: ['wireframes/pay.html'] })]);
+    await edit(project, 'wireframes/pay.html', '<p>Pay now</p>\n', { agent_id: 'drawer' });
+    assert.deepEqual(Object.keys(eventsOf(project)[0].data.nodes), ['WIRE-pay-aaaa']);
   });
 
   it('a file is unknown only when none of its paths is claimed', async (t) => {

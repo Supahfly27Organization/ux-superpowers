@@ -1,0 +1,119 @@
+.book-button {
+  flex: none;
+  min-width: 7rem;
+  min-height: var(--target);
+  padding: 0;
+  border: 2px solid var(--color-ink);
+  background: var(--color-yours);
+  font: 700 var(--size-label)/1 var(--type-sign);
+  text-align: left;
+  cursor: pointer;
+}
+
+.book-button-plate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--target) - 4px);
+  margin-right: 1rem;
+  padding: 0 0.5rem 0 0.75rem;
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+  white-space: nowrap;
+  transition: transform var(--slide-time) ease-out;
+}
+
+/* The ridges for the thumb. */
+.book-button-ready .book-button-plate::after {
+  content: "";
+  position: absolute;
+  top: 28%;
+  right: 0.5rem;
+  bottom: 28%;
+  width: 0.5rem;
+  background: var(--grip);
+}
+
+/* Not on touch screens: there, hover stays on whatever moves under the finger. */
+@media (hover: hover) {
+  .book-button-ready:hover .book-button-plate {
+    transform: translateX(-0.25rem);
+  }
+}
+
+.book-button-busy {
+  cursor: default;
+}
+
+.book-button-busy .book-button-plate {
+  transform: translateX(1rem);
+}
+
+.book-button-off {
+  border-style: dashed;
+  background: none;
+  cursor: default;
+}
+
+.book-button-off .book-button-plate {
+  background: none;
+  color: var(--color-ink-soft);
+}
+
+/* The width of the board, see Board.css. */
+@container board (max-width: 19rem) or ((min-width: 21.51rem) and (max-width: 41.5ex)) {
+  .book-button {
+    min-width: 6rem;
+  }
+
+  .book-button-plate {
+    padding: 0 0.4rem 0 0.5rem;
+  }
+}
+
+@container board (max-width: 12rem) {
+  .book-button {
+    min-width: 7rem;
+  }
+}
+
+/* Beside other rooms: the green is as long as the room is free, --share of four hours. Also on a phone on its side. */
+@container page (min-width: 44rem) {
+  .book-button {
+    --plate: 6rem;
+    display: flex;
+    grid-column: 4;
+    justify-self: start;
+    min-width: min-content; /* never shorter than the word on the plate, in any typeface */
+    width: calc(var(--plate) + max(0.5rem, var(--share) * (100% - var(--plate))));
+  }
+
+  /* What the plate uncovers when it is pushed. It gives way where the strip is too short. */
+  .book-button::before {
+    content: "";
+    flex: 0 1 0;
+    transition: flex-basis var(--slide-time) ease-out;
+  }
+
+  .book-button-plate {
+    flex: none;
+    min-width: calc(var(--plate) - 4px);
+    margin-right: 0;
+  }
+
+  /* Pushed along the strip, by its own width at most, so that the word stays where the press was. */
+  .book-button-busy::before {
+    flex-basis: var(--plate);
+  }
+
+  .book-button-busy .book-button-plate {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-button::before,
+  .book-button-plate {
+    transition: none;
+  }
+}

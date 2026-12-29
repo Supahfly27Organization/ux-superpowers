@@ -2,12 +2,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { classify, openIssues } = require('../scripts/lib/mapping.cjs');
 const { findRoot, uxCommand } = require('../scripts/lib/paths.cjs');
 const { makeFeature, makeApprovedFeature, makeNode } = require('./helpers.cjs');
 
+const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
 const CONFIG = 'docs/ux-superpowers/config.json';
 const UI = { include: ['**/*.tsx', '**/*.html'], exclude: ['**/*.test.*'] };
 const IGNORES_CASE = process.platform === 'win32' || process.platform === 'darwin';
@@ -164,6 +166,15 @@ test('an approved prototype kept with the artifacts is approved-artifact', (t) =
   assert.deepEqual(look(feature, prototype), result('approved-artifact', ['checkout']));
 });
 
+test('an approved wireframe kept with the artifacts is approved-artifact', (t) => {
+  const feature = setup(t);
+  const wireframe = `${feature.dir}/wireframes/pay.html`;
+  feature.write(wireframe, '<p>Pay</p>\n');
+  feature.addNodes('screens.json', [makeNode('WIRE-pay-aaaa', ['SCR-pay-aaaa'], { files: [wireframe] })]);
+  feature.passUpTo('structure');
+  assert.deepEqual(look(feature, wireframe), result('approved-artifact', ['checkout']));
+});
+
 test('a feature folder written in another letter case is still approved-artifact', { skip: !IGNORES_CASE }, (t) => {
   const feature = setup(t, { make: makeApprovedFeature });
   const rel = 'docs/ux-superpowers/features/CheckOut/screens.json';
@@ -308,4 +319,28 @@ test('a redesign whose handoff has passed is not reported', (t) => {
   feature.addNodes('handoff.json', [contract], 'refresh');
   feature.passUpTo('handoff', 'refresh');
   assert.deepEqual(issuesFor(feature, 'src/PayForm.tsx'), []);
+});
+
+test('a new product is asked for its brief first, and a signed brief alone opens no code', (t) => {
+  const feature = setup(t, { changeType: 'greenfield' });
+  const [first] = issuesFor(feature, 'src/New.tsx');
+  assert.match(first.message, /its brief checkpoint is awaiting-approval/);
+  assert.equal(first.next, uxCommand('request checkout brief'));
+
+  feature.decide('checkout', 'brief');
+  const [second] = issuesFor(feature, 'src/New.tsx');
+  assert.match(second.message, /its structure checkpoint is awaiting-approval/);
+  // The look comes before the signature, and `ux status` says the same.
+  const stepOf = () => {
+    const { next } = issuesFor(feature, 'src/New.tsx')[0];
+    const { stdout } = spawnSync(process.execPath, [UX, 'status', 'checkout'], { cwd: feature.root, encoding: 'utf8' });
+    assert.equal(/^Next: (.*)$/m.exec(stdout)[1], next);
+    return next;
+  };
+  assert.match(stepOf(), /^make project\/system\.html.*before anybody signs the structure$/);
+  feature.write('docs/ux-superpowers/project/system.html', '<!doctype html>\n');
+  // The screen uses a shared button that nobody has signed yet.
+  assert.equal(stepOf(), uxCommand('request project foundation'));
+  feature.decide('project', 'foundation');
+  assert.equal(issuesFor(feature, 'src/New.tsx')[0].next, uxCommand('request checkout structure'));
 });

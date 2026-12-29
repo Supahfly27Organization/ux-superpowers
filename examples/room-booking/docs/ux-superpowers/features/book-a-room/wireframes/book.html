@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=1400">
+<title>Wireframe: Book a room now</title>
+<link rel="stylesheet" href="wireframe.css">
+
+<h1>Book a room now <span class="id">SCR-book-mqvr</span></h1>
+
+<section class="view">
+<h2>Default, and Birch is booked already</h2>
+<div class="window" data-window="narrow">
+<div class="body"><h1>Book a room now</h1>
+<div class="message row"><span class="strong">You booked Birch until 14:40</span> <a class="push" href="#show">Show</a></div>
+<div class="row"><button aria-pressed="true">30 minutes</button><button aria-pressed="false">60 minutes</button></div>
+<div class="row"><span>Free when checked at 14:10</span> <a class="push" href="#again">Check again</a></div>
+<h3>Floor 1</h3><ul class="list"><li class="row"><span><span class="strong">Alder</span><br><span class="small">free until 15:30, 4 seats</span></span> <button class="push">Book</button></li><li class="row"><span><span class="strong">Hazel</span><br><span class="small">free until 14:45, 2 seats</span></span> <button class="push">Book</button></li><li class="row"><span><span class="strong">Horse Chestnut</span><br><span class="small">free until 16:00, 10 seats</span></span> <button class="push">Book</button></li></ul>
+<h3>Floor 2</h3><ul class="list"><li class="row"><span><span class="strong">Maple</span><br><span class="small">free until 18:00, 12 seats</span></span> <button class="push">Book</button></li></ul>
+<h3>Floor 3</h3><ul class="list"><li class="row"><span><span class="strong">Elm</span><br><span class="small">free until 14:50, 4 seats</span></span> <button class="push">Book</button></li><li class="row"><span><span class="strong">Weeping Willow</span><br><span class="small">free until 17:00, 8 seats</span></span> <button class="push">Book</button></li></ul></div>
+</div>
+<div class="window" data-window="medium">
+<div class="body"><h1>Book a room now</h1>
+<div class="message row"><span class="strong">You booked Birch until 14:40</span> <a class="push" href="#show">Show</a></div>
+<p>For how long?</p><div class="cols-2"><div class="row"><button aria-pressed="true">30 minutes</button><button aria-pressed="false">60 minutes</button></div><div class="row"><span>Free when checked at 14:10</span> <a class="push" href="#again">Check again</a></div></div>
+<table><tr><td class="keep"><span class="strong">Floor 1</span></td><td><span class="strong">Alder</span></td><td class="keep">free until 15:30</td><td class="keep">4 seats</td><td class="keep"><button>Book ████</button></td></tr>
+<tr><td class="keep"></td><td><span class="strong">Hazel</span></td><td class="keep">free until 14:45</td><td class="keep">2 seats</td><td class="keep"><button>Book ██</button></td></tr>
+<tr><td class="keep"></td><td><span class="strong">Horse Chestnut</span></td><td class="keep">free until 16:00</td><td class="keep">10 seats</td><td class="keep"><button>Book ██████</button></td></tr>
+<tr><td class="keep"><span class="strong">Floor 2</span></td><td><span class="strong">Maple</span></td><td class="keep">free until 18:00</td><td class="keep">12 seats</td><td class="keep"><button>Book ████████████</button></td></tr>
+<tr><td class="keep"><span class="strong">Floor 3</span></td><td><span class="strong">Elm</span></td><td class="keep">free until 14:50</td><td class="keep">4 seats</td><td class="keep"><button>Book ██</button></td></tr>
+<tr><td class="keep"></td><td><span class="strong">Weeping Willow</span></td><td class="keep">free until 17:00</td><td class="keep">8 seats</td><td class="keep"><button>Book █████████</button></td></tr></table></div>
+</div>
+<div class="window" data-window="wide">
+<div class="body side-main"><div class="stack"><h1>Book a room now</h1> <b class="n">1</b>
+<div class="message stack"><span class="strong">You booked Birch until 14:40</span><div class="row"><span>Floor 2</span> <a class="push" href="#show">Show</a></div></div> <b class="n">2</b>
+<p>For how long?</p>
+<div class="row"><button aria-pressed="true">30 minutes</button><button aria-pressed="false">60 minutes</button></div>
+<div class="row"><span>Free when checked at 14:10</span> <a class="push" href="#again">Check again</a></div></div>
+<div class="stack"><b class="n">3</b><table><tr><td class="keep"><span class="strong">Floor 1</span></td><td><span class="strong">Alder</span></td><td class="keep">free until 15:30</td><td class="keep">4 seats</td><td class="keep"><button>Book █████████</button></td></tr>
+<tr><td class="keep"></td><td><span class="strong">Hazel</span></td><td class="keep">free until 14:45</td><td class="keep">2 seats</td><td class="keep"><button>Book ████</button></td></tr>
+<tr><td class="keep"></td><td><span class="strong">Horse Chestnut</span></td><td class="keep">free until 16:00</td><td class="keep">10 seats</td><td class="keep"><button>Book ████████████</button></td></tr>
+<tr><td class="keep"><span class="strong">Floor 2</span></td><td><span class="strong">Maple</span></td><td class="keep">free until 18:00</td><td class="keep">12 seats</td><td class="keep"><button>Book █████████████████████████</button></td></tr>
+<tr><td class="keep"><span class="strong">Floor 3</span></td><td><span class="strong">Elm</span></td><td class="keep">free until 14:50</td><td class="keep">4 seats</td><td class="keep"><button>Book ████</button></td></tr>
+<tr><td class="keep"></td><td><span class="strong">Weeping Willow</span></td><td class="keep">free until 17:00</td><td class="keep">8 seats</td><td class="keep"><button>Book ██████████████████</button></td></tr></table><b class="n">4</b></div></div>
+</div>
+<ol class="notes"><li>Left: what the person decides and has. Right: the rooms. The two parts never change places, so a message on the left moves no room under the pointer.</li>
+<li>On a laptop the floor stands here without a press. "Show" stays, for whoever takes the laptop along and holds the sign up at the door.</li>
+<li>One room on each line across, not three lists side by side: ends, seats and strips stand below each other and can be compared.</li>
+<li>The strip is the uncovered part of the door sign. It is as long as the room is free, for up to four hours, and all begin at the same line. No hours, no grid: nobody shall look for a way to book for later. The lines get higher when there are fewer rooms, and twelve fit without scrolling.</li>
+<li>A phone on its side takes these lines too, below its own title, minutes and time. So the floors stand below each other.</li></ol>
+</section>
+
+<section class="view">
+<h2>Error, the hardest state: somebody was faster, and nothing else is free for 60 minutes</h2>
+<div class="window" data-window="narrow">
+<div class="body"><h1>Book a room now</h1>
+<div class="message stack"><h2 class="focus">Maple was already taken</h2><p>Somebody else was faster. Nothing was booked.</p></div>
+<div class="row"><button aria-pressed="false">30 minutes</button><button aria-pressed="true">60 minutes</button></div>
+<div class="row"><span>Checked at 14:11</span> <a class="push" href="#again">Check again</a></div>
+<hr><h2>No other room is free for 60 minutes</h2><p>2 rooms are free for 30.</p><button class="primary">Show rooms for 30 minutes</button></div>
+</div>
+<div class="window" data-window="medium">
+<div class="body"><h1>Book a room now</h1>
+<div class="message stack"><h2 class="focus">Maple was already taken</h2><p>Somebody else was faster. Nothing was booked.</p></div>
+<p>For how long?</p><div class="cols-2"><div class="row"><button aria-pressed="false">30 minutes</button><button aria-pressed="true">60 minutes</button></div><div class="row"><span>Checked at 14:11</span> <a class="push" href="#again">Check again</a></div></div>
+<hr><h2>No other room is free for 60 minutes</h2><p>2 rooms are free for 30.</p><button class="primary">Show rooms for 30 minutes</button>
+<table><tr><td class="keep"><span class="strong">Floor 1</span></td><td><span class="strong">Hazel</span></td><td class="keep">free until 14:45</td><td class="keep">2 seats</td></tr>
+<tr><td class="keep"><span class="strong">Floor 3</span></td><td><span class="strong">Elm</span></td><td class="keep">free until 14:50</td><td class="keep">4 seats</td></tr></table></div>
+</div>
+<div class="window" data-window="wide">
+<div class="body side-main"><div class="stack"><h1>Book a room now</h1>
+<div class="message stack"><h2 class="focus">Maple was already taken</h2><p>Somebody else was faster. Nothing was booked.</p></div>
+<p>For how long?</p>
+<div class="row"><button aria-pressed="false">30 minutes</button><button aria-pressed="true">60 minutes</button></div>
+<div class="row"><span>Checked at 14:11</span> <a class="push" href="#again">Check again</a></div></div>
+<div class="stack"><h2>No other room is free for 60 minutes</h2><p>2 rooms are free for 30.</p><button class="primary">Show rooms for 30 minutes</button>
+<table><tr><td class="keep"><span class="strong">Floor 1</span></td><td><span class="strong">Hazel</span></td><td class="keep">free until 14:45</td><td class="keep">2 seats</td></tr>
+<tr><td class="keep"><span class="strong">Floor 3</span></td><td><span class="strong">Elm</span></td><td class="keep">free until 14:50</td><td class="keep">4 seats</td></tr></table> <b class="n">1</b></div></div>
+</div>
+<ol class="notes"><li>A tablet and a laptop name the rooms that are left for 30 minutes. A phone says how many, as before. They have no button here: 60 minutes is still chosen, and a press would book something else than what stands on the left.</li></ol>
+</section>
+
+<section class="view">
+<h2>Error: nobody knows if the booking worked</h2>
+<div class="window" data-window="narrow">
+<div class="body"><h1>Book a room now</h1>
+<div class="message stack"><h2 class="focus">We do not know if Birch is yours</h2><p>The server did not confirm the booking, and Birch was no longer free at 14:11. Look in Outlook before you go in or book another room.</p><button class="primary">Back to the free rooms</button></div></div>
+</div>
+<div class="window" data-window="medium">
+<div class="body"><h1>Book a room now</h1>
+<div class="message stack"><h2 class="focus">We do not know if Birch is yours</h2><p>The server did not confirm the booking, and Birch was no longer free at 14:11. Look in Outlook before you go in or book another room.</p><button class="primary">Back to the free rooms</button></div><p class="quiet">The closed plate goes on to the foot of the window</p></div>
+</div>
+<div class="window" data-window="wide">
+<div class="body side-main"><div class="stack"><h1>Book a room now</h1></div>
+<div class="message stack"><b class="n">1</b><h2 class="focus">We do not know if Birch is yours</h2><p>The server did not confirm the booking, and Birch was no longer free at 14:11. Look in Outlook before you go in or book another room.</p><button class="primary">Back to the free rooms</button><p class="quiet">The closed plate fills this part, to the foot of the window</p></div></div>
+</div>
+<ol class="notes"><li>The closed plate stands where the rooms were: this door is not open. Nothing can be booked beside it, because the first thing to do is to look in Outlook.</li></ol>
+</section>
+
+<section class="view">
+<h2>Success</h2>
+<div class="window" data-window="narrow">
+<div class="body"><div class="message stack"><h1 class="focus">Booked</h1><p class="big">Birch</p><p>Floor 2</p><p>Yours until</p><p class="big">14:40</p></div>
+<p>Wrong room? Cancel it in Outlook.</p><button>Back to the free rooms</button></div>
+</div>
+<div class="window" data-window="medium">
+<div class="body"><div class="message stack"><h1 class="focus">Booked</h1><p class="big">Birch</p><p>Floor 2</p><p>Yours until</p><p class="big">14:40</p><p class="quiet">The sign fills the window</p></div>
+<div class="row"><span>Wrong room? Cancel it in Outlook.</span><button class="push">Back to the free rooms</button></div></div>
+</div>
+<div class="window" data-window="wide">
+<div class="body"><div class="message cols-2"><div class="stack"><h1 class="focus">Booked</h1><p class="big">Birch</p><p>Floor 2</p></div><div class="stack"><p>Yours until</p><p class="big">14:40</p><p class="quiet">The sign fills the window</p></div></div>
+<div class="row"><span>Wrong room? Cancel it in Outlook.</span><button class="push">Back to the free rooms</button></div> <b class="n">1</b></div>
+</div>
+<ol class="notes"><li>The only state without the two parts. There is one answer now, and it has to be read from the other side of a door. Other rooms beside it would invite to book twice.</li></ol>
+</section>
+</html>

@@ -1,0 +1,47 @@
+.no-room {
+  padding: 1.25rem 0 1.5rem;
+  border-top: 3px solid var(--color-ink);
+}
+
+.no-room-title {
+  font: 700 var(--size-title)/1.15 var(--type-sign);
+  text-wrap: balance;
+}
+
+.no-room-text {
+  margin-top: 0.5rem;
+  font-size: var(--size-message);
+}
+
+.no-room .button {
+  margin-top: 1rem;
+}
+
+/* The rooms for 30 minutes have a name only where there is room. */
+.no-room-shorter {
+  display: none;
+}
+
+@media (min-height: 30rem) {
+  @container page (min-width: 44rem) {
+    .no-room {
+      padding-bottom: var(--space);
+    }
+
+    .no-room-shorter {
+      display: block;
+      margin-top: 1.5rem;
+    }
+  }
+
+  @container page (min-width: 64rem) {
+    .no-room {
+      padding-top: 1.5rem;
+      border-top: 0;
+    }
+
+    .no-room-title {
+      font-size: var(--size-notice-alone);
+    }
+  }
+}

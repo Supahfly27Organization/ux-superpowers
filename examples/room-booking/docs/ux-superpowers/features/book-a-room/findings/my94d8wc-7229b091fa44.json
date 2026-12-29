@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-px7t",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-board-jt2t"
+  ],
+  "evidence": "frontend-reviewer, after the change for wide typefaces, only the tests: states.spec.ts:36-45 looks for cut-off text at 320, 768 and 1280 px, not at 844 x 390 and 1024. Tried once by hand at both sizes, also in the typefaces of Linux: nothing is cut off",
+  "recommendation": "Add both sizes to the loop",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T19:49:01.644Z"
+}

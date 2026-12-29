@@ -1,0 +1,13 @@
+{
+  "id": "FND-app-check-vj2w",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-book-dtlc"
+  ],
+  "evidence": "FND-book-now-gm74: frontend-reviewer, app round 6: a press on 'Try' during the reload cancels the fresh list. If the server refuses, the list from before comes back, possibly hours old, as 'Free now, checked at' the old time with usable buttons, until the next return or press",
+  "recommendation": "After refused from phase.kept, load the list again while keeping the plate",
+  "schema": "ux/finding@1",
+  "feature": "app-check",
+  "at": "2026-12-29T14:13:20.974Z"
+}

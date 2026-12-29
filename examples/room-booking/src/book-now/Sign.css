@@ -1,0 +1,147 @@
+.sign {
+  --focus: var(--color-on-dark);
+  position: relative;
+  min-height: min(62vh, 27rem);
+  padding: 1.5rem 0;
+  border-bottom: 1px solid transparent; /* an edge for high contrast themes */
+  background: var(--color-yours);
+  color: var(--color-on-dark);
+  font-family: var(--type-sign);
+  font-weight: 700;
+}
+
+/* The plate, pushed to the edge. */
+.sign::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 28px;
+  background: var(--grip) center / 0.6rem 4rem no-repeat var(--color-ink);
+}
+
+.sign:focus-visible {
+  outline-offset: -6px;
+}
+
+/* The sides are in pixels: larger text shall not get less room. */
+.sign-inside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.75rem 8rem;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 0 48px 0 16px;
+}
+
+.sign-line {
+  min-width: 0;
+  font-size: var(--size-title);
+  line-height: 1.2;
+}
+
+.sign-big {
+  display: block;
+  margin: 0.1em 0 0.08em;
+  /* Not larger on a wide, low window: browser zoom makes the window half as wide, and the word has to fit there in twice the size. */
+  --fits: min(calc(var(--size-sign) / var(--letters)), calc((100vw - 72px) / (var(--letters) * 0.6)));
+  /* A very long word breaks before it gets too small to read. */
+  font-size: max(var(--fits), min(var(--size-where), 10vw));
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+
+.sign-where {
+  display: block;
+  font-size: min(var(--size-where), 10vw); /* never larger than the name */
+  line-height: 1.1;
+}
+
+.sign-after {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space);
+  justify-items: start;
+  padding-top: 1.25rem;
+  padding-bottom: 2rem;
+}
+
+/* A laptop that is zoomed to twice the size: the name gets twice as large too. Phones have no mouse and stay as they are. */
+@media (hover: hover) and (pointer: fine) and (min-width: 37rem) {
+  .sign-big {
+    --fits: min(calc(3 * var(--size-sign) / var(--letters)), calc((100cqi - 72px) / (var(--letters) * 0.6)));
+  }
+}
+
+@media (min-height: 30rem) {
+  /* The sign fills the window. */
+  @container page (min-width: 44rem) {
+    .sign-screen {
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+    }
+
+    .sign {
+      flex: 1;
+      display: grid;
+      align-items: center;
+      padding: 2rem 0;
+    }
+
+    .sign-inside {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 4rem;
+      width: 100%;
+      max-width: none;
+      padding: 0 88px 0 40px;
+    }
+
+    .sign-line {
+      font-size: var(--size-notice-alone);
+    }
+
+    .sign-big {
+      --fits: min(calc(3 * var(--size-sign) / var(--letters)), calc((100cqi - 144px) / (var(--letters) * 0.6)));
+      font-size: max(var(--fits), var(--size-door));
+    }
+
+    /* "30 min" fits on one line. With more space between the letters it may break. */
+    .sign-minutes {
+      --letters: 6 !important;
+    }
+
+    .sign-where {
+      font-size: var(--size-notice-alone);
+    }
+
+    .sign-after {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      max-width: none;
+      padding: var(--space) 40px;
+      font-size: var(--size-message);
+    }
+  }
+
+  /* Name and time beside each other, each as large as its half allows */
+  @container page (min-width: 64rem) {
+    .sign-inside {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 48px;
+      align-items: start;
+      padding: 0 76px 0 48px;
+    }
+
+    .sign-big {
+      --fits: min(calc(3 * var(--size-sign) / var(--letters)), calc((50cqi - 88px) / (var(--letters) * 0.6)));
+    }
+
+    .sign-after {
+      padding: var(--space) 48px;
+    }
+  }
+}

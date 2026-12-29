@@ -1,0 +1,39 @@
+name: Web example
+
+# Builds and tests examples/room-booking on every push, trial branches aside. The app is installed only in a copy outside
+# the repository, so that no package and no lockfile gets near the plugin.
+on:
+  push:
+    branches-ignore: ['trial/**']
+    tags: ['**'] # Without this line, tags would not start it any more.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  room-booking:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30 # A slow package mirror alone can take ten minutes.
+    env:
+      APP: ${{ github.workspace }}/../room-booking
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: cp -r examples/room-booking "$APP"
+      - run: npm install --no-audit --no-fund
+        working-directory: ${{ env.APP }}
+      - run: npx playwright install --with-deps --only-shell chromium
+        working-directory: ${{ env.APP }}
+      - run: npx vitest run
+        working-directory: ${{ env.APP }}
+      # Starts with `npm run build`, which checks the types too, and tests that build. A step of its own would build twice.
+      - run: npx playwright test
+        working-directory: ${{ env.APP }}

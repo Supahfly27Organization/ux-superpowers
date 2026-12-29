@@ -10,7 +10,11 @@ rests on has changed since, and `blocked` that an earlier checkpoint has to pass
 **The approvals and check results here are samples.** A script wrote them with the plugin's own code. No person
 approved anything, and no test or review was run. `example-person`, `example-lead` and `example-reviewer` do not exist.
 The sample approvals of a person say `"assurance": "local-prompt"`, as real ones do, although nobody typed anything.
+The sample of `ux-verification` names no Playwright report. `ux evidence` asks for one, because the feature has acceptance criteria.
 A real local approval is a record of what happened in a session, not proof of who did it.
+
+The prototypes and the code are kept short: they show each screen only in its default state, although `screens.json` says
+what it shows in all of them, and the code has no styles. A real review would report that.
 
 ## Try it
 
@@ -21,7 +25,8 @@ terminal in the copy. Below, `ux` stands for:
 node "<plugin folder>/scripts/ux.cjs"
 ```
 
-`<plugin folder>` is the folder of the plugin, the one that holds `scripts/`.
+`<plugin folder>` is the full path of the folder of the plugin, the one that holds `scripts/`. The [README of the plugin](../../README.md#the-command-line)
+says how to define `ux` in a terminal.
 
 ```text
 ux status checkout
@@ -40,19 +45,45 @@ requirement, directly or through each other:
 
 - `REQ-receipt-m4qa`, the requirement
 - `US-receipt-d7lu`, its user story
+- `FLOW-buy-x4rk`, the way through both screens
 - `SCR-receipt-w3pi`, the screen
+- `WIRE-receipt-wl3b`, its wireframe
 - `CMP-receipt-q2gv`, the design component
 - `PROTO-receipt-u6hn`, the prototype
 - `AC-receipt-f3dw`, the acceptance criterion
 - `PCMP-receipt-v2cx`, the code component
 
-Everything about paying, and the shared button and colour, stays `approved`.
+Everything else about paying, and the shared button and colour, stays `approved`.
 
-Undo the change and every checkpoint passes again. An approval is bound to content, not to a time.
+Undo the change and every checkpoint passes again. An approval is bound to content, not to a time. For the next two steps, leave it in.
+
+### Approve the change
+
+```text
+ux request checkout structure
+```
+
+This prints what the approval covers, the results of the reviews, the open findings and a line such as
+`/ux-superpowers:approve k7q2mz`. The code is different each time.
+
+Start Claude Code in your copy: `claude`, or `claude --plugin-dir "<plugin folder>"` if the plugin is not installed. Type the line as a message
+of its own. A hook records the approval in `docs/ux-superpowers/features/checkout/decisions/`, and Claude tells you the result. In normal work Claude
+runs `ux request` and shows you the line.
+
+### See a refused edit
+
+In `docs/ux-superpowers/config.json`, change `"warn"` to `"block"`. Then ask Claude:
+
+```text
+In src/checkout/receipt.js, change "Paid" to "Paid in full".
+```
+
+The hook refuses the edit. `structure` has passed again, but `handoff` is now `stale`: an acceptance criterion depends on the requirement you changed
+and has to be checked again before anyone changes the code. With `"warn"`, the edit goes through and Claude gets a note.
 
 ### Change one source file
 
-In `src/checkout/receipt.js`, change `Paid` to `Paid in full`. Only `verified` changes, to `stale`: the three checks of
+Start from a new copy of this folder. In `src/checkout/receipt.js`, change `Paid` to `Paid in full`. Only `verified` changes, to `stale`: the three checks of
 the code have to run again. No item loses its approval.
 
 ### Let the CI check find it
@@ -83,8 +114,12 @@ All paths below `docs/ux-superpowers/`:
 | `project/` | What features share: the architecture, a colour, a button |
 | `features/checkout/feature.json` | The type of change, the code it covers, its documents |
 | `features/checkout/*.json` | The items and what each depends on (`deps`) |
+| `features/checkout/screens.json` | The two screens. `states` says what each shows while loading, without a connection and so on, `behavior` where the focus goes and what a narrow and a wide window are for |
+| `features/checkout/wireframes/` | What stands where, in grey: open the two pages in a browser. `wireframes.json` lists them |
+| `features/checkout/flows.json` | The steps from the choice of tickets to the receipt, with what can fail |
+| `features/checkout/handoff-notes.md` | What is decided and what is open, written by hand |
+| `features/checkout/flows.md`, `handoff.md` | Pages for people, written by `ux render checkout`. Nobody signs or edits them |
 | `features/checkout/decisions/` | The approvals. `covers` holds a hash of each approved item |
 | `features/checkout/evidence/` | The check results, with hashes of what was checked |
 
-The code is in `src/checkout/`. To approve a change for real, run `ux request checkout structure`. Then type the command
-that it shows in a Claude Code session that has the plugin and was started in your copy.
+The code is in `src/checkout/`.

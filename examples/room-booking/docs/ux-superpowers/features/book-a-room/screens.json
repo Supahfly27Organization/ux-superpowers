@@ -1,0 +1,54 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "SCR-book-mqvr",
+      "kind": "SCR",
+      "title": "Book a room now",
+      "deps": [
+        "US-room-xvpo",
+        "REQ-free-gp46",
+        "REQ-minutes-mtmn",
+        "REQ-book-dmew",
+        "REQ-confirm-owhj",
+        "REQ-taken-bxtm",
+        "REQ-unclear-ep5y",
+        "REQ-none-3mtr",
+        "REQ-compare-tssg",
+        "REQ-truth-cclp",
+        "REQ-phone-ckum",
+        "CMP-button-ien6",
+        "CMP-minutes-bw4l"
+      ],
+      "priority": "must",
+      "roles": [
+        "colleague"
+      ],
+      "states": {
+        "default": "30 minutes is chosen, 60 is one press away. The free rooms, by floor and then by name. Each shows name, until when it is free, seats, and an action that books it at once. On a tablet and a laptop, a strip beside that action shows how long the room is free, and all strips begin at the same line. A line says at what time the list was true, with an action to check again. Above it, a line for each room that this person has booked here, until the booking ends. On a laptop this line also names the floor. Also a line for each room that may be theirs, because a booking had no certain answer: it says so and names Outlook, until the booking would be over or a list shows the room as free. If the server lists a booked room as free, for example because it was cancelled in Outlook, the line says until the next press that it is no longer booked for them, and the room is in the list again",
+        "loading": "Rooms: says that it is looking for free rooms, and the choice of minutes stays usable. The last choice counts. On a laptop the place of the rooms stays, empty. Booking: the chosen room says that it is being booked. After 10 seconds without an answer it becomes one of the cases under error",
+        "empty": "No room is free for 30 minutes: says so with the time, and offers to check again. No room is free for 60 minutes: also says how many are free for 30 and offers to show them. A tablet and a laptop name them already, with floor, end and seats, but book none of them from here: 60 minutes is still chosen",
+        "error": "Somebody was faster: says that this room was already taken and is not theirs, beside or above a fresh list. This stays true, however long it stands there. No certain answer to a booking: says so, checks the free rooms, then says if the room was still free 10 seconds after the press, so it was not booked and can be tried again, or if it is taken, perhaps by this person, and where to look it up. If a room that was not booked is taken at a later look, the same: taken, perhaps by you. The server refused: says that nothing was booked, and the list stays. The rooms could not be loaded: says so and offers to try again. A list that nobody asked for and that cannot be loaded changes nothing: the old one stays, with its time and with what stands above it",
+        "success": "Takes the place of the list on every window: booked, the name of the room, its floor, and until when, as the server said. Then how to cancel, and a way back to the free rooms. It stays after a reload in the same tab until the booking ends, then the free rooms come back. The same when the server lists the room as free, for example because it was cancelled in Outlook: the app asks when the person returns to it and after a reload, and then says that the room is no longer booked for them. It does not say that it is free: the list shows that, as long as it is so. Without an answer the confirmation stays",
+        "disabled": "While one room is being booked, the other rooms and the choice of minutes cannot be used, so that nobody books two rooms",
+        "permission-denied": "The server does not let the person in, because the sign-in has expired or, on a phone, the device is not in the company Wi-Fi. Says that, and offers to load the page again, which leads to the sign-in. It never says that nothing was booked: the server may have booked before. If this was the answer to a booking, that booking is the uncertain case under error, with the same way out. If an earlier booking had no certain answer and would still run, the screen names that room: it may be theirs, and they look in Outlook first. After the sign-in the app still knows what is booked and what is uncertain",
+        "offline": "Says that there is no connection. A list that was there stays, with its time, but nothing can be booked. When the connection is back, the list is loaded again by itself. A booking that was on its way is the uncertain case under error",
+        "partial-data": "A room without seats, floor or end time is shown without that detail, and can be booked. Its strip is as long as the chosen minutes, because that much is certain. Rooms without a floor come last. If the server confirms a booking without an end time, the confirmation gives the minutes instead of a time",
+        "destructive-action": {
+          "notApplicable": "The app deletes and replaces nothing. A booking made by mistake is cancelled the way people do it today, so one press books without another question"
+        }
+      },
+      "behavior": {
+        "focus": "As signed before. A plate or the sign gets the focus when it appears, so that it is read out. Back to the free rooms, the end or the cancellation of a booking whose sign is open: on the title. A list that is loaded without a press: it stays on the same control, or goes to the title if that is gone. New: a room that was not booked and is taken at a later look gets a new plate, with the focus",
+        "keyboard": "Tab goes through the actions in the order in which they are read, the same on every window: the lines of booked rooms, the button of a plate, the minutes, Check again, then the rooms by floor. On a laptop this leads down the left side first, then down the rooms. All else is done by the browser",
+        "feedback": "The pressed room says Booking at once and takes no second press. The answer takes the place of the list, or stands beside or above it, and is read out. So is what comes without a press, such as a lost connection or a list that could not be loaded: its plate gets the focus. Without an answer after 10 seconds the screen says so. A plate above the list goes with the next press. Without a press it goes only when it is not true any more, when the connection goes, or when The connection is back has been read and the person returns after more than a minute",
+        "undo": "A booking cannot be taken back here: the server has no request for it. The confirmation says where to cancel, in Outlook. One press books without a question before it, because a wrong room costs one more step there, and a question would cost everybody one",
+        "responsive": {
+          "narrow": "A phone in the corridor. One column, as signed: title, booked rooms and rooms that may be theirs, what happened, minutes, time of the list, rooms by floor. Seven rooms on the first screen. A phone on its side has the same order. There each room stands on one line with its strip, as on a tablet, and all in one column, floor below floor. All else on its side stays as signed",
+          "medium": "A tablet, upright, often looked at by several people. One column of rooms in the order of the floors, each room on one line, with its strip behind the action: they see which one lasts longest without reading. Minutes, with the question \"For how long?\" above them, and time of the list stand side by side. All twelve rooms on the first screen of 768 x 1024. The confirmation fills the screen, name above time, so that it can be held up at a door. What happened stands across the screen above the list, as on the phone",
+          "wide": "A laptop at the desk, where people compare. Two parts that never change places. On the left what the person decides and has: title, booked rooms with floor and end time, open instead of behind a press, what happened, the question \"For how long?\" with the minutes, time of the list. On the right the rooms, one on each line across, so that ends, seats and strips stand below each other. Up to twelve rooms without scrolling at 1280 x 800. Because messages stand on the left, no room moves when one comes or goes. When there is no list, the right part is the closed plate, and after a booking the whole window is the open sign. If only rooms for 30 minutes are left, they stand there with their details"
+        }
+      }
+    }
+  ]
+}

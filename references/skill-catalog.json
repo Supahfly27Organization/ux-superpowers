@@ -1,0 +1,122 @@
+[
+  {
+    "name": "using-ux-superpowers", "module": "orchestration", "agent": null,
+    "reads": [], "optional": ["config.json", "feature.json"],
+    "writes": ["config.json", "feature.json"], "records": []
+  },
+  {
+    "name": "ux-brief", "module": "ux", "agent": "ux-architect",
+    "reads": [], "optional": ["research.md"],
+    "writes": ["brief.md", "feature.json", "REQ", "US"], "records": []
+  },
+  {
+    "name": "ux-research", "module": "ux", "agent": "ux-researcher",
+    "reads": [], "optional": ["brief.md"],
+    "writes": ["research.md", "feature.json"], "records": []
+  },
+  {
+    "name": "ux-blueprint", "module": "ux", "agent": "ux-architect",
+    "reads": ["brief.md", "REQ"], "optional": ["US"],
+    "writes": ["blueprint.md", "feature.json", "SCR"], "records": []
+  },
+  {
+    "name": "information-architecture", "module": "ux", "agent": "ux-architect",
+    "reads": ["blueprint.md", "SCR"], "optional": [],
+    "writes": ["NAV"], "records": []
+  },
+  {
+    "name": "user-flow-design", "module": "ux", "agent": "ux-architect",
+    "reads": ["REQ", "SCR"], "optional": ["US"],
+    "writes": ["FLOW"], "records": []
+  },
+  {
+    "name": "interaction-design", "module": "ux", "agent": "ux-architect",
+    "reads": ["SCR"], "optional": ["FLOW"],
+    "writes": ["SCR"], "records": []
+  },
+  {
+    "name": "wireframe-design", "module": "ux", "agent": "ux-architect",
+    "reads": ["SCR"], "optional": ["FLOW", "NAV"],
+    "writes": ["WIRE", "SCR"], "records": []
+  },
+  {
+    "name": "ux-writing", "module": "ux", "agent": "ux-content-designer",
+    "reads": ["SCR"], "optional": ["personality.md"],
+    "writes": ["COPY"], "records": []
+  },
+  {
+    "name": "design-system", "module": "ux", "agent": "ui-designer",
+    "reads": [], "optional": ["SCR", "personality.md"],
+    "writes": ["TOK", "CMP", "system.html"], "records": []
+  },
+  {
+    "name": "visual-design", "module": "ux", "agent": "ui-designer",
+    "reads": ["brief.md", "SCR"], "optional": [],
+    "writes": ["personality.md", "SCR"], "records": []
+  },
+  {
+    "name": "prototype-design", "module": "ux", "agent": "ui-designer",
+    "reads": ["SCR"], "optional": ["WIRE", "COPY", "TOK", "CMP", "personality.md", "system.html"],
+    "writes": ["PROTO", "CMP", "TOK"], "records": []
+  },
+  {
+    "name": "ux-critique", "module": "ux", "agent": "ux-reviewer",
+    "reads": ["SCR"], "oneOf": ["PROTO", "WIRE", "running app"], "optional": ["brief.md", "CMP", "TOK", "COPY", "personality.md", "system.html"],
+    "writes": [], "records": ["ux-critique", "finding"]
+  },
+  {
+    "name": "accessibility-review", "module": "ux", "agent": "ux-qa",
+    "reads": ["SCR"], "oneOf": ["PROTO", "running app"], "optional": ["CMP", "TOK", "COPY", "PCMP"],
+    "writes": ["accessibility/"], "records": ["accessibility-design", "finding"]
+  },
+  {
+    "name": "usability-testing", "module": "ux", "agent": "ux-reviewer",
+    "reads": [], "oneOf": ["PROTO", "running app"], "optional": ["FLOW", "SCR", "brief.md"],
+    "writes": ["usability/"], "records": ["finding"]
+  },
+  {
+    "name": "ux-handoff", "module": "ux", "agent": "ux-architect",
+    "reads": ["REQ", "SCR", "CMP", "PROTO"], "optional": ["TOK", "COPY", "frontend-architecture.md"],
+    "writes": ["handoff-notes.md", "AC", "API", "PCMP"], "records": []
+  },
+  {
+    "name": "ux-verification", "module": "ux", "agent": "ux-qa",
+    "reads": ["running app"], "optional": ["SCR", "PROTO", "AC", "PCMP", "CMP", "TOK", "COPY", "system.html"],
+    "writes": [], "records": ["ux-verification", "finding"]
+  },
+  {
+    "name": "frontend-architecture", "module": "frontend", "agent": "frontend-architect",
+    "reads": [], "optional": ["REQ"],
+    "writes": ["frontend-architecture.md"], "records": []
+  },
+  {
+    "name": "component-development", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["frontend-architecture.md"], "optional": ["PCMP", "CMP", "TOK", "COPY"],
+    "writes": ["PCMP"], "records": []
+  },
+  {
+    "name": "design-to-code", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["frontend-architecture.md"], "optional": ["SCR", "PROTO", "AC", "PCMP", "CMP", "TOK", "COPY", "system.html"],
+    "writes": ["PCMP"], "records": ["finding"]
+  },
+  {
+    "name": "client-state-management", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["frontend-architecture.md"], "optional": ["SCR", "API"],
+    "writes": ["PCMP"], "records": []
+  },
+  {
+    "name": "api-integration", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["frontend-architecture.md"], "optional": ["API"],
+    "writes": ["API", "PCMP"], "records": []
+  },
+  {
+    "name": "frontend-performance", "module": "frontend", "agent": "frontend-developer",
+    "reads": ["running app"], "optional": ["PCMP", "frontend-architecture.md"],
+    "writes": ["PCMP"], "records": ["finding"]
+  },
+  {
+    "name": "frontend-testing", "module": "frontend", "agent": "frontend-qa",
+    "reads": [], "optional": ["AC", "API", "PCMP"],
+    "writes": [], "records": ["engineering-tests", "finding"]
+  }
+]

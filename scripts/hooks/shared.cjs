@@ -1,9 +1,9 @@
 'use strict';
 
 const path = require('node:path');
-const { PROJECT, featureSlugs, loadFeature } = require('../lib/artifacts.cjs');
+const { PROJECT, contentFiles, featureSlugs, loadFeature } = require('../lib/artifacts.cjs');
 const { deriveFeature } = require('../lib/derive.cjs');
-const { isSettled, typeOf } = require('../lib/gates.cjs');
+const { isSettled } = require('../lib/gates.cjs');
 const { fileMatcher, layout, samePath, uxCommand } = require('../lib/paths.cjs');
 const { cleanText } = require('../lib/text.cjs');
 const featureSchema = require('../../schemas/feature.schema.json');
@@ -35,6 +35,15 @@ const addContext = (hookEventName, additionalContext) => ({ hookSpecificOutput: 
 
 // ---- Files
 
+/** The features for a text or a comparison that is still of use when their folder cannot be read. */
+function readableSlugs(root) {
+  try {
+    return featureSlugs(root);
+  } catch {
+    return [];
+  }
+}
+
 /**
  * The feature, as its folder is spelled on disk, or "project" that a file belongs to, and the path in
  * its folder. Null for a file elsewhere.
@@ -45,7 +54,7 @@ function placeOf(root, rel) {
   const [, typed, inside] = match;
   const { features } = layout(root);
   const isTyped = (slug) => samePath(path.join(features, slug), path.join(features, typed));
-  return { owner: typed === undefined ? PROJECT : featureSlugs(root).find(isTyped) ?? typed, inside };
+  return { owner: typed === undefined ? PROJECT : readableSlugs(root).find(isTyped) ?? typed, inside };
 }
 
 /** The record folder that holds the file, or null. */
@@ -54,10 +63,10 @@ const recordFolder = (root, rel) =>
 
 const ASK_TO_REMOVE = 'No hook or command repairs a file between the records: a person has to remove it.';
 
-/** Those of the nodes that the file defines or, for a prototype, whose content is in it. */
+/** Those of the nodes that the file defines or, for a prototype or wireframe, whose content is in it. */
 function nodesOfFile(root, nodes, absPath) {
   const isFile = fileMatcher(root, absPath);
-  return nodes.filter((node) => [node.file, ...(typeOf(node) === 'PROTO' ? node.data.files ?? [] : [])].some(isFile));
+  return nodes.filter((node) => [node.file, ...contentFiles(node)].some(isFile));
 }
 
 /**
@@ -89,5 +98,5 @@ function describeUnverified([first, ...others]) {
 
 module.exports = {
   ASK_TO_REMOVE, addContext, describeUnverified, isOpen, listOf, nameOf, nodesOfFile, ownersOf, placeOf, quote, recordFolder,
-  safeOwner, statusCommand, unverified,
+  readableSlugs, safeOwner, statusCommand, unverified,
 };

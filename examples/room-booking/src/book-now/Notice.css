@@ -1,0 +1,126 @@
+.notice {
+  --focus: var(--color-on-dark);
+  position: relative;
+  margin-bottom: 1.25rem;
+  padding: 1.125rem 0 1.25rem;
+  border-bottom: 1px solid transparent; /* an edge for high contrast themes */
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+/* The ridges for the thumb. */
+.notice::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0.5rem;
+  bottom: 0;
+  width: 0.6rem;
+  background: var(--grip) center / 100% 3rem no-repeat;
+}
+
+.notice:focus-visible {
+  outline-offset: -6px;
+}
+
+/* The sides are in pixels: larger text shall not get less room. */
+.notice-inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 0 40px 0 16px;
+}
+
+.notice-inside > * {
+  grid-area: 1 / 1;
+}
+
+.notice-space {
+  visibility: hidden;
+}
+
+.notice-title {
+  font: 700 min(var(--size-notice), 13vw)/1.1 var(--type-sign);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.notice-text {
+  max-width: 36rem;
+  margin-top: 0.5rem;
+  font-size: var(--size-message);
+  overflow-wrap: anywhere;
+}
+
+.notice-unbroken {
+  white-space: nowrap;
+}
+
+.notice-action {
+  margin-top: 1rem;
+}
+
+.notice-alone {
+  min-height: min(62vh, 27rem);
+  margin-bottom: 0;
+  padding: 1.75rem 0;
+}
+
+.notice-alone .notice-title {
+  font-size: min(var(--size-notice-alone), 13vw);
+}
+
+.notice-alone::after {
+  background-size: 100% 4rem;
+}
+
+@media (min-height: 30rem) {
+  /* As large as the door */
+  @container page (min-width: 44rem) {
+    .notice-alone {
+      display: grid;
+      align-items: center;
+      padding: 2rem 0;
+    }
+
+    .notice-alone .notice-inside {
+      width: 100%;
+    }
+
+    .notice-alone .notice-title {
+      max-width: 15em;
+      font-size: var(--size-door);
+    }
+
+    .notice-alone .notice-text {
+      margin-top: 1rem;
+      font-size: var(--size-room);
+      line-height: 1.35;
+    }
+
+    .notice-alone .notice-action {
+      margin-top: 1.5rem;
+    }
+  }
+
+  @container page (min-width: 64rem) {
+    .notice-inside {
+      padding: 0 40px 0 1.5rem;
+    }
+
+    /* Beside the rooms, nothing has to keep its place for them. */
+    .notice-space {
+      display: none;
+    }
+
+    .notice-alone .notice-inside {
+      margin: 0;
+      padding: 0 64px 0 48px;
+    }
+
+    .notice-alone .notice-text {
+      max-width: 40rem;
+    }
+  }
+}

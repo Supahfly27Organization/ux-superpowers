@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const { PROJECT, featureDir, featureSlugs, loadFeature } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
-const { layout, toRel, uxCommand } = require('./paths.cjs');
+const { findObstacle, layout, toRel, uxCommand } = require('./paths.cjs');
 const { checkRecord, readRecords, writeRecord } = require('./records.cjs');
 const { cleanText } = require('./text.cjs');
 const { MAX_CAUSES } = require('./waits-for.cjs');
@@ -65,6 +65,9 @@ function readFeature(root, slug) {
   }
   const { feature, invalid } = loadFeature(root, slug);
   if (feature) return feature;
+  // Nobody can repair a file in a folder that is locked.
+  const obstacle = findObstacle([featureDir(root, slug)]);
+  if (obstacle) throw misuse(`The feature ${slug} cannot be used. Repair ${toRel(root, obstacle.path)}: ${obstacle.why}`);
   const file = toRel(root, path.join(featureDir(root, slug), 'feature.json'));
   const problems = invalid.filter((problem) => problem.file === file).map(({ message }) => message);
   throw misuse(`The feature ${slug} cannot be used. Repair ${file}: ${problems.join('; ')}`);
@@ -113,10 +116,33 @@ function describeNeed(need, needs) {
   return cleanText(need.message, 600) + more;
 }
 
+/** Up to this many nodes of one kind with the same state are named one by one. */
+const MAX_ALIKE = 3;
+
+/**
+ * The sentences about the needs of a checkpoint. When they say the same of many nodes of one kind, one
+ * sentence stands for all of them.
+ */
+function describeNeeds(needs) {
+  const kindOf = ({ kind, id }) => (NODE_NEEDS.includes(kind) ? /^[A-Z]+(?=-)/.exec(id)?.[0] : undefined);
+  const items = needs.map((need) => ({ need, text: describeNeed(need, needs), kind: kindOf(need) }));
+  const alike = Map.groupBy(items, ({ need, text, kind }) => (kind ? `${kind} ${text.replaceAll(need.id, '')}` : text));
+  return [...alike.values()].flatMap((group) => {
+    const [{ kind, text }, ...others] = group;
+    if (!kind || group.length <= MAX_ALIKE) return group.map((item) => item.text);
+    return [`${text}. The same goes for ${others.length} more ${kind}, such as ${others.slice(0, 2).map(({ need }) => need.id).join(', ')}`];
+  });
+}
+
 /** One line about a finding: what was seen and what to do. */
 const describeFinding = ({ id, severity, nodes, evidence, recommendation }) =>
   `${cleanText(id)}, ${severity} (${cleanText(nodes.join(', ')) || 'this feature'}): ${cleanText(evidence)}. `
     + `Recommended: ${cleanText(recommendation)}`;
+
+/** The heading and the lines for the findings of `leftFindings`. */
+const LEFT_FINDINGS = 'Critical and major findings left as they are (wont-fix):';
+const describeLeftFinding = (finding) => `${describeFinding(finding)}. ${isBlank(finding.reason)
+  ? 'It does not say which person decided it, so it counts as open' : `Decided: ${cleanText(finding.reason)}`}`;
 
 /** True for the need that says why an existing waiver of the checkpoint does not count. Nobody has to settle it. */
 const isWaiverNote = ({ kind, id }, checkpoint) => kind === 'requirement' && id === checkpoint;
@@ -128,6 +154,7 @@ function isOpenToAgents(root, checkpoint) {
 }
 
 module.exports = {
-  assertOneOf, assertValidRecord, bullets, describeFinding, describeNeed, describeWaits, isBlank, isOpenToAgents, isSettledByApproval,
-  isWaiverNote, misuse, newId, now, randomChars, readFeature, readFolder, recordDir, refusal, requireOptions, saveRecord,
+  LEFT_FINDINGS, assertOneOf, assertValidRecord, bullets, describeFinding, describeLeftFinding, describeNeed, describeNeeds, describeWaits,
+  isBlank, isOpenToAgents, isSettledByApproval, isWaiverNote, misuse, newId, now, randomChars, readFeature, readFolder, recordDir, refusal,
+  requireOptions, saveRecord,
 };

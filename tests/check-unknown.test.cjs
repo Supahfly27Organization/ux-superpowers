@@ -2,9 +2,22 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const childProcess = require('node:child_process');
+
+// Set up before the check is loaded, which keeps its own reference to this function.
+const { execFileSync } = childProcess;
+let gitAnswers = null;
+let gitCalls = 0;
+childProcess.execFileSync = (file, args, options) => {
+  gitCalls += 1;
+  if (!gitAnswers) return execFileSync(file, args, options);
+  const key = JSON.stringify([args, String(options.input)]);
+  if (!gitAnswers.has(key)) gitAnswers.set(key, execFileSync(file, args, options));
+  return gitAnswers.get(key);
+};
 const { runCheck } = require('../scripts/lib/check.cjs');
 const { uxCommand } = require('../scripts/lib/paths.cjs');
-const { quickest } = require('./helpers.cjs');
+const { assertGrowsInProportion } = require('./helpers.cjs');
 const {
   CONFIG, UI, FORM, commit, setup, check, assertClean, assertReported, editForm,
 } = require('./check-helpers.cjs');
@@ -67,15 +80,60 @@ test('external-verified needs the names of the approving reviewers', (t) => {
   assertClean(check(project, ['sam']));
 });
 
-test('many changed files of many features are judged quickly', async (t) => {
-  const project = setup(t, {
-    prepare: (p) => {
-      for (let i = 0; i < 15; i += 1) p.addFeature(`area-${i}`);
-    },
-  });
-  for (let i = 0; i < 60; i += 1) project.write(`src/Page${i}.tsx`, 'x\n');
+/** Runs the check and returns how often it called git. */
+function countGitCalls(root) {
+  gitCalls = 0;
+  runCheck(root, { base: 'main', approvers: [] });
+  return gitCalls;
+}
+
+/** A check of this many changed files in a project with this many further features, and how often it calls git. */
+function changedProject(t, { files, features }) {
+  const project = setup(t);
+  // New in this change: features of the base are also written out from git, which would hide the growth.
+  for (let i = 0; i < features; i += 1) project.addFeature(`area-${i}`);
+  for (let i = 0; i < files; i += 1) project.write(`src/Page${i}.tsx`, 'x\n');
   commit(project.root);
-  const took = await quickest(() => runCheck(project.root, { base: 'main', approvers: [] }));
-  t.diagnostic(`60 files, 16 features: ${took} ms`);
-  assert.ok(took < 4000, `took ${took} ms`);
+  // Git takes much longer than the judging and would hide its growth, so its first answers are repeated.
+  const answers = new Map();
+  const run = () => {
+    gitAnswers = answers;
+    try {
+      return countGitCalls(project.root);
+    } finally {
+      gitAnswers = null;
+    }
+  };
+  return { run, calls: run() };
+}
+
+test('many changed files of many features are judged quickly', async (t) => {
+  const grows = async (what, countsOf, size, limit) => {
+    const calls = [];
+    const runOf = (n) => {
+      const project = changedProject(t, countsOf(n));
+      calls.push(project.calls);
+      return project.run;
+    };
+    await assertGrowsInProportion(t, what, runOf, size, limit);
+    assert.equal(calls[1], calls[0], `${what}: git is not called for each of them`);
+  };
+  await grows('400 changed files', (files) => ({ files, features: 0 }), 400, 250);
+  // The fixture has a feature, too.
+  await grows('16 features', (features) => ({ files: 20, features: features - 1 }), 16, 400);
+});
+
+test('features of the merge base do not add calls of git', (t) => {
+  const [one, many] = [0, 15].map((features) => {
+    const project = setup(t, {
+      prepare: (p) => {
+        for (let i = 0; i < features; i += 1) p.addFeature(`area-${i}`);
+      },
+    });
+    editForm(project);
+    commit(project.root);
+    return countGitCalls(project.root);
+  });
+  assert.ok(one > 0);
+  assert.equal(many, one);
 });

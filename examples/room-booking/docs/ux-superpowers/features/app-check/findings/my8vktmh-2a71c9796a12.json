@@ -1,0 +1,13 @@
+{
+  "id": "FND-app-check-feae",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-dtlc"
+  ],
+  "evidence": "FND-book-now-h2hi: ux-qa, app round 6: after a return, 'Maple was just taken' is still there 25 minutes later, so 'just' is no longer true. It can stay until the booking would have ended. 'The connection is back.' has no limit and was still there 3 hours later",
+  "recommendation": "Drop these plates on a return after some minutes, or drop 'just'",
+  "schema": "ux/finding@1",
+  "feature": "app-check",
+  "at": "2026-12-29T15:42:58.553Z"
+}

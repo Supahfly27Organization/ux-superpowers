@@ -1,0 +1,60 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "problem": "Before two lots are put together, somebody compares two pages by eye and misses things.",
+  "people": "The curator, at a desk.",
+  "outcome": "What differs between two lots is seen without looking back and forth.",
+  "out": "Putting the lots together, and comparing more than two.",
+  "requirement": "A person can compare two lots fact by fact, and reads in words what differs.",
+  "component": "Compare",
+  "file": "src/lots/Compare.tsx",
+  "wire": [
+    [
+      "h1",
+      "Compare two lots"
+    ],
+    [
+      "p",
+      "How many of the 5 facts differ"
+    ],
+    [
+      "table",
+      "Facts",
+      [
+        "",
+        "L-104",
+        "L-230",
+        "Same?"
+      ],
+      [
+        "Variety",
+        "Crimson Runner Bean",
+        "Sutter Pea",
+        "Differs"
+      ],
+      [
+        "Shelf",
+        "A2",
+        "A2",
+        "Same"
+      ],
+      [
+        "In store",
+        "340 g",
+        "510 g",
+        "Differs"
+      ],
+      [
+        "Tests",
+        "2",
+        "1",
+        "Differs"
+      ],
+      [
+        "Viability",
+        "74%",
+        "88%",
+        "Differs"
+      ]
+    ]
+  ]
+}

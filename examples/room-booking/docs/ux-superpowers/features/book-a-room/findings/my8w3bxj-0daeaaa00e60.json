@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-qsbf",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "COPY-book-ql2i"
+  ],
+  "evidence": "ux-reviewer, round 3: permission-denied-maybe and error-unknown-device, all widths: after 'The server does not let you in' stands 'Look in Outlook before you go in or book another room.' 'In' means signing in first and then entering a room, and the second sentence names no room",
+  "recommendation": "In these two texts: 'Look in Outlook before you use a room or book another one.'",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:57:22.087Z"
+}

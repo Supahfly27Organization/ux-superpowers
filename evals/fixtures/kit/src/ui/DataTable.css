@@ -1,0 +1,6 @@
+.data-table { overflow-x: auto; border: 1px solid var(--line); background: var(--surface); }
+.data-table table { width: 100%; border-collapse: collapse; }
+.data-table caption { padding: var(--space-3) var(--space-4); font-weight: 600; text-align: start; }
+.data-table th, .data-table td { padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); text-align: start; }
+.data-table th { color: var(--ink-soft); font-size: var(--text-small); }
+.data-table .is-number { text-align: end; font-variant-numeric: tabular-nums; }

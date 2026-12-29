@@ -1,0 +1,56 @@
+/* A phone: one below the other. */
+@media (min-height: 30rem) {
+  @container page (min-width: 44rem) {
+    /* The closed plate reaches to the foot of the window. */
+    .frame-alone {
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+    }
+
+    .frame-alone .frame-door {
+      flex: 1;
+      display: grid;
+    }
+  }
+
+  /* From 64rem the panel and a strip that can be compared stand side by side. */
+  @container page (min-width: 64rem) {
+    .frame {
+      display: grid;
+      grid-template-columns: var(--panel) minmax(0, 1fr);
+      min-height: 100svh;
+    }
+
+    .frame-panel {
+      border-right: 3px solid var(--color-ink);
+    }
+
+    /* Stays in sight beside a long list. */
+    .frame-inside {
+      position: sticky;
+      top: 0;
+      padding-bottom: 1.5rem;
+    }
+
+    .frame-panel .wrap {
+      padding: 0 1.5rem;
+    }
+
+    /* The lines of the board go on to the foot of the window. */
+    .frame-list .frame-door {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .frame-door .wrap {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      width: 100%;
+      max-width: 110rem;
+      margin: 0;
+      padding: 0.5rem 1.5rem 0;
+    }
+  }
+}

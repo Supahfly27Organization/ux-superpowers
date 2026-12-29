@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-zf5v",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "COPY-book-ql2i"
+  ],
+  "evidence": "Review before the merge, run in the app: 'The server did not confirm the booking' stands also when the server did, but its answer 201 was lost on the way or the page was loaded again before it came. The plate sends the person to Outlook, where the booking stands",
+  "recommendation": "Say 'No confirmation came from the server' in the three texts that have this sentence, with the next change that has to be signed",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T19:01:16.938Z"
+}

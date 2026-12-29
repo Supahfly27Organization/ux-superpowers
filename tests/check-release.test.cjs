@@ -35,6 +35,21 @@ test('a waiver of verified releases only the files that its record names', (t) =
   assertNotReported(result, FORM);
 });
 
+test('a waiver of verified that was given for another type of work releases nothing', (t) => {
+  for (const [changeType, isReleased] of [['redesign', false], ['feature', true]]) {
+    const project = setup(t, { prepare: (p) => p.write(HEADER, 'a\n') });
+    editForm(project);
+    project.write(HEADER, 'b\n');
+    project.decide('checkout', 'verified', { decision: 'waive', ...LATER });
+    project.decide('checkout', 'verified', {
+      decision: 'waive', ...LATER, changeType,
+      covers: { [`file:${HEADER}`]: { own: hashFile(path.join(project.root, HEADER)), deps: {} } },
+    });
+    if (isReleased) assertClean(check(project));
+    else assertReported(check(project), 'errors', HEADER, 'not covered');
+  }
+});
+
 test('an exception releases only files that no other feature claims', (t) => {
   const prepare = (p) => {
     p.write(HEADER, 'a\n');

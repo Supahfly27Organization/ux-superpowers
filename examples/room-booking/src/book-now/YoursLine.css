@@ -1,0 +1,107 @@
+.yours,
+.ended {
+  min-height: calc(var(--target) + 0.5rem + 1px);
+}
+
+.maybe {
+  min-height: calc(var(--target) + 0.5rem);
+}
+
+.yours {
+  --focus: var(--color-on-dark);
+  border-bottom: 1px solid transparent; /* an edge for high contrast themes */
+  background: var(--color-yours);
+  color: var(--color-on-dark);
+}
+
+.yours .button-link[aria-disabled] {
+  color: color-mix(in srgb, var(--color-on-dark) 65%, var(--color-yours));
+}
+
+.yours-inside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space);
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+/* "Show" stays beside it: a long name breaks into two lines before the link goes below. */
+.yours-text {
+  flex: 1 1 8rem;
+  min-width: 0;
+  font: 700 var(--size-label)/1.2 var(--type-sign);
+  overflow-wrap: anywhere;
+}
+
+.yours-floor {
+  display: none;
+}
+
+.maybe,
+.ended {
+  display: grid;
+  align-items: center;
+  padding: 0.25rem 0;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.maybe + .maybe,
+.maybe + .ended {
+  border-top: 0;
+}
+
+.maybe-text,
+.ended-text {
+  width: 100%;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (min-height: 30rem) {
+  /* Open instead of behind a press */
+  @container page (min-width: 64rem) {
+    .yours,
+    .maybe,
+    .ended {
+      margin-bottom: 1.25rem;
+    }
+
+    .yours + .yours,
+    .yours + .maybe,
+    .maybe + .maybe,
+    .maybe + .ended {
+      margin-top: -1.25rem;
+    }
+
+    .yours + .yours {
+      border-top: 1px solid var(--color-on-dark);
+    }
+
+    .maybe,
+    .ended {
+      padding: 0.75rem 0;
+    }
+
+    .yours .yours-inside {
+      align-items: end;
+      padding-top: var(--space);
+      padding-bottom: 0.5rem;
+    }
+
+    .yours-text {
+      flex: 1 1 100%;
+      font-size: var(--size-room);
+    }
+
+    .yours-floor {
+      display: block;
+      align-self: center;
+      font: 700 var(--size-label)/1.2 var(--type-sign);
+    }
+  }
+}

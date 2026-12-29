@@ -1,0 +1,76 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "checkout",
+  "checkpoint": "structure",
+  "covers": {
+    "DOC-brief-t2wm": {
+      "own": "e587085e9637deb7430da23c28c468d6014d052d9af58e5be1dd4559c5973085",
+      "deps": {}
+    },
+    "DOC-blueprint-c6xe": {
+      "own": "7ebf60301ec8fabc0f1feefd33805159b5f80a3b8599b776043e72515d0d14ec",
+      "deps": {
+        "DOC-brief-t2wm": "e587085e9637deb7430da23c28c468d6014d052d9af58e5be1dd4559c5973085"
+      }
+    },
+    "FLOW-buy-x4rk": {
+      "own": "67d9e88bf86cf8b911e68c2ad2ae1cb07814cec8c5cd4ff3538dd7939eb506f9",
+      "deps": {
+        "US-pay-n2fo": "0a38701bb23d113fec079ff88dc77749066b03f7fffd9097e7077672260c74e0",
+        "US-receipt-d7lu": "4ad25ef69f40a874cdf0d2e0ec01c9fa7beb93699bff2742a51353955f77cb36"
+      }
+    },
+    "REQ-pay-b5ye": {
+      "own": "b7c2222fdf4e9f113d187d9d265f902272562619ef9c2ade8063639857d44a01",
+      "deps": {}
+    },
+    "US-pay-n2fo": {
+      "own": "0a38701bb23d113fec079ff88dc77749066b03f7fffd9097e7077672260c74e0",
+      "deps": {
+        "REQ-pay-b5ye": "b7c2222fdf4e9f113d187d9d265f902272562619ef9c2ade8063639857d44a01"
+      }
+    },
+    "REQ-receipt-m4qa": {
+      "own": "0c05f17724e92813cd940105bd3a2a77846c7ac31d80a1c3febebcc0d250f999",
+      "deps": {}
+    },
+    "US-receipt-d7lu": {
+      "own": "4ad25ef69f40a874cdf0d2e0ec01c9fa7beb93699bff2742a51353955f77cb36",
+      "deps": {
+        "REQ-receipt-m4qa": "0c05f17724e92813cd940105bd3a2a77846c7ac31d80a1c3febebcc0d250f999"
+      }
+    },
+    "SCR-pay-j6sc": {
+      "own": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb",
+      "deps": {
+        "US-pay-n2fo": "0a38701bb23d113fec079ff88dc77749066b03f7fffd9097e7077672260c74e0",
+        "CMP-button-h3nd": "e93d63e48c72aab38ff79aa56d9ae345e7b6573a18a63b223c80906393091b23"
+      }
+    },
+    "SCR-receipt-w3pi": {
+      "own": "260139b93b8043dd49028b3046b72ce60df744f85a0f4d4ce3c69edea79b0598",
+      "deps": {
+        "US-receipt-d7lu": "4ad25ef69f40a874cdf0d2e0ec01c9fa7beb93699bff2742a51353955f77cb36"
+      }
+    },
+    "WIRE-pay-yilc": {
+      "own": "2fb643dc0c89d9a28efd2998d9c7b93f3ec0ba1120fb83d1a289c3393e9f3122",
+      "deps": {
+        "SCR-pay-j6sc": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb"
+      }
+    },
+    "WIRE-receipt-wl3b": {
+      "own": "53df19c601653a924b09fbaa12fcc4a26a00d196b2a205bfdbc6405b45899b13",
+      "deps": {
+        "SCR-receipt-w3pi": "260139b93b8043dd49028b3046b72ce60df744f85a0f4d4ce3c69edea79b0598"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T07:15:54.521Z"
+}

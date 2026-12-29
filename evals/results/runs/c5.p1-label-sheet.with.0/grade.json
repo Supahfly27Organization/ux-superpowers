@@ -1,0 +1,41 @@
+{
+  "status": "done",
+  "score": 100,
+  "passed": [
+    "AC-sheet",
+    "AC-refuses",
+    "AC-focus",
+    "AC-failed",
+    "AC-look",
+    "AC-narrow",
+    "AC-axe"
+  ],
+  "failed": [],
+  "code": {
+    "reuse": 1,
+    "used": [
+      "Page",
+      "TextField",
+      "Button"
+    ],
+    "unused": [],
+    "native": [],
+    "raw": []
+  },
+  "violations": [],
+  "notes": [],
+  "tools": {
+    "node": "v22.19.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}

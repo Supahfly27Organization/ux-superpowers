@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-dsh3",
+  "severity": "major",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-mqvr"
+  ],
+  "evidence": "Simulated: task 4, error-maybe-yours and permission-denied-maybe. After 'Back to the free rooms' or the reload, the list has no line about Birch, so the person may book a second room although the app knows that the first is uncertain",
+  "recommendation": "Keep a line above the list until the booking would end: 'Birch may be yours. Look in Outlook.'",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:06:27.711Z"
+}

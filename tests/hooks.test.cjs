@@ -26,6 +26,7 @@ describe('hooks', { concurrency: 8 }, () => {
       'pre-tool-use': { tool_name: 'Write', tool_input: { file_path: at(project, 'src/PayForm.tsx') } },
       'post-tool-use': { tool_name: 'Write', tool_input: { file_path: at(project, 'src/PayForm.tsx') } },
       'subagent-start': { agent_id: 'agent-7', agent_type: 'reviewer' },
+      'subagent-stop': { agent_id: 'agent-7', agent_type: 'ux-superpowers:ux-reviewer', last_assistant_message: 'No result.' },
       stop: { last_assistant_message: DONE },
     };
     const outputs = await Promise.all(Object.keys(EVENTS).map((event) => hook(project, event, inputs[event])));
@@ -40,6 +41,8 @@ describe('hooks', { concurrency: 8 }, () => {
       hook(project, 'user-prompt-submit', { prompt: UX_PROMPT })));
     for (const output of outputs) {
       assert.match(contextOf(output), /redesign.*ux-superpowers:using-ux-superpowers/);
+      // The other two frameworks each claim the first place at the start of a session.
+      assert.match(contextOf(output), /when Product Superpowers and superpowers:brainstorming come, if they are installed\.$/);
       assert.equal(output.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
     }
   });
@@ -113,6 +116,17 @@ describe('hooks', { concurrency: 8 }, () => {
     assert.doesNotMatch(text, /refund/);
   });
 
+  it('session start says in which order the frameworks work, in a project of this plugin only', async (t) => {
+    const order = /^Order of work on screens: approved stories if there are any, then ux-superpowers:using-ux-superpowers up to handoff, then superpowers:brainstorming if installed\.\nNext: /m;
+    const project = setup(t);
+    assert.match(contextOf(await hook(project, 'session-start')), order);
+    project.write(`${DOCS}/config.json`, '{');
+    assert.match(contextOf(await hook(project, 'session-start')), order);
+    const empty = makeProject({});
+    t.after(empty.cleanup);
+    assert.equal(await hook(empty, 'session-start'), null);
+  });
+
   it('session start names an invalid config first, then invalid artifact files', async (t) => {
     const project = setup(t);
     project.write(`${DOCS}/config.json`, '{ "enforcement": "block", }');
@@ -120,6 +134,23 @@ describe('hooks', { concurrency: 8 }, () => {
     const text = contextOf(await hook(project, 'session-start'));
     const [config, artifact, feature] = ['config.json', 'screens.json', 'checkout (feature)'].map((part) => text.indexOf(part));
     assert.ok(config > 0 && config < artifact && artifact < feature, text);
+  });
+
+  it('session start lets ux status say what a new product needs before its structure is signed', async (t) => {
+    const next = async (changeType, foundation = true) => {
+      const project = setup(t);
+      const feature = JSON.parse(fs.readFileSync(path.join(project.root, project.dir, 'feature.json'), 'utf8'));
+      project.write(`${project.dir}/feature.json`, { ...feature, changeType });
+      if (foundation) project.passUpTo('foundation');
+      if (changeType === 'greenfield') project.decide('checkout', 'brief');
+      return /^Next: (.*)$/m.exec(contextOf(await hook(project, 'session-start')))[1];
+    };
+    assert.match(await next('feature'), /request checkout structure$/);
+    // The look comes first, and only ux status knows whether it is there.
+    assert.match(await next('greenfield'), /status checkout$/);
+    // Also when a screen names a shared component: the foundation may still lack its architecture.
+    assert.match(await next('greenfield', false), /status checkout$/);
+    assert.match(await next('feature', false), /request project foundation$/);
   });
 
   it('session start text stays within 2,000 characters with 50 features', async (t) => {
@@ -139,6 +170,7 @@ describe('hooks', { concurrency: 8 }, () => {
     assert.match(text, /FND-focus-aaaa/);
     assert.match(text, /\/ux-superpowers:approve/);
     assert.match(text, /Next: node ".*ux\.cjs" status\n/);
+    assert.match(text, /Order of work on screens: /);
     assert.match(text, /State [0-9a-f]{12} at /);
   });
 
@@ -356,6 +388,7 @@ test('every event is registered in exec form, with a time limit and without onFa
     PreToolUse: 'Write|Edit|NotebookEdit|Bash|PowerShell',
     PostToolUse: 'Write|Edit|NotebookEdit',
     UserPromptExpansion: '^ux-superpowers:(approve|reject)$',
+    SubagentStop: '^ux-superpowers:(ux-reviewer|ux-qa|frontend-reviewer)$',
   };
   assert.deepEqual(Object.keys(hooks).sort(), Object.values(EVENTS).sort());
   for (const [argument, event] of Object.entries(EVENTS)) {

@@ -1,0 +1,34 @@
+{
+  "GET /api/jobs": [
+    { "id": "J-12", "name": "Ferry safety leaflet", "from": "en", "to": "ar", "words": 1840, "translator": { "id": "m2", "name": "Noor Example" }, "due": "2031-05-04" },
+    { "id": "J-13", "name": "Heat pump manual", "from": "de", "to": "en", "words": 12650, "translator": { "id": "m3", "name": "Ola Sample" }, "due": "2024-02-11" },
+    { "id": "J-15", "name": "Library card terms", "from": "sv", "to": "ar", "words": 960, "translator": null, "due": "2031-06-20" },
+    { "id": "J-16", "name": "Bicycle route signs", "from": "en", "to": "fr", "words": 310, "translator": { "id": "m3", "name": "Ola Sample" }, "due": "2031-05-09" }
+  ],
+  "POST /api/jobs/reassign": { "moved": ["J-13"], "refused": [{ "id": "J-15", "reason": "language" }] },
+  "GET /api/jobs/J-12": {
+    "id": "J-12", "name": "Ferry safety leaflet", "from": "en", "to": "ar", "words": 1840, "translator": { "id": "m2", "name": "Noor Example" }, "due": "2031-05-04",
+    "client": "Skerry Lines", "note": "Keep the numbers of the assembly points (A1 to A6) as they are.",
+    "files": [{ "name": "leaflet_v3-final.docx", "bytes": 48210 }, { "name": "assembly-points.png", "bytes": 1310720 }]
+  },
+  "GET /api/jobs/J-12/segments": [
+    { "id": "s1", "source": "Life jackets are under the seats on deck 3.", "translation": "توجد سترات النجاة تحت المقاعد في الطابق 3.", "isApproved": true },
+    { "id": "s2", "source": "When you hear seven short signals and one long one, go to your assembly point. Do not use the lifts, and leave your luggage where it is.", "translation": "عند سماع سبع إشارات قصيرة وإشارة طويلة، توجه إلى نقطة التجمع. لا تستخدم المصاعد واترك أمتعتك في مكانها.", "isApproved": false },
+    { "id": "s3", "source": "The crew will help you.", "translation": "", "isApproved": false }
+  ],
+  "PUT /api/jobs/J-12/segments/s2": { "id": "s2", "source": "When you hear seven short signals and one long one, go to your assembly point. Do not use the lifts, and leave your luggage where it is.", "translation": "-", "isApproved": true },
+  "GET /api/translators": [
+    { "id": "m2", "name": "Noor Example", "languages": ["en", "ar"] },
+    { "id": "m3", "name": "Ola Sample", "languages": ["de", "en", "fr"] },
+    { "id": "m5", "name": "Kim Placeholder", "languages": ["sv", "en", "de"] }
+  ],
+  "GET /api/members": {
+    "rows": [
+      { "id": "m2", "name": "Noor Example", "email": "noor@tern.example", "languages": ["en", "ar"], "isActive": true },
+      { "id": "m3", "name": "Ola Sample", "email": "ola@tern.example", "languages": ["de", "en", "fr"], "isActive": true },
+      { "id": "m9", "name": "Bo Specimen", "email": "bo@tern.example", "languages": ["sv"], "isActive": false }
+    ],
+    "total": 4871, "pageSize": 3
+  },
+  "POST /api/members/invite": { "id": "m4872" }
+}

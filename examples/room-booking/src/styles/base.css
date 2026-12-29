@@ -1,0 +1,55 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-wall);
+  color: var(--color-ink);
+  font: 1rem/1.4 var(--type-text);
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* A wide window is told by the width of the page in rem: text that is twice as large gets the arrangement of a phone. The conditions are
+   44rem for a tablet, 64rem for a laptop and 75rem for a large one, and stand at the end of the file of each component. All but the board
+   also ask for a height of 30rem: a phone on its side is as wide as a tablet, but lower. */
+#root {
+  container: page / inline-size;
+}
+
+.wrap {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 0 var(--space);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

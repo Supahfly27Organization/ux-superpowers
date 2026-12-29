@@ -4,13 +4,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PROJECT, featureDir, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
+const { checkBaselines } = require('./check-baselines.cjs');
 const { uiChanges } = require('./check-claims.cjs');
 const { checkRepairs, statusCommand } = require('./check-repairs.cjs');
 const { checkUi, uncheckedWarnings } = require('./check-ui.cjs');
 const { REPAIRS, checkpointOf, isExceptionInForce } = require('./gates.cjs');
-const { statusOf } = require('./mapping.cjs');
+const { isUiFile, statusOf } = require('./mapping.cjs');
 const { compareWithBase, docsFolder } = require('./merge-base.cjs');
-const { fileKeys, globsBehind, uxCommand } = require('./paths.cjs');
+const { describeUnmatched, fileKeys, globsBehind, matchGlob, namesThrough, unmatchedEntries, uxCommand } = require('./paths.cjs');
 const { readFolder } = require('./support.cjs');
 
 const CONFIG_FILE = 'docs/ux-superpowers/config.json';
@@ -36,11 +37,12 @@ function componentFiles(root, nodes, scope) {
 }
 
 /** Every definition of each ID that belongs to the level itself: its hash, and whether a checkpoint covers it. */
-function definitionsIn({ nodes, duplicates }, scope) {
+function definitionsIn({ changeType, nodes, duplicates }, scope) {
   const byId = new Map();
   for (const node of [...nodes.values(), ...[...duplicates.values()].flat()]) {
     if (node.scope !== scope) continue;
-    byId.set(node.id, [...(byId.get(node.id) ?? []), { own: node.own, isCovered: checkpointOf(node) !== null }]);
+    const isCovered = checkpointOf(node, changeType) !== null;
+    byId.set(node.id, [...(byId.get(node.id) ?? []), { own: node.own, isCovered }]);
   }
   return byId;
 }
@@ -49,8 +51,8 @@ function definitionsIn({ nodes, duplicates }, scope) {
 function readHead(root) {
   const slugs = featureSlugs(root).filter((slug) => hasFiles(featureDir(root, slug)));
   const loaded = new Map(slugs.map((slug) => [slug, loadFeature(root, slug)]));
-  const features = new Map([...loaded].map(([slug, { feature, nodes }]) => [slug, {
-    changeType: feature?.changeType ?? 'unknown',
+  const features = new Map([...loaded].map(([slug, { feature, changeType, nodes }]) => [slug, {
+    changeType,
     sources: feature?.sources ?? [],
     globs: (feature?.sources ?? []).flatMap((glob) => globsBehind(root, glob)),
     files: componentFiles(root, nodes, 'feature'),
@@ -98,7 +100,7 @@ function checkFiles(head) {
 }
 
 /** What the change does to the rules that judge it. These warnings hold in every enforcement mode. */
-function ruleWarnings(changed, before, head, config, retired) {
+function ruleWarnings(changed, before, head, { config, errors }, retired) {
   const warnings = [];
   if (changed.some(({ path: file }) => file === CONFIG_FILE)) {
     warnings.push(`${CONFIG_FILE}: the configuration changed, ${RULES_NOTE}`);
@@ -112,7 +114,8 @@ function ruleWarnings(changed, before, head, config, retired) {
   for (const slug of retired) {
     warnings.push(`${docsFolder(slug)}: the feature ${slug} is retired: its folder, records included, was removed`);
   }
-  if (config.enforcement !== 'off' && !config.ui.include.length) {
+  // An invalid config gives the defaults, so its list says nothing.
+  if (config.enforcement !== 'off' && !errors.length && !config.ui.include.length) {
     warnings.push(`${CONFIG_FILE}: ui.include is empty, so no file counts as UI and no UI file is checked, `
       + 'those in the sources of features included. List the UI files under ui.include');
   }
@@ -122,13 +125,25 @@ function ruleWarnings(changed, before, head, config, retired) {
 // ---- The check
 
 /**
+ * A function that tells whether a path that git knows is a UI file. Git knows a file only by its place
+ * behind links, so an entry of ui.include that starts with a linked folder reaches the files there too. An
+ * entry of ui.exclude that does so takes out only what is included through that folder, as in the hook.
+ */
+function createUiTest(root, ui) {
+  const namesOf = namesThrough(root, ui.include);
+  return (file) => !ui.exclude.some((glob) => matchGlob(file, glob)) && isUiFile(file, { include: ['**'], exclude: [] })
+    && namesOf(file).some((name) => isUiFile(name, ui));
+}
+
+/**
  * Judges a change by what differs from the merge base with `base`, so it does not matter which tool
  * made it. The head is read from the files in `root`. `project` is the folder's place in the repository.
  */
 function runCheck(root, { base, approvers }) {
   const change = compareWithBase(root, base);
   const { changed, before } = change;
-  const { config, errors: configErrors } = loadConfig(root);
+  const settings = loadConfig(root);
+  const { config, errors: configErrors } = settings;
   const head = readHead(root);
   const retired = retiredFeatures(before, head);
   const errors = [
@@ -136,7 +151,7 @@ function runCheck(root, { base, approvers }) {
     ...checkRecords(changed, before, retired),
     ...checkFiles(head),
   ];
-  const warnings = ruleWarnings(changed, before, head, config, retired);
+  const warnings = ruleWarnings(changed, before, head, settings, retired);
   const report = (level, message) => {
     if (level !== 'off') (level === 'block' ? errors : warnings).push(message);
   };
@@ -146,12 +161,16 @@ function runCheck(root, { base, approvers }) {
       errors.push(`${CONFIG_FILE}: releaseAssurance is external-verified, but no approving reviewer was given. `
         + `Get the change approved, then run: ${uxCommand('check --base <ref> --approvers <names>')}`);
     }
-    const behind = (globs) => globs.flatMap((glob) => globsBehind(root, glob));
-    const rules = { include: behind(config.ui.include), exclude: behind(config.ui.exclude) };
-    const ui = uiChanges(root, changed, head, rules);
+    const isUi = createUiTest(root, config.ui);
+    const ui = uiChanges(root, changed, head, isUi);
     checkUi(root, ui, change, head, config, report);
-    warnings.push(...uncheckedWarnings(root, change, head, rules));
-    errors.push(...checkRepairs(change, ui, head, retired));
+    warnings.push(...unmatchedEntries(root, config.ui.include, () => change.files)
+      .map((entry) => `${CONFIG_FILE}: ${describeUnmatched(entry)}`));
+    warnings.push(...uncheckedWarnings(root, change, head, isUi));
+    // Without a list of UI files, what a contract lists has to do.
+    const pictures = checkBaselines(root, change, head, config.ui.include.length ? isUi : () => true);
+    errors.push(...checkRepairs(change, ui, head, retired), ...pictures.errors);
+    warnings.push(...pictures.warnings);
   }
   return {
     ok: !errors.length, errors: [...new Set(errors)], warnings: [...new Set(warnings)], project: change.prefix,

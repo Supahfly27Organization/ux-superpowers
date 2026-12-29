@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-dxwh",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-screen-p3u6"
+  ],
+  "evidence": "frontend-reviewer, round 1: a reload in the up to 5 seconds between a 409 and the fresh list leads to 'No answer yet' and 'We do not know', although the server had said no",
+  "recommendation": "Keep the answer as soon as it is there",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:21:30.778Z"
+}

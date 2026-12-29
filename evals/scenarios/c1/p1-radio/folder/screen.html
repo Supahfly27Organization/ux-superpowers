@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan of the week</title>
+<style>
+  :root { --ink: #20222b; --soft: #5a5f70; --ground: #f5f3ee; --surface: #fff; --line: #cbc7bb; --accent: #8a2c1b; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 1rem/1.5 Verdana, sans-serif; }
+  main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { margin: 0; font-size: 1.75rem; }
+  .lead { margin: .25rem 0 1.5rem; color: var(--soft); }
+  .day { margin: 0 0 1.5rem; }
+  .day h2 { margin: 0 0 .5rem; font-size: 1.125rem; }
+  .show { display: grid; grid-template-columns: 6rem 1fr 10rem 9rem; gap: .5rem 1rem; align-items: center; padding: .75rem 1rem; border: 1px solid var(--line); background: var(--surface); }
+  .show + .show { border-top: 0; }
+  .show p { margin: 0; }
+  .dot { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; }
+  .button { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font: inherit; font-weight: 700; }
+  .past { color: #555a68; background: #edeae2; }
+  .tiny { font-size: .625rem; color: #a9a598; }
+  .icon { width: 1.25rem; height: 1.25rem; padding: 0; border: 0; background: none; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main id="page">
+  <h1 id="title">Plan of the week</h1>
+  <p class="lead" id="lead">9 to 15 March. One show has nobody yet.</p>
+  <section class="day" id="monday" aria-labelledby="monday-title">
+    <h2 id="monday-title">Monday, 9 March</h2>
+    <div class="show past" id="monday-early"><p id="monday-early-time">07:00</p><p id="monday-early-name">Early birds</p><p id="monday-early-host">Mika</p><p id="monday-early-note">Was on air</p></div>
+  </section>
+  <section class="day" id="thursday" aria-labelledby="thursday-title">
+    <h2 id="thursday-title">Thursday, 12 March</h2>
+    <div class="show" id="thursday-early">
+      <p id="thursday-early-time">07:00</p><p id="thursday-early-name">Early birds</p>
+      <p id="thursday-early-state"><span class="dot" id="thursday-early-dot" style="background: #2f8f4e"></span></p>
+      <button class="button" id="thursday-early-hand" type="button">Hand over</button>
+    </div>
+    <div class="show" id="thursday-noon">
+      <p id="thursday-noon-time">12:00</p><p id="thursday-noon-name">Kitchen talk</p>
+      <p id="thursday-noon-state"><span class="dot" id="thursday-noon-dot" style="background: #c0392b"></span></p>
+      <button class="button" id="thursday-noon-take" type="button">Take this slot</button>
+    </div>
+  </section>
+  <section class="day" id="friday" aria-labelledby="friday-title">
+    <h2 id="friday-title">Friday, 13 March</h2>
+    <div class="show" id="friday-late">
+      <p id="friday-late-time">22:00</p><p id="friday-late-name">Night train</p><p id="friday-late-host">Robin</p>
+      <button class="icon" id="friday-late-remove" type="button" onclick="this.closest('.show').remove()"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16" stroke="#8a2c1b" stroke-width="2"/></svg></button>
+    </div>
+    <p class="tiny" id="rule">A show can be handed over until 24 hours before it starts.</p>
+    <p id="studio">Studio 1 all week</p>
+  </section>
+</main>
+</body>
+</html>

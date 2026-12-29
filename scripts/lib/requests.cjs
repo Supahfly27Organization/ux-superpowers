@@ -5,12 +5,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { PROJECT, loadFeature, loadProject } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
-const { coversFor, deriveFeature, deriveProject } = require('./derive.cjs');
+const { coversFor, deriveFeature, deriveProject, withoutRules } = require('./derive.cjs');
 const { appendEvent, ensureLocal } = require('./events.cjs');
 const { CHECKPOINTS, isOpenCritical, neverWaivedBy, openCriticalFindings } = require('./gates.cjs');
 const { canonicalJson } = require('./hash.cjs');
 const nodeStatus = require('./node-status.cjs');
-const { layout, toRel, uxCommand } = require('./paths.cjs');
+const { cannotRead, isMissing, layout, toRel, uxCommand } = require('./paths.cjs');
 const { pause } = require('./records.cjs');
 const { validate } = require('./schema.cjs');
 const {
@@ -22,8 +22,7 @@ const decisionSchema = require('../../schemas/decision.schema.json');
 const CODE = /^[a-z2-7]{6}$/;
 const LIFETIME_MS = 72 * 3_600_000;
 // How long to wait for the record of a session that is using the same code.
-const RECORD_WAIT_ATTEMPTS = 50;
-const RECORD_WAIT_MS = 20;
+const RECORD_WAIT = { all: 5000, step: 50 };
 const KINDS = ['approve', 'waive', 'exception'];
 /** How each kind of request is called in messages. */
 const NAMES = { approve: 'approval', waive: 'waiver', exception: 'exception' };
@@ -43,11 +42,14 @@ const REQUEST = {
     },
     expires: decisionSchema.properties.expires,
     reason: decisionSchema.properties.reason,
+    changeType: decisionSchema.properties.changeType,
     until: decisionSchema.properties.expires,
   },
 };
 
 // ---- Rules
+
+const typeOfWork = (root, owner) => (owner === PROJECT ? PROJECT : readFeature(root, owner).changeType);
 
 /** Throws unless a person can decide this kind of thing about this checkpoint. */
 function assertRequestable(root, { feature, checkpoint, kind }) {
@@ -59,7 +61,7 @@ function assertRequestable(root, { feature, checkpoint, kind }) {
     throw misuse('The foundation belongs to the project and every other checkpoint to a feature. '
       + `Use "project foundation", or a feature with one of ${Object.keys(CHECKPOINTS).slice(1).join(', ')}`);
   }
-  const changeType = feature === PROJECT ? PROJECT : readFeature(root, feature).changeType;
+  const changeType = typeOfWork(root, feature);
   if (kind === 'exception') {
     if (checkpoint !== 'verified') throw misuse('An exception is always about the checkpoint verified');
     if (changeType !== 'emergency') {
@@ -68,6 +70,10 @@ function assertRequestable(root, { feature, checkpoint, kind }) {
     }
   }
   if (!CHECKPOINTS[checkpoint].appliesTo.includes(changeType)) {
+    if (checkpoint === 'brief' && CHECKPOINTS.structure.appliesTo.includes(changeType)) {
+      throw refusal(`Only a new product has a signature for its brief alone. ${feature} has the type ${changeType}, so its brief `
+        + `is signed with structure: ${requestAgain({ feature, checkpoint: 'structure', kind })}`);
+    }
     throw refusal(`${feature} has the type ${changeType}, which has no ${checkpoint} checkpoint: nothing to sign there`);
   }
   if (kind === 'approve' && checkpoint === 'verified') {
@@ -147,9 +153,9 @@ function parseUntil(until, now) {
 
 /** The rejections that hold for exactly this content, as {file, data}. */
 function openRejections(root, owner, checkpoint, covers) {
-  const { nodes } = owner === PROJECT ? loadProject(root) : loadFeature(root, owner);
+  const { changeType, nodes } = owner === PROJECT ? loadProject(root) : loadFeature(root, owner);
   const decisions = readFolder(root, owner, 'decisions').filter(({ data }) => data.feature === owner);
-  return nodeStatus.openRejections(checkpoint, covers, { nodes, decisions });
+  return nodeStatus.openRejections(checkpoint, covers, { nodes, changeType, decisions });
 }
 
 /**
@@ -159,7 +165,8 @@ function openRejections(root, owner, checkpoint, covers) {
  * never waives it. Why an older waiver does not count is left out: it changes with the time alone.
  */
 function lookAt(root, { feature, checkpoint, kind }, now) {
-  const needs = statusOf(root, feature, now).checkpoints[checkpoint].needs.filter((need) => !isWaiverNote(need, checkpoint));
+  const found = statusOf(root, feature, now).checkpoints[checkpoint].needs;
+  const needs = withoutRules(found.filter((need) => !isWaiverNote(need, checkpoint)));
   const covers = coversFor(root, feature, checkpoint);
   const isLetThrough = (name) => name === checkpoint || needs.some(({ kind: need, id }) => need === 'check' && id === name);
   return {
@@ -202,7 +209,7 @@ function readRequest(root, code) {
     text = fs.readFileSync(requestFile(root, code), 'utf8');
   } catch (error) {
     // Windows answers with a permission error while another session deletes the request that it used.
-    if (error.code === 'ENOENT' || isUsed(root, code)) return null;
+    if (isMissing(error) || isUsed(root, code)) return null;
     throw error;
   }
   let request;
@@ -229,6 +236,7 @@ function createRequest(root, { feature, checkpoint, kind, reason, until, now = n
     if (isBlank(reason)) throw misuse(`--reason is missing: say why this ${NAMES[kind]} is needed`);
     Object.assign(terms, { reason: reason.trim(), until: parseUntil(until, start) });
   }
+  if (kind === 'waive') terms.changeType = typeOfWork(root, feature);
   const asked = lookAt(root, { feature, checkpoint, kind }, start);
   assertCovers({ feature, checkpoint, kind }, asked.covers);
   if (kind === 'waive') assertWaiverCounts(root, { feature, checkpoint }, start);
@@ -273,10 +281,13 @@ function describeChanges(request, current) {
 
 /** Throws when a person can no longer decide on this request. */
 function assertOpen(root, request, now) {
-  const { feature, checkpoint, expires } = request;
+  const { feature, checkpoint, kind, changeType, expires } = request;
   const again = `Ask for a new code: ${requestAgain(request)}`;
   if (Date.parse(expires) <= now.getTime()) throw refusal(`This code expired on ${expires}. ${again}`);
-  if (feature !== PROJECT) readFeature(root, feature);
+  const type = typeOfWork(root, feature);
+  if (kind === 'waive' && changeType !== type) {
+    throw refusal(`The type of ${feature} changed from ${changeType} to ${type} since this request. ${again}`);
+  }
   const changes = describeChanges(request, lookAt(root, request, now));
   if (changes) {
     throw refusal(`What the person was shown about ${checkpoint} of ${feature} changed since this request. ${changes} ${again}`);
@@ -308,14 +319,14 @@ const unknownCode = (code) =>
  */
 function explainUsed(root, code) {
   let request;
-  for (let attempt = 0; attempt < RECORD_WAIT_ATTEMPTS; attempt += 1) {
+  for (const end = Date.now() + RECORD_WAIT.all; Date.now() < end;) {
     request = readRequest(root, code);
     if (!request || !isUsed(root, code)) return unknownCode(code);
     if (readFolder(root, request.feature, 'decisions').some(({ data }) => data.request === code)) return unknownCode(code);
-    pause(RECORD_WAIT_MS); // Another session may be writing it right now.
+    pause(RECORD_WAIT.step); // Another session may be writing it right now.
   }
-  return refusal(`The session that used the code ${code} stopped before it wrote the decision, so there is none. `
-    + `Ask for a new code: ${requestAgain(request)}`);
+  return refusal(`Another session used the code ${code}, and no decision of it has been found. It may have stopped before it wrote `
+    + `one, or still be writing. Look at ${uxCommand(`status ${request.feature}`)} before you ask again: ${requestAgain(request)}`);
 }
 
 /**
@@ -349,7 +360,7 @@ function pendingRequests(root, { now = new Date() } = {}) {
   try {
     names = fs.readdirSync(layout(root).requests);
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    if (!isMissing(error)) throw error;
   }
   const codes = names.filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
   return codes.filter((code) => CODE.test(code) && !isUsed(root, code)).flatMap((code) => {
@@ -360,6 +371,15 @@ function pendingRequests(root, { now = new Date() } = {}) {
       return []; // Used in the meantime, expired, damaged or out of date.
     }
   });
+}
+
+/** The pending requests, and as `problem` what is wrong with their folder, for those who can go on without them. */
+function readPending(root, options) {
+  try {
+    return { pending: pendingRequests(root, options), problem: null };
+  } catch (error) {
+    return { pending: [], problem: { file: toRel(root, layout(root).requests), message: cannotRead(error) } };
+  }
 }
 
 // ---- Decisions
@@ -373,7 +393,7 @@ function userName() {
 }
 
 function buildRecord(request, { code, action, reason, now }) {
-  const { feature, checkpoint, kind, covers, supersedes, until } = request;
+  const { feature, checkpoint, kind, covers, supersedes, until, changeType } = request;
   const record = {
     schema: 'ux/decision@1',
     decision: action === 'reject' ? 'reject' : kind,
@@ -387,6 +407,7 @@ function buildRecord(request, { code, action, reason, now }) {
   };
   if (action === 'reject') return { ...record, reason: reason.trim() };
   if (supersedes.length) record.supersedes = supersedes;
+  if (kind === 'waive') record.changeType = changeType;
   if (kind !== 'approve') return { ...record, reason: request.reason, expires: until };
   return isBlank(reason) ? record : { ...record, reason: reason.trim() };
 }
@@ -425,11 +446,12 @@ function describeOutcome(root, request, record, now) {
   const refused = record.decision === 'reject';
   const confirmed = {
     approve: `Approved: ${what}.`,
-    waive: `Waived until ${until}: ${what}. This is not an approval, and it ends earlier when something it covers changes.`,
+    waive: `Waived until ${until}: ${what}. This is not an approval, and it ends earlier when something it covers `
+      + 'or the type of work changes.',
     exception: `Exception until ${until}: ${feature} may go on, whatever changes. The missing checks are still owed.`,
   };
   const denied = kind === 'approve'
-    ? `Rejected: ${what}. Reason: ${cleanText(record.reason)}.`
+    ? `Rejected: ${what}. Reason: ${cleanText(record.reason).replace(/([^.!?])$/, '$1.')}`
     : `The ${NAMES[kind]} was refused: ${what} still has to pass.`;
   const overrides = record.supersedes ? ` This overrides ${record.supersedes.length} earlier rejection(s).` : '';
   const { status, missing } = statusOf(root, feature, now).checkpoints[checkpoint];
@@ -484,5 +506,5 @@ function decideByHuman(root, options) {
 
 module.exports = {
   NAMES, assertRequestable, assertWaivable, createRequest, decideByHuman, misuse, openRejections, openRequest,
-  pendingRequests, refusal,
+  pendingRequests, readPending, refusal,
 };

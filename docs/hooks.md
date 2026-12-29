@@ -21,25 +21,42 @@ exceptions: the hint on a prompt, and the answer to a typed approval.
 | `UserPromptSubmit` | On every prompt, in every folder | No | Nothing |
 | `UserPromptExpansion` | When someone types `/ux-superpowers:approve` or `/ux-superpowers:reject` | No | The decision and one line in the log. It also marks the code as used and removes the request |
 | `PreToolUse` | Before Claude edits a file or runs a shell command | **Yes** | Notes about the session |
-| `PostToolUse` | After Claude edited a file | No, the edit is done | The log of edits, notes about the session |
+| `PostToolUse` | After Claude edited a file | No, the edit is done | The log of edits, notes about the session and the file |
 | `SubagentStart` | When Claude starts a subagent | No | One line in the log |
+| `SubagentStop` | When a reviewer of this plugin ends | The reviewer has to go on, once | Notes about the session |
 | `PreCompact` | Before the context is compacted | No | Nothing |
 | `Stop` | When Claude ends its turn | In `block`: Claude has to go on, a few times | Notes about the session |
 
 The decision goes to `decisions/` in the folder of the feature, which you commit. Everything else goes to `.ux-superpowers/`,
-which git ignores. The files there are small, and nothing removes old ones. You can delete the folder. Then open approval
-requests are gone, and later reviews count as `unverified`, because nobody knows any more who wrote what.
+which git ignores. The files there are small, and nothing removes old ones. The log of edits has one file for each edited file
+in `events/files/`, so an edit reads only what was logged about its own file. You can delete the folder. Then open approval
+requests are gone, and later reviews count as `unverified`, because nobody knows any more who wrote what. After the next
+edit of an item, the log knows only its new author, and a review by an earlier one is not noticed. `unverified` also goes for a
+review of work that a damaged line of the log can be about, and of work that a session from before an update of the plugin
+edited in turns with a newer one.
+
+When something in `.ux-superpowers/events` cannot be read, `ux status` and `ux evidence` name it. This can be missing
+permission, or a file or a dead link in the place of a folder. Repair it, or move the folder away. Moving it away has the same
+effect as deleting it. Until then no review by an agent is recorded that needs to know who wrote the work.
 
 ## What each hook does
 
 ### SessionStart
 
 Gives Claude a short overview: features in progress, open critical findings, approval requests that wait for you, files that
-cannot be read, and the next command. It has at most 2,000 characters and is the same in every mode.
+cannot be read, and the next command. One line gives the order beside the other two frameworks: approved stories if there are any, then this
+plugin up to the handoff, then `superpowers:brainstorming` if it is installed. It has at most 2,000 characters and is the same in every mode.
+
+With the module `frontend`, one line of at most 500 characters names the framework of each client, with the installed versions of the
+framework, React and Vite. The hook only reads `package.json` files, the nearest folders first. It ends after 0.3 seconds or 5,000
+folders, and then the line says that a client may be missing. `ux stack` searches up to 30 seconds and 100,000 folders. There is no line
+when the whole project was searched, holds no client and no `package.json` is damaged.
 
 ### UserPromptSubmit
 
-When a prompt clearly asks for UI work, Claude gets one sentence that names the skill of this plugin.
+When a prompt clearly asks for UI work, Claude gets one sentence that names the kind of work and the skill of this plugin. That skill
+leads to the [playbook](architecture.md#playbooks) for it. The sentence also says that the skill describes when Product Superpowers and
+`superpowers:brainstorming` come, if they are installed.
 
 It recognizes only clearly worded requests, in English. On prompts it was not built on, it found 11 of 30 UI requests, and in
 another set with indirect wording 8 of 100. It gave 1 false alarm in 170 other prompts. So no hint does not mean that a prompt
@@ -89,26 +106,61 @@ For the file tools `Write`, `Edit` and `NotebookEdit`:
 
 UI files are those that `ui.include` in `config.json` names. The list starts empty, and then no UI file is checked.
 
-For shell commands, in `Bash`, `PowerShell` and `Monitor`:
+For shell commands, in `Bash`, `PowerShell` and `Monitor` (`hooks.json` does not name `Monitor`, because Claude Code gives its
+commands to the hooks for `Bash`):
 
 - `gh pr create`, `gh pr merge`, `gh release create` and `npm publish`, while a feature whose UI files Claude edited here is
-  not verified: a note in `warn`, refused in `block`.
+  not verified: a note in `warn`, refused in `block`. When a part of the log of edits cannot be read, or one
+  of its files has no readable line, this goes for every feature that is not verified. It also goes for a feature
+  with a file that cannot be read or is damaged, because nobody knows which UI files it claims. A log that does not exist
+  counts as "no edits".
 - A command that starts `claude` with a typed approval or rejection: refused in every mode.
 - A command that runs `hook.cjs` with `user-prompt-expansion`, the hook that records a typed approval: refused in every mode.
   To test that hook, run it in a terminal of your own.
 
-A note goes to Claude, not to you. A note about a UI file comes once per file and session. When an edit or command is refused,
-Claude gets the reason.
+When the folder of the features, or a file or folder in it, gives no permission to read, nobody knows which UI files it claims.
+Then an edit of a UI file that no other feature is known to claim is a note in `warn` and refused in `block`. A file with
+damaged content gives a note only, so that Claude can go on and repair it.
+
+A note goes to Claude, not to you. A note about a UI file comes once per file and session, or each time when
+`.ux-superpowers/sessions` cannot be written. When an edit or command is refused,
+Claude gets the reason. Its `Next:` line names the open approval request when there is one for the checkpoint that is missing.
 
 ### PostToolUse
 
 Writes down which agent changed which file and which items in it. `ux evidence` uses this to tell whether a reviewer also
 wrote the work. When an edit makes a check result out of date, Claude gets a note, also in `off`. When no component of the
-feature lists the file, the note gives the `ux evidence` command that names it, because `ux status` can miss that.
+feature lists the file, the note gives the `ux evidence` command that names it, because `ux status` can miss that. The note comes once
+per session for each result, and once per project for the same content of the file.
+
+When a component (`PCMP`) lists the file, Claude also gets the errors of a quick check in it, at most three with their lines, and how
+many more there are:
+
+- They are the same raw colors, secrets and unreadable files that `ux lint` reports as errors for this file.
+- **Foreign text sizes and typefaces are left out,** although `ux lint` calls them errors. To know them, it has to read the styles of the
+  whole project, which can take seconds. The note says so. Without another error there is no note about them.
+- It comes once for each content of the file, whoever edits it, in all sessions together. A new content with the same error gets a new note.
+- Doubtful results, the notes of `ux lint`, are left out. A component that only a bug fix lists has no errors about colors. When a
+  finished feature lists it too, they come, and the note says that only the own change is meant. It never asks for a design.
+- With the mode `off` there are no errors.
+- A rule whose quick check fails writes one line to stderr. The rest of the note comes all the same.
+- When many features list the same file, the hook starts on no further one after 2 seconds. `ux lint <feature>` always checks everything.
 
 ### SubagentStart
 
 Writes down that the agent exists. So `ux evidence` can tell a real reviewer from an invented name.
+
+### SubagentStop
+
+Looks at the last message of the reviewers `ux-reviewer`, `ux-qa` and `frontend-reviewer`. Its last line has to be `Verdict: pass`,
+`fail`, `blocked` or `not-verified`. If it is not, the reviewer is asked to send the complete result again with a verdict, because
+Claude gets only its last message. That happens once for each reviewer, in `warn` and in `block`. If the verdict is still
+missing, the result goes to Claude as it is.
+
+The hook does not judge the verdict and does not record it: Claude does that with `ux finding` and `ux evidence`.
+
+It stays silent **in auto mode**. There a subagent delivers its report through a tool, `SubagentHandback`. The documentation of
+Claude Code contradicts itself about whether this hook then gets the report, and our tests cannot start a subagent in that mode.
 
 ### PreCompact
 
@@ -124,6 +176,8 @@ session is not verified:
   times per feature and session. `retries.stopBlocks` changes this.
 
 It stays silent while an approval request waits for you. Claude can always end its turn by saying what is open.
+
+When the features folder cannot be read and Claude says that the work is done, you see one message for each session, also in `block`.
 
 ## What gets past the hooks
 
@@ -144,8 +198,10 @@ It stays silent while an approval request waits for you. Claude can always end i
 - **Changes in `.ux-superpowers/` through the shell.** They can fake a request, the log of edits or the number of stops.
 - **Claims that the work is done in unusual words**, or in another language than English.
 - **A session that was started above the project folder.** Edits are still checked. The overview at the start, the log of
-  subagents, `Stop` and the check of release commands do not find the project. A typed approval gets the answer that nothing
+  subagents, `SubagentStop`, `Stop` and the check of release commands do not find the project. A typed approval gets the answer that nothing
   was recorded.
+- **Folders that cannot be read above the features.** Without permission for `docs/ux-superpowers`, the hooks do not find the
+  project and say nothing. When only the folder of the features cannot be read, `Stop` tells you once.
 - **A hook that fails.** When `node` is missing, or the hook has an error or runs longer than 10 seconds, the action goes on.
   The reason is in the debug log of Claude Code (`claude --debug`). With a Node.js older than 22 it is the same, but Claude
   hears of it at the start of a session in a project, and as the answer to a typed approval.
@@ -169,7 +225,15 @@ These are medians, of 5 to 10 calls in the first column and 9 in the second. Sin
 and up to 1.7 seconds in the second. The largest project had 50 features. For the rows about UI files and `Stop`, all of them
 listed the same file, which is a worst case.
 
+The number of logged edits hardly matters. With 50,000 of them, `PostToolUse` took 0.1 to 0.2 seconds. The first edit of a
+file after an update from a version that kept one log for each day can take 0.1 to 0.2 seconds longer.
+
 About 40 ms of each call is the start of Node.js. Where there is no project, a hook takes about 50 to 65 ms.
+
+The line about the clients and the errors in a component came later. Measured against the version before them, both in turns: a
+session start took as long as before in a small project and 0.3 seconds longer in one with 12,000 folders. An edit of a component
+of 300 lines took 0.06 to 0.1 seconds longer, also in a feature with 200 components, and 1.1 seconds longer when 50 features list the
+file. In a real project with 52,000 files it took 0.25 seconds, 0.09 of them for the errors.
 
 ## How to turn them off
 

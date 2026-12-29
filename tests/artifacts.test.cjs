@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { loadFeature } = require('../scripts/lib/artifacts.cjs');
+const { loadFeature, loadProject } = require('../scripts/lib/artifacts.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
 const { makeFeature, makeNode, nodesFile } = require('./helpers.cjs');
 
@@ -103,6 +103,30 @@ test('a prototype file that is missing is named in invalid', (t) => {
   assert.equal(invalid.length, 1);
   assert.equal(invalid[0].file, `${dir}/design.json`);
   assert.match(invalid[0].message, /PROTO-pay-aaaa.*prototype\/pay\.html/);
+});
+
+test('a wireframe file is part of its node', (t) => {
+  const { own, load, write, addNodes, root, dir } = setup(t);
+  write('wireframes/pay.html', '<p>Pay</p>\n');
+  addNodes('screens.json', [makeNode('WIRE-pay-aaaa', ['SCR-pay-aaaa'], { files: ['wireframes/pay.html'] })]);
+  const before = own('WIRE-pay-aaaa');
+  write('wireframes/pay.html', '<p>Pay now</p>\n');
+  assert.notEqual(own('WIRE-pay-aaaa'), before);
+  fs.rmSync(path.join(root, 'wireframes/pay.html'));
+  const { invalid } = load();
+  assert.deepEqual(invalid.map(({ file }) => file), [`${dir}/screens.json`]);
+  assert.match(invalid[0].message, /WIRE-pay-aaaa.*wireframes\/pay\.html/);
+});
+
+test('the personality is loaded with every feature when there is one', (t) => {
+  const { root, load, write } = setup(t);
+  assert.equal(load().nodes.has('DOC-personality-root'), false);
+  write('docs/ux-superpowers/project/personality.md', '# Personality\n');
+  for (const { nodes, invalid } of [load(), loadProject(root)]) {
+    const { kind, data, scope, file } = nodes.get('DOC-personality-root');
+    assert.deepEqual([kind, data.kind, scope, file], ['DOC', 'personality', 'project', 'docs/ux-superpowers/project/personality.md']);
+    assert.deepEqual(invalid, []);
+  }
 });
 
 test('project nodes and the frontend architecture are loaded with every feature', (t) => {

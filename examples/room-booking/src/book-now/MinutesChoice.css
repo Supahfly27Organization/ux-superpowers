@@ -1,0 +1,78 @@
+.minutes {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 26rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.minutes-choice {
+  position: relative;
+  flex: 1 1 0;
+  min-width: fit-content; /* below each other when both labels do not fit, and never wider than the screen */
+  cursor: pointer;
+}
+
+.minutes-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.minutes-plate {
+  display: grid;
+  place-items: center;
+  min-height: var(--target);
+  padding: 0 0.75rem;
+  border: 2px solid var(--color-ink);
+  font: 700 var(--size-label)/1.1 var(--type-sign);
+  text-align: center;
+}
+
+.minutes-input:checked + .minutes-plate {
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+.minutes-input:focus-visible + .minutes-plate {
+  position: relative;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.minutes-input:disabled + .minutes-plate {
+  border-style: dashed;
+  cursor: default;
+}
+
+.minutes-input:disabled:not(:checked) + .minutes-plate {
+  color: var(--color-ink-soft);
+}
+
+/* High contrast themes replace the grounds. The chosen minutes stay recognizable. */
+@media (forced-colors: active) {
+  .minutes-input:checked + .minutes-plate {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+@media (min-height: 30rem) {
+  @container page (min-width: 44rem) {
+    .minutes {
+      flex: 0 1 20rem;
+    }
+
+    /* The question is in sight where there is room: 30 or 60 minutes is what gets booked, not a filter. */
+    .minutes .visually-hidden {
+      position: static;
+      width: auto;
+      height: auto;
+      padding: 0 0 0.5rem;
+      clip-path: none;
+      font-weight: 600;
+    }
+  }
+}

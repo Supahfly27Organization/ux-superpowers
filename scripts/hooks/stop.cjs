@@ -1,8 +1,9 @@
 'use strict';
 
 const { featureSlugs } = require('../lib/artifacts.cjs');
+const { uxCommand } = require('../lib/paths.cjs');
 const { pendingRequests } = require('../lib/requests.cjs');
-const { hasNote, takeTurn } = require('../lib/session.cjs');
+const { hasNote, isFirst, takeTurn } = require('../lib/session.cjs');
 const { describeUnverified, unverified } = require('./shared.cjs');
 
 // These recognize plain English claims only, and anything unclear counts as no claim: a missed
@@ -29,9 +30,26 @@ function claimsCompletion(message) {
   return text.split(/(?<=[.!?:])\s+|\n+/).some((sentence) => CLAIM.test(sentence) && !NOT_A_CLAIM.test(sentence));
 }
 
+/** The names of the features, or in `problem` why nobody can read them. */
+function readNames(root) {
+  try {
+    return { names: featureSlugs(root) };
+  } catch (error) {
+    if (!error.isUnreadable) throw error;
+    return { problem: error.message };
+  }
+}
+
 function handle({ session_id: session, last_assistant_message: message }, { root, config }) {
   if (config.enforcement === 'off' || !claimsCompletion(message)) return null;
-  const edited = featureSlugs(root).filter((name) => hasNote(root, session, `edited ${name}`));
+  const { names, problem } = readNames(root);
+  if (problem) {
+    // Only a person can repair it, so Claude has no reason to go on, also in "block".
+    return isFirst(root, session, 'stop unreadable') ? {
+      systemMessage: `UX Superpowers: ${problem}. Until then nobody knows whether this work is verified.\nNext: ${uxCommand('status')}`,
+    } : null;
+  }
+  const edited = names.filter((name) => hasNote(root, session, `edited ${name}`));
   // While a person has to decide, stopping is right.
   if (!edited.length || pendingRequests(root).length) return null;
 

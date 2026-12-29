@@ -34,3 +34,15 @@ test('an unknown name makes the config invalid, and the error names it and the a
     assert.deepEqual(config.approvals.neverWaive, []);
   }
 });
+
+test('a person signs the brief of a new product unless the config says otherwise', (t) => {
+  const approvals = (own) => {
+    const project = makeProject({ 'docs/ux-superpowers/config.json': { approvals: own } });
+    t.after(project.cleanup);
+    const { config, errors } = loadConfig(project.root);
+    return [config.approvals.brief, errors.length];
+  };
+  assert.deepEqual(approvals({}), ['human', 0]);
+  assert.deepEqual(approvals({ brief: 'agent' }), ['agent', 0]);
+  assert.deepEqual(approvals({ brief: 'computed' }), ['human', 1]);
+});

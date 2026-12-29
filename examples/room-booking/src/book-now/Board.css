@@ -1,0 +1,230 @@
+.board {
+  container: board / inline-size;
+}
+
+.board-floors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 0 2.5rem;
+  align-items: start;
+  padding-bottom: 2rem;
+}
+
+.board-floor {
+  display: grid;
+  grid-template-columns: minmax(3rem, max-content) minmax(0, 1fr);
+  border-top: 3px solid var(--color-ink);
+}
+
+.board-number {
+  padding: 0.6rem 0.35rem 0 0;
+  font: 700 var(--size-small)/1 var(--type-sign);
+}
+
+.board-number b {
+  display: block;
+  font-size: var(--size-floor);
+  line-height: 1;
+}
+
+.board-room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.625rem 0;
+}
+
+.board-room + .board-room {
+  border-top: 1px solid var(--color-line);
+}
+
+.board-text {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.board-name {
+  font: 700 var(--size-room)/1.1 var(--type-sign);
+  overflow-wrap: anywhere;
+}
+
+.board-facts {
+  color: var(--color-ink-soft);
+}
+
+.board-facts b {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.board-fact {
+  white-space: nowrap;
+}
+
+/* A narrow phone: each detail gets a line of its own. */
+@container board (max-width: 21.5rem) {
+  .board-comma {
+    display: none;
+  }
+
+  .board-fact {
+    display: block;
+    white-space: normal;
+  }
+}
+
+/* A very narrow phone. Also a usual one whose typeface is wide, as DejaVu Sans on Linux: the letter x tells, and without this each room would
+   get a third line. */
+@container board (max-width: 19rem) or ((min-width: 21.51rem) and (max-width: 41.5ex)) {
+  .board-floor {
+    grid-template-columns: minmax(2.75rem, max-content) minmax(0, 1fr);
+  }
+
+  .board-room {
+    column-gap: 0.5rem;
+  }
+
+  .board-facts {
+    font-size: var(--size-small);
+  }
+}
+
+/* Text twice as large: the floor gets a line of its own. */
+@container board (max-width: 12rem) {
+  .board-floor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board-number b {
+    display: inline;
+  }
+}
+
+/* What only a wide window shows */
+.board-empty {
+  display: none;
+}
+
+/* From 44rem the longest end time, the seats and a strip fit on one line with the name. Also on a phone on its side: there the floors would
+   stand beside and below each other otherwise. */
+@container page (min-width: 44rem) {
+  /* One room on each line, and the same fact of all rooms below each other. All floors and rooms share these columns, so that a column can
+     grow with its longest text in any typeface. */
+  .board-floors {
+    --floor: 4.5rem;
+    --strip: 1.1fr;
+    grid-template-columns: calc(var(--floor) - var(--space)) minmax(0, 1fr) minmax(9.5rem, min-content) minmax(5rem, min-content) minmax(0, var(--strip));
+    gap: 0 var(--space);
+    padding-bottom: var(--space);
+  }
+
+  .board-floor,
+  .board-floor ul,
+  .board-room {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
+
+  .board-floor ul {
+    grid-column-start: 2;
+    align-content: start; /* one room beside its number is not stretched */
+  }
+
+  .board-number {
+    margin-right: calc(-1 * var(--space));
+  }
+
+  /* "floor not known" stands in the place of the number. */
+  .board-number .visually-hidden {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .board-comma,
+  .board-no-floor {
+    display: none;
+  }
+
+  .board-room {
+    row-gap: 0;
+    column-gap: var(--space);
+    min-height: clamp(var(--row), calc((100svh - 13rem) / var(--rooms)), 6rem);
+    padding: 0.125rem 0;
+  }
+
+  .board-text,
+  .board-facts {
+    display: contents;
+  }
+
+  .board-until {
+    grid-column: 2;
+    color: var(--color-ink-soft);
+  }
+
+  .board-until b {
+    font-size: var(--size-label);
+  }
+
+  .board-seats {
+    grid-column: 3;
+    color: var(--color-ink-soft);
+  }
+}
+
+@media (min-height: 30rem) {
+  @container page (min-width: 44rem) {
+    /* While the list loads, and when no room is free: the lines stay. */
+    .board-empty {
+      display: block;
+      height: calc(5 * 6rem);
+      border-top: 3px solid var(--color-ink);
+      background: repeating-linear-gradient(transparent 0 calc(6rem - 1px), var(--color-line) calc(6rem - 1px) 6rem);
+    }
+
+    .no-room + .board-empty {
+      height: calc(4 * 6rem);
+      border-top: 1px solid var(--color-line);
+    }
+  }
+
+  @container page (min-width: 64rem) {
+    .board-floors {
+      padding-bottom: 0;
+    }
+
+    .frame-door .board-floor:first-child,
+    .board-empty:first-child {
+      border-top: 0;
+    }
+
+    .board-room {
+      min-height: clamp(var(--row), calc((100svh - 2.25rem) / var(--rooms)), 8rem);
+    }
+
+    .board-empty,
+    .no-room + .board-empty {
+      flex: 1;
+      height: auto;
+      min-height: 12rem;
+    }
+  }
+
+  /* From 75rem the names fit on one line in a larger size, and the strips get the rest. */
+  @container page (min-width: 75rem) {
+    .board-floors {
+      --floor: 5.5rem;
+      --strip: 1.4fr;
+    }
+
+    .board-name {
+      font-size: var(--size-title);
+    }
+  }
+}

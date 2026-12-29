@@ -1,8 +1,11 @@
 # Skill selection matrix
 
-What each of our 24 skills and 11 technology profiles is built from, why, and what we write ourselves. Checked on 2026-12-28.
+Which open-source skills we compared for our 24 skills and 11 technology profiles, which we chose, and what was built. Sources checked on
+2026-12-28, [what was built](#7-what-was-built) on 2026-12-29.
 
-> **Status: research complete, choices untested.** No upstream skill has been run yet, so a comparison test can still overturn any choice here.
+> **Status: the 24 skills and one profile (React with Vite) are built.** Sections 2 to 5 are the choices from before the build. "Adapt" there
+> means that we were ready to reuse text. We did not: every skill is written in our own words, and the sources gave methods only. No
+> upstream skill has been run, so nothing here says that ours is better than its source.
 
 **The short version**
 
@@ -10,7 +13,7 @@ What each of our 24 skills and 11 technology profiles is built from, why, and wh
 - The best sources for the UX half are **Intent** (structure, flows, states), **cuellarfr** (research, accessibility, state models) and **Impeccable** (critique, reading an existing design system).
 - The frontend half is mostly ours to write. Upstream gives us component patterns, security rules and framework guidance.
 - Four skills have no upstream base: `using-ux-superpowers`, `ux-blueprint`, `prototype-design` and `design-to-code`.
-- Of the 24 skills, 18 adapt upstream work, 2 are mostly our own and 4 are entirely our own. Of the 11 profiles, 10 adapt upstream work and 1 (WPF) is our own.
+- The plan was to adapt upstream work for 18 of the 24 skills and 10 of the 11 profiles. In the end no text was taken over, see [section 7](#7-what-was-built).
 - **No official app-development skill was found for WPF, SwiftUI or Avalonia.** SwiftUI and Avalonia start from community work that must be checked against the official docs.
 - Sources that need a third-party system are discarded, following [decision D1](../spec/decisions.md). That removes every Figma skill. Free tools that need a separate vendor download are not used either. See [section 4](#4-rejected-or-restricted-sources).
 
@@ -96,7 +99,9 @@ Stars are from GitHub on 2026-12-28.
 
 ## 2. Decisions for all 24 skills
 
-In the last column, **planned** means a paid comparison (C1 to C7) is designed but **not run**. Each needs budget approval. **Exempt** means a paid comparison would not settle anything, for the reason given.
+The choices from before the build. What each skill really took is in [section 7](#7-what-was-built).
+
+In the last column, **planned** means that a comparison (C1 to C7) was designed here, and none of them has a result. Of these, tasks and graders exist for C1 and C5, and for C8 below. Four pilot runs of C1 and C5 only tried the machinery and do not count, see the [results](../evals/results/README.md). **Exempt** means a comparison would not settle anything, for the reason given.
 
 ### UX and UI design
 
@@ -117,7 +122,7 @@ In the last column, **planned** means a paid comparison (C1 to C7) is designed b
 | ux-critique | Impeccable `critique` | Impeccable finish-reviewer agent; cuellarfr critique by fidelity; Designer Skills visual critique questions | Adapt | Finding schema with evidence, critique of wireframes and flows, check against the brief, synthesis outside the designer's context | **Planned (C1)**, not run |
 | accessibility-review | cuellarfr `accessibility-audit`, corrected | Intent `include`; Vercel web interface guidelines; axe-core and Playwright accessibility snapshots, both from the project | Adapt | Status per criterion (pass, fail, manual test needed, not tested), procedures for the five WCAG 2.2 A and AA criteria axe-core has no rule for, native checks | **Planned (C4)**, not run |
 | usability-testing | Intent `investigate` and `evaluate` | cuellarfr measures and templates; Designer Skills `test-scenario` | Adapt | "Simulated" label enforced by schema, separate files for real and simulated results | Exempt: honesty rule |
-| design-handoff | Anthropic `design-handoff` | designpowers component block; cuellarfr `design-ops` checklist | Adapt | Acceptance criteria per requirement, trace IDs, approval record, "decided" and "open" sections | Exempt: the value is our schema and tracing |
+| design-handoff (`ux-handoff` in this plugin) | Anthropic `design-handoff` | designpowers component block; cuellarfr `design-ops` checklist | Adapt | Acceptance criteria per requirement, trace IDs, approval record, "decided" and "open" sections | Exempt: the value is our schema and tracing |
 | ux-verification | Impeccable finish-reviewer and `audit`, with evidence from the project's own Playwright | Playwright `playwright-trace` and parts of `playwright-cli`; dotnet/skills `test-evidence` wording; method only from Next.js `next-dev-loop` and Microsoft `winui-ui-testing` | Adapt | Evidence format, gate evaluator, "not run" report when a tool is missing, baseline approval, comparison with the approved design, native adapters | Exempt: tools, tested on pages with planted defects |
 
 ### Frontend engineering
@@ -354,6 +359,8 @@ Serious candidates only, with the chosen base first where there is one. Sources 
 | Designer Skills: `prototyping-testing/skills/test-scenario/SKILL.md` | 3 | 3,821 | 4 | 3 | 5 | 5 | 5 | 3 | 5 | 3 | Method only |
 
 #### 16. design-handoff
+
+Called `ux-handoff` in this plugin.
 
 | Source | 1 Cov | 2 Stars | 3 Maint | 4 Method | 5 Lic | 6 Sec | 7 CC | 8 Auto | 9 Tokens | 10 Output | Use |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -618,6 +625,8 @@ The first three were named in the decision. The last three are the same kind of 
 
 For `THIRD_PARTY_NOTICES.md`. This is a reading of the license files, not legal advice.
 
+No text of these sources is in the plugin, so none of these actions is due now. They apply as soon as a passage is taken over. `tests/notices.test.cjs` checks the entries.
+
 | Source | What we must do |
 |---|---|
 | Every adapted source | Record the repository, commit, original path, our file and what we changed |
@@ -671,3 +680,51 @@ For `THIRD_PARTY_NOTICES.md`. This is a reading of the license files, not legal 
 | Vercel Web Design Guidelines for accessibility | A static check of UI code, not a WCAG audit. Its rules are now a pinned copy |
 | Vercel React Best Practices | A list of rules, not a way to measure. Use it only after measuring a problem |
 | Not listed | Add content-designer/ux-writing-skill |
+
+## 7. What was built
+
+Taken from the notes of each build. "Read" names what the authors opened, and "in part" what they did not read to the end. Everything under "Method that we use" is in our own words.
+
+A search on 2026-12-29, repeated when all skills were merged, compared our skills, agents, playbooks, commands, profiles, code, documentation, examples, tests and evaluation with the text files of all sources here that we have at hand. For Playwright and Angular these were only the skills. It looked for runs of 12 and 8 equal words, and in the skills, agents, playbooks and profiles also of 6. It found usual code and HTML, addresses, names of standards and short common phrases, and one piece of outside code: the random generator in `frontend-testing`, which is in the [notices](../THIRD_PARTY_NOTICES.md#mulberry32).
+
+### Skills
+
+| Skill | Read | Method that we use | Chosen base not used, and other differences |
+|---|---|---|---|
+| using-ux-superpowers | None noted | Our own rules | As planned |
+| ux-brief | Intent `strategize`; Impeccable `shape`; Product Superpowers `writing-prd`, `user-story-writing`, `product-discovery` and `pm-feedback-synthesis` (in part), for `references/import.md` | Say for each bet what would show that it is wrong. Few questions, each with a proposed answer. A small brief | |
+| ux-research | cuellarfr `ux-research` (in part); Designer Skills `qual-quant-triangulation` and `survey-design`; Anthropic `research-synthesis` and `user-research`; Intent `investigate` (in part) and `strategize`; Impeccable `shape` | One note for each observation with its source, before any group. Observation apart from interpretation. Counts instead of "most". What was not studied | |
+| ux-blueprint | Intent `specify` and `wireframe`; richhemsley3 `ux-flow-planner` | A table of screens | Intent `blueprint` and Designer Skills `service-blueprint` were not read |
+| information-architecture | Intent `organize`; Designer Skills `navigation-patterns`, `search-ux` and `information-architecture`; richhemsley3 `information-architect` | Areas from what people do. Labels that say what is behind them. Main, local and rare entries. What follows when nothing is found | Nothing from richhemsley3 |
+| user-flow-design | Intent `journey`; Designer Skills `user-flow-diagram`; richhemsley3 `ux-flow-planner`; cuellarfr `journey-mapping` (in part) | Several ways in, and coming back later. The usual way first. Mermaid from top to bottom | Nothing from cuellarfr |
+| interaction-design | Intent `fortify` and `include`; cuellarfr `interaction-design` (in part); Designer Skills `form-design` and `state-machine`; Impeccable `harden` | States that mix. Undo before asking | |
+| wireframe-design | Intent `wireframe`; Designer Skills `wireframe-spec` and `responsive-design`; richhemsley3 `wireframe-agent` | Structure before look. Notes that say why | |
+| ux-writing | content-designer `ux-writing-skill` (in full); Intent `localize` and `articulate`; Designer Skills `localization-design` and `ux-writing`; Impeccable `clarify`; Anthropic `ux-copy` | Parts of an error, and tone by situation. No promise of a cause that the system cannot know. Whole sentences, plural forms, room for longer languages | The "8 words = 100%" figures were left out |
+| design-system | Impeccable `document`; cuellarfr `design-systems` and `design-tokens` (in part); Anthropic `design-system`; Designer Skills `motion-system` | Search the code for tokens in an order, and overwrite nothing. States and variants of a component | The page `system.html` with the whole system is our own |
+| visual-design | Anthropic `frontend-design`; Impeccable `craft-floor`, `new-work` and `new-work-world`; Designer Skills `concept-selection` and `parallel-concepts` | One bold thing. Look at your own pictures. Say where and in what light people look at the screen (`craft-floor`). Inherit an established look. Know the usual looks of machines. Every direction must be able to win, and the choice is recorded | gstack `design-consultation` was not read |
+| prototype-design | None noted | Our own: the request, the return and the revisions of a design | |
+| ux-critique | Impeccable `critique`, finish reviewer and `audit`; cuellarfr `design-critique` (in part); Designer Skills `critique-screen`; Intent `evaluate` (in part) | A first look before the files. An element and a reason for each finding. Critique by fidelity | One reviewer, not two that work apart from each other. The comparison with earlier screens is our own |
+| accessibility-review | cuellarfr `accessibility-audit`; Intent `include` (in part); Anthropic `accessibility-review` | Automated and manual checks apart | The Vercel guidelines were not read for this skill. 44 pixels are not called an AA requirement, and there are no percentages of what automation finds. Of axe-core only rule IDs are named |
+| usability-testing | Intent `investigate` and `evaluate` (in part); cuellarfr `ux-research` (in part); Designer Skills `test-scenario` | Four questions of a walkthrough. A task names the goal and not the way | |
+| ux-handoff | None noted | Our own: criteria for each requirement, trace, questions left open | The planned base, Anthropic `design-handoff`, is not noted as read |
+| ux-verification | Impeccable finish reviewer and `audit`; Playwright `playwright-trace` and `playwright-cli`; dotnet/skills `test-evidence`; Next.js `next-dev-loop`; Microsoft `winui-ui-testing` | Open every picture. Compare state by state. Keep "checked", "not proven" and "not covered" apart | Web only. The adapters for native apps are not built |
+| frontend-architecture | vuejs-ai `vue-best-practices`; Angular `angular-developer` (in part) | Split by what changes together. Look at the version first | |
+| component-development | Vercel `composition-patterns` and web interface guidelines; Angular `angular-aria.md` (in part) | Switches that exclude each other become one named property. Children replace properties for each piece. The list of states was checked against the guidelines | Nothing from Angular |
+| design-to-code | Vercel `composition-patterns`; gstack `design-html` | One value for the state of a screen instead of several flags. Compare pictures, the most important states at three widths | The way to build from a design that came from outside is our own |
+| client-state-management | vuejs-ai `state-management.md`; ten rules of Vercel `react-best-practices` | The lightest place that fits. Compute instead of store | Nothing from Angular signals |
+| api-integration | Angular `http-client.md`; OpenAI `security-best-practices` (in part) | A type of an answer is only a claim. No status means no answer. Nothing secret in the bundle, no token in `localStorage` | |
+| frontend-performance | Vercel `react-best-practices`, about 16 rules (in part); web.dev, MDN and W3C on what is measured | The three limits of Core Web Vitals and their 75th percentile. Measure before and after | The Vercel rules were only compared. The Vue and Angular files were not read |
+| frontend-testing | Playwright `playwright-component-testing`; vuejs-ai `vue-testing-best-practices`; android `testing-setup` and Callstack `react-native-testing` (in part) | Nothing noted as taken. The sources mostly explain tools | The Angular file was not read. The random generator is outside code, see the notices |
+
+### Technology profiles
+
+| Profile | State | Built from |
+|---|---|---|
+| React, as `profiles/react-vite` | Built, for React with Vite | The documentation of React, Vite and Vitest, linked at each rule. Rules without a link are marked as ours. As a checklist: the list of rules of Vercel `react-best-practices` without the rules themselves, the file names of `composition-patterns`, and the start and the headings of the OpenAI rules for React |
+| The other ten in section 2 | Not built | |
+
+### Agents, playbooks and comparisons
+
+- The ten agents and the four playbooks name no source. They follow our own architecture and skills.
+- The order of work beside Superpowers and Product Superpowers was written after reading both. It names their skills and takes no text from them.
+- C1, C5 and C8 have tasks and graders in `evals/`, and so has a set of 60 short requests that asks if Claude finds the right skill. The set and the graders are our own. The other comparisons are not built.

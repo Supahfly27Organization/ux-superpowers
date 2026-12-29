@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-pxzn",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "COPY-book-ql2i",
+    "API-booking-6gge"
+  ],
+  "evidence": "Review before the merge, run in the app: the window has been open for ten minutes, Hazel has its next meeting at 14:45, and at 14:20 somebody books it for 30 minutes. The server says 409, because only 25 minutes are left. The plate says 'Hazel was already taken. Somebody else was faster.' Nobody took it. 'Nothing was booked' is true",
+  "recommendation": "Ask the server side what it answers in this case (question 9 in openapi.json). Then, after a 409, compare freeUntil with the minutes asked for, and name the next meeting in a text of its own, which has to be signed",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T19:01:16.754Z"
+}

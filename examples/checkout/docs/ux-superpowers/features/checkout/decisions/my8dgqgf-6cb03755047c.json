@@ -1,0 +1,39 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "checkout",
+  "checkpoint": "design",
+  "covers": {
+    "CMP-payform-e5tb": {
+      "own": "a97dc556ce5a0f7a1e1ff5d0d73230e23b1b75452e175e28f90f472686d0ef0b",
+      "deps": {
+        "SCR-pay-j6sc": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb",
+        "CMP-button-h3nd": "e93d63e48c72aab38ff79aa56d9ae345e7b6573a18a63b223c80906393091b23"
+      }
+    },
+    "CMP-receipt-q2gv": {
+      "own": "47be6a20541300daeea6b25cbb6d765e3cbe447cd4cc6b431a5f4009b6a1d4c2",
+      "deps": {
+        "SCR-receipt-w3pi": "260139b93b8043dd49028b3046b72ce60df744f85a0f4d4ce3c69edea79b0598"
+      }
+    },
+    "PROTO-pay-a4zr": {
+      "own": "ff108d237d73929bac7c09aa24807faa55a5dae26907fd3388d745a139c90407",
+      "deps": {
+        "SCR-pay-j6sc": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb"
+      }
+    },
+    "PROTO-receipt-u6hn": {
+      "own": "a571fb4b07a2f6eb8ad78d18aea042bd7bc7219635976236b3565a46b1d640f7",
+      "deps": {
+        "SCR-receipt-w3pi": "260139b93b8043dd49028b3046b72ce60df744f85a0f4d4ce3c69edea79b0598"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T07:15:54.735Z"
+}

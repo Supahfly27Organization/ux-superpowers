@@ -8,7 +8,42 @@
       "deps": [
         "US-pay-n2fo",
         "CMP-button-h3nd"
-      ]
+      ],
+      "states": {
+        "default": "The amount, the card number, the button \"Pay 24.00 EUR\", and the tickets with date, place and price",
+        "loading": "The button says \"Paying\" and cannot be pressed twice",
+        "empty": {
+          "notApplicable": "A buyer gets here only with tickets, so there is always an amount"
+        },
+        "error": "A missing card number is named at its field. A refused card: says that nothing was charged and why, and keeps the card number. No answer: says that nobody knows yet whether the card was charged, and has the button \"Check the payment\" in place of the card number and the button that pays",
+        "success": "Goes on to the receipt",
+        "disabled": {
+          "notApplicable": "The button always works. A missing card number is named after pressing it"
+        },
+        "permission-denied": {
+          "notApplicable": "Anyone can buy a ticket without an account"
+        },
+        "offline": "No connection when the button is pressed: says so, and that nothing was charged. If it is lost after that, the same as no answer",
+        "partial-data": {
+          "notApplicable": "The amount and the tickets come together"
+        },
+        "destructive-action": {
+          "notApplicable": "Nothing is deleted here"
+        }
+      },
+      "behavior": {
+        "focus": "A missing card number: on its field. Card refused, or no connection: on the message above the card number. No answer: on that message, because the button that pays is gone. After the check: on the message with the result, or on the heading of the receipt",
+        "keyboard": {
+          "notApplicable": "One field and one button in a form, which the browser handles"
+        },
+        "feedback": "The button says \"Paying\" at once and takes no second press. \"Check the payment\" says \"Checking\" in the same way. A message stays until the next try, and a screen reader reads it out",
+        "undo": "A payment cannot be taken back here. The button names the amount, so pressing it is the confirmation, and no second question follows",
+        "responsive": {
+          "narrow": "Most buyers. Amount, card number and button, and below them the tickets. The first screen shows three tickets, and more are scrolled to. The form comes first, because the keyboard of a phone covers the lower part",
+          "medium": "The form on the left, the same list of tickets on the right. Up to seven tickets stay in sight while the card number is typed",
+          "wide": "The tickets get the larger part: each in one line, with day, place and price in columns, so that a buyer can compare up to fifteen tickets without scrolling. The form stays as narrow as a card number needs"
+        }
+      }
     },
     {
       "id": "SCR-receipt-w3pi",
@@ -16,7 +51,42 @@
       "title": "Receipt screen",
       "deps": [
         "US-receipt-d7lu"
-      ]
+      ],
+      "states": {
+        "default": "The word \"Paid\", the amount, the number of tickets, and each ticket with date, place and price",
+        "loading": "Says that the payment went through and that the receipt is on its way",
+        "empty": {
+          "notApplicable": "There is no receipt without a payment"
+        },
+        "error": "Says that the payment went through and only the receipt cannot be shown. The button \"Try again\" loads it once more",
+        "success": "The same as default",
+        "disabled": {
+          "notApplicable": "The one button, \"Try again\" after an error, always works"
+        },
+        "permission-denied": "Says that the receipt belongs to another buyer",
+        "offline": "A receipt that is open stays. Otherwise the same as error",
+        "partial-data": {
+          "notApplicable": "The amount and the tickets come together"
+        },
+        "destructive-action": {
+          "notApplicable": "Nothing is deleted here"
+        }
+      },
+      "behavior": {
+        "focus": "On the heading \"Paid\" when the payment has gone through. After \"Try again\": on that heading, or on the message if it fails once more",
+        "keyboard": {
+          "notApplicable": "Nothing but text and, after an error, one button"
+        },
+        "feedback": "\"Paid\" is announced once. \"Try again\" says \"Loading\" and takes no second press",
+        "undo": {
+          "notApplicable": "The screen changes nothing"
+        },
+        "responsive": {
+          "narrow": "\"Paid\", the amount and the tickets, one below the other, so that a buyer can show it at the door",
+          "medium": "A column as wide as a printed receipt. A buyer reads it once and has nothing to compare or to do here",
+          "wide": "The column of a printed receipt on purpose, so that the page looks the same on paper. With more width, only the lines would get longer"
+        }
+      }
     }
   ]
 }

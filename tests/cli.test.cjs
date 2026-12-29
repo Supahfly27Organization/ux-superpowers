@@ -10,7 +10,7 @@ const { loadConfig } = require('../scripts/lib/config.cjs');
 const { coversFor, deriveFeature, deriveProject } = require('../scripts/lib/derive.cjs');
 const { appendEvent } = require('../scripts/lib/events.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
-const { readRecords } = require('../scripts/lib/records.cjs');
+const { readRecords, writeRecord } = require('../scripts/lib/records.cjs');
 const { createRequest, decideByHuman } = require('../scripts/lib/requests.cjs');
 const { makeProject, makeFeature, makeApprovedFeature, makeNode } = require('./helpers.cjs');
 
@@ -447,6 +447,46 @@ describe('ux', { concurrency: 8 }, () => {
     assert.deepEqual(records(feature, 'decisions', 'project'), []);
   });
 
+  it('approve is refused for a brief that a person rejected before the type changed', async (t) => {
+    for (const [from, first, to, second] of [
+      ['greenfield', 'brief', 'feature', 'structure'], ['feature', 'structure', 'greenfield', 'brief'],
+    ]) {
+      const feature = setup(t, { changeType: from });
+      feature.write(CONFIG, { schema: 'ux/config@1', approvals: { brief: 'agent', structure: 'agent' } });
+      feature.decide('checkout', first, { decision: 'reject', reason: 'Too vague' });
+      feature.edit('feature.json', (data) => { data.changeType = to; });
+      assertExit(await ux(feature.root, 'approve', 'checkout', second, '--by', 'lead'), 1, /was rejected \(Too vague\)/);
+      assert.equal(records(feature, 'decisions').length, 1);
+      const request = await ux(feature.root, 'request', 'checkout', second);
+      assertExit(request, 0, /Confirming overrides the earlier rejection[^]*Too vague/);
+    }
+  });
+
+  it('request tells an item that moved to another checkpoint from one that was removed', async (t) => {
+    const feature = setup(t);
+    feature.addNodes('requirements.json', [makeNode('US-gone-aaaa')]);
+    feature.passUpTo('structure');
+    feature.removeNode('requirements.json', 'US-gone-aaaa');
+    feature.edit('feature.json', (data) => { data.changeType = 'greenfield'; });
+    const { out } = await ux(feature.root, 'request', 'checkout', 'structure');
+    assert.match(out, /Removed since the last decision:\n  - US-gone-aaaa\n/);
+    assert.match(out, /No longer part of this checkpoint:\n  - DOC-brief-aaaa\n/);
+  });
+
+  it('status shows the brief as a checkpoint only for a new product', async (t) => {
+    const feature = setup(t);
+    feature.addFeature('shop', 'greenfield');
+    const [all, one, shop, json] = await Promise.all([
+      ux(feature.root, 'status'), ux(feature.root, 'status', 'checkout'), ux(feature.root, 'status', 'shop'),
+      ux(feature.root, 'status', 'checkout', '--json'),
+    ]);
+    assert.match(all.out, /^checkout \(feature\): structure /m);
+    assert.match(all.out, /^shop \(greenfield\): brief awaiting-approval, structure blocked/m);
+    assert.doesNotMatch(one.out, /^ +brief /m);
+    assert.match(shop.out, /^ +brief +awaiting-approval/m);
+    assert.equal(JSON.parse(json.out).checkpoints.brief.status, 'not-applicable');
+  });
+
   it('approve and the other commands accept only the exact name of a feature', async (t) => {
     const feature = setup(t);
     const before = fs.readdirSync(path.join(feature.root, feature.dir));
@@ -488,6 +528,30 @@ describe('ux', { concurrency: 8 }, () => {
     const record = records(feature, 'decisions').find(({ checkpoint }) => checkpoint === 'handoff');
     assert.deepEqual(record.approver, { type: 'agent', id: 'agent:lead', assurance: 'none' });
     assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.handoff.status, 'passed');
+  });
+
+  it('approve prints the errors of ux lint as request does, and still records the approval', async (t) => {
+    const feature = setup(t);
+    // A requirement without a criterion of its own. Once the handoff is signed like this, lint only has a note about it.
+    feature.addNodes('requirements.json', [makeNode('REQ-tip-aaaa')]);
+    feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa', 'REQ-tip-aaaa', 'CMP-button-aaaa'] });
+    feature.passUpTo('design');
+    const shown = /From "ux lint checkout", for information:\n  - trace: REQ-tip-aaaa in [^\n]*has no criterion of its own/;
+    assertExit(await ux(feature.root, 'request', 'checkout', 'handoff'), 0, shown);
+    const result = await ux(feature.root, 'approve', 'checkout', 'handoff', '--by', 'lead');
+    assertExit(result, 0, shown);
+    assert.match(result.out, /^Approved handoff of checkout as agent:lead\. The checkpoint is now passed\./);
+    const record = records(feature, 'decisions').find(({ checkpoint }) => checkpoint === 'handoff');
+    assert.deepEqual(record.covers, coversFor(feature.root, 'checkout', 'handoff'));
+    assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.handoff.status, 'passed');
+  });
+
+  it('approve says nothing about ux lint when it finds no error', async (t) => {
+    const { root } = setup(t, { make: () => makeProject() });
+    fs.cpSync(path.join(__dirname, '..', 'examples', 'checkout'), root, { recursive: true });
+    const result = await ux(root, 'approve', 'checkout', 'handoff', '--by', 'lead');
+    assertExit(result, 0, /^Approved handoff/);
+    assert.doesNotMatch(result.out, /ux lint/);
   });
 
   // ---- evidence
@@ -629,7 +693,7 @@ describe('ux', { concurrency: 8 }, () => {
     const unlogged = await review(feature, 'ux-critique', 'critic:c-2');
     logAuthors(feature, 'a-1');
     const [noId, emptyId] = await Promise.all([
-      review(feature, 'accessibility-design', 'critic'), review(feature, 'ux-verification', 'critic:'),
+      review(feature, 'accessibility-design', 'critic'), review(feature, 'frontend-review', 'critic:'),
     ]);
     for (const result of [unlogged, noId, emptyId]) assertExit(result, 0, /unverified/);
     const saved = records(feature, 'evidence');
@@ -652,6 +716,82 @@ describe('ux', { concurrency: 8 }, () => {
       feature.root, 'evidence', 'checkout', 'frontend-review', '--verdict', 'pass', '--source', 'src/*.css', '--by', 'r:b-2',
     );
     assertExit(result, 1, /b-2/);
+  });
+
+  // ---- failed reviews in a row
+
+  const RULE = 'skills/orchestration/using-ux-superpowers/references/review-rounds.md';
+  /** Records one result after the other. Returns for each the numbers of failed reviews that its output names. */
+  async function recordAll(feature, ...results) {
+    const counts = [];
+    for (const [check, verdict, id = '1'] of results) {
+      const more = check === 'engineering-tests' ? ['--source', 'src/*.css'] : [];
+      const result = await ux(feature.root, 'evidence', 'checkout', check, '--verdict', verdict, '--by', `r:${id}`, ...more);
+      assertExit(result, 0, new RegExp(`Recorded ${check} for checkout: ${verdict}`));
+      const lines = result.out.split('\n').filter((line) => line.includes('failed review'));
+      assert.ok(lines.length <= 1, result.out);
+      const [, count, named] = /^This is failed review (\d+) of ([a-z-]+) in a row\. Ask the person before another round/.exec(lines[0]) ?? [];
+      if (lines.length) {
+        assert.equal(named, check);
+        const [rule] = /\S.*review-rounds\.md/.exec(lines[0].split('The rule: ')[1]);
+        assert.ok(rule.endsWith(RULE) && fs.existsSync(rule), lines[0]);
+      }
+      counts.push(count ? Number(count) : null);
+    }
+    return counts;
+  }
+
+  it('the third failed review in a row says to ask the person, for each check alone, until a pass', async (t) => {
+    const [critique, access] = ['ux-critique', 'accessibility-design'];
+    const counts = await recordAll(
+      setup(t), [critique, 'fail'], [access, 'fail'], [critique, 'fail'], [access, 'pass'], [critique, 'fail'], [access, 'fail'],
+      [critique, 'fail'], [critique, 'pass'], [critique, 'fail'], [critique, 'fail'], [critique, 'fail'],
+    );
+    assert.deepEqual(counts, [null, null, null, null, 3, null, 4, null, null, null, 3]);
+  });
+
+  it('a review that was blocked or not verified neither counts nor starts the count again', async (t) => {
+    const counts = await recordAll(setup(t), ...['fail', 'blocked', 'fail', 'not-verified', 'blocked', 'fail', 'not-verified', 'fail']
+      .map((verdict) => ['ux-critique', verdict]));
+    assert.deepEqual(counts, [null, null, null, null, null, 3, null, 4]);
+  });
+
+  it('the tests that the author runs are no review and never say to ask the person', async (t) => {
+    const feature = setup(t);
+    feature.write('src/a.css', 'a {}');
+    const counts = await recordAll(feature, ...Array.from({ length: 4 }, () => ['engineering-tests', 'fail']));
+    assert.deepEqual(counts, [null, null, null, null]);
+  });
+
+  it('a result recorded again with the right ID of the agent counts once', async (t) => {
+    const feature = setup(t);
+    for (const id of ['c-1', 'c-2', 'c-3']) logAgent(feature, id);
+    const failed = (id) => ['ux-critique', 'fail', id];
+    // One without an ID, then a mistyped one. The last is a new review by another known agent.
+    assert.deepEqual(await recordAll(feature, failed(''), failed('c-1'), failed('c2'), failed('c-2')), [null, null, null, null]);
+    assert.deepEqual(await recordAll(feature, failed('c-3')), [3]);
+
+    // The content has changed between, so it is another review.
+    const changed = setup(t);
+    logAgent(changed, 'c-1');
+    await recordAll(changed, failed(''), failed(''));
+    changed.editNode('screens.json', 'SCR-pay-aaaa', { title: 'Pay now' });
+    assert.deepEqual(await recordAll(changed, failed('c-1')), [3]);
+  });
+
+  it('failed reviews are counted by their time, and what cannot be read is left out', async (t) => {
+    const feature = setup(t);
+    const at = (hours) => new Date(Date.now() + hours * 3_600_000).toISOString();
+    const folder = path.join(feature.root, feature.dir, 'evidence');
+    const add = (verdict, hours) => writeRecord(folder, {
+      schema: 'ux/evidence@1', check: 'ux-critique', feature: 'checkout', verdict, covers: {}, sources: {},
+      producer: { type: 'agent', id: '', role: 'r' }, at: at(hours),
+    });
+    // Written in another order than they happened, as after a merge. The clock of the last one is ahead.
+    for (const [verdict, hours] of [['fail', -1], ['fail', -2], ['pass', -3], ['fail', -4], ['pass', 1]]) add(verdict, hours);
+    feature.write(`${feature.dir}/evidence/aaaaaaaa-0123456789ab.json`, '{');
+    fs.mkdirSync(path.join(folder, 'aaaaaaaa-ba9876543210.json'));
+    assert.deepEqual(await recordAll(feature, ['ux-critique', 'fail']), [3]);
   });
 
   // ---- finding
@@ -702,6 +842,23 @@ describe('ux', { concurrency: 8 }, () => {
     assert.equal(records(feature, 'findings').length, 2);
   });
 
+  it('a major finding is left as it is only with the reason, which ends when it is fixed', async (t) => {
+    const feature = setup(t);
+    feature.find({ severity: 'major' });
+    const change = (...more) => ux(feature.root, 'finding', 'checkout', '--id', 'FND-focus-aaaa', ...more);
+    for (const more of [[], ['--reason', ' ']]) {
+      assertExit(await change('--status', 'wont-fix', ...more), 2, /--reason[^]*which person decided it/);
+    }
+    assertExit(await change('--status', 'fixed', '--reason', 'The owner'), 2, /--reason/);
+    assertExit(await ux(feature.root, 'finding', 'checkout', '--severity', 'minor', '--nodes', 'SCR-pay-aaaa', '--evidence', 'x',
+      '--recommendation', 'y', '--reason', 'z'), 2, /--reason/);
+    assert.equal(records(feature, 'findings').length, 1);
+    assertExit(await change('--status', 'wont-fix', '--reason', 'The owner of the shop: few people see it'), 0);
+    assertExit(await change('--status', 'fixed'), 0);
+    const reasons = Object.fromEntries(records(feature, 'findings').map(({ status, reason }) => [status, reason]));
+    assert.deepEqual(reasons, { open: undefined, 'wont-fix': 'The owner of the shop: few people see it', fixed: undefined });
+  });
+
   // ---- status
 
   it('status --json matches deriveFeature', async (t) => {
@@ -713,9 +870,11 @@ describe('ux', { concurrency: 8 }, () => {
     ]);
     const expected = JSON.parse(JSON.stringify(deriveFeature(feature.root, 'checkout')));
     const foundation = JSON.parse(JSON.stringify(deriveProject(feature.root)));
-    assert.deepEqual(JSON.parse(one.stdout), expected);
-    assert.deepEqual(JSON.parse(project.stdout), foundation);
-    assert.deepEqual(JSON.parse(all.stdout), { project: foundation, features: [expected] });
+    // Only a signature is left in both, so no skill helps.
+    const more = { findings: { open: [], left: [] }, skill: null, unwritten: [] };
+    assert.deepEqual(JSON.parse(one.stdout), { ...expected, ...more });
+    assert.deepEqual(JSON.parse(project.stdout), { ...foundation, ...more });
+    assert.deepEqual(JSON.parse(all.stdout), { project: { ...foundation, ...more }, features: [{ ...expected, ...more }] });
   });
 
   it('status names what is missing and the next command', async (t) => {

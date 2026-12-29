@@ -1,13 +1,77 @@
 'use strict';
 
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+/** Folders of this process that nobody has removed yet. */
+const leftover = new Set();
+/**
+ * Removes a folder. On Windows a process that is just ending, or a virus scanner, can hold it for a moment, so
+ * this tries for up to `patience` milliseconds. `maxRetries` of rmSync is no help: on Windows, Node 22 does not
+ * wait between the tries.
+ */
+function removeFolder(folder, patience = 5000) {
+  for (const end = Date.now() + patience; ;) {
+    try {
+      fs.rmSync(folder, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (!['EACCES', 'EBUSY', 'EPERM', 'ENOTEMPTY'].includes(error.code) || Date.now() >= end) throw error;
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  }
+}
+const HOUR = 3_600_000;
+
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code !== 'ESRCH';
+  }
+}
+
+/**
+ * Removes the folders of test processes that were killed: then no cleanup of theirs runs, also not the one
+ * at the exit. The name holds the process ID. The hour keeps a folder safe when that ID says nothing, as
+ * between two containers with one folder for temporary files.
+ */
+function removeAbandoned() {
+  for (const name of fs.readdirSync(os.tmpdir())) {
+    const pid = Number(/^ux test (\d+) /.exec(name)?.[1]);
+    const folder = path.join(os.tmpdir(), name);
+    try {
+      if (pid && !isRunning(pid) && Date.now() - fs.statSync(folder).mtimeMs > HOUR) removeFolder(folder, 0);
+    } catch { /* Another test process removes it at the same time, or it stays until the next run. */ }
+  }
+}
+
+function makeFolder() {
+  if (!process.listeners('exit').includes(removeLeftover)) {
+    process.on('exit', removeLeftover);
+    removeAbandoned();
+  }
+  // The native real path resolves the macOS /tmp symlink and Windows short names.
+  const folder = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), `ux test ${process.pid} `)));
+  leftover.add(folder);
+  return folder;
+}
+
+/** For a test that ended before it could register its cleanup. */
+function removeLeftover() {
+  for (const folder of leftover) {
+    try {
+      removeFolder(folder);
+    } catch { /* The next run removes it. */ }
+  }
+}
+
 /** A temporary project on disk. Strings are written as they are, objects as JSON. */
 function makeProject(files = {}) {
-  // The native real path resolves the macOS /tmp symlink and Windows short names.
-  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'ux test ')));
+  const root = makeFolder();
 
   const write = (rel, content) => {
     const file = path.join(root, rel);
@@ -16,7 +80,10 @@ function makeProject(files = {}) {
     fs.writeFileSync(file, isRaw ? content : JSON.stringify(content, null, 2) + '\n');
   };
   const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
-  const cleanup = () => fs.rmSync(root, { recursive: true, force: true });
+  const cleanup = () => {
+    removeFolder(root);
+    leftover.delete(root);
+  };
 
   for (const [rel, content] of Object.entries(files)) write(rel, content);
   return { root, write, read, cleanup };
@@ -36,12 +103,93 @@ async function quickest(run) {
   return Math.round(Math.min(...times));
 }
 
+/** The larger size is this many times the smaller one. At only twice the size, a busy computer hides the difference. */
+const GROWTH = 4;
+/** Between work that grows in proportion, which gives about 4, and with the square, which gives about 16. */
+const GROWTH_LIMIT = 8;
+/** The large size runs at least so often. */
+const RUNS = 3;
+/** Each size works for at least so long, because Windows counts in steps of 16 ms. When the growth is steep, `most` for the large one ends it. */
+const MEASURED_MS = { least: 200, most: 2000 };
+/** So often it is measured before a test fails, each time for twice as long. */
+const TRIES = 3;
+
+async function timeRun(run) {
+  const start = performance.now();
+  await run();
+  return performance.now() - start;
+}
+
+/** The time that the processor works for this process while `run` runs `count` times. Waiting for a processor is not in it. */
+async function workOf(run, count) {
+  const start = process.cpuUsage();
+  for (let i = 0; i < count; i += 1) await run();
+  const { user, system } = process.cpuUsage(start);
+  return (user + system) / 1000;
+}
+
+/**
+ * How many times more work four times the size is: `small` does it at size n, `large` at size 4n. The clock on the
+ * wall cannot tell on a busy computer, because a program can stand still for longer than it runs. The two take turns,
+ * and the small size runs four times as often, so what slows a processor down meets both alike.
+ */
+async function growth(small, large, { least, most }) {
+  let [one, other, runs] = [0, 0, 0];
+  for (let count = 1; runs < RUNS || other < least || (one < least && other < most); count *= 2) {
+    one += await workOf(small, GROWTH * count);
+    other += await workOf(large, count);
+    runs += count;
+  }
+  return { ratio: GROWTH * other / one, small: one / (GROWTH * runs), large: other / runs };
+}
+
+/**
+ * `runOf(n)` gives a function that does the work at size n. Passes when a run at `size` takes less than `limit` ms: well above
+ * what it takes on an idle computer, and below what a quadratic step takes. After three runs over it, the growth
+ * from a quarter of the size decides: see growth(). So a slow or busy computer alone makes no test fail.
+ */
+async function assertGrowsInProportion(t, what, runOf, size, limit) {
+  assert.ok(Number.isInteger(size / GROWTH), `${what}: the size is a number that can be divided by ${GROWTH}`);
+  const [small, large] = [runOf(size / GROWTH), runOf(size)];
+  let fastest = Infinity;
+  for (let i = 0; i < 3 && fastest >= limit; i += 1) fastest = Math.min(fastest, await timeRun(large));
+  t.diagnostic(`${what}: ${fastest.toFixed(2)} ms, limit ${limit} ms`);
+  if (fastest < limit) return;
+  let found = { ratio: Infinity };
+  for (let time = 1; time <= TRIES && found.ratio >= GROWTH_LIMIT; time += 1) {
+    found = await growth(small, large, { least: 2 ** (time - 1) * MEASURED_MS.least, most: MEASURED_MS.most });
+    if (found.large < limit) return;
+  }
+  const text = `${what}: over ${limit} ms, and ${found.small.toFixed(2)} ms grows to ${found.large.toFixed(2)} ms `
+    + `at ${GROWTH} times the size, ratio ${found.ratio.toFixed(2)}`;
+  t.diagnostic(text);
+  assert.ok(found.ratio < GROWTH_LIMIT, text);
+}
+
 const BASE = 'docs/ux-superpowers';
 const HUMAN = { type: 'human', id: 'sam', assurance: 'local-prompt' };
 const AGENT = { type: 'agent', id: 'agent:lead', assurance: 'none' };
 
 const folderOf = (owner) => (owner === 'project' ? `${BASE}/project` : `${BASE}/features/${owner}`);
-const makeNode = (id, deps = [], more = {}) => ({ id, kind: id.split('-')[0], title: id, deps, ...more });
+/** A screen has to say something about each of these states. */
+const ALL_STATES = {
+  default: 'The amount and the button Pay',
+  loading: 'The button is busy',
+  empty: { notApplicable: 'There is always an amount' },
+  error: 'Says that nothing was charged',
+  success: 'Goes on to the receipt',
+  disabled: { notApplicable: 'The button always works' },
+  'permission-denied': { notApplicable: 'Everyone may pay' },
+  offline: 'Says that there is no connection',
+  'partial-data': { notApplicable: 'The amount comes in one piece' },
+  'destructive-action': { notApplicable: 'Nothing is deleted' },
+};
+const STEPS = [{ id: 'open', kind: 'start', text: 'Open the cart', next: ['paid'] }, { id: 'paid', kind: 'end', text: 'See the receipt', next: [] }];
+/** A node whose kind is the first part of its ID. A screen comes with all its states, a flow with its steps. */
+function makeNode(id, deps = [], more = {}) {
+  const kind = id.split('-')[0];
+  return { id, kind, title: id, deps, ...(kind === 'SCR' && { states: ALL_STATES }), ...(kind === 'FLOW' && { steps: STEPS }), ...more };
+}
 const nodesFile = (...nodes) => ({ schema: 'ux/nodes@1', nodes });
 
 const projectFiles = () => ({
@@ -126,9 +274,14 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
   const removeNode = (name, id, owner = slug) =>
     edit(name, (data) => { data.nodes = data.nodes.filter((node) => node.id !== id); }, owner);
 
+  const typeOf = (owner) =>
+    (owner === 'project' ? 'project' : JSON.parse(read(`${folderOf(owner)}/feature.json`)).changeType);
+  /** The record as it is read back: a field that a test sets to undefined is not there. */
+  const plain = (record) => JSON.parse(JSON.stringify(record));
+
   /** Records a human approval of everything the checkpoint covers now. `extra` replaces fields. */
   const decide = (owner, checkpoint, extra = {}) =>
-    put(owner, 'decisions', {
+    put(owner, 'decisions', plain({
       schema: 'ux/decision@1',
       decision: 'approve',
       feature: owner,
@@ -136,8 +289,9 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
       covers: coversFor(root, owner, checkpoint),
       approver: HUMAN,
       at: nextTime(),
+      ...(extra.decision === 'waive' && { changeType: typeOf(owner) }),
       ...extra,
-    });
+    }));
 
   /** Records passing evidence for the current content. `extra` replaces fields. */
   const prove = (check, extra = {}, owner = slug) => {
@@ -179,6 +333,7 @@ function makeFeature({ slug = 'checkout', changeType = 'feature' } = {}) {
   const passUpTo = (last = 'verified', owner = slug) => {
     const steps = {
       foundation: () => decide('project', 'foundation'),
+      ...(typeOf(owner) === 'greenfield' && { brief: () => decide(owner, 'brief') }),
       structure: () => decide(owner, 'structure'),
       design: () => {
         prove('ux-critique', {}, owner);
@@ -208,11 +363,14 @@ function authorsOf(root, covers) {
   return unknown.length ? null : authors;
 }
 
-/** A feature whose four checkpoints are all passed. */
+/** A feature whose checkpoints are all passed. */
 function makeApprovedFeature(options) {
   const feature = makeFeature(options);
   feature.passUpTo('verified');
   return feature;
 }
 
-module.exports = { makeProject, quickest, authorsOf, makeFeature, makeApprovedFeature, makeNode, nodesFile, HUMAN, AGENT };
+module.exports = {
+  makeProject, removeFolder, quickest, assertGrowsInProportion, authorsOf, makeFeature, makeApprovedFeature, makeNode, nodesFile, ALL_STATES,
+  HUMAN, AGENT,
+};

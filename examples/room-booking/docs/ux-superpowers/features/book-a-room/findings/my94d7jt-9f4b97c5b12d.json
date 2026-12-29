@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-jc6g",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-slide-dn5g",
+    "AC-slot-tsle"
+  ],
+  "evidence": "frontend-reviewer, after the change for wide typefaces, only the tests: windows.spec.ts:110-127 measures the width of the button, not the green beside the plate. A plate that covers the whole button would pass",
+  "recommendation": "Also check that the button minus its plate grows with the free time",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T19:48:59.897Z"
+}

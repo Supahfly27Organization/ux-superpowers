@@ -1,10 +1,13 @@
 'use strict';
 
 const { PROJECT, loadFeature, loadProject } = require('../lib/artifacts.cjs');
-const { CHECKPOINTS, latest, openOtherFindings } = require('../lib/gates.cjs');
+const { CHECKPOINTS, latest, leftFindings, openOtherFindings } = require('../lib/gates.cjs');
 const { FILE_PREFIX } = require('../lib/events.cjs');
+const { findErrors } = require('../lib/lint.cjs');
 const { assertRequestable, assertWaivable, createRequest, openRejections, openRequest } = require('../lib/requests.cjs');
-const { bullets, describeFinding, describeNeed, describeWaits, isSettledByApproval, readFolder } = require('../lib/support.cjs');
+const {
+  LEFT_FINDINGS, bullets, describeFinding, describeLeftFinding, describeNeed, describeWaits, isSettledByApproval, readFolder,
+} = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 
 /** What each kind of request is, what happens to unmet needs, and what ends the decision. */
@@ -25,7 +28,7 @@ const KINDS = {
     rejections: 'Let through although a person or an agent rejected this same content:',
     unmet: 'Not met, and let through by this decision:',
     end: (until) => `It ends on ${until}, or earlier when something it covers is added, changed or removed, `
-      + 'or a new critical finding is recorded.',
+      + 'or a new critical finding is recorded, or the type of work changes.',
   },
   exception: {
     heading: 'EXCEPTION REQUEST. This is not an approval: the emergency may go out, and its checks are owed.',
@@ -91,17 +94,24 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
   const covered = Object.entries(covers).map(([id, value]) => describeCovered(nodes, id, value));
   const isEmpty = !covered.length && kind === 'waive';
   const idsOf = (name) => shown.needs.filter((need) => need.kind === name).map(({ id }) => cleanText(id));
+  /** The IDs that the checkpoint covered before, of nodes that exist or that do not. */
+  const goneIds = (exists) => shown.needs.filter((need) => need.kind === 'removed' && nodes.has(need.id) === exists)
+    .map(({ id }) => cleanText(id));
   const settled = kind === 'approve' ? shown.needs.filter((need) => need.kind === 'held' && isSettledByApproval(need)) : [];
+  const errors = findErrors(root, feature)(shown.needs);
 
   return [
     words.heading,
     `Checkpoint: ${checkpoint} of ${feature}`,
     ...(kind === 'approve' ? [] : [`Reason: ${cleanText(reason, 1000)}`]),
     words.end(until),
+    ...section('Open this page in a browser. It shows every token and every component:',
+      feature === PROJECT && nodes.has('DOC-system-root') ? [cleanText(nodes.get('DOC-system-root').file)] : []),
     ...section(words.covers, isEmpty ? ['nothing yet: it ends as soon as something is added'] : covered),
     ...section('New since the last decision:', newItems(covers, shown.needs).map((id) => cleanText(id))),
     ...section('Changed since the last decision:', idsOf('changed')),
-    ...section('Removed since the last decision:', idsOf('removed')),
+    ...section('Removed since the last decision:', goneIds(false)),
+    ...section('No longer part of this checkpoint:', goneIds(true)),
     ...section('Not changed, but depends on something that changed:', idsOf('suspect')),
     ...section('Approved before, waiting only for others in this list, and settled by this approval:',
       settled.map(({ id }) => cleanText(id))),
@@ -110,6 +120,8 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
     ...section('Reviews, as of now:', describeReviews(checkpoint, dataIn('evidence'))),
     ...section(words.findings, shown.findings.map(describeFinding)),
     ...section('Other open findings, as of now:', openOtherFindings(dataIn('findings')).map(describeFinding)),
+    ...section(LEFT_FINDINGS, leftFindings(dataIn('findings')).map(describeLeftFinding)),
+    ...(errors.length ? ['', ...errors] : []),
     ...section(words.unmet, describeUnmet(kind, shown.needs)),
     ...section('Still in the way, and this decision does not change it:',
       kind === 'approve' ? [] : shown.needs.filter((need) => need.kind === 'blocked').map(({ message }) => cleanText(message))),

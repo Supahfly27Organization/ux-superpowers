@@ -1,0 +1,40 @@
+{
+  "id": "c1.p1-radio.without.0",
+  "set": "c1",
+  "task": "p1-radio",
+  "side": "without",
+  "repeat": 0,
+  "name": "job-1a4ef600",
+  "isPilot": true,
+  "status": "done",
+  "tries": 1,
+  "attempts": [],
+  "given": "4251c96755b1ebcaf0da98211547d668c04aa827009aa600aa3cf1f7211ff9ed",
+  "kit": {
+    "hash": "32b2bc83b621efe04aef0744ee58380eab870f146e9edfbd29cccc157b1a8ee1",
+    "version": "0.1.0",
+    "commit": "92a3265"
+  },
+  "claudeCode": "2.1.358 (Claude Code)",
+  "preparedAt": "2026-12-29T14:04:46.618Z",
+  "usage": {
+    "input": 8,
+    "cacheWrite": 30551,
+    "cacheRead": 156344,
+    "output": 3703,
+    "new": 34262
+  },
+  "tokens": 34262,
+  "minutes": 0.5,
+  "model": "claude-sonnet-5-6",
+  "proof": "its steps",
+  "takenAt": "2026-12-29T14:05:46.106Z",
+  "changed": [
+    "critique.json"
+  ],
+  "added": [
+    "critique.json"
+  ],
+  "removed": [],
+  "leftOut": []
+}

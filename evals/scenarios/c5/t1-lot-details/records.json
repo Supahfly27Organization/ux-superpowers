@@ -1,0 +1,65 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "problem": "Who wants to know where a lot comes from or how it did in earlier tests has to look into a folder of paper.",
+  "people": "The curator and the gardener, at a desk or with a tablet at the shelf.",
+  "outcome": "Every question about one lot is answered on one page.",
+  "out": "Changing the facts of a lot.",
+  "requirement": "A person can see the facts of a lot and all its germination tests.",
+  "component": "LotDetails",
+  "file": "src/lots/LotDetails.tsx",
+  "wire": [
+    [
+      "h1",
+      "Crimson Runner Bean"
+    ],
+    [
+      "p",
+      "Lot L-104"
+    ],
+    [
+      "main",
+      "Record a test"
+    ],
+    [
+      "facts",
+      [
+        "Shelf",
+        "A2"
+      ],
+      [
+        "In store",
+        "340 g"
+      ],
+      [
+        "Origin",
+        "Upper Thornfield"
+      ],
+      [
+        "Harvested",
+        "18 September 2023"
+      ]
+    ],
+    [
+      "table",
+      "Germination tests",
+      [
+        "Date",
+        "Sown",
+        "Sprouted",
+        "Viability"
+      ],
+      [
+        "14 March 2026",
+        "50",
+        "37",
+        "74%"
+      ],
+      [
+        "2 February 2025",
+        "50",
+        "41",
+        "82%"
+      ]
+    ]
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "FND-app-check-olkv",
+  "severity": "minor",
+  "status": "wont-fix",
+  "nodes": [
+    "SCR-book-dtlc"
+  ],
+  "evidence": "FND-book-now-w5yc: ux-reviewer, design round 5: 'The connection is back.' stands on the large dark plate, which elsewhere means that something is not yours, with a blank area below. A press on Book lets the plate go at once, and the button moves up by its height",
+  "recommendation": "Keep the space, but in the quiet look of the ended sentence, and give it up only after the booking is answered",
+  "schema": "ux/finding@1",
+  "feature": "app-check",
+  "at": "2026-12-29T18:21:40.754Z",
+  "reason": "The person who asked for the app, 2026-12-29: Leave it as it is. The phone stays the way I signed it"
+}
