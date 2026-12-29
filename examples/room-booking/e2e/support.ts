@@ -211,6 +211,9 @@ export async function outlast(page: Page, plate: Locator) {
 /** The widest typefaces that a device may have. */
 export const wideFont = ':root { --type-text: Verdana, "DejaVu Sans"; --type-sign: Verdana, "DejaVu Sans" }';
 
+/** What the app gets on many computers with Linux, about a fifth wider than on Windows. Verdana and Arial are as wide. */
+export const linuxFont = ':root { --type-text: "DejaVu Sans", Verdana; --type-sign: "Liberation Sans", Arial }';
+
 export async function noViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);

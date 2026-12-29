@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-bnax",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-frame-6ofu"
+  ],
+  "evidence": "frontend-reviewer, after the change for wide typefaces, read in the CSS, not tried: Frame.css:29-34, a low laptop window (about 1090 x 500) with a booked line, a plate and a long list. The panel is sticky without a height limit and can be higher than the window. 'For how long?' and 'Check again' then stay below the window until the end of the list",
+  "recommendation": "Sticky only in a window that is high enough, or max-height: 100svh with overflow: auto",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T19:48:57.481Z"
+}

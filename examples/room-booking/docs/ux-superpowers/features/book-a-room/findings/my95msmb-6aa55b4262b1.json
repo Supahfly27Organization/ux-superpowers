@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-tvdh",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-slide-dn5g",
+    "PCMP-board-jt2t"
+  ],
+  "evidence": "Replaces FND-book-a-room-mqlu, whose range was too narrow. ux-qa and the review of the change for wide typefaces: Booking is wider than the button in some narrow windows, so a press on Book widens it and the rooms below move. Most from 377 to 394 px where both typefaces are wide (Verdana, probably a Linux with only DejaVu Sans): 43 px at 390 px, caused by that change. Also 24 px at 395 and 398 px and 21 px at 412 and 320 px there, and 24 px at 336 px with the typefaces of Windows, as before the change. With wide typefaces Book also stands only 1.5 px from the ridges before the press and seems to touch them",
+  "recommendation": "Give the button the width of its longer word from the start, at every width, and keep a gap before the ridges. Check in the phone test that no room moves after a press, also at 320, 336, 384 and 412 px and with wideFont",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T20:24:26.723Z"
+}
