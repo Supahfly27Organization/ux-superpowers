@@ -37,7 +37,7 @@ const CHECKPOINTS = {
   foundation: {
     appliesTo: ['project'],
     scope: 'project',
-    covers: { TOK: ['F0'], CMP: ['F0'], PCMP: ['F0'], API: ['F0'], architecture: ['F0'], personality: ['F0'] },
+    covers: { TOK: ['F0'], CMP: ['F0'], PCMP: ['F0'], API: ['F0'], architecture: ['F0'], personality: ['F0'], system: ['F0'] },
     needs: [],
   },
   // The brief of a new product is signed on its own. Elsewhere it is part of the structure.

@@ -3,11 +3,12 @@
 const { isUtf8 } = require('node:buffer');
 const fs = require('node:fs');
 const path = require('node:path');
-const { featureDir, loadFeature } = require('../lib/artifacts.cjs');
-const { samePath, toRel, uxCommand } = require('../lib/paths.cjs');
+const { PROJECT, featureDir, loadFeature, loadProject } = require('../lib/artifacts.cjs');
+const { layout, samePath, toRel, uxCommand } = require('../lib/paths.cjs');
 const { writeWhole } = require('../lib/records.cjs');
 const { NOTES, isGenerated, renderFlows, renderHandoff } = require('../lib/render.cjs');
 const { misuse, readFeature } = require('../lib/support.cjs');
+const { EMPTY_PLACE, newPage, putTokens } = require('../lib/system-page.cjs');
 
 const HANDOFF_KINDS = ['AC', 'PCMP', 'API'];
 
@@ -58,9 +59,8 @@ function replacePage(file, text) {
   writeWhole(file, text);
 }
 
-/** The nodes of the feature. Throws when a part of them is missing, because a page without them would be wrong. */
-function readNodes(root, slug) {
-  const { nodes, invalid, duplicates } = loadFeature(root, slug, { withProject: false });
+/** Throws when a part of the nodes is missing, because a page without them would be wrong. */
+function assertComplete({ nodes, invalid, duplicates }) {
   const list = [...nodes.values()];
   // A file with nodes in it was read. What else is wrong with it does not change the pages.
   const broken = invalid.filter(({ file }) => file.endsWith('.json') && !list.some((node) => node.file === file));
@@ -68,11 +68,42 @@ function readNodes(root, slug) {
     ...broken.map(({ file, message }) => `${file}: ${message}`), ...[...duplicates.keys()].map((id) => `${id} is defined more than once`),
   ];
   if (problems.length) throw misuse(`Nothing was written. Repair this first: ${problems.join('; ')}`);
-  return list.map(({ data }) => data);
 }
 
-/** `ux render`: writes flows.md and handoff.md. The exit code is 1 when one of them could not be written. */
+/** The nodes of the feature as they stand in its files. */
+function readNodes(root, slug) {
+  const loaded = loadFeature(root, slug, { withProject: false });
+  assertComplete(loaded);
+  return [...loaded.nodes.values()].map(({ data }) => data);
+}
+
+/** Writes the tokens into system.html, and makes that page if there is none. What a person wrote on it stays. */
+function renderSystem(root) {
+  const loaded = loadProject(root);
+  assertComplete(loaded);
+  const file = path.join(layout(root).project, 'system.html');
+  const name = toRel(root, file);
+  if (![...loaded.nodes.values()].some(({ kind }) => kind === 'TOK')) return [`There is no TOK node, so ${name} was not written. Write tokens.json first`];
+  const next = `See what the page does not show yet: ${uxCommand('lint project')}`;
+  try {
+    const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+    if (stat && !stat.isFile()) return { lines: [`${name} is not a plain file. Move it away`], exitCode: 1 };
+    const text = stat ? fs.readFileSync(file, 'utf8') : null;
+    const page = text === null ? newPage(loaded.nodes) : putTokens(text, loaded.nodes);
+    if (page === null) {
+      return { lines: [`${name} has no place for the tokens, so it was left as it is. Add these two lines once, before the components:`, EMPTY_PLACE], exitCode: 1 };
+    }
+    if (page === text) return [`${name} is up to date`, next];
+    replacePage(file, page);
+    return [`Wrote ${name}`, next];
+  } catch (error) {
+    return { lines: [explainFileError(error, `${name} could not be written`, PROJECT)], exitCode: 1 };
+  }
+}
+
+/** `ux render`: writes flows.md and handoff.md, or system.html for the project. The exit code is 1 when one of them could not be written. */
 function renderCommand({ root, args: [slug] }) {
+  if (slug === PROJECT) return renderSystem(root);
   const { documents } = readFeature(root, slug);
   const dir = featureDir(root, slug);
   const nodes = readNodes(root, slug);

@@ -186,4 +186,4 @@ function check(context) {
   ];
 }
 
-module.exports = { rule: 'components', check };
+module.exports = { rule: 'components', check, colorProblems, spacingProblem, spacingValues };

@@ -16,6 +16,8 @@ const ARCHITECTURE_FILE = 'frontend-architecture.md';
 const PROJECT_DOCUMENTS = {
   [ARCHITECTURE_FILE]: { id: 'DOC-frontend-architecture-root', kind: 'architecture', deps: [] },
   'personality.md': { id: 'DOC-personality-root', kind: 'personality', deps: [] },
+  // The page that shows every token and component. It loads no other file, so its hash is that of all that people see.
+  'system.html': { id: 'DOC-system-root', kind: 'system', deps: [] },
 };
 
 const EDITORIAL = new Set(
