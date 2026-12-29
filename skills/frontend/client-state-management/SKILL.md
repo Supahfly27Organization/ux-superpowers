@@ -57,5 +57,6 @@ Main session: `ux lint <feature>`. Requests, their types and time limits belong 
 
 ## Stop when
 
-- The design does not say what people see while a change waits, fails or stays unknown. That goes back to the handoff.
+- The design does not say what people see while a change waits, fails or stays unknown. The gap goes back to `prototype-design`. A bug fix takes it to
+  the person.
 - The server cannot tell what it has stored, so nobody could find out. Name the request that is missing.

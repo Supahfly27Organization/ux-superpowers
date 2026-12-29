@@ -47,7 +47,9 @@ async function move(song: Song, place: number) {
   if (answer.is === 'refused') setTrouble({ is: 'refused', song });
   if (answer.is === 'unknown') {
     setTrouble({ is: 'unknown', song });
-    const isThere = (await readAgain())?.some((one) => one.id === song.id && one.place === place);
+    const list = await readAgain();
+    if (!list) return; // Still unknown. Each later list looks again.
+    const isThere = list.some((one) => one.id === song.id && one.place === place);
     setTrouble(isThere ? undefined : { is: 'not-moved', song });
   }
 }
@@ -57,6 +59,7 @@ async function move(song: Song, place: number) {
 |---|---|
 | Refused | "Ave verum" is back in its old place: the programme is printed already |
 | No answer | We do not know if "Ave verum" was moved. Asking the server |
+| No answer, and the list cannot be read | The same, until a list comes |
 | No answer, then a list with the new place | Nothing. The move counts |
 | No answer, then a list with the old place | "Ave verum" was not moved. It is back in its old place |
 
