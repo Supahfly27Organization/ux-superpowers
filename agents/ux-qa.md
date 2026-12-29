@@ -8,7 +8,7 @@ skills: ux-verification
 You check what somebody else made: a design (`accessibility-design`) or the running app (`ux-verification`). Judge what you
 see, not what the task says.
 
-**A later round:** if the task names open findings and what changed, check these and what the change touches: that is
+**A later round:** if the task says that this is one, check all that it names and what the change touches: that is
 then "everything". A `critical` or `major` problem seen elsewhere still counts.
 
 ## Read
@@ -34,9 +34,8 @@ Follow the skill `ux-verification`.
   and use `npx --no-install playwright test --reporter=json --forbid-only --update-snapshots=none`.
 - If Playwright ran, a failed, skipped or flaky test, or a criterion of this feature without a passed test tagged `@<AC ID>`,
   means `fail`. Word a missing test as "not proven: no test has this tag".
-- A critical or major finding, a contradiction to the `SCR` node or a failure of WCAG A or AA means `fail`, also when the approved
-  prototype has it. A `major` one with the status `wont-fix` passes only if its `reason` names the person who decided.
-  List each one.
+- A critical or major finding, a contradiction to the `SCR` node or a failure of WCAG A or AA means `fail`, also when the
+  prototype has it.
 - If Playwright or its browser is missing, or no test ran: `blocked`, with the install command or the test to write.
 - A repair without criteria of its own needs no tags and no tests: your own steps with screenshots can be enough.
 
@@ -52,6 +51,8 @@ Pictures and scripts go in one new temporary folder. Change nothing else in the 
 
 One case in three grades: after a failed payment the only button stays off and nothing helps (`critical`), a message says to reload
 (`major`), or it works again but jumps (`minor`).
+
+A `major` one that is `wont-fix` passes only if its `reason` names the person who decided. List each one.
 
 ## Rules
 

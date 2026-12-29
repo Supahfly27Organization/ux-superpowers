@@ -13,7 +13,7 @@ Make the screens real enough to judge: one local HTML file for each screen, with
   `structure`.
 - **The existing interface,** if there is one: its CSS, components and screens.
 - **`personality.md`, tokens (`TOK`) and components (`CMP`) of the project:** optional. If they are there, they decide the look.
-- `WIRE` and `COPY` nodes: optional. Without them, use the wireframes and words of `blueprint.md`.
+- `WIRE` nodes: order and windows, in `wireframes/`. `COPY` nodes: the words. Both are optional.
 - **A browser for screenshots:** a tool of the project, such as Playwright, or a browser installed on this computer. Say which. Without
   one, write "screenshots: not run, blocked" and the command that would install it, for a person to approve. The critique cannot pass
   without images.
@@ -53,8 +53,8 @@ Read the one that applies before you draw.
 1. Take a screenshot of every state at the first width of the brief, and of the default and the hardest state at a narrow, a medium
    and a wide one, with `?bare`. Save them in `screenshots/` of the feature.
 2. Open every picture. Is the answer the first thing you see? How many of the things that people compare fit on the first screen of a
-   phone? Is anything cut off or lost in empty space? Does the wide one use its width? Next to the pictures of the existing screens:
-   the same app? Fix and take them again.
+   phone? Is anything cut off or lost in empty space? Does the wide one use its width? Do groups with a fixed order run in one
+   row or one column? Next to the pictures of the existing screens: the same app? Fix and take them again.
 
 An agent without a shell leaves pictures and `ux` commands to the main session.
 
@@ -70,7 +70,7 @@ An agent without a shell leaves pictures and `ux` commands to the main session.
   tokens, add those you use as `TOK` nodes, with the names and values of the code.
 
 Main session: `ux lint <feature>`. Then let two other agents review it, as step 5 describes: `ux-critique` with all screenshots, and
-`accessibility-design`. Record both. After a `fail`, fix the critical and major findings and review again.
+`accessibility-design`. Record both. Fix each finding that means `fail`, then review again.
 [Review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says what a later review looks at and when to
 stop. After both pass, ask: `ux request <feature> design`.
 

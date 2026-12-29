@@ -64,6 +64,7 @@ test('the examples are what their READMEs say: everything passed', () => {
  */
 const EXPECTED = [
   ['copy', /has \{.* and no note/, 22],
+  ['wireframes', /has no wireframe/, 1],
 ];
 
 // Whoever adds a rule that the example breaks extends the example.
@@ -151,6 +152,14 @@ test('editing one source file puts only the checks of the code out of date', (t)
   assert.deepEqual(result.checkpoints.verified.needs.map(({ id }) => id),
     ['engineering-tests', 'frontend-review', 'ux-verification']);
   assert.ok(Object.values(result.nodes).every((state) => state === 'approved'));
+});
+
+test('the code of the checkout example escapes the texts of a ticket', async () => {
+  // As a data address, because the example has no package.json that says that its files are modules.
+  const { ticketList } = await import(`data:text/javascript,${encodeURIComponent(read(path.join(EXAMPLE, 'src/checkout/tickets.js')))}`);
+  const html = ticketList([{ name: '<img src=x onerror="a()">', when: "8 o'clock", place: 'Row 7 & 8', cents: 1400 }]);
+  assert.deepEqual(html.match(/<\/?\w+/g), ['<ul', '<li', ...Array(4).fill(['<span', '</span']).flat(), '</li', '</ul']);
+  for (const text of ['&#60;img src=x onerror=&#34;a()&#34;&#62;', '8 o&#39;clock', 'Row 7 &#38; 8', '14.00 EUR']) assert.ok(html.includes(text), text);
 });
 
 // Only the places where a user name can get in: who signed or produced a record, and paths. The name itself may be an

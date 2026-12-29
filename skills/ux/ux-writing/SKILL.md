@@ -9,7 +9,7 @@ Write every word that a screen shows or reads out, in the voice of the product, 
 
 ## Needs
 
-- **`SCR` nodes with their states:** required. Without them, stop and name the skill `ux-blueprint`. In an audit the main session adds
+- **`SCR` nodes with their states:** required. Without the nodes, stop and name `ux-blueprint`, without states `interaction-design`. In an audit the main session adds
   them by hand.
 - **`personality.md`:** optional. It decides the voice. Without it, take the voice from the existing interface, or in a new product from
   the brief, and say so.

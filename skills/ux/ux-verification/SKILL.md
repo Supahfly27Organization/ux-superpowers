@@ -21,9 +21,10 @@ Find out whether the running app is what was approved. Someone who made neither 
 ### Main session: start the review
 
 Start the agent `ux-superpowers:ux-qa` with the name of the feature, the check `ux-verification`, the address or start command and the
-changed files. For a repair, add the behavior that is expected. In a later round, add the open findings and what changed:
-[review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says how, and when to stop. Say nothing about
-how good the result is.
+changed files. For a repair, add the behavior that is expected. In a later round, say that it is one and add the findings of the
+last review, also those recorded as `fixed`, what changed since, and what it did not cover:
+[review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says when to stop. Say nothing about how good
+the result is.
 
 ### Reviewer: check
 
@@ -66,14 +67,13 @@ ones left as they are.
 ## Done when
 
 - Every criterion has a passed, tagged test, or is named as not proven.
-- Every state was seen in the app next to the prototype, at three widths, or is named as not covered. In a later round: every open
-  finding, and each state that the change touches.
+- Every state was seen in the app next to the prototype, at three widths, or is named as not covered. In a later round: all
+  that the task names, and each state that the change touches.
 - Every finding names the place, the state and what the person sees.
 
 ## Stop when
 
 - The app does not start, or shows another version than the changed files.
 - A tool is missing. Finish what works without it.
-- The design itself is wrong. Report it as a finding on the design. Only a `minor` flaw that the approved prototype has too is no
-  reason for a `fail`. A critical or major one is, also when the prototype has it. The one exception is a major one with the status
-  `wont-fix` whose reason names the person who decided.
+- The design itself is wrong. Report it as a finding on the design. The agent file says what means `fail`, also when the
+  approved prototype has the flaw too. Any other `minor` flaw is no reason for one.
