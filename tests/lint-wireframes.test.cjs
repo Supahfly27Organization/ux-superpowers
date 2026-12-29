@@ -213,6 +213,26 @@ test('an empty text, an empty reason, an unknown name or another form is an erro
   }
 });
 
+test('a reason is given for each width, and no message offers one for all of them', (t) => {
+  const f = setup(t);
+  const reason = { notApplicable: 'Phone first' };
+  f.setBehavior({ ...BEHAVIOR, responsive: reason });
+  const { message } = f.only();
+  assert.match(message, /"behavior\.responsive".*one reason for all.*narrow, medium, wide.*of its own/);
+  assert.match(message, /content or the task/);
+
+  // What a message about the whole behavior offers has to be accepted.
+  const { responsive, ...others } = BEHAVIOR;
+  for (const behavior of [others, { responsive }, {}, 'Fine']) {
+    f.setBehavior(behavior);
+    const said = f.only().message;
+    if (behavior.responsive) assert.doesNotMatch(said, /"responsive"/);
+    else assert.match(said, /"responsive" is an object with a text or a reason for each of narrow, medium, wide/);
+  }
+  f.setBehavior({ ...BEHAVIOR, responsive: { narrow: reason, medium: BEHAVIOR.responsive.medium, wide: BEHAVIOR.responsive.wide } });
+  assert.deepEqual(f.found(), []);
+});
+
 test('"the same, wider" does not say what the room is for', (t) => {
   const f = setup(t);
   const { responsive } = BEHAVIOR;
