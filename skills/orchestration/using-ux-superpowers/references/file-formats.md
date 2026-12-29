@@ -732,7 +732,8 @@ ux request reorder handoff
 
 After the code is written, record three checks. The author may run `engineering-tests`. The other two need another agent:
 `frontend-review` (code quality), by `ux-superpowers:frontend-reviewer`, and `ux-verification` (the running app against the approved
-design), by `ux-superpowers:ux-qa`. What to give them, and what to do with their result, is in step 5 under "Reviews".
+design), by `ux-superpowers:ux-qa`. What to give them, and what to do with their result, is in step 5 under "Reviews". After a
+`fail` of either, go on with [recording the result](../../../ux/ux-verification/references/recording.md).
 
 ```bash
 ux evidence reorder engineering-tests --verdict pass --by developer
