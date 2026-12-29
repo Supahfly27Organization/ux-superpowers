@@ -393,6 +393,10 @@ describe('what the second walk through the booking example taught', () => {
     assert.match(textOf('skills/orchestration/using-ux-superpowers/references/file-formats.md'), /Settle first every open question whose answer would change a state or a text/);
     assert.match(textOf('skills/orchestration/using-ux-superpowers/references/file-formats.md'), /the code for `structure` before the one for `foundation`/);
   });
+
+  it('an ID that is right can be unknown, when no hook ran in the session', () => {
+    assert.match(textOf('skills/orchestration/using-ux-superpowers/references/file-formats.md'), /unknown although it is right: no hook ran in this session/);
+  });
 });
 
 describe('the skill standard', () => {

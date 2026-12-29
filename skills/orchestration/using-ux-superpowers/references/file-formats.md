@@ -587,8 +587,8 @@ delete an older one: the newest counts. The skills `accessibility-review` and `u
 - `--by` is a role of your choice and the ID of the agent that did the review. An agent that wrote part of the content is
   refused. If you do not know the ID, give the role alone. Never make one up.
 - The output also says if the independence of the reviewer is `verified`. That needs the real ID of the agent that did the review.
-  If it says `unverified` because the ID is missing or unknown, correct the ID and record the check again. Any other reason needs
-  no action. An `unverified` review still counts.
+  If it says `unverified` because the ID is missing or unknown, correct the ID and record the check again. It can also be
+  unknown although it is right: no hook ran in this session, so nobody noted the agents. That and any other reason needs no action. An `unverified` review still counts.
 - `--report <path>` adds a written report.
 - After the third `fail` of a review in a row the output says so. Then ask the person before another round, as
   [when to stop reviewing](review-rounds.md) says.
