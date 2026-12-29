@@ -37,7 +37,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts, 12 look and design system, 13 Claude Design and wide prototypes (tried with the owner in their Claude account on 2026-12-29: 24 of 24 pictures came back, a comment approves nothing). In progress: 14 reviews and usability |
 | Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests, 18 tests. In review: 20 performance and hooks. In progress: 19 from design to code |
 | Core | 21 | Done and reviewed. The CI check ran on GitHub: an approved change passed, an unapproved one was stopped |
-| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 done and reviewed, 28 waits for 14 and 19 |
+| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 done and reviewed, 28 in progress |
 | Last | 26 the example with a wide layout | Waits for the tracks |
 
 Progress, review results and rulings are in the local ledger
