@@ -24,12 +24,13 @@ Find out what this product should feel like, show it in three directions, and re
 Write three traits, each as "is, is not". Take from liked products what they do, never how they look. No two
 could be mixed up. Each would be wrong for a bland page, and for some other good product. Each must show in at least three of these: type,
 color, shape, density, motion, imagery, wording, behavior. For each, write its sign, seen in a still picture within five seconds:
-"the date is four times as large as the rest". Write which other word that sign could be read as. If that is likely, choose another. A trait that no picture can show goes.
+"the date is four times as large as the rest". A trait that no picture can show goes.
 
 ### 2. Three ideas that carry the traits
 
-Read [three directions](references/directions.md). Collect ideas from three places. From each, take the one whose **largest thing on the
-screen carries at least two traits by itself**. If none does, look for another idea. Then fill in the table there, before any HTML.
+Read [three directions](references/directions.md). Collect ideas from three places. Keep those whose largest thing the person **knows
+at once, without a key**, and that show what to do next. From each place, take the one that carries most of the traits. Then fill in
+the table there, before any HTML.
 
 ### 3. Build each one
 
@@ -44,14 +45,16 @@ screen carries at least two traits by itself**. If none does, look for another i
 
 1. Go through "Craft" in the reference with every picture, and correct. Then put the three side by side, small and gray. If
    two look alike, replace one idea, not its colors.
-2. The main session gives a new agent only the pictures, without names, traits or this skill. It asks: which three words describe each as
-   a person, what do you remember, what is the worst fault, is the wide window only the narrow one made wider?
-3. Compare the words with the traits. A word from the side "is not" counts as missing. Below two, change the largest thing or what drowns
-   it, not the details. Redraw a wide window that is only wider. Correct once, and ask another agent.
+2. The main session gives a new agent only the pictures and who uses the screen, without names, traits or this skill. It asks: what
+   would you do first in each, what did you have to work out, which would you rather work with and why, what is the worst fault, is
+   the wide window only the narrow one made wider?
+3. Where the stranger had to work something out, or would begin at the wrong place, change the largest thing or what drowns it, not
+   the details. Redraw a wide window that is only wider. Correct once, and ask another agent.
 
 ### 5. Let the person choose
 
-Show the pictures side by side. Say what each direction is best at, what it costs, what the strangers said, and which you recommend.
+Show the pictures side by side. Say what each direction is best at, what it costs and what the strangers said. Recommend the one that
+they would rather work with, or say why not.
 After the choice, or a change and a new look, complete `personality.md` and go on with the skill `design-system`.
 
 ## Write
@@ -71,9 +74,8 @@ An agent without a shell leaves pictures, contrast and the stranger to the main 
 
 ## Done when
 
-- No row of the table has two alike cells, and the pictures show it.
-- A stranger who did not know the traits named at least two of them for each direction, in the same or similar words. If not, the
-  file says what they said.
+- The pictures show three ideas and three arrangements.
+- A stranger said for each direction what to do first, and was right. The file says which they would rather work with.
 - Both wide states of each direction show something that the narrow ones do not.
 - Every typeface and color has a reason from this product.
 - "Choice" names who chose and why, or says "open".
