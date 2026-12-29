@@ -120,15 +120,15 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
 | Checkpoint | Gates | Passes when | Signature |
 |---|---|---|---|
 | **Brief**, only for a new product | G1 | The brief is written. Research, if there is any, is signed with it | Human by default |
-| **1. Structure** | G0, G1, G2 | Requirements accepted; brief, blueprint, flows and wireframes complete; every required state covered | Human by default |
+| **1. Structure** | G0, G1, G2 | Requirements accepted; brief and blueprint written; every required state covered. Flows and wireframes are signed with it, but only `ux lint` asks for a wireframe | Human by default |
 | **2. Design** | G4, then G3 | Independent reviews done, no open critical finding, personality visible in the screens, prototype stored with its hash | Human by default |
 | **3. Handoff** | G5, F0, F1 | Every requirement has a testable criterion; every screen has a component; component and API contracts valid; frontend architecture approved | Policy: an agent by default |
 | **4. Verified** | F2, F3, F4, F5 and G6, F6 | Build and tests pass, frontend review done, interface matches the approved design | Computed. The CI check can ask for an approving review |
 
 - **The core checks what the files can show:** that the documents, screens, prototype, criteria and contracts exist, are
   linked and have current results, and that every screen says something about each of ten states. Wireframes, navigation,
-  texts and the personality can be recorded and are signed with their checkpoint, but no checkpoint asks for them. `ux lint` asks for a
-  wireframe of each screen.
+  texts and the personality can be recorded and are signed with their checkpoint, but no checkpoint asks for them. Only `ux lint`
+  asks for a wireframe of each screen.
 - **`ux lint` looks for mistakes in what the files say.** Each rule is one file in `scripts/lib/lint/`, see
   [rules for ux lint](lint-rules.md). Its errors are shown to the person who signs and block nothing, except the states,
   which `structure` checks too.

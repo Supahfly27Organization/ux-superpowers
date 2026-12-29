@@ -34,8 +34,8 @@ computer at the counter. The server takes one answer about a price, and none onc
         "feedback": "The pressed button says Sending and takes no second press. The result replaces the question and stays. It is announced, also when the answer has not arrived",
         "undo": "Yes and no can both be changed until the mechanic starts, so neither is asked twice. The line below says so and holds the link Change the answer",
         "responsive": {
-          "narrow": "Nearly everybody, at the bus stop or in front of the shop. Question about the price, day, reason, phone number, in this order, all on the first screen",
-          "medium": "The same column in the middle, as wide as a sentence can be read. One bike and one answer: nothing to compare and nothing that waits behind a press",
+          "narrow": "Nearly everybody, at the bus stop or in front of the shop. Question about the price, day, reason, phone number, in this order, all on the first screen. What was done so far waits behind a press",
+          "medium": "One column in the middle, as wide as a sentence can be read: one bike and one answer, so nothing to compare. What was done so far stands open below, because there is room",
           "wide": "Hardly anybody. The answer stays a column of the same width. Beside it, open instead of behind a press: what was done so far, line by line, because a customer at a desk is often about to call"
         }
       }

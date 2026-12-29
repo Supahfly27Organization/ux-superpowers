@@ -28,8 +28,8 @@ Draw what stands where, in grey, so that a person can object to the structure wh
    - each state in which parts appear, go away or cover others. If only that part changes, draw only it, in a `.window.part`.
 
    Name the state in the heading of the view. The other states need no picture.
-4. Draw each view in a narrow and in a wide window. The arrangement comes from `behavior.responsive`. If it does not work once it is drawn,
-   say so and propose the change: do not draw something else. Add the medium window where it is neither of the two.
+4. Draw each view in a narrow and in a wide window, even if little differs. The arrangement comes from
+   `behavior.responsive`. If it does not work once it is drawn, say so and propose the change: do not draw something else. Add the medium window where it is neither of the two.
    - Columns are read from left to right. Whoever reads the wide window column by column meets the same order as in the narrow one.
    - Both windows have the same actions. What waits behind a press in the narrow one is named there.
 5. Use real words and data that fit together, the longest that can occur, and enough rows to fill the first screen. Every action that a
@@ -60,7 +60,7 @@ In the folder of the feature:
 
 Main session: `ux lint <feature>`. Then open each page in a browser and look at every window: is something cut off, on top of something else or
 lost in empty room? Then `ux status <feature>`. When only the approval is missing: `ux request <feature> structure`, and show the person the pages
-or pictures of them.
+or pictures of them. Name the two or three views to judge first, such as the hardest state.
 
 ## Done when
 

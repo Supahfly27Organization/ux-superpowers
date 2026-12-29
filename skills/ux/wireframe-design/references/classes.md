@@ -44,13 +44,13 @@ A window is a column: a `.bar`, a `.body`, and if needed a `.foot`.
 |---|---|
 | `.bar` | A row across the window: header, menu, filters |
 | `.foot` | With `.bar`: a row at the foot of the window |
-| `.stays` | With `.bar` and `.foot`: stays at the lower edge of the screen while the person scrolls, and covers what is there |
+| `.stays` | With `.bar` and `.foot`: stays at the lower edge of the screen while the person scrolls, and covers what is there. In a `.part` it stands at the end |
 | `.body` | The content, with its margins |
 | `.stack` | Things below each other that belong together |
 | `.row` | Things beside each other that may wrap |
 | `.push` | In a `.row` or `.bar`: moves this and all after it to the right |
 | `.cols-2`, `.cols-3`, `.cols-4` | Columns of the same width. They never collapse: in a narrow window, leave them out |
-| `.list-detail` | Two columns: a list, and the wider detail |
+| `.list-detail` | Two columns, the right one wider: a list and its detail, or a form and a table |
 | `.side-main` | Two columns: a small one on the left, such as filters |
 | `.main-side` | Two columns: a small one on the right, such as a summary |
 | `.measure` | A column that stays narrow on purpose |
@@ -85,5 +85,5 @@ Real elements, each field inside its `<label>`. `disabled` looks switched off, `
 | `.focus` | Where the focus is in this state |
 | `.message` | A message of the screen |
 | `.problem` | The text of a mistake, at its field |
-| `.scrim` | Directly in the window, as its last child: darkens the first screen and centers what is in it |
+| `.scrim` | Directly in the window, as its last child: darkens the first screen and centers what is in it. In a `.part` it stands below the rest |
 | `.dialog` | In a `.scrim`: a question above the screen |

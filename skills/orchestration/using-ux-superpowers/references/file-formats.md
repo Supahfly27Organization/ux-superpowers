@@ -303,7 +303,8 @@ only in a new product, a feature or a redesign.
 `{ "notApplicable": "<reason>" }` when that cannot happen. An empty text or reason does not count. While a name is missing or
 unknown, `structure` does not pass.
 
-**`behavior` of a `SCR` node** says what happens on the screen. It has these five parts, each a text or `{ "notApplicable": "<reason>" }`:
+**`behavior` of a `SCR` node** says what happens on the screen. It has these five parts. The first four are each a text or
+`{ "notApplicable": "<reason>" }`:
 
 | Part | Says |
 |---|---|
@@ -311,7 +312,9 @@ unknown, `structure` does not pass.
 | `keyboard` | What keys do beyond what the browser does by itself |
 | `feedback` | What a press changes at once, and where and how long its result is shown |
 | `undo` | What can be taken back, what is asked before, and why |
-| `responsive` | An object with `narrow`, `medium` and `wide`, about 360, 768 and 1280 pixels. Each says how the content is arranged there and what the extra room is for. "The same, wider" does not count |
+| `responsive` | An object with `narrow`, `medium` and `wide`, about 360, 768 and 1280 pixels. Each has a text or a reason of its own, never one reason for all. A text says how the content is arranged there and what the extra room is for. "The same, wider" does not count |
+
+A reason comes from the content or the task, such as "Mechanics write only at the bench, on a tablet". "Phone first" is none.
 
 `ux lint` reports a part or a width that is missing. A screen without any `behavior`, such as one from before this field existed, gets only
 a note: adding it changes what was signed, so it is added with the next change of that screen.

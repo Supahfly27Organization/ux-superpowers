@@ -90,6 +90,18 @@ The other view shows only what changes after a yes.
       <p class="big">Thursday, from 4 pm</p>
     </div>
   </div>
+  <div class="window part" data-window="wide">
+    <div class="body cols-2">
+      <div class="stack">
+        <div class="message stack">
+          <h2 class="focus">Thank you, we replace the chain too</h2>
+          <p>73 EUR in total. <a href="#change">Change the answer</a></p>
+        </div>
+        <p class="big">Thursday, from 4 pm</p>
+      </div>
+      <div class="same">What was done so far</div>
+    </div>
+  </div>
 </section>
 </html>
 ```

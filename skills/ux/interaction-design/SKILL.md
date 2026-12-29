@@ -5,11 +5,11 @@ description: "Use when the screens are known and it is open what each shows in e
 
 # Interaction design
 
-Decide what each screen does when something happens, and what each window is for. Not how it looks.
+Decide what each screen does when something happens, and what each window is for.
 
 ## Needs
 
-- **`SCR` nodes:** required. Without them, stop and name the skill `ux-blueprint`. Keep what they say, and add what is missing.
+- **`SCR` nodes:** required. Without them, stop and name the skill `ux-blueprint`. Keep what they say.
 - **`FLOW` nodes:** optional. Each of their failures needs a state that shows it.
 - `brief.md` and `blueprint.md`: what the system can take back, who else acts at the same time, how much there is of everything, and who sits
   at which device.
@@ -20,7 +20,7 @@ For a small change of an existing screen, write about what changes, and say that
 
 ### States
 
-1. Give each `SCR` node all ten states. What really causes it here? What does the person see, what can they do next, and
+1. Give each `SCR` node all ten states. What causes it here? What does the person see, what can they do next, and
    what happened to what they had already done? `notApplicable` needs a reason in the product, not "not needed".
 2. Then mix them. Take what a person can already have, such as a typed text or a request on its way, and go through the states again: the
    list fails, they go back, they reload, they start a second one, somebody else changes it. Do they still find what they have, and is
@@ -28,7 +28,7 @@ For a small change of an existing screen, write about what changes, and say that
 
 ### Behavior
 
-Write the field `behavior` with five parts, one sentence for each case. A part that has nothing to say gets `notApplicable` with its reason.
+Write the field `behavior` with five parts, one sentence for each case. A part with nothing to say gets `notApplicable` with its reason.
 
 3. `focus`: go through every change that takes away, covers or replaces the place where the person was, or puts something new before them.
    Say on which element the focus is afterwards. Often forgotten: something closes, the pressed button is gone, an answer arrives
@@ -41,14 +41,14 @@ Write the field `behavior` with five parts, one sentence for each case. A part t
    - the system can bring it back: do it at once and offer the way back, and say how long;
    - it cannot: ask before, name the thing and what goes with it, and give the button the name of the action;
    - it costs nothing to do again: neither.
-7. `responsive`: three texts, `narrow`, `medium` and `wide` (about 360, 768 and 1280 pixels). First say who uses which one, and what they do
-   there. Then:
+7. `responsive`: `narrow`, `medium` and `wide` (about 360, 768 and 1280 pixels), each with a text or a reason of its own. A reason comes
+   from the content or the task: "phone first" is none. First say who uses which one for what. Then:
    - `narrow`: the order, and what waits behind a press.
    - `medium` and `wide`: how the content is arranged, and **what the extra room is for**: things side by side that people compare, a list
      beside its detail, more columns, more rows, or something open that waits behind a press in the narrow one. "The same, wider" is no
-     answer. A narrow column can be one, with the reason why more would not help here.
+     answer. A narrow column can be one, with the reason why more would not help.
    - Decide `medium` by itself: neither a phone that was spread out nor a desk that was squeezed.
-   - Say in numbers what the first screen shows, such as how many of the things that people look through.
+   - Say in numbers what the first screen shows, such as how many entries of a list.
    - The order of reading is the same in all three. The keyboard follows it.
 
 Times, limits and amounts come from the brief. One that you chose is an assumption: say so in your answer.
@@ -61,7 +61,8 @@ Times, limits and amounts come from the brief. One that you chose is an assumpti
 
 - `screens.json`: the fields `states` and `behavior` of each `SCR` node. Leave its ID, title, `deps`, `roles` and `priority` alone.
 
-Say each thing once: what the person sees in `states`, what moves and answers in `behavior`. No colors, sizes or components. Questions, assumptions and a failure of a `FLOW` that no state can show go into your answer.
+Say each thing once: what the person sees in `states`, what moves and answers in `behavior`. No colors, sizes or components. Questions,
+assumptions and a `FLOW` failure that no state can show go into your answer.
 
 Main session: `ux lint <feature>`. Then draw the screens with the skill `wireframe-design`.
 
