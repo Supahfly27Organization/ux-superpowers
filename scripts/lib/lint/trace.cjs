@@ -101,18 +101,32 @@ function checkScreens(chain) {
 
 // ---- Screen, component, code
 
-/** Between the name of a component and its file stand no other ID and no end of a sentence. */
-const THEN_ITS_FILE = String.raw`(?:(?![.!?]\s|\b[A-Z]{2,5}-[a-z]).)*?[^\s"'\`(,;:]+/[^\s"'\`,;:]*\.[a-z]`;
+/** Another ID, or the end of a sentence. What stands behind it is not about the component any more. */
+const NEXT_TOPIC = /[.!?]\s|\b[A-Z]{2,5}-[a-z]/;
+/** Whether one word is a file in a folder, a package with a scope, or a package by its folder. */
+const isPlace = (word) => /^(?:@[\w.-]+|node_modules)\/[\w@]/.test(word)
+  || (!word.startsWith('//') && word.includes('/') && /\.[a-z]/i.test(word.slice(word.lastIndexOf('/'))));
 
-/** Whether the handoff names a component with the file that has it already, such as "CMP-button: src/ui/Button.tsx", in one line or field. */
+/**
+ * Whether a text has the name of a component and then, in the same line, the place where the code has it: "CMP-button: src/ui/Button.tsx".
+ * It is read word by word. One pattern for all of it takes minutes on a long line, such as one with a picture as text.
+ */
+function isNamedWithPlace(id, text) {
+  const end = id.lastIndexOf('-');
+  const name = new RegExp(`(?<![\\w-])${id.slice(0, end)}(?:${id.slice(end)})?(?![\\w-])`, 'g');
+  return text.split('\n').some((line) => [...line.matchAll(name)].some((found) => {
+    const rest = line.slice(found.index + found[0].length);
+    const stop = rest.search(NEXT_TOPIC);
+    return (stop < 0 ? rest : rest.slice(0, stop)).split(/[\s"'`,;:()[\]{}<>]/).some(isPlace);
+  }));
+}
+
+/** Whether the handoff names a component with the place where the code has it already, in a line of its notes or a field of a PCMP. */
 function isNamedAsExisting({ id, data }, { ofKind, readText, slug }) {
   if (isText(data.exists)) return true;
-  const end = id.lastIndexOf('-');
-  const name = new RegExp(`(?<![\\w-])${id.slice(0, end)}(?:${id.slice(end)})?(?![\\w-])${THEN_ITS_FILE}`);
   const fields = ofKind('PCMP').flatMap(({ data: { deps, ...rest } }) => Object.values(rest))
     .map((value) => (typeof value === 'string' ? value : JSON.stringify(value)));
-  const notes = readText(`docs/ux-superpowers/features/${slug}/handoff-notes.md`) ?? '';
-  return [...fields, notes].some((text) => text.split('\n').some((line) => name.test(line)));
+  return [...fields, readText(`docs/ux-superpowers/features/${slug}/handoff-notes.md`) ?? ''].some((text) => isNamedWithPlace(id, text));
 }
 
 function checkComponents(chain) {
@@ -147,7 +161,7 @@ function checkComponents(chain) {
   const [first] = orphans;
   return [...found, ...(loose.length ? loose.map((node) => problem('error', node, 'is designed, and no component in the code (PCMP) builds it: add this ID to the '
     + `"deps" of the one that does. The ID of its screen is not enough${first ? `. ${listNames(orphans)} ${orphans.length > 1 ? 'name' : 'names'} no design` : ''}. `
-    + `If the code has it already, name it with its file in handoff-notes.md, such as "${node.id.slice(0, node.id.lastIndexOf('-'))}: src/ui/…"`))
+    + `If the code has it already, name it with its file in handoff-notes.md, such as "${node.id.slice(0, node.id.lastIndexOf('-'))}: src/ui/…". A package is named as @scope/name or node_modules/name`))
     : orphans.map((node) => problem('error', node, 'names nothing that it is for: add the ID of the component (CMP) that it builds, or of its request (API), to "deps"')))];
 }
 
@@ -256,4 +270,4 @@ function check(context) {
   return [...easeSigned([...checkScreens(chain), ...checkComponents(chain), ...checkCriteria(chain)], context), ...tests];
 }
 
-module.exports = { rule: 'trace', check };
+module.exports = { rule: 'trace', check, isNamedWithPlace };

@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { deriveFeature } = require('../scripts/lib/derive.cjs');
 const { describeProblem, lint } = require('../scripts/lib/lint.cjs');
+const { isNamedWithPlace } = require('../scripts/lib/lint/trace.cjs');
 const { judgeReport } = require('../scripts/lib/web-report.cjs');
 const { makeFeature, makeNode } = require('./helpers.cjs');
 
@@ -140,6 +141,17 @@ test('a designed component that no code builds is an error, unless it exists alr
     assert.match(f.only(), /^error CMP-sum-aaaa: .*handoff-notes\.md.*"CMP-sum: /, text);
   }
   f.write(`${f.dir}/handoff-notes.md`, '');
+  // A package has no file in the project. One without a scope is named by its folder.
+  for (const text of ['CMP-sum: Button of @mui/material', 'CMP-sum: @acme/ui/Sum', 'CMP-sum comes from node_modules/antd', '- CMP-sum (`src/ui/Sum.tsx`)',
+    'CMP-sum:src/ui/Sum.tsx', 'CMP-sum: app/(shop)/[id]/Sum.tsx.']) {
+    f.write(`${f.dir}/handoff-notes.md`, `${text}\n`);
+    assert.deepEqual(f.found(), [], text);
+  }
+  for (const text of ['CMP-sum: ask @sam, and/or look at https://example.com', 'CMP-sum: data:image/png;base64,iVBO/Rw0/KGgo', 'CMP-sum: @media (min-width: 40em)']) {
+    f.write(`${f.dir}/handoff-notes.md`, `${text}\n`);
+    assert.match(f.only(), /CMP-sum-aaaa.*@scope\/name.*node_modules\//, text);
+  }
+  f.write(`${f.dir}/handoff-notes.md`, '');
   settle('it stands in a list of fields', { uses: [{ component: 'CMP-sum-aaaa', file: 'src/ui/Sum.tsx' }] });
   f.editNode('handoff.json', 'PCMP-payform-aaaa', { uses: 'CMP-sum', notes: 'src/ui/Sum.tsx' });
   assert.match(f.only(), /CMP-sum-aaaa/, 'two fields');
@@ -147,6 +159,40 @@ test('a designed component that no code builds is an error, unless it exists alr
   assert.match(f.only(), /CMP-sum-aaaa.*screen.*not enough/, 'the code names the screen');
   f.editNode('design.json', 'CMP-sum-aaaa', { exists: 'src/ui/Sum.tsx' });
   assert.deepEqual(f.found(), []);
+});
+
+/** The time of one run in milliseconds: the fastest of five samples, each of which is long enough to be measured. */
+function timeOf(run) {
+  let best = Infinity;
+  for (let i = 0; i < 5; i += 1) {
+    const start = performance.now();
+    let count = 0;
+    do {
+      run();
+      count += 1;
+    } while (performance.now() - start < 20);
+    best = Math.min(best, (performance.now() - start) / count);
+  }
+  return best;
+}
+
+test('a long line after the name of a component takes time in proportion to its length', (t) => {
+  const shapes = {
+    'slashes': (n) => `CMP-sum: ${'a/'.repeat(n / 2)}`, 'a picture as text': (n) => `CMP-sum: data:image/png;base64,${'iVBORw0KGgo/'.repeat(n / 12)}`,
+    'one word': (n) => `CMP-sum: ${'a'.repeat(n)}`, 'dots': (n) => `CMP-sum: /${'.'.repeat(n)}`, 'capitals': (n) => `CMP-sum: ${'AB-'.repeat(n / 3)}`,
+    'the name again and again': (n) => 'CMP-sum '.repeat(n / 8), 'spaces': (n) => `CMP-sum${' '.repeat(n)}`, 'scopes': (n) => `CMP-sum: ${'@a'.repeat(n / 2)}`,
+  };
+  // The short lines come first, so that a pattern that grows too fast is found before it takes minutes.
+  for (const length of [600, 30_000]) {
+    for (const [name, shape] of Object.entries(shapes)) {
+      const [short, long] = [shape(length), shape(4 * length)];
+      assert.equal(isNamedWithPlace('CMP-sum-aaaa', long), false, name);
+      const ratio = timeOf(() => isNamedWithPlace('CMP-sum-aaaa', long)) / timeOf(() => isNamedWithPlace('CMP-sum-aaaa', short));
+      t.diagnostic(`${name}, ${length}: ${ratio.toFixed(1)}`);
+      // In proportion it is 4, with the square 16.
+      assert.ok(ratio < 9, `${name}: four times ${length} characters take ${ratio.toFixed(1)} times as long`);
+    }
+  }
 });
 
 test('a part of a component belongs to its screen and its code', (t) => {
