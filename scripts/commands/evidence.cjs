@@ -1,6 +1,5 @@
 'use strict';
 
-const fs = require('node:fs');
 const path = require('node:path');
 const { hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
 const { agentKey, authorship } = require('../lib/events.cjs');
@@ -118,6 +117,8 @@ function judgeWithTool(root, { tool, slug, check, given, nodes, sources, source,
     isUnit ? judgeUnitReportFile(root, report, { tool, exitCode, ...covered }) : judgeReportFile(root, report, covered);
   const lines = [...bullets(problems), ...notes];
   if (verdict !== computed) lines.unshift(`The report alone gives ${computed}. The worse verdict of --verdict counts`);
+  // The two are equally bad, and what the report says is more exact.
+  else if (given === 'not-verified' && verdict !== given) lines.unshift(`${verdict} is recorded and not your ${given}, because the report does not count`);
   return {
     verdict, details, lines, fields: { tool, report: { path: report, sha256 } },
     next: computed === 'pass' ? null

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  explainPattern, findRoot, layout, toRel, samePath, matchGlob, unmatchedEntries, unmatchedGlobs,
+  describeUnmatched, explainPattern, findRoot, layout, toRel, samePath, matchGlob, unmatchedEntries, unmatchedGlobs,
 } = require('../scripts/lib/paths.cjs');
 const { makeProject, assertGrowsInProportion } = require('./helpers.cjs');
 
@@ -164,6 +164,15 @@ test('a file among the plugin documents does not count for an entry of ui.includ
   const files = ['docs/ux-superpowers/features/checkout/prototype.html', 'docs/guide.md'];
   const entries = ['**/*.html', 'docs/ux-superpowers/**', 'docs/**'];
   assert.deepEqual(unmatchedEntries(path.resolve('project'), entries, () => files), entries.slice(0, 2));
+});
+
+test('an entry for the documents of the plugin says that they never count', () => {
+  for (const entry of ['docs/ux-superpowers/**', './docs/ux-superpowers/features/', 'docs/ux-superpowers', '/docs/ux-superpowers/**/*.html']) {
+    const text = describeUnmatched(entry);
+    assert.match(text, /^ui\.include ".*" matches no file: .*docs\/ux-superpowers\/ never counts as UI.*Take the entry out/, entry);
+    assert.doesNotMatch(text, /yet|write/i, entry);
+  }
+  for (const entry of ['docs/ux-superpowers-app/**', 'docs/**/*.html']) assert.match(describeUnmatched(entry), /matches no file yet/, entry);
 });
 
 test('the hint for a leading "/" is also the hint for what is left', () => {

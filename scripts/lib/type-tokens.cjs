@@ -83,12 +83,13 @@ const MAX_VALUES = 8;
 
 /**
  * What the project has a name for, as {rem, names, <kind>: {values, isKnown, isOpen}}. `values` is a Map from the key of type-values.cjs to
- * {label, text}. The label is null when the value is only a part of a token. `isKnown` says that the project has tokens of this kind,
+ * {label, text}. The label is null when the value is only a part of a token. For a variable that has the value only in a theme or under a
+ * condition it says where. `isKnown` says that the project has tokens of this kind,
  * `isSure` that it is the project itself that has them, and not only a library that it sets variables for, and `isOpen` that one of them has a
  * value that cannot be read here. `elsewhere` is a Map from such a key to the variable that has the value only in a certain place. `inNodes`
  * counts the values from nodes. `names` are the names of all variables, in the code and in nodes.
  *
- * `nodes` are all nodes, `variables` the tokens in the code as [{name, value, isTheme}], with one entry for each value of a name, `elsewhere`
+ * `nodes` are all nodes, `variables` the tokens in the code as [{name, value, isTheme, where}], with one entry for each value of a name, `elsewhere`
  * the variables that hold only in a certain place as [{name, value, where}], `styles` those of the project, whose use of a variable says what
  * it is for, and `rootSizes` the text sizes of the root element.
  */
@@ -110,7 +111,7 @@ function collectTypeTokens({ nodes, variables: all, elsewhere = [], styles, root
     if (reason) return [null];
     return found.includes('var(') ? [...new Set(inCode.map((values) => fillIn(found, values)))] : [fillIn(found, inCode[0])];
   };
-  const addValue = (source, label, { kind: one, text }) => {
+  const addValue = (source, label, { kind: one, text, isDerived = false }) => {
     const { isNode, isTrusted } = source;
     const found = text && !(one === 'family' && NO_TYPEFACE.test(text)) ? readKind(one, text, rem) : [];
     if (source.isElsewhere) {
@@ -122,7 +123,8 @@ function collectTypeTokens({ nodes, variables: all, elsewhere = [], styles, root
       // By name, because one variable can have a value for each theme.
       if (!isNode) kinds[kind].inCode.add(source.name);
       if (isTrusted) kinds[kind].inUse.add(source.name);
-      if (!kinds[kind].values.get(key)?.label) kinds[kind].values.set(key, { label, text });
+      const old = kinds[kind].values.get(key);
+      if (!old?.label || (old.isDerived && label && !isDerived)) kinds[kind].values.set(key, { label, text, isDerived });
     }
     if (text === null || text === '' || (!found.length && USES_NAME.test(text))) {
       const kind = one === 'family' && isCodeFont(source.name?.replaceAll('-', ' ') ?? '') ? 'code' : one;
@@ -136,11 +138,11 @@ function collectTypeTokens({ nodes, variables: all, elsewhere = [], styles, root
     const own = TYPES[source.type] ? [TYPES[source.type]] : [...new Set([...kindsByWords(source), ...uses])];
     const { isWhole, parts } = splitValue(source.raw, own);
     for (const [wanted, written] of parts) {
-      for (const text of wanted.length ? resolve(written) : []) {
+      for (const [i, text] of (wanted.length ? resolve(written) : []).entries()) {
         // A name such as "--font-title" can stand for a whole `font`.
         const all = text && ['family', 'size', 'font'].some((kind) => wanted.includes(kind)) ? shorthandParts(text) : [];
         if (all.length) all.forEach(([kind, part]) => addValue(source, null, { kind, text: part }));
-        else wanted.filter((kind) => kind !== 'font').forEach((kind) => addValue(source, isWhole ? label : null, { kind, text }));
+        else wanted.filter((kind) => kind !== 'font').forEach((kind) => addValue(source, isWhole ? label : null, { kind, text, isDerived: i > 0 }));
       }
     }
   };
@@ -153,8 +155,9 @@ function collectTypeTokens({ nodes, variables: all, elsewhere = [], styles, root
     const words = `${title} ${node.id.replace(/^TOK-|-[a-z2-7]{4}$/g, '')}`;
     add({ name: css, words, type, raw: rawOf(node) ?? values ?? null, isNode: true, isTrusted: true }, `${node.id}${css ? ` (${css})` : ''}`);
   }
-  for (const { name, value, isTheme } of variables) {
-    add({ name, words: '', raw: value.startsWith('{"') ? readJson(value) : value, isTrusted: isTheme || usesOf.has(name) }, name);
+  // Those of the whole page first, so that their name is the one that is given.
+  for (const { name, value, isTheme, where } of variables.toSorted((a, b) => Boolean(a.where) - Boolean(b.where))) {
+    add({ name, words: '', raw: value.startsWith('{"') ? readJson(value) : value, isTrusted: isTheme || usesOf.has(name) }, where ? `${name} in ${where}` : name);
   }
   for (const { name, value, where } of elsewhere) add({ name, words: '', raw: value, isElsewhere: true }, `${name} in ${where}`);
   for (const [kind, one] of Object.entries(kinds)) {
