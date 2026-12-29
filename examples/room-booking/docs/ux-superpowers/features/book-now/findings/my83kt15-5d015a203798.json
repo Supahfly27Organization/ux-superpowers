@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-2q7s",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-minutes-dvdr"
+  ],
+  "evidence": "The colleague with the Linux computer: with a wide typeface for signs, '30 minutes' runs out of its field at 320 pixels with text twice as large. The prototype does the same",
+  "recommendation": "Let the label break, and test all states with both typefaces wide",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T02:39:08.537Z"
+}

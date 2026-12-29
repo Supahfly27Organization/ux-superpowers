@@ -16,6 +16,8 @@ const cases = {
   'no-answer': 'Book a room and wait 10 seconds: no answer, and the room is still free',
   'no-answer-taken': 'Book a room and wait 10 seconds: no answer, and the room is taken, perhaps by you',
   'no-answer-twice': 'As no-answer. Then try the room again: it is taken, perhaps by your first try',
+  'quick-failure': 'Book a room: a proxy says 502 at once, but the server books the room three seconds later. It is taken, perhaps by you',
+  cancelled: 'Book a room, wait five seconds, look at another tab and come back: the booking was cancelled in Outlook',
   reload: 'Book a room and load the page again within five seconds: the room is taken, perhaps by you',
   'no-answer-unknown-device': 'Book a room and wait 10 seconds: no answer, and the server does not know this device any more',
   'second-room': 'Book a room, go back and book a second one: nobody knows if you have it. Look at the first one meanwhile',
@@ -150,6 +152,9 @@ async function answerBooking(visit: Visit, request: IncomingMessage, response: S
     case 'no-answer':
       if (isFirst) return;
       break;
+    case 'quick-failure':
+      setTimeout(() => visit.taken.push(roomId), 3_000);
+      return send(response, 502);
     case 'reload':
       visit.taken.push(roomId);
       visit.sameUntil = Date.now() + 20_000;
@@ -173,6 +178,7 @@ async function answerBooking(visit: Visit, request: IncomingMessage, response: S
       return void request.socket.destroy();
   }
   visit.taken.push(roomId);
+  if (visit.name === 'cancelled') setTimeout(() => { visit.taken = visit.taken.filter((id) => id !== roomId); }, 5_000);
   const start = Date.now();
   const end = start + (visit.name === 'short-booking' ? 20_000 : minutes * MINUTE);
   send(response, 201, {

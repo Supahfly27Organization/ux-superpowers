@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { test as base, expect, type Page, type Route } from '@playwright/test';
+import { test as base, expect, type Locator, type Page, type Route } from '@playwright/test';
 
 /** What the server sends for a room. Every part can be missing in a test. */
 export interface WireRoom {
@@ -51,6 +51,11 @@ export class Server {
     return json(201, { id: 'b-1', roomId, start: at('14:10'), end: at(minutes === 60 ? '15:10' : '14:40') })(route);
   };
 
+  /** Birch is cancelled in Outlook. It is free until 15:00, so not for 60 minutes. */
+  cancelBirch() {
+    this.free = { ...this.free, 30: [...this.free[30], rooms.birch] };
+  }
+
   take(id: string | undefined) {
     this.free = { 30: this.free[30].filter((one) => one.id !== id), 60: this.free[60].filter((one) => one.id !== id) };
   }
@@ -90,6 +95,17 @@ export async function waitInVain(page: Page, server: Server, bookings = 1) {
   await page.clock.runFor(10_500);
 }
 
+/** The app looks every two seconds, until ten have passed since the press. Only then it says that nothing was booked. */
+export async function outlast(page: Page, plate: Locator) {
+  await expect(async () => {
+    await page.clock.runFor(2_000);
+    await expect(plate).toBeVisible({ timeout: 200 });
+  }).toPass();
+}
+
+/** The widest typefaces that a device may have. */
+export const wideFont = ':root { --type-text: Verdana, "DejaVu Sans"; --type-sign: Verdana, "DejaVu Sans" }';
+
 export async function noViolations(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
@@ -97,6 +113,9 @@ export async function noViolations(page: Page) {
 
 /** How far the page is wider than the screen. An emulated phone zooms out, so `innerWidth` would grow with the page. */
 export const tooWide = async (page: Page) => (await page.evaluate(() => document.documentElement.scrollWidth)) - page.viewportSize()!.width;
+
+/** The person has been in another app. */
+export const comeBack = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
 /** One room is booked, and the person is back at the list. */
 export async function haveBirch(page: Page, other = 'Maple') {

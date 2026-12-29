@@ -11,6 +11,7 @@
 .minutes-choice {
   position: relative;
   flex: 1 1 0;
+  min-width: fit-content; /* below each other when both labels do not fit, and never wider than the screen */
   cursor: pointer;
 }
 
@@ -26,7 +27,7 @@
   padding: 0 0.75rem;
   border: 2px solid var(--color-ink);
   font: 700 var(--size-label)/1.1 var(--type-sign);
-  white-space: nowrap;
+  text-align: center;
 }
 
 .minutes-input:checked + .minutes-plate {

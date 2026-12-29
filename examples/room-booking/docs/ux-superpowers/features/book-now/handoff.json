@@ -100,6 +100,42 @@
       "then": "\"Your booking of Birch has ended.\" stands above the free rooms, and nothing says \"Yours until\". The sentence goes when the person presses \"Check again\""
     },
     {
+      "id": "AC-gone-r2dm",
+      "kind": "AC",
+      "title": "A booking that was cancelled in Outlook is no longer shown as theirs",
+      "deps": [
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "\"Birch is yours until 14:40\" stands above the list. Birch has been cancelled in Outlook, and the server lists it as free for 30 minutes, but not for 60",
+      "when": "The person presses \"Check again\", chooses \"60 minutes\", or returns to the app",
+      "then": "\"Birch is no longer booked for you. It is free again.\" stands where the line was, and is said. Nothing says that Birch is theirs. Birch is in the list for 30 minutes and can be booked. The sentence goes with the next press"
+    },
+    {
+      "id": "AC-stay-a4uy",
+      "kind": "AC",
+      "title": "The confirmation goes too when the booking was cancelled, and only then",
+      "deps": [
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "The confirmation of Birch is open",
+      "when": "The person returns to the app or loads the page again, first while the server does not answer, then while it does not list Birch, and then after Birch was cancelled in Outlook",
+      "then": "The first two times, the confirmation stays and nothing else is said. The third time, the free rooms take its place, with \"Birch is no longer booked for you. It is free again.\" above them and the focus on the title"
+    },
+    {
+      "id": "AC-proof-3lnm",
+      "kind": "AC",
+      "title": "A list from before the confirmation takes no booking away",
+      "deps": [
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "A list was asked for before the server confirmed Birch. It comes after the confirmation and holds Birch",
+      "when": "It arrives",
+      "then": "Birch is still theirs, and is not in the list"
+    },
+    {
       "id": "AC-taken-kioh",
       "kind": "AC",
       "title": "Somebody else was faster",
@@ -147,6 +183,18 @@
       "given": "The server never answers the first booking. Birch stays free",
       "when": "The person presses \"Book Birch\" and waits 10 seconds",
       "then": "\"Birch was not booked\" and \"The server did not answer, and the room is still free.\" The server has got one booking. It gets the second one only when the person presses \"Try Birch again\""
+    },
+    {
+      "id": "AC-early-pdkz",
+      "kind": "AC",
+      "title": "A failure that comes at once does not mean that nothing was booked",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "The connection is reset right after the press, or a proxy answers with 502 or 504. The server books Birch three seconds later",
+      "when": "The person presses \"Book Birch\"",
+      "then": "\"No answer yet\" with \"The server did not answer. We are looking up if Birch is still free.\" Then \"We do not know if Birch is yours\". \"Birch was not booked\" is never said here. If Birch stays free, it is said 10 seconds after the press, and not before"
     },
     {
       "id": "AC-maybe-as5r",
@@ -339,7 +387,8 @@
         "no connection": "offline with the last list, or offline-no-list",
         "a room without floor, seats or freeUntil": "partial-data. A room without id or name is left out",
         "after a 409: the fresh list does not come": "error: the last list without the room, with its own time"
-      }
+      },
+      "assumes": "A list that is asked for after a 201 leaves out the room until its booking ends or is cancelled. With a running booking, the app also asks for 30 minutes when 60 are chosen"
     },
     {
       "id": "API-booking-p23m",
@@ -361,7 +410,8 @@
         "401 or 403": "permission-denied",
         "any other 4xx but 408": "error, in the prototype error-refused",
         "408, 5xx, any other 2xx, no answer after 10 seconds, no connection": "error-checking, then error-not-booked, error-maybe-yours or error-unknown"
-      }
+      },
+      "assumes": "No booking goes through later than 10 seconds after the request"
     },
     {
       "id": "PCMP-slide-uf66",
@@ -529,6 +579,8 @@
         "src/book-now/BookNow.css",
         "src/book-now/state.ts",
         "src/book-now/useBookNow.ts",
+        "src/book-now/useConnection.ts",
+        "src/book-now/findRooms.ts",
         "src/book-now/texts.ts",
         "src/book-now/keep.ts",
         "src/main.tsx",
@@ -547,7 +599,7 @@
         "offline",
         "partial-data"
       ],
-      "notes": "Looked in src/ for a state helper, a text file, tokens or base styles: the project was empty. Built new with useReducer, no state library."
+      "notes": "Looked in src/ for a state helper, a text file, tokens or base styles: the project was empty. Built new with useReducer, no state library. useConnection.ts and findRooms.ts were taken out of useBookNow.ts, which had become hard to read."
     },
     {
       "id": "PCMP-server-i7dl",

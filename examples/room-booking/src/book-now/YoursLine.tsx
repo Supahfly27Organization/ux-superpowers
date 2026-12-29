@@ -1,5 +1,5 @@
 import { Button } from './Button.tsx';
-import type { Booking } from './state.ts';
+import { endedText, type Booking, type Ended } from './state.ts';
 import { texts } from './texts.ts';
 import './YoursLine.css';
 
@@ -27,10 +27,10 @@ export function YoursLine({ booking, isOff, onShow }: Props) {
 }
 
 /** Takes the place of the line, with the same height, until the next press. */
-export function EndedLine({ booking }: { booking: Booking }) {
+export function EndedLine({ booking }: { booking: Ended }) {
   return (
     <div className="ended">
-      <p className="wrap ended-text">{texts.ended(booking.room.name)}</p>
+      <p className="wrap ended-text">{endedText(booking)}</p>
     </div>
   );
 }

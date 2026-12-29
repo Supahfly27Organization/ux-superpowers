@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-mcjj",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-notice-xuzb",
+    "CMP-board-f24y"
+  ],
+  "evidence": "ux-qa, app round 6: the rule that a plate goes without a press when it is not true any more is in handoff.md but not in design.json. The rule there names only a press",
+  "recommendation": "Add the rule to the design",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T03:06:07.411Z"
+}

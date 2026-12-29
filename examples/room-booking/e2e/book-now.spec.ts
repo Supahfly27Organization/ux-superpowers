@@ -1,5 +1,5 @@
-import type { Locator } from '@playwright/test';
-import { at, button, expect, haveBirch, heading, json, later, names, never, noConnection, result, rooms, status, test, waitInVain } from './support.ts';
+import type { Locator, Page } from '@playwright/test';
+import { at, button, comeBack, expect, haveBirch, heading, json, later, names, never, noConnection, outlast, result, rooms, status, test, waitInVain, type Server } from './support.ts';
 
 const allNames = ['Alder', 'Hazel', 'Horse Chestnut', 'Birch', 'Maple', 'Elm', 'Weeping Willow'];
 
@@ -71,7 +71,10 @@ test.describe('the free rooms', () => {
     const { freeUntil: _until, ...hazel } = rooms.hazel;
     const { floor: _floor, ...willow } = rooms.willow;
     server.free[30] = [willow, rooms.birch, hazel, alder, { floor: 3, seats: 4 }];
-    server.onBooking = json(201, { id: 'b-1', roomId: 'r-302' });
+    server.onBooking = (route) => {
+      server.take('r-302');
+      return json(201, { id: 'b-1', roomId: 'r-302' })(route);
+    };
     await page.goto('/');
     await expect(names(page)).toHaveText(['Alder', 'Hazel', 'Birch', 'Weeping Willow']);
     const facts = (name: string) => page.getByRole('listitem').filter({ hasText: name }).getByRole('paragraph');
@@ -147,16 +150,15 @@ test.describe('a booking', () => {
     await button(page, 'Book Birch').click();
     await expect(result(page, 'Booked Birch Floor 2')).toBeVisible();
     await page.reload();
+    await expect(result(page, 'Booked Birch Floor 2')).toBeFocused();
     await expect(result(page, 'Booked Birch Floor 2')).toHaveAccessibleDescription('Yours until 14:40');
     expect(server.bookings).toHaveLength(1);
   });
 
-  test('stays in sight above the list', { tag: '@AC-yours-rci6' }, async ({ page, server }) => {
-    server.onBooking = json(201, { id: 'b-1', roomId: 'r-204', start: at('14:10'), end: at('14:40') });
+  test('stays in sight above the list', { tag: '@AC-yours-rci6' }, async ({ page }) => {
     await page.goto('/');
     await button(page, 'Book Birch').click();
     await button(page, 'Back to the free rooms').click();
-    // The server still lists Birch here. The app leaves it out, because it is theirs.
     await expect(names(page)).toHaveText(allNames.filter((name) => name !== 'Birch'));
     const line = page.getByRole('region', { name: 'Your room, Birch' });
     await expect(line).toContainText('Birch is yours until 14:40');
@@ -181,6 +183,109 @@ test.describe('a booking', () => {
     await button(page, 'Check again').click();
     await expect(ended).toHaveCount(0);
     await expect(page.getByRole('status')).toHaveText('6 rooms are free for 30 minutes.');
+  });
+
+  const gone = 'Birch is no longer booked for you. It is free again.';
+  const ways: [string, string, (page: Page) => Promise<unknown>][] = [
+    ['Check again', '30', (page) => button(page, 'Check again').click()],
+    ['60 minutes', '60', (page) => page.getByText('60 minutes').click()],
+    ['a return to the app', '30', comeBack],
+    ['a click into the window beside Outlook', '30', (page) => page.evaluate(() => window.dispatchEvent(new Event('focus')))],
+  ];
+  for (const [way, minutes, look] of ways) {
+    test(`that was cancelled in Outlook is gone after ${way}`, { tag: '@AC-gone-r2dm' }, async ({ page, server }) => {
+      await haveBirch(page);
+      await page.clock.runFor(2_000);
+      const before = await button(page, 'Book Alder').boundingBox();
+      server.cancelBirch();
+      await look(page);
+      const sentence = page.getByRole('paragraph').filter({ hasText: gone });
+      await expect(sentence).toBeVisible();
+      await expect(page.getByText('Birch is yours')).toHaveCount(0);
+      await expect(button(page, 'Show Birch')).toHaveCount(0);
+      await expect(page.getByRole('status')).toHaveText(`${gone} ${minutes === '60' ? '4 rooms are free for 60' : '7 rooms are free for 30'} minutes.`);
+      expect(await isAbove(sentence, heading(page, 'Alder'))).toBe(true);
+      expect(await button(page, 'Book Alder').boundingBox()).toEqual(before);
+      if (minutes === '60') {
+        await expect(heading(page, 'Birch')).toHaveCount(0);
+        await page.getByText('30 minutes').click();
+        await expect(sentence).toHaveCount(0);
+      }
+      await button(page, 'Book Birch').click();
+      await expect(result(page, 'Booked Birch Floor 2')).toBeFocused();
+      await button(page, 'Back to the free rooms').click();
+      await expect(page.getByText('Birch is yours until 14:40')).toBeVisible();
+      await expect(sentence).toHaveCount(0);
+    });
+  }
+
+  for (const [way, look] of [['a return', comeBack], ['a reload', (page) => page.reload()]] as [string, (page: Page) => Promise<unknown>][]) {
+    test(`that was cancelled closes its sign after ${way}, but not without an answer`, { tag: '@AC-stay-a4uy' }, async ({ page, server }) => {
+      await page.goto('/');
+      await button(page, 'Book Birch').click();
+      const sign = result(page, 'Booked Birch Floor 2');
+      await expect(sign).toBeFocused();
+      const works = server.onRooms;
+      const lookAgain = async () => {
+        await page.clock.runFor(2_000);
+        const asked = server.asked.length;
+        await look(page);
+        await expect.poll(() => server.asked.length).toBeGreaterThan(asked);
+      };
+      for (const answer of [() => status(500), () => noConnection, works]) {
+        server.onRooms = answer;
+        await lookAgain();
+        await page.waitForTimeout(200);
+        await expect(sign).toBeVisible();
+        await expect(page.getByRole('status')).toHaveText('');
+      }
+      server.cancelBirch();
+      await lookAgain();
+      await expect(page.getByRole('paragraph').filter({ hasText: gone })).toBeVisible();
+      await expect(sign).toHaveCount(0);
+      await expect(names(page)).toHaveText(allNames);
+      await expect(heading(page, 'Book a room now')).toBeFocused();
+    });
+  }
+
+  test('is not gone because of a list from before', { tag: '@AC-proof-3lnm' }, async ({ page, server }) => {
+    server.onBooking = json(201, { id: 'b-0', roomId: 'r-205', start: at('14:10'), end: at('14:40') });
+    server.take('r-205');
+    server.free[30].push(rooms.maple);
+    await page.goto('/');
+    await button(page, 'Book Maple').click();
+    server.take('r-205');
+    await button(page, 'Back to the free rooms').click();
+    await expect(names(page)).toHaveCount(6);
+    // The app asks if Maple is still theirs. The answer is on its way while Birch is booked, and has Birch as free.
+    const works = server.onRooms;
+    const old = [...server.free[30]];
+    let arrive = () => {};
+    let hasArrived = false;
+    server.onRooms = () => async (route) => {
+      await new Promise<void>((done) => { arrive = done; });
+      await json(200, old)(route);
+      hasArrived = true;
+    };
+    const asked = server.asked.length;
+    await page.clock.runFor(2_000);
+    await comeBack(page);
+    await expect.poll(() => server.asked.length).toBe(asked + 1);
+    server.onRooms = works;
+    server.onBooking = (route) => {
+      server.take('r-204');
+      return json(201, { id: 'b-1', roomId: 'r-204', start: at('14:10'), end: at('14:40') })(route);
+    };
+    await button(page, 'Book Birch').click();
+    await expect(result(page, 'Booked Birch Floor 2')).toBeVisible();
+    arrive();
+    await expect.poll(() => hasArrived).toBe(true);
+    await page.waitForTimeout(200);
+    await expect(result(page, 'Booked Birch Floor 2')).toBeVisible();
+    await button(page, 'Back to the free rooms').click();
+    await expect(page.getByText('Birch is yours until 14:40')).toBeVisible();
+    await expect(heading(page, 'Birch')).toHaveCount(0);
+    await expect(page.getByText(gone)).toHaveCount(0);
   });
 
   test('is refused', { tag: '@AC-refused-7rg2' }, async ({ page, server }) => {
@@ -253,6 +358,38 @@ test.describe('no answer to a booking', () => {
     expect(server.bookings).toHaveLength(2);
   });
 
+  for (const [what, fail] of [['reset', (route) => route.abort('connectionreset')], ['502', status(502)], ['504', status(504)]] as [string, Server['onBooking']][]) {
+    test(`but a quick failure (${what}), while the server is still at work`, { tag: '@AC-early-pdkz' }, async ({ page, server }) => {
+      server.onBooking = fail;
+      await page.goto('/');
+      await button(page, 'Book Birch').click();
+      const checking = result(page, 'No answer yet');
+      await expect(checking).toBeFocused();
+      await expect(checking).toHaveAccessibleDescription('The server did not answer. We are looking up if Birch is still free.');
+      await page.clock.runFor(2_500);
+      await expect.poll(() => server.asked.length).toBeGreaterThan(2);
+      await expect(checking).toBeVisible();
+      // Now the booking has gone through.
+      server.take('r-204');
+      const unsure = result(page, 'We do not know if Birch is yours');
+      await outlast(page, unsure);
+      await expect(unsure).toHaveAccessibleDescription(/Birch is taken now, perhaps by you/);
+      await expect(page.getByText('was not booked')).toHaveCount(0);
+      expect(server.bookings).toHaveLength(1);
+    });
+  }
+
+  test('and a quick failure is not called one before ten seconds are over', { tag: '@AC-early-pdkz' }, async ({ page, server }) => {
+    server.onBooking = status(502);
+    await page.goto('/');
+    await button(page, 'Book Birch').click();
+    for (let second = 0; second < 8; second += 1) await page.clock.runFor(1_000);
+    await expect(result(page, 'No answer yet')).toBeVisible();
+    await page.clock.runFor(4_000);
+    await expect(result(page, 'Birch was not booked')).toBeFocused();
+    expect(server.bookings).toHaveLength(1);
+  });
+
   test('and the room is taken', { tag: '@AC-maybe-as5r' }, async ({ page, server }) => {
     server.onBooking = async () => server.take('r-204');
     await page.goto('/');
@@ -291,6 +428,7 @@ test.describe('no answer to a booking', () => {
       'We cannot reach the server. Look in Outlook before you go in or book another room. We check again when the connection is back.');
     server.onRooms = works;
     await context.setOffline(false);
+    await outlast(page, result(page, 'Birch was not booked'));
     await expect(result(page, 'Birch was not booked')).toBeFocused();
     expect(server.bookings).toHaveLength(1);
   });

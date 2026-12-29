@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-dj6m",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-board-f24y"
+  ],
+  "evidence": "The same colleague, on Linux with a wide text font: at 320 pixels 'Check again' goes below the time, and 'floor not known' runs out of its column. Four browser tests fail. The tests are right",
+  "recommendation": "Let the text break. Repeat both tests with a wide typeface, so that they do not depend on the computer",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T01:59:08.537Z"
+}

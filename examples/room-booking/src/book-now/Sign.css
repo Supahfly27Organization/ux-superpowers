@@ -52,7 +52,7 @@
 
 .sign-where {
   display: block;
-  font-size: var(--size-where);
+  font-size: min(var(--size-where), 10vw); /* never larger than the name */
   line-height: 1.1;
 }
 

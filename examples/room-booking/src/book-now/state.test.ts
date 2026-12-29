@@ -101,3 +101,18 @@ test('a try without an answer counts as long as its booking would run', () => {
   expect(after(tried, { type: 'book', room: maple, now: 1_799_999 }).unanswered).toHaveLength(1);
   expect(after(tried, { type: 'book', room: maple, now: 1_800_000 }).unanswered).toEqual([]);
 });
+
+test('a booking is gone when a list from after its confirmation has its room, and only then', () => {
+  const mine = booking(birch);
+  const booked = after(open, { type: 'book', room: birch, now: 0 }, { type: 'booked', booking: mine });
+  expect(after(booked, { type: 'loaded', list: list(birch, maple) })).toMatchObject({ mine: [mine], ended: [], phase: { list: list(maple) } });
+  const gone = after(booked, { type: 'loaded', list: { ...list(birch, maple), gone: [mine] } });
+  expect(gone).toMatchObject({
+    mine: [], ended: [{ room: birch, isGone: true }], phase: { list: { rooms: [birch, maple] } },
+    said: 'Birch is no longer booked for you. It is free again. 2 rooms are free for 30 minutes.',
+  });
+  // The same list again, or an older one that tells the same, says nothing new.
+  expect(after(gone, { type: 'loaded', list: { ...list(birch, maple), gone: [mine] } }).ended).toHaveLength(1);
+  expect(after(booked, { type: 'loaded', list: { ...list(birch), checkedAt: 1_750_000, gone: [mine] } }).said).toBe(
+    'Your booking of Birch has ended. 1 room is free for 30 minutes.');
+});

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { states } from './states.ts';
-import { expect, noViolations, test, tooWide } from './support.ts';
+import { expect, noViolations, test, tooWide, wideFont } from './support.ts';
 
 /** Texts that are cut off, and whether the page scrolls sideways. */
 const cutOff = async (page: Page) => {
@@ -26,9 +26,14 @@ for (const [name, reach] of Object.entries(states)) {
     expect(await cutOff(page), 'with text twice as large').toEqual([]);
     await page.setViewportSize({ width: 320, height: 568 });
     expect(await cutOff(page), 'with text twice as large at 320 pixels').toEqual([]);
+    const wide = await page.addStyleTag({ content: wideFont });
+    expect(await cutOff(page), 'with text twice as large at 320 pixels, in wide typefaces').toEqual([]);
+    await wide.evaluate((tag) => (tag as Element).remove());
     await page.addStyleTag({
       content: 'html { font-size: 100% } * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important }',
     });
     expect(await cutOff(page), 'with wide text spacing at 320 pixels').toEqual([]);
+    await page.addStyleTag({ content: wideFont });
+    expect(await cutOff(page), 'also in a wide typeface').toEqual([]);
   });
 }

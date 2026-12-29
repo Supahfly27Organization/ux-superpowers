@@ -38,6 +38,7 @@ export const texts = {
   isYoursFor: (room: string, minutes: Minutes, start: number) => `${room} is yours for ${minutes} minutes from ${time(start)}`,
   show: 'Show',
   ended: (room: string) => `Your booking of ${room} has ended.`,
+  gone: (room: string) => `${room} is no longer booked for you. It is free again.`,
 
   none: (minutes: Minutes) => `No room is free for ${minutes} minutes`,
   noneOther: (minutes: Minutes) => `No other room is free for ${minutes} minutes`,

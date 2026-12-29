@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test';
-import { at, button, expect, haveBirch, json, never, noConnection, result, rooms, status, waitInVain, type Server } from './support.ts';
+import { at, button, comeBack, expect, haveBirch, json, never, noConnection, outlast, result, rooms, status, waitInVain, type Server } from './support.ts';
 
 type Reach = (page: Page, server: Server, context: BrowserContext) => Promise<void>;
 const open = async (page: Page) => {
@@ -114,7 +114,7 @@ export const states: Record<string, Reach> = {
     server.onBooking = status(503);
     await open(page);
     await book(page);
-    await expect(button(page, 'Try Birch again')).toBeVisible();
+    await outlast(page, button(page, 'Try Birch again'));
   },
   'error-maybe-yours': async (page, server) => {
     server.onBooking = async (route) => {
@@ -129,6 +129,7 @@ export const states: Record<string, Reach> = {
     server.onBooking = status(503);
     await open(page);
     await book(page);
+    await outlast(page, button(page, 'Try Birch again'));
     server.onBooking = status(409);
     await button(page, 'Try Birch again').click();
     await expect(result(page, 'Birch is taken, perhaps by you')).toBeVisible();
@@ -201,6 +202,23 @@ export const states: Record<string, Reach> = {
     await expect(result(page, 'Booked Birch Floor 2')).toBeVisible();
     server.free[30] = [...server.free[60], rooms.birch];
     await page.clock.fastForward('30:00');
+    await expect(button(page, 'Book Birch')).toBeVisible();
+  },
+  'after-cancel': async (page, server) => {
+    await haveBirch(page);
+    server.cancelBirch();
+    await comeBack(page);
+    await expect(button(page, 'Book Birch')).toBeVisible();
+  },
+  'after-cancel-taken': async (page, server) => {
+    await haveBirch(page);
+    server.onBooking = async (route) => {
+      server.take('r-205');
+      server.cancelBirch();
+      await status(409)(route);
+    };
+    await book(page, 'Maple');
+    await expect(result(page, 'Maple was just taken')).toBeVisible();
     await expect(button(page, 'Book Birch')).toBeVisible();
   },
   'after-offline': async (page, _server, context) => {

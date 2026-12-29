@@ -1,0 +1,52 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "accessibility-design",
+  "feature": "book-now",
+  "verdict": "pass",
+  "covers": {
+    "TOK-wall-hja3": "6e53af36d285459ad77cc9f8cbdd7f8b7b1f9a77de1ba09015917a74aa241951",
+    "TOK-ink-vlow": "7b9fd3e895f78f3148f4f627cf05622ef1827ac03f1b818768cda53f7c11b8d0",
+    "TOK-soft-q5hq": "491328c7df24d2fb982f73855d1656a5c66bba6ca690a64c8ff1907e9bf2aa50",
+    "TOK-line-kbij": "6abcc0f6d6f9abbfbb454c3f785f9b0c396e46552a1cd13cee84d2b5c8a3462f",
+    "TOK-yours-rbsy": "4a870ee1ad712fab2ff5b2b71b7251aaeaf517a18dc383d798d4dd782e82cd29",
+    "TOK-light-pg6h": "116ddd970f25406489f4aeb77a842a0d7411c90e5e8872ab6c5c41eb8ec9be24",
+    "TOK-sign-7zao": "5228031316127676ca14549b69302f4be7f1f206019a4acc215c0a8c715c8761",
+    "TOK-text-3owb": "9fe83f4f8298fd44b0bc6120b2b2d0b07db981763381406fe6a9b61d3333d0b3",
+    "TOK-title-r4vq": "1e7c232075fda76ddf252b07c6a63e0acc37b065d8dcfd38f6dd2ae6c32e6c86",
+    "TOK-room-j2fy": "4270be3f42eb26fdbaceb6f780ecf03f2ae9e9ce444ce7f1686b1f1b8799ece1",
+    "TOK-floor-abt4": "fc4c6e346c1427bb4a807cb0f9b4acaf21f8087fe2c7de2d09c8bfc908bc6bd8",
+    "TOK-where-djsr": "31a2b6624333e597a9c63ebf31cc94bf4636d6642520d265f3a1c5b377105f5c",
+    "TOK-notice-fqdw": "60b6765af1c514cfcf2c61f26ba197c9f0478bc63d536e7014e17bcd2cf8d705",
+    "TOK-alone-hetr": "3daa82592ef6e4b3b17c16c74f615405bbff1d341d8bcac533e230b52851dc5e",
+    "TOK-label-fk24": "5cb7f92fc61f28428e896c995f1642bc87a880e2fd8d732e81832f277fcc2b2c",
+    "TOK-message-akht": "daa052f81a496ece68f6fa7b9a1b424e57fcab1f7a6f3ba59ef0223dddd297c2",
+    "TOK-small-oadt": "4ad4310a107ca028e5000d0f98466a5284983ba2123af5fcb294d5005d735e62",
+    "TOK-space-c22r": "eddc884e12c946fc51e057528f8b222e26f190ec664470b0e6508a7eae3743d1",
+    "TOK-target-pgib": "bf8555195adee76db4caa29892371a723624584dd1d5a48003587383dcd255bf",
+    "TOK-slide-ywxo": "f39fef2b8cb087a207de148411a476796bec8063136e239cd3cfe87060531819",
+    "TOK-grip-xocq": "c7f65c8711cafa0a555a89e5109f0fdd669fae627efe303c63c7c61ff83b1082",
+    "TOK-focus-ubit": "87eee67f26b970201b747e6c1dde266f0de4a2ea07fb714e4e98914fb4835393",
+    "CMP-slide-uuvh": "b4c6bce5b273d668eda76dcbca2f597805dde20967ea2af321421540dbb1a48c",
+    "CMP-board-f24y": "35551314a9c7775aed315ad25ac35b5860d0951a2ca4bab41e127d5e339e74c3",
+    "CMP-minutes-dvdr": "61b1e3d283392cc114bc2ad6c9a73de419d0fdcc007afd14c3362dbe73f9ba29",
+    "CMP-notice-xuzb": "bb20274faca0bcd9a4185308310fe5839554a8d27010a49c88b92820aeffca95",
+    "CMP-sign-5kk5": "f43bf3bc456334aebaea629a147e6d0c2fb07659c5ff9be9a075837dbc83c33d",
+    "CMP-yours-424d": "a79e51412c69cbaea34537dd087bd0813ced67121598161e987f89527389ddd1",
+    "CMP-button-mz5g": "183917d42d0f9d6c21be436da14ed1d4484cd8bc0aa2c8bdda2059967b1befaf",
+    "CMP-none-dpjm": "5203104ff338aeb6e31f2c9a57416cdb78f5f0e665efd8ad8891afc2213f1df3",
+    "COPY-book-m77h": "37d608062440fff223290aa14ed60d6d94bd2d0e8d16681f466e32336ae22aba",
+    "PROTO-book-wrou": "0f973acef80d6b122af0a493b6a68b2f094340318857a84ed16a69da25541ffd",
+    "SCR-book-cdfa": "a8233893d0c2b8a52b7c571d4d11bcbf087ff0b75854ad88306e7b2219ffbcab"
+  },
+  "sources": {},
+  "producer": {
+    "type": "agent",
+    "id": "ab9aec52c7a31b198",
+    "role": "ux-qa"
+  },
+  "at": "2026-12-29T02:05:17.955Z",
+  "details": {
+    "independence": "unverified",
+    "reason": "the event log has no agent ab9aec52c7a31b198"
+  }
+}

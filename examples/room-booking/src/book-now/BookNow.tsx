@@ -45,19 +45,24 @@ export function BookNow() {
 function List({ actions }: { actions: Actions }) {
   const { phase, minutes, mine, ended } = actions.state;
   const list = 'list' in phase ? phase.list : undefined;
-  const notice = phase.name === 'list' ? phase.notice : undefined;
+  // While nobody has pressed, the plate stays above the list that is loaded again.
+  const above = phase.name === 'list' && phase.notice ? { list: phase.list, notice: phase.notice } : phase.name === 'loading' ? phase.kept : undefined;
+  const notice = above?.notice;
   const isOffline = notice?.is === 'offline';
   const isBooking = phase.name === 'booking';
   const isBelowLine = !notice && mine.length + ended.length > 0;
   return (
     <>
       {/* A new plate for each case: only what appears can get the focus and is read out. The one for the connection stays in place. */}
-      {notice && list && <AboveList key={`${notice.is === 'connected' ? 'offline' : notice.is} ${actions.state.outages}`} notice={notice} list={list} actions={actions} />}
+      {above && notice && <AboveList key={`${notice.is === 'connected' ? 'offline' : notice.is} ${actions.state.outages}`} notice={notice} list={above.list} actions={actions} />}
       <div className={`wrap ${isBelowLine ? 'below-line' : ''}`}>
         <MinutesChoice chosen={minutes} isOff={isBooking || isOffline} onChoose={actions.choose} />
         <div className="checked">
           <p>{checkedText(list, isOffline)}</p>
-          {!isOffline && <Button look="link" isOff={!list || isBooking} onPress={actions.checkAgain}>{texts.again}</Button>}
+          {/* Without a connection its space stays, so that no row moves when it is back. */}
+          <span className={`checked-again ${isOffline ? 'is-hidden' : ''}`}>
+            <Button look="link" isOff={!list || isBooking} onPress={actions.checkAgain}>{texts.again}</Button>
+          </span>
         </div>
         {list && (list.rooms.length > 0
           ? <Board rooms={list.rooms} minutes={minutes} busy={isBooking ? phase.room.id : undefined} isOff={isOffline} onBook={actions.book} />

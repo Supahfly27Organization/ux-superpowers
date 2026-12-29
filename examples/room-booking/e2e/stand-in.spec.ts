@@ -23,6 +23,13 @@ const cases: [name: string, act: (page: Page) => Promise<void>, text: string][] 
     await book(page);
     await page.getByRole('button', { name: 'Try Birch again' }).click({ timeout: 20_000 });
   }, 'Birch is taken, perhaps by you'],
+  ['quick-failure', book, 'Birch is taken now, perhaps by you.'],
+  ['cancelled', async (page) => {
+    await book(page);
+    await says(page, 'Yours until');
+    await page.waitForTimeout(5_500);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  }, 'Birch is no longer booked for you. It is free again.'],
   ['reload', async (page) => {
     await book(page);
     await expect(page.getByRole('button', { name: 'Booking Birch' })).toBeVisible();

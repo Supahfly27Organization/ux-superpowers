@@ -18,7 +18,20 @@
   padding: 0.25rem 0;
 }
 
-/* A narrow phone: the time and "Check again" still fit on one line. */
+/* "Check again" stays beside it: a time in a wide typeface breaks into two lines before the link goes below. */
+.checked p {
+  flex: 1 1 8rem;
+}
+
+.checked-again {
+  display: contents;
+}
+
+.checked-again.is-hidden {
+  visibility: hidden;
+}
+
+/* A narrow phone: the time and "Check again" fit on one line in most typefaces. */
 @media (max-width: 21.5rem) {
   .checked {
     column-gap: 0.5rem;
