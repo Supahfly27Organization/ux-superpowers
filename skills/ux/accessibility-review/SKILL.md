@@ -40,7 +40,7 @@ accessibility of the running app" for an app. In a later round, add what
 4. **Use it with one finger.** Whatever is dragged or swiped also needs single presses. Keys do not replace them.
 5. **Read what a screen reader gets:** names, roles and states in the accessibility tree. Is each change on the page
    announced, or does the focus go there? A region for messages has to be there before its text.
-6. **Make it large and narrow:** text at 200%, 320 pixels wide, more space between lines and letters.
+6. **Make it large and narrow:** text at 200%, 320 pixels wide, and at every width more space between lines and letters.
 7. **Go through the whole process as one person:** wrong input, repeated questions, time limits, help, signing in, undoing.
 8. **Go down the [55 criteria](references/criteria.md).** The table says what to look at. No criterion passes that a finding
    of yours speaks against.
