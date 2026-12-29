@@ -381,6 +381,15 @@ describe('the skill catalog', () => {
   });
 });
 
+/** Each of these led the agent that redesigned examples/room-booking the wrong way. */
+describe('what the second walk through the booking example taught', () => {
+  const textOf = (file) => read(file).replace(/\s+/g, ' ');
+
+  it('the handoff also asks what an answer means that fits none of the cases', () => {
+    assert.match(textOf('skills/ux/ux-handoff/SKILL.md'), /a successful answer that fits none of your cases/);
+  });
+});
+
 describe('the skill standard', () => {
   it('is short and explains the headings and limits that the checks use', () => {
     const text = read(STANDARD);
