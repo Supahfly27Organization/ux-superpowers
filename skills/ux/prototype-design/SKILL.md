@@ -13,7 +13,7 @@ Make the screens real enough to judge: one local HTML file for each screen, with
   `structure`.
 - **The existing interface,** if there is one: its CSS, components and screens.
 - **`personality.md`, tokens (`TOK`) and components (`CMP`) of the project:** optional. If they are there, they decide the look.
-- `WIRE` and `COPY` nodes: optional. Without them, use the wireframes and words of `blueprint.md`.
+- `WIRE` nodes: order and windows, in `wireframes/`. `COPY` nodes: the words. Both are optional.
 - **A browser for screenshots:** a tool of the project, such as Playwright, or a browser installed on this computer. Say which. Without
   one, write "screenshots: not run, blocked" and the command that would install it, for a person to approve. The critique cannot pass
   without images.
