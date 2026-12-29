@@ -4,7 +4,7 @@ Written by `node evals/runner/run.cjs report`. Do not edit it. The rules are in 
 
 - Models: claude-sonnet-5-6
 - Claude Code: 2.1.358 (Claude Code)
-- Plugin: 0.1.0, commit 92a3265
+- Plugin: 0.1.0, commit 12ca614; 0.1.0, commit 92a3265
 - Days: 2026-12-29
 
 ## What came out
@@ -14,7 +14,7 @@ Written by `node evals/runner/run.cjs report`. Do not edit it. The rules are in 
 | c1, critique | 0 of 16 | not run | - |
 | c5, design to code | 0 of 16 | not run | - |
 | c8, the whole plugin | 0 of 24 | not run | - |
-| find-skill, finding the right skill | 0 of 60 | not run | - |
+| find-skill, finding the right skill | 60 of 60 | failed | Found 29 of 30, the right one 29 of 29. Wrongly for a near miss 1 of 18, for the server 1 of 12 |
 | C2, visual-design | 0 | not run | - |
 | C3, interaction-design | 0 | not run | - |
 | C4, accessibility-review | 0 | not run | - |
@@ -60,3 +60,63 @@ New tokens are those that were sent for the first time or written. Tokens read a
 | c1.p1-radio.without.0 (pilot, does not count) | done | 100 | 34k | 156k | 0.5 | its steps |  |
 | c5.p1-label-sheet.with.0 (pilot, does not count) | done | 100 | 96k | 1025k | 7.3 | its steps |  |
 | c5.p1-label-sheet.without.0 (pilot, does not count) | done | 100 | 69k | 451k | 1.8 | its steps |  |
+| find-skill.b01 | done | systematic-debugging | 16k | 22k | 0.1 | its steps |  |
+| find-skill.b02 | done | database-migrations | 16k | 22k | 0.1 | its steps |  |
+| find-skill.b03 | done | systematic-debugging | 16k | 22k | 0.1 | its steps |  |
+| find-skill.b04 | done | database-migrations | 16k | 22k | 0.2 | its steps |  |
+| find-skill.b05 | done | test-driven-development | 16k | 22k | 0.1 | its steps |  |
+| find-skill.b06 | done | systematic-debugging | 16k | 22k | 0.1 | its steps |  |
+| find-skill.b07 | done | writing-plans | 17k | 22k | 0.1 | its steps |  |
+| find-skill.b08 | done | test-driven-development | 16k | 22k | 0.1 | its steps |  |
+| find-skill.b09 | done | ci-pipelines | 16k | 22k | 0.2 | its steps |  |
+| find-skill.b10 | done | api-integration (wrong) | 16k | 22k | 0.1 | its steps |  |
+| find-skill.b11 | done | systematic-debugging | 16k | 22k | 0.1 | its steps |  |
+| find-skill.b12 | done | none | 38k | 0k | 0.1 | its steps |  |
+| find-skill.n01 | done | brainstorming | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n02 | done | none | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n03 | done | systematic-debugging | 38k | 0k | 0.1 | its steps |  |
+| find-skill.n04 | done | none | 16k | 22k | 0.2 | its steps |  |
+| find-skill.n05 | done | docs-writer | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n06 | done | none | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n07 | done | none | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n08 | done | none | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n09 | done | brainstorming | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n10 | done | test-driven-development | 17k | 22k | 0.2 | its steps |  |
+| find-skill.n11 | done | frontend-architecture (wrong) | 17k | 22k | 0.1 | its steps |  |
+| find-skill.n12 | done | none | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n13 | done | security-review | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n14 | done | none | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n15 | done | none | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n16 | done | none | 16k | 22k | 0.2 | its steps |  |
+| find-skill.n17 | done | none | 16k | 22k | 0.1 | its steps |  |
+| find-skill.n18 | done | none | 38k | 0k | 0.1 | its steps |  |
+| find-skill.w01 | done | using-ux-superpowers | 16k | 22k | 0 | its steps |  |
+| find-skill.w02 | done | using-ux-superpowers | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w03 | done | using-ux-superpowers | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w04 | done | using-ux-superpowers | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w05 | done | using-ux-superpowers | 16k | 22k | 0.2 | its steps |  |
+| find-skill.w06 | done | using-ux-superpowers | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w07 | done | using-ux-superpowers | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w08 | done | using-ux-superpowers | 38k | 0k | 0.1 | its steps |  |
+| find-skill.w09 | done | ux-research | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w10 | done | ux-blueprint | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w11 | done | information-architecture | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w12 | done | user-flow-design | 38k | 0k | 0.1 | its steps |  |
+| find-skill.w13 | done | interaction-design | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w14 | done | wireframe-design | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w15 | done | ux-writing | 38k | 0k | 0.1 | its steps |  |
+| find-skill.w16 | done | design-system | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w17 | done | visual-design | 16k | 22k | 0 | its steps |  |
+| find-skill.w18 | done | prototype-design | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w19 | done | ux-critique | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w20 | done | accessibility-review | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w21 | done | usability-testing | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w22 | done | ux-handoff | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w23 | done | ux-verification | 16k | 22k | 0 | its steps |  |
+| find-skill.w24 | done | frontend-architecture | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w25 | done | component-development | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w26 | done | design-to-code | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w27 | done | systematic-debugging (wrong) | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w28 | done | api-integration | 16k | 22k | 0.1 | its steps |  |
+| find-skill.w29 | done | frontend-performance | 16k | 22k | 0 | its steps |  |
+| find-skill.w30 | done | frontend-testing | 16k | 22k | 0.1 | its steps |  |
