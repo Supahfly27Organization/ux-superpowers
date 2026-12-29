@@ -34,10 +34,10 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Track | Tasks | State |
 |---|---|---|
 | First | 25 stop rule and early trials | Done and reviewed. The design reviewer now finds an empty wide window and a broken order, in one trial. Tasks 13 and 26 try it again |
-| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts, 12 look and design system. In progress: 13, its first half is done and reviewed (a design made in Claude Design or elsewhere can be asked for and stored); the trial with the owner and the wide prototypes follow. 14 waits for 13 |
-| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests, 18 tests. In progress: 20 performance and hooks. 19 waits for 13 |
+| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts, 12 look and design system, 13 Claude Design and wide prototypes (tried with the owner in their Claude account on 2026-12-29: 24 of 24 pictures came back, a comment approves nothing). In progress: 14 reviews and usability |
+| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests, 18 tests. In review: 20 performance and hooks. In progress: 19 from design to code |
 | Core | 21 | Done and reviewed. The CI check ran on GitHub: an approved change passed, an unapproved one was stopped |
-| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 in review, 28 waits for 13, 14 and 19 |
+| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 in review, 28 waits for 14 and 19 |
 | Last | 26 the example with a wide layout | Waits for the tracks |
 
 Progress, review results and rulings are in the local ledger
@@ -113,6 +113,8 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 - **The look does not reliably show the intended character.** In the trials of task 12, strangers never named two of the three intended
   traits in two of three directions, neither freely nor from a list of words. They did tell every direction from an ordinary page. The
   corrected skill is tried again in task 28.
+- **Wide layouts are not proven to be better.** In one trial of task 13 the earlier skill did as well as the corrected one. New scenarios measure it
+  again in tasks 23 and 26.
 - **The CI check ran on GitHub** with one approved and one unapproved change. Approvals by people in a review of a pull request were
   only tried locally.
 - **Local status can miss a changed file** that no component lists. Only the CI check reports it.
