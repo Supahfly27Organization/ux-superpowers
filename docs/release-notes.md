@@ -12,7 +12,10 @@ Whether work with the plugin is better than without is not measured yet. This an
 - 23 more skills: 16 for UX, such as research, screens, look, texts, prototype and reviews, and 7 for frontend code and its tests.
 - 10 agents. Three of them only review.
 - In a new product the look is chosen before the wireframes fix what stands where. Of the three directions one is drawn freely, by an
-  agent without the rules of the plugin, and you hear which one only after you chose.
+  agent without the rules of the plugin, and you hear which one only after you chose. It is
+  [not shown](../README.md#what-is-not-covered-or-not-proven) that the look is better than plain Claude's.
+- How much picture a screen gets follows what people do on it: facts lead where they compare, follow or answer things, and the thing
+  itself where they choose, make or arrange them.
 - Four [playbooks](architecture.md#playbooks) give the order of the steps and say where you sign: new product, feature, redesign and audit.
 - An order of work beside Superpowers and Product Superpowers, if they are installed.
 - Rules of its own for React with Vite.
