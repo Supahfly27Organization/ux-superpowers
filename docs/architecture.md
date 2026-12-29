@@ -274,6 +274,8 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
 5. **Three directions, before any wireframe.** Each arranges the hardest real screen in its own way, within the same limit of what
    is in sight. Two come from the skill. One is drawn freely, by a new agent that gets the brief, the taste and the facts, and no
    traits, skill or rule about looks. Color has a job from the start: the colors of the subject lead, and kinds differ in color.
+   How much picture the two from the skill get follows the person's taste, then the use: facts lead in work of every day, the thing
+   itself where people choose, make or arrange something.
    The three are shown in an order drawn by lot, as 1, 2 and 3. The person chooses or combines, and hears afterwards which one was
    drawn freely. A mix is drawn and shown again. A new product with a brand skips this and goes on with `design-system`.
    Without a person the choice stays open, or is marked as made by an agent.

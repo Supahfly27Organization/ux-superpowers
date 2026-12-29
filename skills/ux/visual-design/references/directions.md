@@ -21,8 +21,7 @@ The person's taste goes first. After it, the use of the screen says what leads:
 - **Something that people choose, make or arrange: the thing itself.** It is large, with its real sizes, places, order and colors.
   The facts and the next step stand beside it.
 
-A canvas on which people build something is the second kind, a list of what runs is the first. One product can have both: decide
-for each screen.
+One product can have both: decide for each screen.
 
 **A picture earns its place when it answers something faster than words.** Decoration does not. All text that is needed for the
 next step can be read at first sight, no smaller than the running text. If the picture leaves no room for that, it gets smaller.
