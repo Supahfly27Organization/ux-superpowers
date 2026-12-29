@@ -304,3 +304,44 @@ test('a page that cannot be written is named with what to do, and the other one 
     }
   }
 });
+
+// ---- A page that is older than what it was written from
+
+test('ux status names a page that no longer says what the files say, with the command', (t) => {
+  const f = setup(t);
+  const hint = () => {
+    const { status, stdout, stderr } = spawnSync(process.execPath, [UX, 'status', 'checkout'], { cwd: f.root, encoding: 'utf8' });
+    assert.equal(status, 0, stderr);
+    return /^Out of date: (.*)$/m.exec(stdout)?.[1];
+  };
+  // A page that is not there is no old one.
+  assert.equal(hint(), undefined);
+  f.write(`${f.dir}/handoff-notes.md`, 'Decided: cards only\n');
+  f.render();
+  assert.equal(hint(), undefined);
+  f.write(`${f.dir}/flows.md`, f.text('flows.md').replaceAll('\n', '\r\n'));
+  assert.equal(hint(), undefined, 'a checkout on Windows changes the line ends');
+
+  f.editNode('screens.json', 'FLOW-pay-aaaa', { title: 'Pay by card' });
+  assert.match(hint(), /^flows\.md\. .*ux\.cjs" render checkout$/);
+  f.write(`${f.dir}/handoff-notes.md`, 'Decided: cards and cash\n');
+  assert.match(hint(), /^flows\.md and handoff\.md\. /);
+  f.render();
+  assert.equal(hint(), undefined);
+
+  // A page that somebody wrote is theirs. A field that is not in the page changes nothing.
+  f.write(`${f.dir}/flows.md`, '# My flows\n');
+  f.editNode('screens.json', 'FLOW-pay-aaaa', { notes: 'Seen by the shop' });
+  assert.equal(hint(), undefined);
+  f.write(`${f.dir}/broken.json`, '{');
+  assert.equal(hint(), undefined, 'nobody can tell');
+});
+
+test('the pages of the examples are up to date', () => {
+  for (const [folder, slug] of [['checkout', 'checkout'], ['room-booking', 'book-now']]) {
+    const cwd = path.join(__dirname, '..', 'examples', folder);
+    const { stdout } = spawnSync(process.execPath, [UX, 'status', slug], { cwd, encoding: 'utf8' });
+    assert.match(stdout, /^Next: /m);
+    assert.doesNotMatch(stdout, /Out of date/, folder);
+  }
+});

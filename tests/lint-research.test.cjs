@@ -168,7 +168,11 @@ test('a finding without class or source is an error in every type of work, a mis
   for (const [changeType, needsHeading] of Object.entries(isDesigned)) {
     const f = listed(t, { changeType });
     assert.deepEqual(errorsOf(f, '- Members are annoyed\n- [observed] They wait').map(([, line]) => line), [5, 6], changeType);
-    assert.equal(f.found('# Research\n\n- Members are annoyed\n').length, needsHeading ? 1 : 0, changeType);
+    const [[severity, , message], ...others] = f.found('# Research\n\n- Members are annoyed\n');
+    assert.deepEqual([severity, others], [needsHeading ? 'error' : 'note', []], changeType);
+    assert.match(message, /"## Findings"/);
+    // With its class, a finding is checked wherever it stands.
+    if (!needsHeading) assert.deepEqual(f.found('# Research\n\n- [assumed] Members are annoyed\n'), [], changeType);
   }
 });
 
@@ -178,6 +182,15 @@ test('a document that is listed with another spelling of its path is listed', (t
     data.documents.push({ id: 'DOC-research-aaaa', kind: 'research', path: `./${f.file}`, deps: [] });
   });
   assert.deepEqual(f.found(findings('- [assumed] Fine')), []);
+});
+
+test('a document that is listed in capital letters is listed where both are the same file', (t) => {
+  const f = setup(t);
+  f.write(f.file, findings('- [assumed] Fine'));
+  const other = f.file.replace('research.md', 'Research.md');
+  if (!fs.existsSync(path.join(f.root, other))) return t.skip('Here these are two files');
+  f.edit('feature.json', (data) => { data.documents.push({ id: 'DOC-research-aaaa', kind: 'research', path: other, deps: [] }); });
+  assert.deepEqual(f.problems(), []);
 });
 
 test('a research.md that feature.json does not list is an error where a person signs it', (t) => {

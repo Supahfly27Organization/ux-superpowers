@@ -21,11 +21,21 @@ const FORMS = [
   { form: /(?<!\d\s?)%(?:\d+\$)?(?:\(\w+\))?0?\d?(?:\.\d+)?[@sdiuf]/g, severity: 'error' }, // %s, %1$s, %@, %.2f, %(name)s
   { form: /(?<![^\s(]):[a-z]\w*\b(?!:)/gi, severity: 'note' }, // :name. It can be a word of the product, such as ":hover".
 ];
+/** "%d0" in a web address is one character of it. "%d" there is a placeholder like anywhere else. */
+const ADDRESS = /\b(?:https?:\/\/|www\.)\S+/gi;
+const PERCENT_CODE = /%[\da-f]{2}/gi;
 const TAG = /<\/?[a-z\d][^<>]*>/gi;
 /** What can stand for something else on the screen, once all that is known has been taken out. */
 const UNREAD = /[{}]|%[a-z@(]|&#?\w+;/i;
 /** A screen can explain a placeholder to people who program: then it stands in code style. */
 const withoutCode = (text) => text.replace(/`[^`]*`/g, '');
+
+/** The text without the marks of Markdown, which nobody sees. A sign that stands alone, as in "3 * 4", is none. */
+const withoutMarks = (text) => text
+  .replace(/(?<!!)\[([^\[\]]+)\]\([^()\s]+\)/g, '$1')
+  .replace(/(?<![\p{L}\p{N}*])(\*{1,3})(?=[^\s*])([^*]*[^\s*])\1(?![\p{L}\p{N}*])/gu, '$2')
+  .replace(/(?<![\p{L}\p{N}_])(_{1,3})(?=[^\s_])([^_]*[^\s_])\1(?![\p{L}\p{N}_])/gu, '$2')
+  .replace(/`([^`]+)`/g, '$1');
 
 /** The text cut into its outermost pairs of braces and the rest. A plural text has more braces inside. */
 function splitBraces(text) {
@@ -55,6 +65,8 @@ function read(text) {
   const found = names.filter(Boolean).map((name) => ({ name: `{${name}}`, severity: 'error' }));
   // `${count}`, `%{count}` and `#{count}` have a sign before the brace.
   let rest = between.map((part, i) => (names[i] ? part.replace(/[$%#]$/, '') : part + (pairs[i] ?? ''))).join('');
+  // A code is replaced by as many letters as it has signs, because the person sees all of them.
+  rest = rest.replace(ADDRESS, (address) => address.replace(PERCENT_CODE, 'xxx'));
   for (const { form, severity } of FORMS) {
     rest = rest.replace(form, (name) => {
       found.push({ name, severity });
@@ -72,11 +84,12 @@ const lengthOf = (text) => [...segmenter.segment(text)]
 function explainLength(key, text, max) {
   if (max === undefined) return [];
   if (max < 1) return [['error', `${quote(key)} has a max of ${max}: give the number of characters that fit, or remove max`]];
-  const { rest } = read(text);
+  const shown = withoutMarks(text);
+  const { rest } = read(shown);
   const length = lengthOf(rest);
   if (length <= max) return [];
   if (UNREAD.test(rest)) return [['note', `${quote(key)} may be too long, with parts that this rule cannot read: see if ${max} characters are enough`]];
-  const without = rest === text ? '' : ' without placeholders and tags';
+  const without = rest.length === text.length ? '' : ' without placeholders, tags and marks';
   return [['error', `${quote(key)} has ${length} characters${without}, but only ${max} fit: shorten it, or give it more room`]];
 }
 

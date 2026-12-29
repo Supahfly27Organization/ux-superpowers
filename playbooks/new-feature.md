@@ -1,0 +1,53 @@
+# Playbook: a new screen or ability
+
+## When
+
+An app exists and people get something new in it. So does a later part of a new product. Create it with `--type feature`. The person
+signs twice, or three times if the project has no `foundation` yet.
+
+A fix that only restores what was intended is no feature. Many changes to screens that exist are a [redesign](redesign.md).
+
+## Once for the project
+
+Skip what is there.
+
+| Step | Skill | Module | Who | What comes out | The person |
+|---|---|---|---|---|---|
+| 1 | `frontend-architecture`, if the project has no such document | frontend | `frontend-architect` | How the code is made today | Answers what is open |
+| 2 | `design-system`, if several features will follow or the code has the same thing twice | ux | `ui-designer` | The tokens and components that the code has | Decides which of two stays |
+| 3 | Signature, if one of the two is new or changed | all | Main session | What all features share | Signs `foundation` |
+
+## The structure
+
+| Step | Skill | Module | Who | What comes out | The person |
+|---|---|---|---|---|---|
+| 4 | `ux-research`, if there are messages, interviews or figures about users | ux | `ux-researcher` | `research.md` | Hands over the data |
+| 5 | `ux-brief` | ux | Main session with the person, or `ux-architect` | `brief.md`, a few lines, and the requirements. Approved stories are taken over | Answers questions |
+| 6 | `ux-blueprint` | ux | `ux-architect` | Which screens are new or change. One is often enough | Answers what is open |
+| 7 | `information-architecture`, if there are several screens or an entry in a menu | ux | `ux-architect` | Where people find them | – |
+| 8 | `user-flow-design`, if there are choices or something can fail on the way | ux | `ux-architect` | The way to the goal | – |
+| 9 | `interaction-design` | ux | `ux-architect` | What each screen shows and does in every state and window | – |
+| 10 | `wireframe-design` | ux | `ux-architect` | Grey pages. For a small change only the part that changes | Signs `structure`, with the brief in it |
+
+A row with "if" that does not apply is left out without asking. Say in one sentence which ones you left out.
+
+**The look is not chosen again.** The new screen looks like the app. A wish for another look is a redesign.
+
+**If somebody outside draws,** the request carries nothing of the app by itself. Tell the person to add pictures of two or three existing
+screens: those closest to the new one, and one with the menu.
+
+## From the texts to the running app
+
+| Step | Skill | Module | Who | What comes out | The person |
+|---|---|---|---|---|---|
+| 11 | `ux-writing` | ux | `ux-content-designer` | `COPY`: every text, in the voice of the product | – |
+| 12 | `prototype-design` | ux | `ui-designer` | A prototype to click through, with every state, narrow and wide | Says once who draws: Claude Design, another tool, or Claude here |
+| 13 | `usability-testing`, if people can try it or a wrong turn would cost them something | ux | `ux-reviewer` | What real people did, or a walk-through that is marked as simulated | Finds the people |
+| 14 | `ux-critique` | ux | `ux-reviewer` | Findings and a verdict: is it clear, does it look right? | – |
+| 15 | `accessibility-review` | ux | `ux-qa` | Findings and a verdict: can everybody use it? | Signs `design`, when both reviews have passed |
+| 16 | `ux-handoff` | ux | `ux-architect` | `handoff.md`: criteria to test, components with their files, what the server answers | Nothing: an agent signs the handoff, unless `config.json` names a person |
+| 17 | `design-to-code`, with `component-development`, `client-state-management` and `api-integration` where they are needed | frontend | `frontend-developer` | The code with its tests | Decides only where the design has a gap |
+| 18 | `frontend-performance`, if something is slow or a limit in time was agreed | frontend | `frontend-developer` | Measurements before and after | – |
+| 19 | `frontend-testing` | frontend | `frontend-qa` | The result of all tests | – |
+| 20 | Review of the code | all | `frontend-reviewer` | Findings and a verdict | – |
+| 21 | `ux-verification` | ux | `ux-qa` | The running app compared with the signed prototype | Hears what is still open. Nobody signs |

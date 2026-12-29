@@ -7,7 +7,7 @@ const path = require('node:path');
 const { deriveFeature } = require('../scripts/lib/derive.cjs');
 const { CHECKPOINTS } = require('../scripts/lib/gates.cjs');
 const { canonicalJson, sha256 } = require('../scripts/lib/hash.cjs');
-const { skillFor } = require('../scripts/lib/next-skill.cjs');
+const { availableSkillFor, skillFor } = require('../scripts/lib/next-skill.cjs');
 const { createRequest } = require('../scripts/lib/requests.cjs');
 const catalog = require('../references/skill-catalog.json');
 const { NOW, exception, setup } = require('./derive-helpers.cjs');
@@ -139,6 +139,21 @@ describe('skillFor', () => {
         if (withoutSkill.includes(name ?? check)) assert.equal(skill, null, check);
         else assert.ok(names.includes(skill), `${checkpoint}: ${name ?? check} gives ${skill}`);
       }
+    }
+  });
+});
+
+describe('a module that is switched off', () => {
+  const TYPES = ['greenfield', 'feature', 'redesign', 'bugfix', 'refactor', 'emergency'];
+
+  it('has no skill that is ever named, whatever is missing', () => {
+    for (const modules of [['ux'], ['frontend']]) {
+      const named = Object.values(CHECKPOINTS).flatMap(({ needs }) => needs).flatMap(({ gates, module, repairs, ...rule }) =>
+        TYPES.flatMap((changeType) => [true, false].map((isUnbuilt) =>
+          availableSkillFor({ kind: 'requirement', rule, message: '' }, { changeType, isUnbuilt, modules }))));
+      const found = [...new Set(named.filter(Boolean))];
+      assert.notEqual(found.length, 0);
+      for (const name of found) assert.deepEqual([catalog.find((skill) => skill.name === name).module], modules, name);
     }
   });
 });
@@ -276,6 +291,94 @@ describe('ux status', { concurrency: 8 }, () => {
     assert.deepEqual(none, []);
     feature.prove('engineering-tests', { verdict: 'fail' });
     assert.match(nextIn(await status('checkout'))[0], /^Next: run engineering-tests, /);
+  });
+
+  const ALL = catalog.map(({ module, name }) => `${module}/${name}`);
+  /** The part about what no checkpoint asks for, as the skills that it names. */
+  const unwrittenIn = (text) => {
+    const [, list] = /\nNot written yet\. [^\n]*\n((?: {2}- .*\n)+)/.exec(text) ?? [];
+    return (list ?? '').split('\n').filter(Boolean).map((line) => /\(skill ([a-z-]+)\)$/.exec(line)?.[1]);
+  };
+
+  it('without the module frontend, the step after the handoff names no skill of it', async (t) => {
+    const feature = setup(t);
+    feature.write(CONFIG, { schema: 'ux/config@1', modules: ['ux'] });
+    feature.passUpTo('handoff');
+    assert.doesNotMatch(await install(feature, ...ALL)('checkout'), /design-to-code|frontend-testing/);
+  });
+
+  it('says which parts of the structure nobody has written, with their skills in the order of the work', async (t) => {
+    const feature = setup(t);
+    feature.write(`${feature.dir}/screens.json`, nodesFile(
+      makeNode('SCR-pay-aaaa', ['US-pay-aaaa']), makeNode('SCR-done-aaaa', ['US-pay-aaaa']),
+    ));
+    const status = install(feature, ...ALL);
+    const text = await status('checkout');
+    const skills = ['information-architecture', 'user-flow-design', 'interaction-design', 'wireframe-design'];
+    assert.deepEqual(unwrittenIn(text), skills);
+    // It asks for nothing: the next step stays the same, and the overview does not have it.
+    assert.match(text, /\nNext: .*request checkout structure/);
+    assert.doesNotMatch(await status(), /Not written yet/);
+    assert.deepEqual(JSON.parse(await status('checkout', '--json')).unwritten.map(({ skill }) => skill), skills);
+
+    // One screen needs no menu, and a screen that is out of scope counts for nothing.
+    feature.editNode('screens.json', 'SCR-done-aaaa', { outOfScope: true });
+    assert.deepEqual(unwrittenIn(await status('checkout')), skills.slice(1));
+    feature.editNode('screens.json', 'SCR-pay-aaaa', { behavior: { focus: 'It stays' } });
+    feature.addNodes('screens.json', [makeNode('FLOW-pay-aaaa', ['US-pay-aaaa'])]);
+    assert.deepEqual(unwrittenIn(await status('checkout')), ['wireframe-design']);
+  });
+
+  it('says so about the texts before the design is signed, and about nothing that is signed', async (t) => {
+    const feature = setup(t);
+    feature.passUpTo('structure');
+    const status = install(feature, ...ALL);
+    assert.deepEqual(unwrittenIn(await status('checkout')), ['ux-writing']);
+    feature.addNodes('design.json', [makeNode('COPY-pay-aaaa', ['SCR-pay-aaaa'], { strings: { pay: { text: 'Pay' } } })]);
+    assert.deepEqual(unwrittenIn(await status('checkout')), []);
+  });
+
+  it('says so only where a design is signed, there are screens and the module is on', async (t) => {
+    const bugfix = setup(t, { changeType: 'bugfix' });
+    assert.deepEqual(unwrittenIn(await install(bugfix, ...ALL)('checkout')), []);
+    const feature = setup(t);
+    const status = install(feature, ...ALL);
+    assert.deepEqual(unwrittenIn(await status('checkout')), ['interaction-design', 'wireframe-design']);
+    feature.write(CONFIG, { schema: 'ux/config@1', modules: ['frontend'] });
+    assert.deepEqual(unwrittenIn(await status('checkout')), []);
+    feature.write(CONFIG, { schema: 'ux/config@1' });
+    feature.write(`${feature.dir}/screens.json`, nodesFile());
+    assert.deepEqual(unwrittenIn(await status('checkout')), []);
+  });
+
+  it('in a new product, the look, the system and the architecture come before the structure is signed', async (t) => {
+    const feature = setup(t, { changeType: 'greenfield' });
+    feature.decide('checkout', 'brief');
+    const project = 'docs/ux-superpowers/project';
+    const remove = (name) => fs.rmSync(path.join(feature.root, project, name));
+    for (const name of ['tokens.json', 'components.json', 'frontend-architecture.md']) remove(name);
+    feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa'] });
+    feature.editNode('design.json', 'CMP-payform-aaaa', { deps: ['SCR-pay-aaaa'] });
+    const status = install(feature, ...ALL);
+    const step = async () => nextIn(await status('checkout'));
+
+    const [look, first] = await step();
+    assert.match(look, /^Next: .*look.*before anybody signs the structure/);
+    assert.equal(first, 'Skill: visual-design');
+    feature.write(`${project}/personality.md`, '# Personality\n');
+    assert.equal((await step())[1], 'Skill: design-system');
+    feature.write(`${project}/tokens.json`, nodesFile(makeNode('TOK-color-aaaa')));
+    assert.equal((await step())[1], 'Skill: frontend-architecture');
+    feature.write(`${project}/frontend-architecture.md`, '# Architecture\n');
+    assert.match((await step())[0], /request project foundation$/);
+    feature.decide('project', 'foundation');
+    assert.match((await step())[0], /request checkout structure$/);
+  });
+
+  it('a feature does not wait for a look', async (t) => {
+    const feature = setup(t);
+    feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa'] });
+    assert.match(nextIn(await install(feature, ...ALL)('checkout'))[0], /request checkout structure$/);
   });
 
   it('names the command with the report for a feature that has criteria', async (t) => {

@@ -5,7 +5,7 @@ description: "Use when screens have their states and need their words: labels, b
 
 # UX writing
 
-Write every word that a screen shows or reads out, in the voice of the product, so that each sentence is true and can be translated.
+Write every word that a screen shows or reads out, in the voice of the product, true and ready to translate.
 
 ## Needs
 
@@ -37,7 +37,7 @@ Write every word that a screen shows or reads out, in the voice of the product, 
    - No answer is not a "no": "We do not know if your comment was posted", not "Posting failed".
    - A cause, a promise and "still" are facts too: "Your file is too large", "Ready in a minute", "Your draft is still here".
    - Can it become false while it is on the screen? Then it needs its time, or a text for the change.
-5. **Make it ready to translate,** also when only one language is planned.
+5. **Make it ready to translate,** also with only one language.
    - Each text is a whole sentence or label, never glued together from parts. A placeholder is a value, such as a name or a time.
    - A number that changes the sentence needs plural forms, and some languages have six. Use the form of the project's translation
      library. Without one, write `{count, plural, one {# file} other {# files}}` and name it as an assumption.
@@ -72,7 +72,7 @@ Main session: `ux lint <feature>`. An error has to go. A note is a question: cha
 
 ## Stop when
 
-- A text needs a case that no state names, such as a session that has run out. Do not add it: propose it for the `SCR` node in your
-  report. Go on with the rest.
-- A sentence depends on a rule that nobody has set, such as how long a reservation holds. Ask, and leave it out.
-- An approved `personality.md` expressly asks for jokes in errors, payments or deleting. Ask whether that holds there too.
+- A text needs a case that no state names, such as a session that has run out. Propose it for the `SCR` node in your report, and go on.
+- A sentence depends on a rule that nobody has set, such as how long a reservation holds. Ask, and leave it out. If the
+  screens already take it for granted, write it that way and ask.
+- An approved `personality.md` asks for jokes in errors, payments or deleting. Ask whether that holds there too.

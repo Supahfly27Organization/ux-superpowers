@@ -123,7 +123,9 @@ With `frontend`, the checkpoint `handoff` of a new feature or redesign also need
 approved `project/frontend-architecture.md`. Without it, neither is needed. The check `frontend-review` is needed for
 `verified` either way.
 
-`ux` changes nothing in this version.
+A module that is off also has its skills left out: `ux status` names none of them, and Claude skips their rows in a playbook. The
+checkpoints stay. So without `ux` you make the structure, the design and the handoff yourself, or with another tool, and they are
+still signed.
 
 ```json
 { "modules": ["ux"] }

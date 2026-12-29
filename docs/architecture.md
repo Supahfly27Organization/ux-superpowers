@@ -221,7 +221,7 @@ missing.
 | ux-writing | Screens, states, personality | `copy.json` with string IDs, voice rules |
 | design-system | Existing code or approved direction | `tokens.json`, `components.json` |
 | visual-design | Brief, wireframes, taste brief | `personality.md`, compared directions and a recorded choice |
-| prototype-design | Wireframes, copy, tokens, the existing interface | Prototype manifest with hashes. Also tokens, as long as there is no `design-system` skill |
+| prototype-design | Wireframes, copy, tokens, the existing interface | The prototype in `prototype/`, and `prototype.json` |
 | ux-critique | Frozen design version | Findings with severity and evidence |
 | accessibility-review | Design or running app | Status for each WCAG 2.2 AA criterion |
 | usability-testing | Flows, prototype | Test plan and results, real or simulated |
@@ -236,8 +236,23 @@ missing.
 | frontend-testing | Acceptance criteria | Tests linked to criteria |
 
 **Visibility.** Claude Code may not show all 24 descriptions when many plugins are installed. The entry skill names every
-other skill that exists, `ux status` names the one for the next step, and the prompt hook suggests the entry skill for clearly
-worded requests. Descriptions stay within 200 characters.
+other skill, every agent and the playbooks, `ux status` names the skill for the next step, and the prompt hook suggests the entry
+skill for clearly worded requests. A description stays within 200 characters, and all 24 together within 4,800.
+
+### Playbooks
+
+A playbook in `playbooks/` gives the order of the skills for one kind of work: who does each step, what comes out and where a person
+signs. The entry skill links to all four, and Claude reads the one it needs.
+
+| Playbook | Type | In short |
+|---|---|---|
+| [New product](../playbooks/greenfield.md) | `greenfield` | Cut into parts. The first part is drafted, the look is chosen on its hardest screen, then `foundation` and `structure` are signed |
+| [Feature](../playbooks/new-feature.md) | `feature` | Also each later part of a new product. The look is not chosen again |
+| [Redesign](../playbooks/redesign.md) | `redesign` | Starts with an audit |
+| [Audit](../playbooks/audit.md) | `audit` | Findings only. It changes nothing |
+
+A bug fix, a refactoring and an emergency have none: the entry skill says all that they need. No gate knows a playbook. A gate asks
+for what has to be there, and `ux status` names what a playbook has and no gate asks for, such as flows, wireframes and texts.
 
 ### Look and personality
 

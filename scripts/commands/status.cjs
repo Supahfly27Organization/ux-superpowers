@@ -1,11 +1,11 @@
 'use strict';
 
-const { PROJECT, hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
+const { ARCHITECTURE_FILE, PROJECT, hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
 const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames, findLogProblem } = require('../lib/events.cjs');
 const { REPAIRS, isSettled, leftFindings, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
-const { availableSkillFor } = require('../lib/next-skill.cjs');
+const { availableSkillFor, usableSkill } = require('../lib/next-skill.cjs');
 const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
 const { NAMES, readPending } = require('../lib/requests.cjs');
 const {
@@ -13,6 +13,8 @@ const {
   misuse, readFolder,
 } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
+const { findUnwritten } = require('../lib/unwritten.cjs');
+const { outdatedPages } = require('./render.cjs');
 
 const CONFIG_FILE = 'docs/ux-superpowers/config.json';
 
@@ -40,7 +42,7 @@ function nextWithoutCheckpoint(status, { root, isOverview }) {
 }
 
 /** The step for a check that is open. `isUnbuilt` says that files of the components do not exist yet. */
-function runCheck(root, { feature, checkpoints }, need, more = '') {
+function runCheck({ root, config }, { feature, checkpoints }, need, more = '') {
   const nodes = [...loadFeature(root, feature).nodes.values()].filter(({ scope }) => scope === 'feature');
   const report = need.id === 'ux-verification' && nodes.some(({ kind }) => kind === 'AC') ? ' --tool playwright --report <path>' : '';
   const record = uxCommand(`evidence ${feature} ${need.id}${report} --verdict <verdict> --by <role>:<agent-id>`);
@@ -56,12 +58,29 @@ function runCheck(root, { feature, checkpoints }, need, more = '') {
   }
   if (readFolder(root, feature, 'evidence').some(({ data }) => data.check === need.id)) return { text: run, need };
   // Files that exist do not show whether they are changed yet.
-  return { text: `write what the handoff changes in the code, if that is not done yet (design-to-code). Then ${run}`, need };
+  const skill = usableSkill('design-to-code', config.modules);
+  return { text: `write what the handoff changes in the code, if that is not done yet${skill ? ` (${skill})` : ''}. Then ${run}`, need };
+}
+
+/**
+ * What a new product needs before its structure is signed, as {text, skill}, or null. The look is tried on the drafted screens, and
+ * `foundation` with the look, the system and the architecture is signed first, because the screens use its components.
+ */
+function beforeStructure({ project, config: { modules } }) {
+  const has = (pattern) => Object.keys(project.nodes).some((id) => pattern.test(id));
+  const hasSystem = has(/^(?:TOK|CMP)-/);
+  const steps = [
+    { isMissing: !hasSystem && !has(/^DOC-personality-/), skill: 'visual-design', text: 'choose the look on the hardest of these screens' },
+    { isMissing: !hasSystem, skill: 'design-system', text: 'write down the tokens and components of the look' },
+    { isMissing: !has(/^DOC-frontend-architecture-/), skill: 'frontend-architecture', text: `write project/${ARCHITECTURE_FILE}` },
+  ];
+  const step = steps.find(({ isMissing, skill }) => isMissing && usableSkill(skill, modules));
+  return step ? { text: `${step.text}, before anybody signs the structure`, skill: step.skill } : null;
 }
 
 /**
  * The next thing to do for a feature or the project, as one sentence in `text`. `need` is the open point
- * that it is about, if there is one. `view` holds what is the same for all of them: the root, the status of
+ * that it is about, if there is one, and `skill` the skill where no point stands for it. `view` holds what is the same for all of them: the root, the status of
  * the project, the pending requests, the config and its errors, and whether this is the overview, which
  * does not say what is missing.
  */
@@ -74,7 +93,7 @@ function nextStep(status, view) {
   }
   const open = Object.keys(status.checkpoints).find((name) => !isSettled(status.checkpoints[name]));
   if (!open && status.owed.length) {
-    return runCheck(root, status, status.checkpoints.verified.needs.find(({ kind, id }) => kind === 'check' && id === status.owed[0]));
+    return runCheck(view, status, status.checkpoints.verified.needs.find(({ kind, id }) => kind === 'check' && id === status.owed[0]));
   }
   if (!open) return { text: nextWithoutCheckpoint(status, view) };
 
@@ -88,6 +107,11 @@ function nextStep(status, view) {
   const ask = uxCommand(`request ${owner} ${open}`);
   if (state === 'rejected') return { text: `change what was rejected, or ask a person to override the rejection: ${ask}` };
   const rest = needs.filter((need) => !isSettledByApproval(need) && !isWaiverNote(need, open));
+  if (!rest.length && open === 'structure' && status.changeType === 'greenfield') {
+    const step = beforeStructure(view);
+    if (step) return step;
+    if (!isSettled(project.checkpoints.foundation)) return nextStep(project, view);
+  }
   if (!rest.length) return { text: isOpenToAgents(root, open) ? uxCommand(`approve ${owner} ${open} --by <role>`) : ask };
 
   const isFoundationOpen = owner !== PROJECT && !isSettled(project.checkpoints.foundation);
@@ -99,7 +123,7 @@ function nextStep(status, view) {
     const retire = state === 'stale' && REPAIRS.includes(status.changeType)
       ? `. If this fix is finished and other work claims its files, remove docs/ux-superpowers/features/${owner}/ instead: see ${CI_GUIDE}`
       : '';
-    return runCheck(root, status, rest[0], retire);
+    return runCheck(view, status, rest[0], retire);
   }
   const details = uxCommand(`status ${owner}`);
   return { text: isOverview ? `see what is open: ${details}` : `settle the points above, then ${details}`, need: rest[0] };
@@ -107,14 +131,20 @@ function nextStep(status, view) {
 
 /** The next step and the skill for it, or null when no skill that can be used here settles it. */
 function findNext(status, view) {
-  const { text, need, isUnbuilt } = nextStep(status, view);
+  const { text, need, isUnbuilt, skill = null } = nextStep(status, view);
   const { changeType } = status;
-  return { text, skill: need ? availableSkillFor(need, { changeType, isUnbuilt, modules: view.config.modules }) : null };
+  return { text, skill: need ? availableSkillFor(need, { changeType, isUnbuilt, modules: view.config.modules }) : skill };
 }
 
 function describeNext(status, view) {
   const { text, skill } = findNext(status, view);
   return [`Next: ${text}`, ...(skill ? [`Skill: ${skill}`] : [])];
+}
+
+/** What a skill would write and nobody has written, as long as no person is asked to sign without it. */
+function unwrittenFor(status, { root, config, pending }) {
+  if (status.feature === PROJECT || pending.some(({ feature }) => feature === status.feature)) return [];
+  return findUnwritten(status, loadFeature(root, status.feature).nodes, config.modules);
 }
 
 function describeStatus(status, view) {
@@ -134,6 +164,13 @@ function describeStatus(status, view) {
   if (open.length) lines.push('Open findings:', ...bullets(open.map(describeFinding)));
   if (left.length) lines.push(LEFT_FINDINGS, ...bullets(left.map(describeLeftFinding)));
   if (status.owed.length) lines.push(`Owed while the exception holds: ${status.owed.join(', ')}`);
+  const unwritten = unwrittenFor(status, view);
+  if (unwritten.length) {
+    lines.push('Not written yet. No checkpoint asks for it, so write it, or leave it out on purpose:',
+      ...bullets(unwritten.map(({ what, skill }) => `${what} (skill ${skill})`)));
+  }
+  const pages = isProject ? [] : outdatedPages(root, status.feature);
+  if (pages.length) lines.push(`Out of date: ${pages.join(' and ')}. Write what the files say now: ${uxCommand(`render ${status.feature}`)}`);
   return [...lines, ...describeNext(status, view)];
 }
 
@@ -185,7 +222,7 @@ function showStatus({ root, args: [owner], options: { json } }) {
   const settings = loadConfig(root);
   const viewOf = (isOverview) =>
     ({ root, project, pending: readPending(root).pending, config: settings.config, configErrors: settings.errors, isOverview });
-  const toData = (status, view) => ({ ...status, findings: findingsOf(root, status), skill: findNext(status, view).skill });
+  const toData = (status, view) => ({ ...status, findings: findingsOf(root, status), skill: findNext(status, view).skill, unwritten: unwrittenFor(status, view) });
   if (owner !== undefined) {
     const status = owner === PROJECT ? project : deriveFeature(root, owner);
     const view = viewOf(false);

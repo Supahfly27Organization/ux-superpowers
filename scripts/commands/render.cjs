@@ -4,6 +4,7 @@ const { isUtf8 } = require('node:buffer');
 const fs = require('node:fs');
 const path = require('node:path');
 const { featureDir, loadFeature } = require('../lib/artifacts.cjs');
+const { normalizeText } = require('../lib/hash.cjs');
 const { samePath, toRel, uxCommand } = require('../lib/paths.cjs');
 const { writeWhole } = require('../lib/records.cjs');
 const { NOTES, isGenerated, renderFlows, renderHandoff } = require('../lib/render.cjs');
@@ -71,14 +72,12 @@ function readNodes(root, slug) {
   return list.map(({ data }) => data);
 }
 
-/** `ux render`: writes flows.md and handoff.md. The exit code is 1 when one of them could not be written. */
-function renderCommand({ root, args: [slug] }) {
-  const { documents } = readFeature(root, slug);
-  const dir = featureDir(root, slug);
+/** The two pages as they would be written now, and what is known about their sources. Throws what readNodes throws. */
+function preparePages(root, slug) {
   const nodes = readNodes(root, slug);
   const flows = nodes.filter(({ kind }) => kind === 'FLOW');
   const parts = nodes.filter(({ kind }) => HANDOFF_KINDS.includes(kind));
-  const notes = readNotes(path.join(dir, NOTES), slug);
+  const notes = readNotes(path.join(featureDir(root, slug), NOTES), slug);
   const hasNotes = notes.text !== null || notes.problem !== null;
 
   const pages = [
@@ -88,6 +87,29 @@ function renderCommand({ root, args: [slug] }) {
       problem: notes.problem, write: () => renderHandoff(slug, parts, notes.text ?? ''),
     },
   ];
+  return { pages, hasNotes, hasParts: parts.length > 0 };
+}
+
+/** The names of the pages that ux render wrote and that no longer say what the files say. Nobody knows it when a file cannot be read. */
+function outdatedPages(root, slug) {
+  try {
+    return preparePages(root, slug).pages.filter(({ name, problem, write }) => {
+      const file = path.join(featureDir(root, slug), name);
+      if (problem || !fs.existsSync(file)) return false;
+      const text = fs.readFileSync(file, 'utf8');
+      return isGenerated(text) && normalizeText(text) !== normalizeText(write());
+    }).map(({ name }) => name);
+  } catch (error) {
+    if (!error.exitCode && !error.syscall) throw error;
+    return [];
+  }
+}
+
+/** `ux render`: writes flows.md and handoff.md. The exit code is 1 when one of them could not be written. */
+function renderCommand({ root, args: [slug] }) {
+  const { documents } = readFeature(root, slug);
+  const dir = featureDir(root, slug);
+  const { pages, hasNotes, hasParts } = preparePages(root, slug);
   let exitCode = 0;
   const lines = pages.map(({ name, isNeeded, missing, problem, write }) => {
     const file = path.join(dir, name);
@@ -102,10 +124,10 @@ function renderCommand({ root, args: [slug] }) {
     if (refusal) exitCode = 1;
     return refusal ?? `Wrote ${toRel(root, file)}`;
   });
-  if (!hasNotes && parts.length && !exitCode) {
+  if (!hasNotes && hasParts && !exitCode) {
     lines.push(`Next: write what is decided, what is open and who has to answer into ${NOTES}, then run ${uxCommand(`render ${slug}`)}`);
   }
   return { lines, exitCode };
 }
 
-module.exports = { renderCommand };
+module.exports = { outdatedPages, renderCommand };

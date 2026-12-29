@@ -1,0 +1,252 @@
+'use strict';
+
+// The playbooks say which skill comes when. Their tables are read here, so that no row names a skill that does not exist,
+// comes before its input, or is lost when a module is switched off.
+const { describe, it } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { CHECKPOINTS } = require('../scripts/lib/gates.cjs');
+const { ENTRY_SKILL, countWords, linkProblems, read: readIn, readFrontmatter, titles } = require('./skill-checks.cjs');
+const catalog = require('../references/skill-catalog.json');
+
+const REPO = path.join(__dirname, '..');
+const read = (file) => readIn(REPO, file);
+/** The playbooks, with the type of work of each. */
+const PLAYBOOKS = { greenfield: 'greenfield', 'new-feature': 'feature', redesign: 'redesign', audit: 'audit' };
+const NAMES = Object.keys(PLAYBOOKS);
+/** Those that end with code. */
+const BUILDING = ['greenfield', 'new-feature', 'redesign'];
+const HEADER = ['Step', 'Skill', 'Module', 'Who', 'What comes out', 'The person'];
+const MAX_WORDS = 900;
+const MODULES = [['ux', 'frontend'], ['ux'], ['frontend']];
+
+const fileOf = (name) => `playbooks/${name}.md`;
+const skillOf = (name) => catalog.find((skill) => skill.name === name);
+const agents = fs.readdirSync(path.join(REPO, 'agents')).map((file) => path.basename(file, '.md'));
+const spans = (cell) => [...cell.matchAll(/`([^`]+)`/g)].map(([, span]) => span);
+
+/** The rows of all tables of a playbook, in order. */
+function rowsOf(name) {
+  const cells = read(fileOf(name)).split('\n').flatMap((line) => {
+    const row = /^\|(.+)\|$/.exec(line)?.[1].split('|').map((cell) => cell.trim());
+    return row?.length === HEADER.length && /^\d+$/.test(row[0]) ? [row] : [];
+  });
+  return cells.map(([step, skill, module, who, out, person]) =>
+    ({ step: Number(step), skills: spans(skill), module, who, out, person }));
+}
+/** The rows that are left with these modules. */
+const rowsWith = (name, modules) => rowsOf(name).filter(({ module }) => module === 'all' || modules.includes(module));
+const hasSkill = (skill) => ({ skills }) => skills.includes(skill);
+const isSigned = (checkpoint) => ({ person }) => spans(person).includes(checkpoint);
+const signaturesIn = (row) => spans(row.person).filter((span) => Object.hasOwn(CHECKPOINTS, span));
+/** The places of these rows, which have to exist and to come in this order. */
+function assertInOrder(rows, wanted, name) {
+  const places = wanted.map((isIt) => rows.findIndex(isIt));
+  assert.ok(!places.includes(-1), `${name}: ${places}`);
+  assert.deepEqual(places, [...places].sort((a, b) => a - b), name);
+  return places;
+}
+
+describe('the skills and agents that the playbooks lead to', () => {
+  it('all 24 skills are there and can be loaded', () => {
+    const missing = catalog.filter(({ name, module }) => {
+      const file = `skills/${module}/${name}/SKILL.md`;
+      if (!fs.existsSync(path.join(REPO, file))) return true;
+      const { fields, problems } = readFrontmatter(read(file));
+      return problems.length || fields.name !== name || !fields.description;
+    });
+    assert.equal(catalog.length, 24);
+    assert.deepEqual(missing.map(({ name }) => name), []);
+  });
+
+  it('all 10 agents are there and can be loaded', () => {
+    assert.equal(agents.length, 10);
+    for (const name of agents) {
+      const { fields, problems } = readFrontmatter(read(`agents/${name}.md`));
+      assert.deepEqual([fields.name, problems], [name, []]);
+    }
+  });
+
+  it('every skill is in a playbook, and every agent too', () => {
+    const rows = NAMES.flatMap(rowsOf);
+    for (const { name } of catalog.filter(({ module }) => module !== 'orchestration')) assert.ok(rows.some(hasSkill(name)), name);
+    for (const name of agents) assert.ok(rows.some(({ who }) => spans(who).includes(name)), name);
+  });
+
+  // Claude Code can cut the list of skills when many plugins are installed. Then only names are left.
+  it('the entry skill alone leads to every playbook, skill and agent', () => {
+    const text = read(ENTRY_SKILL);
+    const named = new Set(spans(text));
+    for (const { name } of catalog.filter(({ module }) => module !== 'orchestration')) assert.ok(named.has(name), name);
+    for (const name of agents) assert.ok(named.has(name), name);
+    for (const name of NAMES) assert.ok(text.includes(`](../../../${fileOf(name)})`), name);
+  });
+});
+
+describe('each playbook', () => {
+  it('is there, and nothing else is in the folder', () => {
+    assert.deepEqual(fs.readdirSync(path.join(REPO, 'playbooks')).sort(), NAMES.map((name) => `${name}.md`).sort());
+  });
+
+  it('says when it applies, with the type of work, is short and has links that work', () => {
+    for (const [name, type] of Object.entries(PLAYBOOKS)) {
+      const text = read(fileOf(name));
+      assert.equal(titles(text, '##')[0], 'When', name);
+      assert.ok(text.includes(`--type ${type}`), name);
+      // The lines of a table are no words.
+      const words = countWords(text.replace(/[|–]|-{3,}/g, ' '));
+      assert.ok(words <= MAX_WORDS, `${name} has ${words} words`);
+      assert.deepEqual(linkProblems(REPO, fileOf(name)), []);
+    }
+  });
+
+  it('has one form of table, with steps numbered from 1', () => {
+    for (const name of NAMES) {
+      const rows = rowsOf(name);
+      assert.notEqual(rows.length, 0, name);
+      assert.deepEqual(rows.map(({ step }) => step), rows.map((row, i) => i + 1), name);
+      const lines = read(fileOf(name)).split('\n').filter((line) => line.startsWith('|'));
+      const headers = lines.filter((line) => line === `| ${HEADER.join(' | ')} |`).length;
+      // Each table has a header and a line below it.
+      assert.equal(lines.length, rows.length + 2 * headers, name);
+    }
+  });
+
+  it('names in each row skills of one module, and the agent that has them', () => {
+    for (const name of NAMES) {
+      for (const { step, skills, module, who } of rowsOf(name)) {
+        const where = `${name}, step ${step}`;
+        assert.ok(['ux', 'frontend', 'all'].includes(module), where);
+        for (const skill of skills) {
+          assert.ok(skillOf(skill), `${where}: ${skill}`);
+          assert.equal(skillOf(skill).module, module, `${where}: ${skill}`);
+          assert.ok(spans(who).includes(skillOf(skill).agent), `${where}: ${skill} belongs to ${skillOf(skill).agent}`);
+        }
+        for (const one of spans(who)) assert.ok(agents.includes(one), `${where}: ${one}`);
+      }
+    }
+  });
+
+  it('every skill finds its input, also when a module is switched off', () => {
+    for (const name of NAMES) {
+      for (const modules of MODULES) {
+        const there = new Set(name === 'greenfield' ? [] : ['running app']);
+        for (const { step, skills, out } of rowsWith(name, modules)) {
+          for (const skill of skills) {
+            const { reads, oneOf, writes } = skillOf(skill);
+            const where = `${name} with ${modules}, step ${step}: ${skill}`;
+            for (const item of reads) assert.ok(there.has(item), `${where} needs ${item}`);
+            if (oneOf) assert.ok(oneOf.some((item) => there.has(item)), `${where} needs one of ${oneOf}`);
+            for (const item of writes) there.add(item);
+            if (skill === 'design-to-code') there.add('running app');
+          }
+          // The main session does a step without a skill, and the row says what comes out.
+          if (!skills.length) for (const item of spans(out)) there.add(item);
+          // Without the frontend module somebody else builds the app from the handoff.
+          if (skills.includes('ux-handoff') && !modules.includes('frontend')) there.add('running app');
+        }
+      }
+    }
+  });
+
+  it('what a skill can use is there when it runs for the last time', () => {
+    // In an app that exists these describe the project, before there is anything of the feature.
+    const first = ['frontend-architecture', 'design-system'];
+    // What is known about the people goes into the brief. An earlier brief would only narrow the question.
+    const early = (name) => ['ux-research', ...(name === 'greenfield' ? [] : first)];
+    for (const name of BUILDING) {
+      const inOrder = rowsOf(name).flatMap(({ skills }) => skills);
+      for (const skill of new Set(inOrder)) {
+        if (early(name).includes(skill)) continue;
+        for (const item of skillOf(skill).optional) {
+          if (skill === 'accessibility-review' && item === 'PCMP') continue; // Only there when it reviews an app that is built.
+          const writer = inOrder.find((other) => other !== skill && skillOf(other).writes.includes(item));
+          if (writer) assert.ok(inOrder.indexOf(writer) < inOrder.lastIndexOf(skill), `${name}: ${skill} uses ${item} of ${writer}`);
+        }
+      }
+    }
+  });
+});
+
+describe('who reviews and who signs', () => {
+  it('each signature has its place, in the order of the work', () => {
+    const order = {
+      greenfield: ['brief', 'foundation', 'structure', 'design'],
+      'new-feature': ['foundation', 'structure', 'design'],
+      redesign: ['foundation', 'structure', 'design'],
+    };
+    for (const [name, expected] of Object.entries(order)) {
+      const found = rowsOf(name).flatMap(signaturesIn);
+      assert.deepEqual([...new Set(found)], expected, name);
+    }
+  });
+
+  it('signatures stay when the module frontend is switched off', () => {
+    for (const name of BUILDING) {
+      const signed = (rows) => [...new Set(rows.flatMap(signaturesIn))];
+      assert.deepEqual(signed(rowsWith(name, ['ux'])), signed(rowsOf(name)), name);
+    }
+  });
+
+  it('both reviews come after the prototype and before the design is signed, and other agents do them', () => {
+    for (const name of BUILDING) {
+      const rows = rowsOf(name);
+      for (const [skill, agent] of [['ux-critique', 'ux-reviewer'], ['accessibility-review', 'ux-qa']]) {
+        const isReview = hasSkill(skill);
+        assertInOrder(rows, [hasSkill('prototype-design'), isReview, isSigned('design')], `${name}: ${skill}`);
+        assert.deepEqual(spans(rows.find(isReview).who), [agent], name);
+      }
+    }
+  });
+
+  it('the code comes after the handoff, then tests, review of the code and the check of the running app', () => {
+    for (const name of BUILDING) {
+      assertInOrder(rowsOf(name), [isSigned('design'), hasSkill('ux-handoff'), hasSkill('design-to-code'), hasSkill('frontend-performance'),
+        hasSkill('frontend-testing'), ({ who }) => spans(who).includes('frontend-reviewer'), hasSkill('ux-verification')], name);
+    }
+  });
+
+  it('from the texts to the running app, the three playbooks say the same', () => {
+    const TITLE = '## From the texts to the running app';
+    const tails = BUILDING.map((name) => read(fileOf(name)).split(`${TITLE}\n`)[1]?.split(/^## /m)[0].trim().replace(/^\| \d+ \|/gm, '| n |'));
+    assert.ok(tails[0]);
+    for (const tail of tails) assert.equal(tail, tails[0]);
+  });
+});
+
+describe('what is special about one kind of work', () => {
+  it('in a new product the look comes from drafted screens, and foundation is signed before structure', () => {
+    const rows = rowsOf('greenfield');
+    const isLook = hasSkill('visual-design');
+    const places = assertInOrder(rows, [isSigned('brief'), hasSkill('ux-blueprint'), hasSkill('information-architecture'),
+      hasSkill('user-flow-design'), hasSkill('interaction-design'), hasSkill('wireframe-design'), hasSkill('ux-writing'), isLook,
+      hasSkill('design-system'), hasSkill('frontend-architecture'), isSigned('foundation'), hasSkill('prototype-design')], 'greenfield');
+    assert.equal(new Set(places).size, places.length);
+    // The choice of a look is no signature.
+    assert.deepEqual(signaturesIn(rows.find(isLook)), []);
+    assert.ok(rows.find(hasSkill('design-system')).out.includes('system.html'));
+  });
+
+  it('a feature does not choose the look again, and a redesign can', () => {
+    assert.ok(!rowsOf('new-feature').some(hasSkill('visual-design')));
+    assertInOrder(rowsOf('redesign'), [hasSkill('interaction-design'), hasSkill('visual-design'), isSigned('foundation'), isSigned('structure')], 'redesign');
+  });
+
+  it('a redesign starts with an audit', () => {
+    const line = read(fileOf('redesign')).split('\n').find((text) => text.startsWith('| 1 |'));
+    assert.match(line, /\]\(audit\.md\)/);
+  });
+
+  it('an audit changes nothing: its skills write no design and no code, and nobody signs', () => {
+    const rows = rowsOf('audit');
+    // Notes of a session with people, and what is known about them.
+    const allowed = ['usability/', 'research.md', 'feature.json'];
+    for (const row of rows) {
+      for (const skill of row.skills) assert.deepEqual(skillOf(skill).writes.filter((item) => !allowed.includes(item)), [], skill);
+      assert.deepEqual(signaturesIn(row), []);
+    }
+    for (const skill of ['ux-critique', 'accessibility-review', 'usability-testing']) assert.ok(rows.some(hasSkill(skill)), skill);
+    assert.match(read(fileOf('audit')), /changes nothing/);
+  });
+});

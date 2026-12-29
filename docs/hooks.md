@@ -48,7 +48,8 @@ cannot be read, and the next command. It has at most 2,000 characters and is the
 
 ### UserPromptSubmit
 
-When a prompt clearly asks for UI work, Claude gets one sentence that names the skill of this plugin.
+When a prompt clearly asks for UI work, Claude gets one sentence that names the kind of work and the skill of this plugin. That skill
+leads to the [playbook](architecture.md#playbooks) for it.
 
 It recognizes only clearly worded requests, in English. On prompts it was not built on, it found 11 of 30 UI requests, and in
 another set with indirect wording 8 of 100. It gave 1 false alarm in 170 other prompts. So no hint does not mean that a prompt
