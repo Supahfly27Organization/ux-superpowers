@@ -6,14 +6,16 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
+const { removeFolder } = require('../helpers.cjs');
 const mock = require('./mock-api.cjs');
+const { SELECT_NEW, createScope, windowsPowerShell } = require('./run-scope.cjs');
 
 const available = mock.claudeAvailable();
-const live = { skip: available.ok ? false : available.reason, timeout: 120000 };
+const live = { skip: available.ok ? false : available.reason, timeout: 400_000 }; // Longer than two runs that hang.
 
 function tempDir(t, name = 'ux-mock-') {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), name)));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  t.after(() => removeFolder(dir, 10_000));
   return dir;
 }
 
@@ -286,6 +288,84 @@ test('the timeout ends the process that was started', live, async (t) => {
   assert.match(run.stderr, /killed after 8000 ms/);
   assert.equal(spawn.mock.callCount(), 1);
   assert.throws(() => process.kill(spawn.mock.calls[0].result.pid, 0), { code: 'ESRCH' });
+});
+
+test('a process that was started before the scope was ready ends with it too', async (t) => {
+  // Claude Code starts git at once, and on a busy computer that can still run when the time limit ends the run.
+  // `detached`, because Node ends its other children with itself on Windows. Claude Code does not.
+  const home = tempDir(t);
+  const script = "const { spawn } = require('node:child_process');"
+    + "console.log(spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore', detached: true }).pid); setTimeout(() => {}, 60000);";
+  const parent = childProcess.spawn(process.execPath, ['-e', script], { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, HOME: home } });
+  const pid = Number(await new Promise((resolve) => parent.stdout.once('data', resolve)));
+  const scope = createScope(parent.pid, home);
+  await scope.ready;
+  parent.kill('SIGKILL');
+  await scope.close();
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  try {
+    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  } finally {
+    try { process.kill(pid); } catch { /* It has ended, as it should. */ }
+  }
+});
+
+test('a process whose parent had the ID of a process of the run is not part of it', { skip: process.platform !== 'win32' }, () => {
+  // 50 was started by another program with the ID 20. That one ended, and then a git of the run got the ID.
+  const script = `
+    $ErrorActionPreference = 'Stop'
+    function New-Entry($id, $parent, $seconds) {
+      [pscustomobject]@{ ProcessId = $id; ParentProcessId = $parent; CreationDate = ([DateTime]'2026-12-29T10:00:00').AddSeconds($seconds) }
+    }
+    ${SELECT_NEW}
+    $root = New-Entry 100 1 0
+    $all = @($root, (New-Entry 50 20 1), (New-Entry 20 100 2), (New-Entry 30 20 2), (New-Entry 40 100 -1), (New-Entry 60 7 3))
+    $open = @{ 100 = $root }
+    foreach ($round in 1..3) { foreach ($item in @(Select-New $all $open)) { $open[[int]$item.ProcessId] = $item } }
+    ($open.Keys | Sort-Object) -join ' '`;
+  const { stdout, stderr } = childProcess.spawnSync(windowsPowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' });
+  assert.equal(stdout.trim(), '20 30 100', stderr);
+});
+
+test('a process that somebody else started does not end with a run', { skip: process.platform !== 'win32' }, async (t) => {
+  // As when Claude Code has ended at once and Windows has given its ID to another process.
+  const script = "const { spawn } = require('node:child_process');"
+    + "console.log(spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' }).pid); setTimeout(() => {}, 60000);";
+  const parent = childProcess.spawn(process.execPath, ['-e', script], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const pid = Number(await new Promise((resolve) => parent.stdout.once('data', resolve)));
+  t.after(() => { for (const id of [pid, parent.pid]) process.kill(id); });
+  const warn = t.mock.method(console, 'warn', () => {});
+  const scope = createScope(pid, '');
+  await scope.ready;
+  await scope.close();
+  assert.match(String(warn.mock.calls[0]?.arguments[0]), /not one that these tests started/);
+  assert.ok(process.kill(pid, 0));
+});
+
+test('a shell command ends with the run that started it, whether the run is killed or done', live, async (t) => {
+  // Without that these would write for a minute: one below two more shells, and one whose shell has ended.
+  const beat = (name) => `node -e "setInterval(() => require('node:fs').appendFileSync('${name}', '.'), 100); setTimeout(process.exit, 60000)"`;
+  const hasAll = (cwd, names) => names.every((name) => fs.existsSync(path.join(cwd, name)));
+  const runBeats = async (script, names) => {
+    const { cwd, configDir } = workspace(t);
+    fs.writeFileSync(path.join(cwd, 'inner.sh'), `${beat('chain.txt')}\necho done\n`);
+    fs.writeFileSync(path.join(cwd, 'beat.sh'), script);
+    const scenario = ({ tools, counts }) => (tools.includes('Bash')
+      ? { key: 'main', c: counts.main ? ['Done.'] : [{ n: 'Bash', i: { command: 'sh beat.sh', description: 'Write until stopped' } }] }
+      : null);
+    const isEnough = names && (() => hasAll(cwd, names));
+    const run = await mock.runClaude({ cwd, configDir, prompt: 'go', scenario, args: ['--allowedTools', 'Bash'], isEnough });
+    const sizes = () => fs.readdirSync(cwd).filter((name) => name.endsWith('.txt')).map((name) => fs.statSync(path.join(cwd, name)).size);
+    const before = sizes();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.deepEqual(sizes(), before);
+    return { ...run, files: before.length };
+  };
+  const inBackground = `(${beat('behind.txt')} > /dev/null 2>&1 &)\n`;
+  const killed = await runBeats(`${inBackground}bash -c "sh inner.sh; echo done"\n`, ['behind.txt', 'chain.txt']);
+  assert.deepEqual([killed.exitCode, killed.files], [null, 2]);
+  const done = await runBeats(`${inBackground}while [ ! -e behind.txt ]; do sleep 0.2; done\n`);
+  assert.deepEqual([done.exitCode, done.files], [0, 1]);
 });
 
 const userText = (requests) => requests.flatMap((r) => r.messages).filter((m) => m.role === 'user')

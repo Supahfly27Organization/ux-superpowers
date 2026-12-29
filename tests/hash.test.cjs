@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { normalizeText, canonicalJson, sha256, hashBuffer, hashFile } = require('../scripts/lib/hash.cjs');
+const { normalizeText, canonicalJson, sha256, hashBuffer, hashFile, hashLoosely } = require('../scripts/lib/hash.cjs');
 const { makeProject } = require('./helpers.cjs');
 
 test('line endings and trailing spaces do not change a hash', () => {
@@ -66,6 +66,15 @@ test('the same letters in another encoding hash differently', () => {
 test('different bytes that are not valid UTF-8 hash differently', () => {
   // Decoding would turn both bytes into the same replacement character.
   assert.notEqual(hashBuffer(Buffer.from([0x61, 0xe9])), hashBuffer(Buffer.from([0x61, 0xe8])));
+});
+
+test('a formatter that changes the quotes of a text does not change its loose hash', () => {
+  const loose = (text) => hashLoosely(Buffer.from(text));
+  // A backslash goes or comes with the kind of quotes around it.
+  assert.equal(loose("say('it\\'s \"new\"');\n"), loose('say("it\'s \\"new\\"")\n'));
+  assert.equal(loose('a = `\\``'), loose("a = '`'"));
+  assert.notEqual(loose("'a\\n'"), loose("'an'"));
+  assert.notEqual(loose("'a\\\\'"), loose("'a'"));
 });
 
 test('a text file hashes the same with Windows and Unix line endings', (t) => {

@@ -45,15 +45,15 @@ nodes are context. For `project`, it is the project's nodes.
 - `unknown`: `feature.json` cannot be used. Treat it like `greenfield`.
 - `project`: the shared files.
 
-**`readText`** gives the text without a byte order mark and with LF line ends. It gives `null` for a file that does not exist, is
-binary, is larger than 5 MiB or lies outside the project, also behind a link.
+**`readText`** gives the text without a byte order mark and with LF line ends. It gives `null` for a missing, binary or UTF-16
+file, one larger than 5 MiB, and one outside the project, also behind a link.
 
 **Already reported** under the rule `files`: an invalid configuration, unusable artifact files, IDs with two definitions, kinds in the
-wrong place, missing documents, prototype files and wireframe files, and listed text files that are too large. A run for a feature
-also reports a broken configuration or project file.
+wrong place, missing documents, prototypes and wireframes, and listed files that are too large, in UTF-16 or behind a link out of
+the project. A run for a feature also reports a broken configuration or project file.
 
 **Not reported:** a missing file of a `PCMP`, whose code may not be written yet, and a dependency on a node that does not exist.
-Leave that one to `ux status`, also in a rule that follows the chain of nodes.
+Leave that one to `ux status`.
 
 ## Tests
 
