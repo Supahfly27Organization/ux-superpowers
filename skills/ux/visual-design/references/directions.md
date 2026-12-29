@@ -2,7 +2,7 @@
 
 ## First, set the usual aside
 
-Write down in a few lines, before anything else:
+Write down first:
 
 - **The page that you would draw without thinking.** For most apps that is a title, a filter, and a column of rows or cards with a
   button at the right.
@@ -14,17 +14,21 @@ Neither of your two may be one of the first two. A look from the third line need
 
 ## How much picture
 
-The person's taste goes first. After it, the use of the screen says what leads:
+Ask what people do with the things on this screen, not how often:
 
-- **Work of every day: the facts,** in rows or groups that can be compared. A small picture beside them, of the same kind in each
-  row, shows the state. Rows are right here: the idea is how they are grouped, compared and pictured.
-- **Something that people choose, make or arrange: the thing itself.** It is large, with its real sizes, places, order and colors.
-  The facts and the next step stand beside it.
+- **They compare, follow or answer them: the facts lead,** in rows or groups. A small picture beside them, of the same kind in
+  each row, shows the state. Rows are right here: the idea is how they are grouped, compared and pictured. The colors and shapes
+  of the subject, this picture, the typeface and the words carry the character: never a bare table.
+- **They choose, make or arrange them: the thing itself leads.** It is large, with its real sizes, places, order and colors. The
+  facts and the next step stand beside it.
 
-One product can have both: decide for each screen.
+Both: what they do most here leads. Neither, as in a result, a confirmation or settings: the facts. Decide for each screen.
+
+The person's taste goes first: it may move how much picture there is, but the subject stays recognizable. A product that they like
+is no reason for a usual look.
 
 **A picture earns its place when it answers something faster than words.** Decoration does not. All text that is needed for the
-next step can be read at first sight, no smaller than the running text. If the picture leaves no room for that, it gets smaller.
+next step can be read at first sight, no smaller than the running text.
 
 ## Ideas from three places
 
@@ -38,21 +42,21 @@ idea of two places.
 | **Another world** | Who has the same problem in a trade far away? How do they sort, mark and close things? Take their rule, not their surface. List five trades, and none that people see where they use the app |
 
 **First ask whether the person knows it.** Imagine what leads in front of somebody who does this work, or has this wish, and has
-never seen the app. Do they say what it is, and where they would begin, before anybody explains it? An idea that needs a key, a
-scale or a code of marks does not pass, however exact it is.
+never seen the app. Do they say what it is, and where they would begin? An idea or a small picture that needs a key, a scale or a
+code of marks does not pass.
 
-**Then choose by the traits.** Of the ideas that passed, take the one that fits the use and shows most of the traits in what
-leads. If none passed, look for another there. "Time first" is an order, not a trait: replace it.
+**Then choose by the traits.** Of the ideas that passed, take the one that shows most of the traits. If none passed, look for
+another in the same place. "Time first" is an order, not a trait: replace it.
 
 **Then ask what drowns it.** Cover what leads: what do ground, shapes and type say? If it could be the page of any other product,
-the look is not made yet.
+the look is not made yet. What leads stands free on the ground: a frame goes only around an object of its own.
 
 ## The table, before any HTML
 
 | | First | Second | The free one, from its pictures |
 |---|---|---|---|
 | The idea as a sentence | | | |
-| What leads by the use, what the person takes it for at once, and the traits that it carries | | | |
+| What leads, what the person takes it for at once, and the traits that it carries | | | |
 | Arrangement, narrow | | | |
 | Arrangement, wide | | | |
 | Usual state: only the wide picture shows | | | |
@@ -98,8 +102,8 @@ A wide window is not a phone with more air. Something has to be visible in the s
 What appears only when somebody points or presses does not count. Neither do larger type, larger boxes, the same list in more columns, or
 the controls at the side.
 
-**When the person cannot have what they came for,** the usual view stays where it was. The loss is marked in it, at its place, with
-the message beside it, and what is still possible stays in view. A new page with a sentence and a button loses the idea.
+**When the person cannot have what they came for,** the usual view stays where it was. The loss is marked in it, at its place,
+with the message beside it, and what is still possible stays in view.
 
 Cover the text and look at the shapes. Could it be the narrow page, moved, enlarged or cut in two? Draw it again. If there is
 little content, it stays together in one group.
@@ -113,10 +117,9 @@ little content, it stays together in one group.
 - This prints a contrast, with the plugin's folder in place of the variable:
   `node -p "require('${CLAUDE_PLUGIN_ROOT}/scripts/lib/color.cjs').contrast('#5b5f66', '#f4f1ea')"`
 - **Name the typeface for each system of the brief,** as in "Constantia on Windows, Charter on Apple, Noto Serif on Android", and
-  why it fits this product. The default font of a system needs a reason too. "It is there" and "it reads well" fit every product
-  and are none. Your two directions share none on any system. If no system has one that fits, propose a font file with an open
-  license that ships with the app: name it, its license, and what the picture shows in its place. Load nothing from a font
-  service, and download nothing without a yes.
+  why it fits this product. The default font of a system needs a reason too, and "it reads well" is none. Your two directions
+  share none on any system. If no system has one that fits, propose a font file with an open license that ships with the app: name
+  it, its license, and what the picture shows in its place. Load nothing from a font service, and download nothing without a yes.
 - One family or two. At most six sizes, with clear steps.
 
 ## Craft
@@ -128,7 +131,7 @@ Look at each picture of yours only for this:
 2. **Order.** Squint. One thing comes first, one second, all else is quiet. What repeats on every item drowns the items: make the thing
    itself the target, or the control quiet. Only the next step is strong.
 3. **Twice.** Cross out every word, line and mark that says what is said already, in the same row or in the heading above it.
-4. **Distance.** Things that belong together stand closer than things that do not. One row of distances, no gap by accident.
+4. **Distance.** Things that belong together stand closer than things that do not.
 5. **Small things.** No text below 14 pixels, figures of equal width in columns.
 
 Then ask: would this page look poor next to the products that the person likes? Say where, and correct that first.

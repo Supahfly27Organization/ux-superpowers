@@ -271,17 +271,18 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
    transition. One is enough.
 4. **Volume by moment.** Personality is louder in onboarding, empty states and success. It is quiet in errors, payments, dense
    tables and destructive actions. It never reduces accessibility, and motion respects the reduced-motion setting.
-5. **Three directions, before any wireframe.** Each arranges the hardest real screen in its own way, within the same limit of what
-   is in sight. Two come from the skill. One is drawn freely, by a new agent that gets the brief, the taste and the facts, and no
-   traits, skill or rule about looks. Color has a job from the start: the colors of the subject lead, and kinds differ in color.
-   How much picture the two from the skill get follows the person's taste, then the use: facts lead in work of every day, the thing
-   itself where people choose, make or arrange something.
-   The three are shown in an order drawn by lot, as 1, 2 and 3. The person chooses or combines, and hears afterwards which one was
-   drawn freely. A mix is drawn and shown again. A new product with a brand skips this and goes on with `design-system`.
-   Without a person the choice stays open, or is marked as made by an agent.
-6. **Then the arrangement.** The choice writes where things stand on the drawn screen into `behavior.responsive`, and the wireframes
-   draw it. `wireframe-design` derives the other screens and windows from it, and the person sees them before signing. A feature
-   inside an existing look keeps the old order: behavior with its arrangement, then wireframes.
+5. **Three directions, before any wireframe.** Each arranges the hardest real screen in its own way, within the same limit
+   of what is in sight. Two come from the skill. One is drawn freely, by a new agent that gets the brief, the taste and
+   the facts, and no traits, skill or rule about looks. Color has a job from the start: the colors of the subject lead,
+   and kinds differ in color. How much picture the two from the skill get follows the person's taste, then what people do
+   with the things on the screen: facts lead where they compare, follow or answer them, the thing itself where they
+   choose, make or arrange them. The three are shown in an order drawn by lot, as 1, 2 and 3. The person chooses or
+   combines, and hears afterwards which one was drawn freely. A mix is drawn and shown again. A new product with a brand
+   skips this and goes on with `design-system`. Without a person the choice stays open, or is marked as made by an agent.
+6. **Then the arrangement.** The choice writes where things stand on the drawn screen into `behavior.responsive`, and the
+   wireframes draw it. `wireframe-design` derives the other screens and windows from it, decides for each how much picture
+   it gets, and the person sees them before signing. A feature inside an existing look keeps the old order: behavior with
+   its arrangement, then wireframes.
 7. **Lock.** The choice becomes tokens, components and voice rules. An existing approved brand or design system always wins.
 
 **Checks**
