@@ -2,7 +2,8 @@
 
 A repair shop has a website. A new screen shows customers whether they can fetch their bike today. The brief says: "Like the mechanic
 who looks up, nods and says Thursday. Short, certain, a little dry", German and English, phone first. There is no `personality.md`, so
-the voice comes from the brief and from the texts of the site, which say "bike" and "shop", never "bicycle" or "store".
+the voice comes from the brief and from the texts of the site, which say "bike" and "shop", never "bicycle" or "store". The feature has no
+`COPY` node yet, so nothing approved has to stay.
 
 ## `copy.json`
 
@@ -51,7 +52,7 @@ the voice comes from the brief and from the texts of the site, which say "bike" 
         "empty.hint": { "text": "Four digits, at the top of the paper ticket" },
         "error.unknown.text": { "text": "We have no ticket {number}. Check the four digits on the paper.", "note": "The list answered and does not have it. {number}: 4172" },
         "error.answer.title": { "text": "We do not know if your answer arrived", "note": "The app sent it and heard nothing for 10 seconds" },
-        "error.answer.text": { "text": "Send it again. The one that arrives last counts." },
+        "error.answer.text": { "text": "Send it again, or call us." },
         "error.answer.button": { "text": "Send again", "max": 24 },
         "success.ready": { "text": "Ready", "note": "Very large. A mechanic marked the ticket, at most a minute ago", "max": 15 },
         "success.until": { "text": "Come until {time} today", "note": "{time}: 6 pm, from the opening hours" },
@@ -63,7 +64,7 @@ the voice comes from the brief and from the texts of the site, which say "bike" 
         "partial-data.text": { "text": "We will know the day when the part is here." },
         "destructive-action.no": { "text": "We leave it out. You can change this until the mechanic starts.", "note": "After a no that the list confirmed" }
       },
-      "assumptions": ["When two answers arrive, the last one counts. The owner can confirm it"]
+      "assumptions": ["Weekdays, times and prices are written by the app for each language. The developer can confirm it"]
     }
   ]
 }
@@ -80,6 +81,11 @@ The `SCR` node is shown only to make the example complete. It stays in `screens.
 | "We will call you" for a ticket without a day | No rule says so, and the page knows no phone number | "We will know the day when the part is here" |
 
 The first one contradicts the state `error`, which says "did not arrive". That went back as a proposal for the `SCR` node.
+
+## What stayed open
+
+**Question to the owner:** if a customer sends the answer twice, which one counts? "The one that arrives last counts" would have been a good
+sentence, but it is a rule of the shop and nobody has set it. So it is neither on the screen nor under `assumptions`.
 
 ## Why it translates
 
