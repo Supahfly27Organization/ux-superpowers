@@ -110,6 +110,7 @@ Create the folder `docs/ux-superpowers/project/` if it is not there.
 `docs/ux-superpowers/project/frontend-architecture.md` is needed for every handoff while the `frontend` module is on. Describe
 the framework, folders, state, data access, styling and testing as they are, with the browser that the tests use here and in CI. It
 is loaded automatically: do not list it under `documents` in `feature.json`.
+The skill `frontend-architecture` writes it. `ux stack` lists the clients of the project with their framework, installed versions and scripts.
 
 `docs/ux-superpowers/project/personality.md` is optional: how the product looks, sounds and behaves, and why. It is loaded in the same
 way, with the ID `DOC-personality-root`. Name that ID in the `deps` of a node that should be looked at again when the personality changes.
