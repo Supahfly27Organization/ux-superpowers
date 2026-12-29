@@ -14,6 +14,7 @@ const { parseArgs } = require('node:util');
 const { request, requestException, show, waive } = require('./commands/ask.cjs');
 const { approve, createFeature, init, printId } = require('./commands/basics.cjs');
 const { checkCommand } = require('./commands/check.cjs');
+const { designCommand } = require('./commands/design.cjs');
 const { recordEvidence } = require('./commands/evidence.cjs');
 const { recordFinding } = require('./commands/finding.cjs');
 const { lintCommand } = require('./commands/lint.cjs');
@@ -55,6 +56,12 @@ const COMMANDS = {
     options: { json: 'flag' }, run: stackCommand,
   },
   render: { usage: 'render <feature>', about: 'Writes flows.md and handoff.md from the JSON files, for people to read', args: [1, 1], run: renderCommand },
+  design: {
+    usage: 'design request <feature>\n'
+      + '      design import <feature> <file or folder> [--request <n>] [--fidelity <source|html|image>] [--link <address>] [--json]',
+    about: 'Writes the request for a design made outside the terminal, and takes the result back in as a revision', args: [2, 3],
+    options: { request: 'text', fidelity: 'text', link: 'text', json: 'flag' }, run: designCommand,
+  },
   request: {
     usage: 'request <feature> <checkpoint>', about: 'Asks a person to approve. For shared files: request project foundation',
     args: [2, 2], run: request,

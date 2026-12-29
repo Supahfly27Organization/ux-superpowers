@@ -1,6 +1,6 @@
 # Rules for `ux lint`
 
-Each `.cjs` file in `scripts/lib/lint/` is one rule and is found by itself. It exports `rule`, its name, and `check(context)`,
+Each `.cjs` file in `scripts/lib/lint/` is one rule and found by itself. It exports `rule`, its name, and `check(context)`,
 which returns a list of problems. It writes, starts and changes nothing. With `afterEdit: true` it also runs after each edit of a
 component, with only the `PCMP` nodes that list the file. Keep it quick.
 
@@ -25,7 +25,8 @@ Lint adds the name of the rule. Another form, or a rule that throws, is an error
 | `feature` | The content of `feature.json` with `sources` and `documents`. `null` for `project`, or when it cannot be used |
 | `nodes` | A Map from ID to node, with the nodes of the project too |
 | `config` | The configuration with its defaults |
-| `readText(path)` | The text of a project file, see below |
+| `readText(path)` | A file's text, see below |
+| `listFiles()` | The project's files as `[{ file, reason }]`. Skip one with a `reason` |
 | `root` | The project folder. Never put it in a message |
 
 **A node** has `id`, `kind`, `deps`, `file` (where it is defined), `scope` (`feature` or `project`) and `data`. `data` holds the

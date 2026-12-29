@@ -189,6 +189,14 @@ function artifactNames(root, dir, invalid) {
   }
 }
 
+/** The files that loadProject or loadFeature reads for an owner. Any other JSON file is only content that a node can list. */
+function artifactFiles(root, owner) {
+  if (owner === PROJECT) return PROJECT_FILES.map((name) => path.join(layout(root).project, name)).filter((file) => fs.existsSync(file));
+  const dir = featureDir(root, owner);
+  // loadFeature reports a folder that cannot be listed.
+  return artifactNames(root, dir, []).map((name) => path.join(dir, name));
+}
+
 /** The type of work when feature.json cannot be read. */
 const UNKNOWN_TYPE = 'unknown';
 
@@ -227,6 +235,6 @@ function loadFeature(root, slug, { withProject = true } = {}) {
 }
 
 module.exports = {
-  PROJECT, UNKNOWN_TYPE, ARCHITECTURE_FILE, KINDS_WITH_CONTENT, contentFiles, featureDir, featureSlugs, hashDefinition,
+  PROJECT, UNKNOWN_TYPE, ARCHITECTURE_FILE, KINDS_WITH_CONTENT, artifactFiles, contentFiles, featureDir, featureSlugs, hashDefinition,
   hashNode, hashProjectFile, isLocked, limitErrors, loadFeature, loadProject, resolveProjectFile,
 };

@@ -136,6 +136,8 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
   also for older features. A new field that would change a signed node, such as `behavior`, gets only a note while it is missing as a whole,
   and errors once somebody has begun it. An audit or a fix is never asked for what is missing.
 - **`ux render` writes pages for people,** `flows.md` and `handoff.md`, from the JSON files. No approval covers them.
+- **`ux design` writes a request for a design made outside the terminal, and stores what comes back** as a revision with hashes. It approves
+  nothing: a revision counts once a `PROTO` node lists its files. See [Claude Design](claude-design-integration.md).
 - **The brief of a new product is signed before the structure,** so that nobody designs for a goal that was not agreed. In a
   feature or redesign, the brief is signed with the structure.
 - **G6 and F5 are the same check** and share one record.

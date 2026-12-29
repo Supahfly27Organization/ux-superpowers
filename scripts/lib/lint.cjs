@@ -4,6 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PROJECT, limitErrors, loadFeature, loadProject, resolveProjectFile } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
+const { findImported } = require('./design-store.cjs');
+const { listFiles } = require('./existing-tokens.cjs');
 const { explainUncovered } = require('./gates.cjs');
 const { BINARY_SNIFF_BYTES, isBinary } = require('./hash.cjs');
 const { layout, toRel } = require('./paths.cjs');
@@ -144,7 +146,7 @@ function runRule(file, context, isAfterEdit) {
 const filesOf = ({ kind, file, data }) => (kind === 'DOC' ? [file] : data.files ?? []);
 
 /** What is wrong with the files themselves. The rules see nothing of it, or not all. */
-function fileProblems(root, { changeType, nodes, invalid, duplicates }, { configErrors, scope, read }) {
+function fileProblems(root, { changeType, nodes, invalid, duplicates }, { configErrors, scope, read, broken }) {
   const error = (id, file, message) => ({ ...failure('files', message), id, file });
   const config = toRel(root, layout(root).config);
   const own = [...nodes.values()].filter((node) => node.scope === scope);
@@ -163,7 +165,31 @@ function fileProblems(root, { changeType, nodes, invalid, duplicates }, { config
       `is defined more than once, in ${list.map(({ file }) => file).join(' and ')}: keep one definition`)),
     ...uncovered,
     ...unread,
+    ...broken.map(({ id, file, message }) => error(id, file, message)),
   ];
+}
+
+// ---- Designs that came back from outside
+
+const LEAVE_IT = 'This file is an imported design, so change nothing in it: do that in the code, and ask the person about a value that no token has';
+
+/** The files of prototypes that are an imported design, as {imported, broken}. In a run for the project there are none. */
+function readImported(root, slug, nodes) {
+  if (slug === PROJECT) return { imported: new Set(), broken: [] };
+  const prototypes = [...nodes.values()].filter(({ kind, scope }) => kind === 'PROTO' && scope === 'feature');
+  const files = [...new Set(prototypes.flatMap(filesOf))];
+  const { imported, problems } = findImported(root, slug, files);
+  const ownerOf = (file) => prototypes.find((node) => filesOf(node).includes(file)).id;
+  return { imported, broken: problems.map((problem) => ({ id: ownerOf(problem.file), ...problem })) };
+}
+
+/**
+ * A problem in a prototype that is just as it came back from outside is a note: a person signs what came, and nobody may change it.
+ * This does not depend on the folder. A copy, or a file that was changed, is a prototype like any other.
+ */
+function easeImported(problem, { nodes, imported }) {
+  if (!imported.has(problem.file) || nodes.get(problem.id)?.kind !== 'PROTO') return problem;
+  return { ...problem, severity: 'note', message: `${problem.message}. ${LEAVE_IT}` };
 }
 
 /**
@@ -183,17 +209,23 @@ function lint(root, slug, { folder = RULES, isFile = null } = {}) {
   const { feature, changeType, nodes } = loaded;
   const { config, errors } = loadConfig(root);
   const read = createReader(root);
-  const context = { root, slug, changeType, feature, nodes, config, readText: (rel) => read(rel).text };
+  let files;
+  const context = {
+    root, slug, changeType, feature, nodes, config,
+    readText: (rel) => read(rel).text,
+    listFiles: () => { files ??= listFiles(root); return files; },
+  };
   let names;
   try {
     names = fs.readdirSync(folder).filter((name) => name.endsWith('.cjs')).sort();
   } catch (error) {
     throw new Error(`the rules cannot be read (${error.code})`);
   }
+  const { imported, broken } = readImported(root, slug, nodes);
   return [
-    ...fileProblems(root, loaded, { configErrors: errors, scope: slug === PROJECT ? 'project' : 'feature', read }),
+    ...fileProblems(root, loaded, { configErrors: errors, scope: slug === PROJECT ? 'project' : 'feature', read, broken }),
     ...names.flatMap((name) => runRule(path.join(folder, name), context, isFile !== null)),
-  ];
+  ].map((problem) => easeImported(problem, { nodes, imported }));
 }
 
 /** One line about a problem. */

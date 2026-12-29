@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ux/design-correction@1",
+  "title": "Correction of a revision",
+  "description": "Says that the files of a revision prove less than revision.json says. It can only lower the fidelity. Only ux writes it.",
+  "type": "object",
+  "required": ["schema", "at", "fidelity"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "ux/design-correction@1" },
+    "at": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):[0-5]\\d)$" },
+    "fidelity": { "enum": ["source", "html", "image"] }
+  }
+}

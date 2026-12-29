@@ -30,4 +30,14 @@ function explainStates(states) {
   return sentences.join('. ') || null;
 }
 
-module.exports = { explainStates, isObject, isReason, isText };
+/** Whether nobody builds the screen now: it says so itself, or every requirement that it serves does. */
+function isOutOfScope(screen, nodes) {
+  if (screen.data.outOfScope === true) return true;
+  const found = new Set(screen.deps);
+  // A Set gives also what is added while it is read.
+  for (const id of found) if (['FLOW', 'US'].includes(nodes.get(id)?.kind)) for (const dep of nodes.get(id).deps) found.add(dep);
+  const requirements = [...found].map((id) => nodes.get(id)).filter((node) => node?.kind === 'REQ');
+  return requirements.length > 0 && requirements.every(({ data }) => data.outOfScope === true);
+}
+
+module.exports = { STATES, explainStates, isObject, isOutOfScope, isReason, isText };
