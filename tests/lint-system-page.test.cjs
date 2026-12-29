@@ -9,6 +9,7 @@ const path = require('node:path');
 const { loadProject } = require('../scripts/lib/artifacts.cjs');
 const { deriveFeature, deriveProject } = require('../scripts/lib/derive.cjs');
 const { lint } = require('../scripts/lib/lint.cjs');
+const { cssValue } = require('../scripts/lib/system-page.cjs');
 const { makeFeature, makeNode } = require('./helpers.cjs');
 
 const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
@@ -141,6 +142,7 @@ test('an example counts only with something in it that people see', (t) => {
   const isShown = (inner, box = 'div') => !f.foundWith(entry({ examples: `<div data-show-state="default"><p>Send</p></div><${box} data-show-state="busy">${inner}</${box}><p>After</p>` })).length;
   for (const inner of ['<span></span>', '<button></button>', '<div><div></div></div>', '<br>', '<input type="hidden">']) assert.equal(isShown(inner), false, inner);
   assert.equal(isShown('', 'button'), false);
+  assert.match(messages(f.foundWith(entry({ examples: '<div data-show-state="default">A</div><div data-show-state="busy"><div class="skeleton"></div></div>' }))).join(), /empty boxes.*aria-label/);
   for (const inner of ['Sending', '<div><span></span><b>Sending</b></div>', '<input>', '<svg><path d="M0 0h9"/></svg>', '<span role="status" aria-label="Sending"></span>',
     '<div></div><div>Sending</div>']) assert.equal(isShown(inner), true, inner);
   // One box in another: the text belongs to both.
@@ -259,6 +261,15 @@ test('an escape in CSS is an error where it can hide a name, and not in a text o
     assert.match(messages(f.foundWith(entry({ style: `${STYLE}\n${style}` }))).join(), /backslash/, style);
   }
   assert.match(messages(f.foundWith(`${entry()}<p style="background: \\72 ed">No</p>`)).join(), /backslash/);
+  for (const name of ['.ux\\-tokens', '.\\32xl', '.a\\_b']) {
+    assert.match(messages(f.foundWith(entry({ style: `${STYLE}\n${name} { margin: 0; }` }))).join(), /backslash.*or give the class another name/, name);
+  }
+  // The class names of Tailwind. What follows them is still read.
+  for (const name of ['.bg-\\[var\\(--color-ink\\)\\]', '.\\!mt-0', '.w-1\\/2', ".a\\'b", '.a\\"b', '.a\\{b', '.a\\/*b', '.a\\(b']) {
+    assert.deepEqual(f.foundWith(entry({ style: `${STYLE}\n${name} { margin: 0; }` })), [], name);
+    const text = messages(f.foundWith(entry({ style: `${STYLE}\n${name} { margin: 0; }\n.odd { background: url(x.png); color: #b4232c; }` }))).join();
+    assert.ok(text.includes('x.png') && text.includes('#b4232c'), `${name}: ${text}`);
+  }
   assert.deepEqual(f.foundWith(entry({ style: `${STYLE}\n.md\\:odd::before { content: "\\2192"; } /* a\\b */` })), []);
 });
 
@@ -270,7 +281,7 @@ test('no CSS outside of the marks can repaint or hide the list of tokens', (t) =
     assert.equal(problems.length, 1, style);
     assert.match(messages(problems).join(), /the list of tokens/, style);
   }
-  assert.deepEqual(f.foundWith(entry({ style: `${STYLE}\n#${BUTTON} .button { margin: 0; }` })), []);
+  assert.deepEqual(f.foundWith(entry({ style: `${STYLE}\n#${BUTTON} .button { margin: 0; }\nsection[id="${BUTTON}"] h2, [id^='CMP-'] p { margin: 0; }` })), []);
 });
 
 test('nothing runs or loads, in whatever way it is written', (t) => {
@@ -298,7 +309,7 @@ test('the page itself tells the browser to load and run nothing, before anything
   assert.ok(text.includes(POLICY));
   assert.doesNotMatch(messages(f.found()).join(), /Content-Security-Policy/);
   for (const other of [text.replace(`${POLICY}\n`, ''), text.replace(POLICY, POLICY.replace("default-src 'none'", 'default-src *')),
-    text.replace(POLICY, `<style></style>${POLICY}`), text.replace(POLICY, `<!-- ${POLICY} -->`)]) {
+    text.replace(POLICY, `<style></style>${POLICY}`), text.replace(POLICY, `<!-- ${POLICY} -->`), text.replace(POLICY, `Hello ${POLICY}`)]) {
     f.write(PAGE, other);
     assert.ok(messages(f.found()).some((message) => message.includes(POLICY)), other.slice(0, 300));
   }
@@ -326,6 +337,31 @@ test('a theme that swaps two tokens shows the value of the token that is named, 
   assert.match(f.read(PAGE), /--soft: rgb\(0 0 0 \/ 0\.5\);/);
   assert.doesNotMatch(f.read(PAGE).split('</style>')[0], /: [^;]*var\(--color/);
   assert.ok(f.read(PAGE).includes('<code>#fdfcf8, as {TOK-paper-aaaa}</code>'));
+});
+
+test('a value with var() follows the theme like the same CSS in an app, also through other tokens', (t) => {
+  const f = setup(t, { page: entry() });
+  f.setTokens([token('TOK-edge-aaaa', '--edge', 'border', '1px solid var(--line-color)'), token('TOK-field-aaaa', '--field', 'border', '{TOK-edge-aaaa}', { deps: ['TOK-edge-aaaa'] }), ...TOKENS,
+    token('TOK-linecolor-aaaa', '--line-color', 'color', 'var(--color-ink)'), token('TOK-quiet-aaaa', '--quiet', 'border', '1px solid var(--color-paper)'),
+    token('TOK-night-aaaa', '--color-ink', 'color', '#eeeeee', { theme: 'dark' }), token('TOK-high-aaaa', '--color-ink', 'color', '#000000', { theme: 'high' }),
+    token('TOK-linehigh-aaaa', '--line-color', 'color', '#111111', { theme: 'high' })]);
+  f.render();
+  assert.deepEqual(f.found(), []);
+  const text = f.read(PAGE);
+  assert.match(text, /\n--edge: 1px solid #23211c;\n--field: 1px solid #23211c;\n/);
+  assert.match(text, /dark:checked\) \{\n--color-ink: #eeeeee;\n--edge: 1px solid #eeeeee;\n--field: 1px solid #eeeeee;\n--line-color: #eeeeee;\n\}/);
+  assert.match(text, /high:checked\) \{\n--color-ink: #000000;\n--line-color: #111111;\n--edge: 1px solid #111111;\n--field: 1px solid #111111;\n\}/);
+  assert.ok(text.includes('<code>var(--color-ink), dark: #eeeeee</code>'));
+});
+
+test('a long chain of tokens has its value, and one that leads back to itself has none', (t) => {
+  const f = setup(t, { page: entry() });
+  const chain = Array.from({ length: 6000 }, (_, i) => token(`TOK-${i}-aaaa`, `--c${i}`, 'color', `var(--c${i + 1})`));
+  const nodes = (list) => new Map(list.map((data) => [data.id, { id: data.id, kind: 'TOK', data }]));
+  const all = nodes([...chain, token('TOK-6000-aaaa', '--c6000', 'color', '#123456')]);
+  assert.equal(cssValue(all.get('TOK-0-aaaa'), all), '#123456');
+  const loop = nodes([token('TOK-a-aaaa', '--a', 'color', 'var(--b)'), token('TOK-b-aaaa', '--b', 'color', 'var(--a, red)')]);
+  assert.deepEqual([...loop.values()].map((node) => cssValue(node, loop)), [null, null]);
 });
 
 test('a value that CSS cannot take is reported and does not touch the other tokens', (t) => {

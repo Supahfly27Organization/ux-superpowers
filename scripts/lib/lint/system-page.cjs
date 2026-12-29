@@ -4,7 +4,7 @@ const { featureSlugs } = require('../artifacts.cjs');
 const { findColors, parseColor } = require('../color.cjs');
 const { declarationsOf } = require('../css.cjs');
 const { decodeEntities, readMarkup } = require('../html.cjs');
-const { POLICY, hasPolicy, pageLoads } = require('../page-loads.cjs');
+const { POLICY, hasPolicy, pageLoads, withoutSigns } = require('../page-loads.cjs');
 const { findStyles } = require('../style-source.cjs');
 const { EMPTY_PLACE, KEEP_ADVICE, cssValue, findPlace, isCurrent, themeOf, variableOf } = require('../system-page.cjs');
 const { cleanText, lineFinder } = require('../text.cjs');
@@ -99,7 +99,8 @@ function compare({ id, data }, entry) {
   const files = textsIn(data.exists).filter((file) => !entry.text.includes(file));
   const parts = [
     ...(isEmpty ? ['has no example: add one with what people see in it, in <div data-show-state="default">'] : []),
-    ...(lacks.length ? [`does not show the ${lacks.join(', the ')}: add an example with something in it, and with the attribute data-show-variant, data-show-state or data-show-width`] : []),
+    ...(lacks.length ? [`does not show the ${lacks.join(', the ')}: add an example with something in it, and with the attribute data-show-variant, data-show-state or data-show-width. Give empty boxes, `
+      + 'such as those of a loading list, an aria-label'] : []),
     ...(odd.length ? [`shows the ${odd.join(', the ')}, which ${id} does not have in components.json: add it there, or take it out here`] : []),
     ...(files.length ? [`does not say that the code has this component: name ${files.map((file) => cleanText(file, 100)).join(', ')}`] : []),
   ];
@@ -149,7 +150,7 @@ function toPlainTags(html) {
     line += more.split('\n').length - 1;
   };
   for (const part of readMarkup(html)) {
-    if (part.type === 'raw' && part.name === 'style') add(part.text.replace(/<!--|-->/g, (sign) => ' '.repeat(sign.length)));
+    if (part.type === 'raw' && part.name === 'style') add(withoutSigns(part.text).replace(/<!--|-->/g, (sign) => ' '.repeat(sign.length)));
     else if (part.type === 'end') add(`</${part.name}>`);
     else if (part.type === 'start') {
       add('\n'.repeat(Math.max(0, part.line - line)));
@@ -164,11 +165,9 @@ function toPlainTags(html) {
 }
 
 /** A selector that reaches into the list of tokens, whose classes start with "ux-" and whose rows have the IDs of tokens. */
-const LIST_SELECTOR = /(?<![\w-])ux\b|(?<![\w-])TOK\b|\[\s*id\b/i;
+const LIST_SELECTOR = /(?<![\w-])ux\b|(?<![\w-])TOK\b|\[\s*id\b(?!\s*[~|^$*]?=\s*["']?CMP-)/i;
 /** A comment or a text in quotes. */
 const SILENT = /\/\*[^]*?(?:\*\/|$)|"(?:[^"\\\n]|\\[^])*"?|'(?:[^'\\\n]|\\[^])*'?/g;
-/** An escape, unless it is one that classes such as "md:flex" and "w-1/2" need. A letter or a number could spell any name. */
-const ESCAPE = /\\(?![:.%[\]]|\/(?!\*))/;
 
 /** The lines of the CSS on the page that have an escape. */
 function* escapeLines(html) {
@@ -177,8 +176,8 @@ function* escapeLines(html) {
     if (part.type === 'start') ({ line } = part);
     const isStyle = part.type === 'raw' && part.name === 'style';
     const css = isStyle ? part.text : decodeEntities(part.attributes?.get('style') ?? '');
-    const lines = css.replace(SILENT, (text) => text.replace(/[^\n]/g, ' ')).split('\n');
-    for (const [i, text] of lines.entries()) if (ESCAPE.test(text)) yield line + (isStyle ? i : 0);
+    const lines = withoutSigns(css).replace(SILENT, (text) => text.replace(/[^\n]/g, ' ')).split('\n');
+    for (const [i, text] of lines.entries()) if (text.includes('\\')) yield line + (isStyle ? i : 0);
   }
 }
 
@@ -191,7 +190,7 @@ function trickProblems(html, tags, error) {
   }
   return [
     ...[...rules].map(([selector, line]) => error(line, `has a style for the list of tokens: ${cleanText(selector, 80)}. The list shows what tokens.json says, so take the style out`)),
-    ...[...escapeLines(html)].map((line) => error(line, 'has a backslash in its CSS outside of a text in quotes: write the letter itself')),
+    ...[...escapeLines(html)].map((line) => error(line, 'has a backslash in its CSS outside of a text in quotes: write the letter itself, or give the class another name')),
   ];
 }
 

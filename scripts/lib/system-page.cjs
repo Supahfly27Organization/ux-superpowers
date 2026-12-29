@@ -57,33 +57,54 @@ function isClosed(text) {
 const VARIABLE = /var\(\s*(--[^\s,()]+)\s*(?:,((?:(?!var\()[^()]|\((?:(?!var\()[^()]|\([^()]*\))*\))*))?\)/gi;
 
 const isToken = ({ kind }) => kind === 'TOK';
-/** For each Map of nodes: the values that are known, and the tokens by their variable. */
+const NAMES_IN = /var\(\s*(--[^\s,()]+)/gi;
+/** For each Map of nodes: the tokens by their variable, and for each theme the values that are known. */
 const caches = new WeakMap();
 
+/** The token that a name in `var()` means in a theme: the one of this theme, or else the one without a theme. */
+function tokenOf(name, theme, byName) {
+  const named = byName.get(name) ?? [];
+  return named.find((one) => themeOf(one) === theme) ?? named.find((one) => !themeOf(one));
+}
+
 /**
- * The value of a token as it stands on the page, or null when CSS cannot take it. A token that names others gets their values, because a name has
- * another value in each theme.
+ * The value of a token as it stands on the page, or null when CSS cannot take it. `{<ID>}` takes the value of that token. A name in `var()` has
+ * another value in each theme, as in CSS, so a token without a theme can be asked for its value in one.
  */
-function cssValue(node, nodes) {
-  if (!caches.has(nodes)) caches.set(nodes, { values: new Map(), byName: Map.groupBy([...nodes.values()].filter(isToken), variableOf) });
-  const { values, byName } = caches.get(nodes);
-  if (!values.has(node)) {
-    values.set(node, null); // For a token that leads back to itself.
-    values.set(node, isToken(node) ? readValue(node, nodes, byName) : null);
+function cssValue(node, nodes, theme = themeOf(node)) {
+  if (!caches.has(nodes)) caches.set(nodes, { byName: Map.groupBy([...nodes.values()].filter(isToken), variableOf), themes: new Map() });
+  const { byName, themes } = caches.get(nodes);
+  if (!themes.has(theme)) themes.set(theme, new Map());
+  const values = themes.get(theme);
+  // The tokens that it needs come first. One that is already on the way leads back to itself, and has no value.
+  const [waiting, started] = [[node], new Set()];
+  while (waiting.length) {
+    const one = waiting.at(-1);
+    const text = isToken(one) ? textOf(one) : '';
+    const other = nodes.get(referenceIn(text));
+    const needs = started.has(one) || values.has(one) ? []
+      : [other, ...[...text.matchAll(NAMES_IN)].map(([, name]) => tokenOf(name, theme, byName))].filter((next) => next && !values.has(next) && !started.has(next));
+    started.add(one);
+    if (needs.length) waiting.push(...needs);
+    else {
+      waiting.pop();
+      const find = (name) => {
+        const found = tokenOf(name, theme, byName);
+        return found && { value: values.get(found) };
+      };
+      if (!values.has(one)) values.set(one, other ? values.get(other) ?? null : readValue(one, text, find));
+    }
   }
   return values.get(node);
 }
 
-function readValue(node, nodes, byName) {
-  let text = textOf(node);
-  const other = nodes.get(referenceIn(text));
-  if (other) return cssValue(other, nodes);
+/** The value in the text of a token. `find` gives {value} for the name of a token, and nothing for another name. */
+function readValue(node, written, find) {
+  let text = written;
   for (let isLost = false; /var\(/i.test(text);) {
     const next = text.replace(VARIABLE, (_, name, fallback) => {
-      // The token of the same theme, or else the one without a theme.
-      const named = byName.get(name) ?? [];
-      const found = named.find((one) => themeOf(one) === themeOf(node)) ?? named.find((one) => !themeOf(one));
-      const value = found ? cssValue(found, nodes) : fallback?.trim();
+      const found = find(name);
+      const value = found ? found.value : fallback?.trim();
       isLost ||= !value;
       return value;
     });
@@ -114,13 +135,20 @@ function groupOf({ id, data: { $type, name, title } }, value) {
   return kind ?? (value && /^[\d.]+(?:px|rem)$/.test(value) ? 'distance' : 'other');
 }
 
-/** Everything about the tokens that the page shows. */
-const itemsOf = (nodes) => [...nodes.values()].filter(isToken).map((node) => {
-  const value = cssValue(node, nodes);
-  return {
-    id: node.id, name: variableOf(node), theme: themeOf(node), title: cleanText(node.data.title), value, written: cleanText(textOf(node), 200), group: groupOf(node, value),
-  };
-});
+/** Everything about the tokens that the page shows. `inThemes` has the themes in which a token without one has another value, by its `var()`. */
+function itemsOf(nodes) {
+  const tokens = [...nodes.values()].filter(isToken);
+  const names = new Map([...Map.groupBy(tokens.filter(themeOf), themeOf)].map(([theme, list]) => [theme, new Set(list.map(variableOf))]));
+  return tokens.map((node) => {
+    const [value, theme] = [cssValue(node, nodes), themeOf(node)];
+    const others = theme ? [] : [...names].filter(([, own]) => !own.has(variableOf(node))).map(([one]) => [one, cssValue(node, nodes, one)])
+      .filter(([, other]) => other !== null && other !== value);
+    return {
+      id: node.id, name: variableOf(node), theme, title: cleanText(node.data.title), value, written: cleanText(textOf(node), 200), group: groupOf(node, value),
+      ...(others.length ? { inThemes: Object.fromEntries(others) } : {}),
+    };
+  });
+}
 
 /** The look of the list and of the frame around the examples. Its classes start with "ux-", and it leaves the components alone. */
 const FRAME = `.ux-tokens { background: #fff; color: #222; font: 14px/1.4 system-ui, sans-serif; padding: 16px; }
@@ -148,11 +176,12 @@ section[id^="CMP-"]::before, [data-show-variant]::before, [data-show-state]::bef
 const block = (selector, items) => [`${selector} {`, ...items.map(({ name, value }) => `${name}: ${value};`), '}'];
 const SAMPLES = { family: 'Aa Gg 123', size: 'Aa', weight: 'Aa' };
 
-function toRow({ id, name, theme, title, value, written, group }) {
+function toRow({ id, name, theme, title, value, written, group, inThemes = {} }) {
   const sample = value === null ? '<span class="ux-sample"></span>'
     : `<span class="ux-sample ux-${group}" style="--ux: ${escapeHtml(value)}">${SAMPLES[group] ?? ''}</span>`;
   // A token that names another one has its value.
-  const shown = value === null ? `${written || 'no value'} (cannot be shown)` : written.startsWith('{') ? `${value}, as ${written}` : written;
+  const own = value === null ? `${written || 'no value'} (cannot be shown)` : written.startsWith('{') ? `${value}, as ${written}` : written;
+  const shown = [own, ...Object.entries(inThemes).map(([one, other]) => `${one}: ${other}`)].join(', ');
   return `<div class="ux-token" id="${id}">${sample}<code>${escapeHtml(name)}</code><code>${escapeHtml(shown)}</code>`
     + `<span>${escapeHtml(theme ? `${title} (${theme})` : title)}</span></div>`;
 }
@@ -163,11 +192,14 @@ function renderTokens(nodes) {
   const shown = items.filter(({ value }) => value !== null);
   // Of two values for one name in the same theme, the first one counts. Lint asks about the other.
   const first = (list) => [...Map.groupBy(list, ({ name }) => name).values()].map(([one]) => one);
+  const plain = first(shown.filter(({ theme }) => !theme));
   const themes = Map.groupBy(shown.filter(({ theme }) => theme), ({ theme }) => theme);
+  /** The tokens of a theme, and those without one that have another value there. */
+  const inTheme = (theme, list) => first([...list, ...plain.filter(({ inThemes }) => inThemes?.[theme]).map(({ name, inThemes }) => ({ name, value: inThemes[theme] }))]);
   const groups = Map.groupBy(items, ({ group }) => group);
   const content = [
-    '<style>', ...block(':root', first(shown.filter(({ theme }) => !theme))),
-    ...[...themes].flatMap(([theme, list]) => block(`:root:has(#ux-theme-${theme}:checked)`, first(list))), FRAME, '</style>',
+    '<style>', ...block(':root', plain),
+    ...[...themes].flatMap(([theme, list]) => block(`:root:has(#ux-theme-${theme}:checked)`, inTheme(theme, list))), FRAME, '</style>',
     '<div class="ux-tokens">',
     ...[...themes.keys()].map((theme) => `<label><input type="checkbox" id="ux-theme-${theme}"> ${theme}</label>`),
     ...Object.entries(GROUPS).filter(([group]) => groups.has(group))

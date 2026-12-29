@@ -28,6 +28,9 @@ const isLink = (address) => /^(?:https?:|mailto:|tel:|[^:&]*(?:$|[?#]))/i.test(a
 /** A comment, a text in quotes, or whatever in CSS can name an address. */
 const CSS_LOADS = /\/\*[^]*?(?:\*\/|$)|(?<![\w-])url\(\s*(?:"((?:[^"\\\n]|\\[^])*)"?|'((?:[^'\\\n]|\\[^])*)'?|([^"')\s][^)]*)?)\s*\)?|"(?:[^"\\\n]|\\[^])*"?|'(?:[^'\\\n]|\\[^])*'?|(@import(?![\w-])[^;{}]*|(?<![\w-])(?:-webkit-)?(?:image-set|image|cross-fade|src)\()/gi;
 
+/** CSS without the escapes that classes such as "md:flex" and "bg-[var(--ink)]" need. A letter, a number or a line can spell any name, so those stay. */
+const withoutSigns = (css) => css.replace(/\\[^\p{L}\p{N}\s_-]/gu, (text) => '_'.repeat(text.length));
+
 /** What CSS would load, as [{what, index}]. Pictures and fonts can only stand in `url(data:...)`, so everything else is named. */
 function cssLoads(css) {
   return [...css.matchAll(CSS_LOADS)].flatMap(({ 0: text, 1: double, 2: single, 3: plain, 4: other, index }) => {
@@ -60,7 +63,7 @@ function pageLoads(html) {
   let line = 1;
   for (const part of readMarkup(html)) {
     if (part.type === 'raw' && part.name === 'style') {
-      found.push(...cssLoads(part.text).map(({ what, index }) => ({ what, line: line + part.text.slice(0, index).split('\n').length - 1 })));
+      found.push(...cssLoads(withoutSigns(part.text)).map(({ what, index }) => ({ what, line: line + part.text.slice(0, index).split('\n').length - 1 })));
     }
     if (part.type !== 'start') continue;
     line = part.line;
@@ -71,7 +74,8 @@ function pageLoads(html) {
 
 /** Whether the policy stands on the page, before anything that could load. */
 function hasPolicy(html) {
-  for (const { type, name, attributes } of readMarkup(html)) {
+  for (const { type, name, attributes, text } of readMarkup(html)) {
+    if (type === 'text' && /[^\s\ufeff]/.test(text)) return false; // It starts the body, and there the browser takes no policy.
     if (type !== 'start') continue;
     if (name === 'meta' && attributes.get('http-equiv')?.toLowerCase() === 'content-security-policy') return attributes.get('content') === POLICY_TEXT;
     if (!BEFORE_POLICY.includes(name) && !(name === 'meta' && !attributes.has('http-equiv'))) return false;
@@ -79,4 +83,4 @@ function hasPolicy(html) {
   return false;
 }
 
-module.exports = { POLICY, cssLoads, hasPolicy, pageLoads };
+module.exports = { POLICY, cssLoads, hasPolicy, pageLoads, withoutSigns };

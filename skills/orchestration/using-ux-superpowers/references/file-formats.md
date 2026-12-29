@@ -146,6 +146,7 @@ use, not the whole library. Get the IDs with `ux id TOK action` and `ux id CMP b
   `strokeStyle`, `border`, `transition`, `shadow`, `gradient`, `typography`. Write the value as in CSS, or as `{<ID>}` to take that of
   another token, which then stands in `deps`. A dark theme has nodes of its own, with the same `name` and with `"theme": "dark"`. The ID names one
   node, not whatever its name means in the dark theme: a color that is taken from another one and changes there too needs its own dark node.
+  `var(--name)` in a value follows the theme, as in the code.
 - `pairs`: what a color stands on, with its `use`. `text` needs a contrast of 4.5, `large-text` (from 24 pixels, or bold from 18.66) and
   `ui` (icons, edges of fields, focus) need 3. `ux lint` calculates it, and a pair below is an error. It calculates with hex, `rgb()`,
   `hsl()` and `oklch()`. All else, such as `color-mix()`, a gradient or a transparent ground, is a note: check it in a picture.
