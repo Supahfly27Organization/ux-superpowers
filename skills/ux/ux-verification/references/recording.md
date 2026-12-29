@@ -9,7 +9,7 @@ For the main session, after `ux-qa` has returned its findings and its verdict. `
    `ux evidence <feature> ux-verification --tool playwright --report <path> --verdict <verdict> --by ux-qa:<agent-id>`.
    The tool refuses `--tool` without it. Without a report, leave out `--tool` and `--report`. A `pass` without one counts only in work
    without criteria.
-3. After a `fail`: correct the critical and major findings, then start the next round. After the third in a row, stop:
+3. After a `fail`: correct each finding that means `fail`, then start the next round. After the third in a row, stop:
    [review rounds](../../../orchestration/using-ux-superpowers/references/review-rounds.md).
 
 ## When the design itself is wrong

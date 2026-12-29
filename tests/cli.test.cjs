@@ -700,8 +700,9 @@ describe('ux', { concurrency: 8 }, () => {
   /** Records one result after the other. Returns for each the numbers of failed reviews that its output names. */
   async function recordAll(feature, ...results) {
     const counts = [];
-    for (const [check, verdict] of results) {
-      const result = await ux(feature.root, 'evidence', 'checkout', check, '--verdict', verdict, '--by', 'r:1');
+    for (const [check, verdict, id = '1'] of results) {
+      const more = check === 'engineering-tests' ? ['--source', 'src/*.css'] : [];
+      const result = await ux(feature.root, 'evidence', 'checkout', check, '--verdict', verdict, '--by', `r:${id}`, ...more);
       assertExit(result, 0, new RegExp(`Recorded ${check} for checkout: ${verdict}`));
       const lines = result.out.split('\n').filter((line) => line.includes('failed review'));
       assert.ok(lines.length <= 1, result.out);
@@ -729,6 +730,29 @@ describe('ux', { concurrency: 8 }, () => {
     const counts = await recordAll(setup(t), ...['fail', 'blocked', 'fail', 'not-verified', 'blocked', 'fail', 'not-verified', 'fail']
       .map((verdict) => ['ux-critique', verdict]));
     assert.deepEqual(counts, [null, null, null, null, null, 3, null, 4]);
+  });
+
+  it('the tests that the author runs are no review and never say to ask the person', async (t) => {
+    const feature = setup(t);
+    feature.write('src/a.css', 'a {}');
+    const counts = await recordAll(feature, ...Array.from({ length: 4 }, () => ['engineering-tests', 'fail']));
+    assert.deepEqual(counts, [null, null, null, null]);
+  });
+
+  it('a result recorded again with the right ID of the agent counts once', async (t) => {
+    const feature = setup(t);
+    for (const id of ['c-1', 'c-2', 'c-3']) logAgent(feature, id);
+    const failed = (id) => ['ux-critique', 'fail', id];
+    // One without an ID, then a mistyped one. The last is a new review by another known agent.
+    assert.deepEqual(await recordAll(feature, failed(''), failed('c-1'), failed('c2'), failed('c-2')), [null, null, null, null]);
+    assert.deepEqual(await recordAll(feature, failed('c-3')), [3]);
+
+    // The content has changed between, so it is another review.
+    const changed = setup(t);
+    logAgent(changed, 'c-1');
+    await recordAll(changed, failed(''), failed(''));
+    changed.editNode('screens.json', 'SCR-pay-aaaa', { title: 'Pay now' });
+    assert.deepEqual(await recordAll(changed, failed('c-1')), [3]);
   });
 
   it('failed reviews are counted by their time, and what cannot be read is left out', async (t) => {
