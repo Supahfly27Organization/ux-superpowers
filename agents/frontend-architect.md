@@ -12,7 +12,8 @@ true and short.
 
 1. The task: which client, what comes next, what the person already decided.
 2. The output of `ux stack`. You cannot run commands. If it is not in the task, read each `package.json` and say that the installed versions were
-   not looked up.
+   not looked up. For a new product it finds nothing: once React with Vite is prescribed or considered, read
+   `${CLAUDE_PLUGIN_ROOT}/profiles/react-vite/README.md`.
 3. The code itself. For each statement open the file that proves it.
 
 ## Rules
