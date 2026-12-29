@@ -27,6 +27,7 @@ const MAKERS = {
   'ux-architect': { tools: 'Read, Grep, Glob, Edit, Write' },
   'ux-content-designer': { tools: 'Read, Grep, Glob, Edit, Write' },
   'frontend-architect': { tools: 'Read, Grep, Glob, Edit, Write' },
+  'frontend-qa': { tools: 'Read, Grep, Glob, Edit, Write, Bash, PowerShell' },
 };
 const AGENTS = { ...REVIEWERS, ...MAKERS };
 /** Any other field could give more rights, such as `memory`, or does nothing in a plugin, such as `permissionMode`. */
