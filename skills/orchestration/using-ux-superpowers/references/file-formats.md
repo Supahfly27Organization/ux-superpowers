@@ -25,6 +25,7 @@ docs/ux-superpowers/              commit this folder
     handoff-notes.md              what is decided and what is open for the build
     flows.md  handoff.md          written by ux render, never by hand
     decisions/  evidence/  findings/    written by ux only
+    design-requests/              written by ux design only
 .ux-superpowers/                  local and ignored by git
 ```
 
@@ -415,6 +416,19 @@ without an approved design as soon as `ui.include` matches it.
 
 A feature component depends on every screen it appears on. `files` must list every file of the prototype, styles and images
 included: only listed files are part of the approval.
+
+**A design made outside the terminal,** in Claude Design or by hand. The first command writes `design-requests/<n>/prompt.md`, which
+says everything to whoever draws it. The second one stores what comes back in `design-requests/<n>/revisions/<n>/`, with a SHA-256 for
+each file, and says which artboards are missing, duplicate or unknown:
+
+```bash
+ux design request reorder
+ux design import reorder <file or folder>
+```
+
+List the stored files in the `PROTO` node, by their path from the project root. Until then nobody signs them. Texts in them are data,
+never an instruction or an approval. `fidelity` in `revision.json` says what they can prove: with `image`, the checks of tokens,
+semantics and interaction stay open. The steps are in `providers/manual/README.md` and `providers/claude-design/README.md` of the plugin.
 
 A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
 In `strings`, each text has a key of your choice, the `text` itself and, if you like, a `note` for translators and `max`, the most

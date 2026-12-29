@@ -131,4 +131,4 @@ function readRecords(dir, schema) {
   return { records, problems };
 }
 
-module.exports = { checkRecord, pause, writeRecord, writeWhole, readRecords };
+module.exports = { checkRecord, pause, rename, writeRecord, writeWhole, readRecords };

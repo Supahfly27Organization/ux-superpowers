@@ -3,7 +3,8 @@
 const path = require('node:path');
 const { DESIGNED } = require('../gates.cjs');
 const { normalizeText, sha256 } = require('../hash.cjs');
-const { isObject, isReason, isText } = require('../screen-states.cjs');
+const { readTags } = require('../html.cjs');
+const { isObject, isOutOfScope, isReason, isText } = require('../screen-states.cjs');
 const { cleanText } = require('../text.cjs');
 
 /**
@@ -84,51 +85,6 @@ function explainBehavior(behavior, asksForMissing) {
 }
 
 // ---- HTML
-
-/** After the start of these, everything up to their end is text. */
-const TEXT_ONLY = ['script', 'style', 'textarea', 'title', 'xmp', 'iframe', 'noembed', 'noframes'];
-const COMMENT = /<!--(?:-?>|[^]*?(?:--!?>|$))|<[!?][^>]*>?|<\/[^>]*>?/y;
-const START = /<([a-z][^\s/>]*)/iy;
-const GAP = /[\s/]*/y;
-const ATTRIBUTE = /([^\s/>][^\s/>=]*)(?:\s*=\s*(?:"([^"]*)(?:"|$)|'([^']*)(?:'|$)|([^\s>]*)))?/y;
-
-function matchAt(pattern, text, index) {
-  pattern.lastIndex = index;
-  return pattern.exec(text);
-}
-
-/** The start tags of an HTML text as {name, attributes, line}, read as a browser does. Names are in lower case. */
-function* readTags(text) {
-  let [at, line, counted] = [text.indexOf('<'), 1, 0];
-  while (at >= 0) {
-    const skipped = matchAt(COMMENT, text, at);
-    const start = skipped ? null : matchAt(START, text, at);
-    if (!start) {
-      at = text.indexOf('<', at + (skipped?.[0].length ?? 1));
-      continue;
-    }
-    for (; counted < at; counted += 1) if (text[counted] === '\n') line += 1;
-    const name = start[1].toLowerCase();
-    const attributes = new Map();
-    let end = START.lastIndex;
-    for (;;) {
-      end += matchAt(GAP, text, end)[0].length;
-      const found = matchAt(ATTRIBUTE, text, end);
-      if (!found) break;
-      end = ATTRIBUTE.lastIndex;
-      const key = found[1].toLowerCase();
-      // The first one counts.
-      if (!attributes.has(key)) attributes.set(key, found[2] ?? found[3] ?? found[4] ?? '');
-    }
-    yield { name, attributes, line };
-    if (TEXT_ONLY.includes(name)) {
-      const close = new RegExp(`</${name}(?=[\\s/>])`, 'gi');
-      close.lastIndex = end;
-      end = close.exec(text)?.index ?? text.length;
-    }
-    at = text.indexOf('<', end);
-  }
-}
 
 const IMAGES = ['img', 'image', 'picture', 'source', 'svg', 'canvas', 'video', 'audio', 'object', 'embed', 'iframe', 'frame'];
 /** Attributes with a color, a font or a file. `src` and `srcset` stand only on elements that are not allowed at all. */
@@ -244,16 +200,6 @@ function checkWire(node, { screens, readText, asksForMissing }) {
 }
 
 // ---- Screens
-
-/** Whether nobody builds the screen now: it says so itself, or every requirement that it serves does. */
-function isOutOfScope(screen, nodes) {
-  if (screen.data.outOfScope === true) return true;
-  const found = new Set(screen.deps);
-  // A Set gives also what is added while it is read.
-  for (const id of found) if (['FLOW', 'US'].includes(nodes.get(id)?.kind)) for (const dep of nodes.get(id).deps) found.add(dep);
-  const requirements = [...found].map((id) => nodes.get(id)).filter((node) => node?.kind === 'REQ');
-  return requirements.length > 0 && requirements.every(({ data }) => data.outOfScope === true);
-}
 
 function checkScreen(screen, { nodes, drawn, asksForMissing }) {
   const problem = (severity, message) => ({ id: screen.id, file: screen.file, message, severity });
