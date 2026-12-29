@@ -8,7 +8,7 @@ const path = require('node:path');
 const http = require('node:http');
 const { removeFolder } = require('../helpers.cjs');
 const mock = require('./mock-api.cjs');
-const { createScope } = require('./run-scope.cjs');
+const { SELECT_NEW, createScope, windowsPowerShell } = require('./run-scope.cjs');
 
 const available = mock.claudeAvailable();
 const live = { skip: available.ok ? false : available.reason, timeout: 400_000 }; // Longer than two runs that hang.
@@ -308,6 +308,23 @@ test('a process that was started before the scope was ready ends with it too', a
   } finally {
     try { process.kill(pid); } catch { /* It has ended, as it should. */ }
   }
+});
+
+test('a process whose parent had the ID of a process of the run is not part of it', { skip: process.platform !== 'win32' }, () => {
+  // 50 was started by another program with the ID 20. That one ended, and then a git of the run got the ID.
+  const script = `
+    $ErrorActionPreference = 'Stop'
+    function New-Entry($id, $parent, $seconds) {
+      [pscustomobject]@{ ProcessId = $id; ParentProcessId = $parent; CreationDate = ([DateTime]'2026-12-29T10:00:00').AddSeconds($seconds) }
+    }
+    ${SELECT_NEW}
+    $root = New-Entry 100 1 0
+    $all = @($root, (New-Entry 50 20 1), (New-Entry 20 100 2), (New-Entry 30 20 2), (New-Entry 40 100 -1), (New-Entry 60 7 3))
+    $open = @{ 100 = $root }
+    foreach ($round in 1..3) { foreach ($item in @(Select-New $all $open)) { $open[[int]$item.ProcessId] = $item } }
+    ($open.Keys | Sort-Object) -join ' '`;
+  const { stdout, stderr } = childProcess.spawnSync(windowsPowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], { encoding: 'utf8' });
+  assert.equal(stdout.trim(), '20 30 100', stderr);
 });
 
 test('a process that somebody else started does not end with a run', { skip: process.platform !== 'win32' }, async (t) => {

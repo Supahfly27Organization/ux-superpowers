@@ -16,6 +16,16 @@ const path = require('node:path');
 const windowsPowerShell = () =>
   path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 
+// PowerShell: the processes that those in $open started, without those that are in it. $open has them by ID. Windows
+// keeps the ID of a parent that has ended and can give it to another process, so a child is never older than its parent.
+const SELECT_NEW = `
+function Select-New($all, $open) {
+  $all | Where-Object {
+    $open.ContainsKey([int]$_.ParentProcessId) -and -not $open.ContainsKey([int]$_.ProcessId) -and
+      $_.CreationDate -ge $open[[int]$_.ParentProcessId].CreationDate }
+}
+`;
+
 // 9 and the size are those of JOBOBJECT_EXTENDED_LIMIT_INFORMATION. At 16 it has the flags, and 0x2000 ends the
 // processes of the job when its last handle is closed.
 const jobScript = (pid) => `
@@ -41,18 +51,20 @@ function Open-Same($item) {
 $root = Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}'
 if ($null -eq $root) { throw 'The process had ended already' }
 if ($root.ParentProcessId -ne ${process.pid}) { throw 'The process is not one that these tests started' }
-$open = @{ [int]$root.ProcessId = (Open-Same $root) }
-if (-not [UxTest.Jobs]::AssignProcessToJobObject($job, $open[[int]$root.ProcessId].Handle)) { throw 'The process could not be added to the job' }
+$processes = @(Open-Same $root) # Kept, so that the handles stay open.
+$open = @{ [int]$root.ProcessId = $root }
+if (-not [UxTest.Jobs]::AssignProcessToJobObject($job, $processes[0].Handle)) { throw 'The process could not be added to the job' }
+${SELECT_NEW}
 # What it had started before that. Again until nothing is new, because these can start others in the meantime.
 for ($round = 0; $round -lt 10; $round++) {
-  $new = @(Get-CimInstance Win32_Process | Where-Object {
-    $open.ContainsKey([int]$_.ParentProcessId) -and -not $open.ContainsKey([int]$_.ProcessId) -and $_.CreationDate -ge $root.CreationDate })
+  $new = @(Select-New (Get-CimInstance Win32_Process) $open)
   if (-not $new) { break }
   foreach ($item in $new) {
     try {
       $process = Open-Same $item
       $null = [UxTest.Jobs]::AssignProcessToJobObject($job, $process.Handle)
-      $open[[int]$item.ProcessId] = $process
+      $processes += $process
+      $open[[int]$item.ProcessId] = $item
     } catch { } # It has ended by itself.
   }
 }
@@ -116,4 +128,4 @@ function createScope(pid, home) {
   return { ready: Promise.resolve(), close: async () => killAllWith(home) };
 }
 
-module.exports = { createScope, windowsPowerShell };
+module.exports = { SELECT_NEW, createScope, windowsPowerShell };

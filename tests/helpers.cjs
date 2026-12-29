@@ -18,7 +18,7 @@ function removeFolder(folder, patience = 5000) {
       fs.rmSync(folder, { recursive: true, force: true });
       return;
     } catch (error) {
-      if (!['EBUSY', 'EPERM', 'ENOTEMPTY'].includes(error.code) || Date.now() >= end) throw error;
+      if (!['EACCES', 'EBUSY', 'EPERM', 'ENOTEMPTY'].includes(error.code) || Date.now() >= end) throw error;
     }
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
   }
