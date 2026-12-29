@@ -15,6 +15,10 @@ which returns a list of problems. It writes nothing, starts nothing and does not
 
 Lint adds the name of the rule. A problem in another form and a rule that throws become errors of the rule.
 
+**A prototype that came back from outside** is a file that a `revision.json` of the feature lists, with the same hash. Nobody may change it, so
+lint turns each error about it into a note and says what to do instead. A rule does nothing for this. A copy, and a file that was changed,
+keep their errors.
+
 ## The context
 
 | Field | Value |

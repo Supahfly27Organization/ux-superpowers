@@ -86,6 +86,9 @@ one is not taken. To see what counts, import the same files with `--json`.
 List the files that a person should sign in the `PROTO` node of each screen, by their path from the root of the project. From there on
 it is a prototype like any other: pictures, both reviews, signature. The signature holds the content of these files, not a link.
 
+Do not change them. `ux lint` shows a color of their own, or a file that is too large to read, only as a note, because nobody corrects a
+design that came from outside. The code takes the tokens. If a color has none, ask the person: a new token, or one that is there?
+
 After a review with findings, run `ux design request <feature>` again. The new request names the revision, the open findings and what else
 changed, and asks to change only that. Give it to the same design. If that is not possible, hand over the files of the revision as well: the page
 lists them. The result comes back in the same way, as a revision of the new request.
