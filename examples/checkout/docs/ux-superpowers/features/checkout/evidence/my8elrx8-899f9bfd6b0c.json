@@ -1,0 +1,23 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "engineering-tests",
+  "feature": "checkout",
+  "verdict": "pass",
+  "covers": {
+    "AC-pay-y7mk": "ff552d3f03e08a087329c2a065e7f859d097df021a15e7d477dde88adf3be356",
+    "AC-receipt-f3dw": "4030e56d85b60159a4cc805eb066d89c49dec679ea969229d4b585560825dbcd",
+    "PCMP-payform-s5ao": "1cc47ff8df1d34460c94bef8edd9de45d34ad8d503e37aa33c1ee3bae29ffd80",
+    "PCMP-receipt-v2cx": "5c4dac0799b341aaa05d178f63a0a10153e7d05a81a00a93735a32363b4747b0"
+  },
+  "sources": {
+    "src/checkout/pay-form.js": "bdf92a1398bab4bbe0afd060263e76b3841d507eefdadaa031d8dd6c1f2d9f4f",
+    "src/checkout/receipt.js": "27f9a4c80e3418d7b236431e934d42572ec511ef71f55e63cdb475b1aa415bc1",
+    "src/checkout/tickets.js": "57575cb30428cc8b4bf0c306510407423fcd8e61984a461a0c4d230da9963e29"
+  },
+  "producer": {
+    "type": "agent",
+    "id": "example-reviewer",
+    "role": "reviewer"
+  },
+  "at": "2026-12-29T07:47:49.530Z"
+}

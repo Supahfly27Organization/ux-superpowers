@@ -13,7 +13,7 @@
     {
       "id": "AC-receipt-f3dw",
       "kind": "AC",
-      "title": "The receipt shows the amount, the number of tickets, and each ticket with date, place and price",
+      "title": "The receipt says that it is paid in full and shows the amount, the number of tickets, and each ticket with date, place and price",
       "deps": [
         "REQ-receipt-m4qa",
         "SCR-receipt-w3pi"
