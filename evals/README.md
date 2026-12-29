@@ -7,9 +7,9 @@ What came out is in [results/README.md](results/README.md). A set that says "not
 | Folder | What is in it |
 |---|---|
 | `scenarios/` | The tasks with their keys and hidden tests, the 60 short requests, `plan.json` with the model, the seed and the limits, and `behavior.json` with what is not run |
-| `fixtures/` | The small apps that tasks start from, and in `records/` the files of the plugin that lie in their folders |
+| `fixtures/` | The small apps that tasks start from, and in `records/` the files of the plugin that lie in their folders. Those of a task are in one JSON file, path by path and line by line, because their own paths are too long for a clone on Windows |
 | `runner/` | `run.cjs` and its parts |
-| `results/` | Every run as it was taken in, with its grade |
+| `results/` | Every run as it was taken in, with its grade. What the agent wrote is in `files.json`, in the same form |
 | `frozen.json` | The hashes of the tasks, the fixtures, the runner and the rules. A test fails when one changes, and the runner then prepares, grades and reports nothing |
 
 **The records are samples.** Every folder of a task holds the files that the plugin works with: a screen or a feature with its brief, its nodes, its signatures and its reviews. They were made with the real commands of the plugin, as in `examples/room-booking`. No person signed them (`example-person` is nobody), and nobody did the reviews in them. Without them a skill would have to stop at once, and the comparison would only show that.
@@ -144,6 +144,7 @@ The runner uses three folders outside of the repository:
 - There is no measure for how much room a task leaves. When both sides are nearly perfect, the result is "no difference", and by the rules above the skill is cut down. A look at the points without the skill shows whether that was the case.
 - Agents of a session share its settings: its memory, its other plugins, the instructions of the project and what a person wrote in it. Both sides have the same, but a session with other plugins could give other numbers.
 - The four pilot runs of C1 and C5 ran in the session where the plugin was built. Their agents were told its name, that evaluation runs are planned, and the names of the last commits. Both sides got the same, and none of them wrote about it or looked into the repository. They do not count.
+- The result of the short requests belongs to the names and descriptions of commit 12ca614. After it, the description of `api-integration` speaks of a browser app, because request b10 about a client inside a server had led to it. Nobody has measured the new one.
 - The skill is named in the prompt. So C1 and C5 say what a skill does when it is used, not whether it is used.
 - Questions and hooks are not measured. `behavior.json` lists the cases that this leaves open.
 - The tasks and the skills come from the same project. The keys, the screens and the records were corrected after a review, before the first run, by somebody who had read the skills `ux-critique` and `design-to-code`. The corrections accept more words for the same fault, take back wrong accusations and remove faults that nobody had planned. No fault was added to a task that counts.

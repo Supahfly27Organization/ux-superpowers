@@ -271,8 +271,7 @@ function takeRun(name, { transcript }, options) {
     return next;
   }
   const { files, ...lists } = changes ?? { files: {} };
-  // With .txt behind it, no tool of this repository takes a stored test or package.json for its own.
-  for (const [rel, text] of Object.entries(files)) store.save(record.id, `files/${rel}.txt`, clean(text));
+  if (changes) store.saveFiles(record.id, Object.fromEntries(Object.entries(files).map(([rel, text]) => [rel, clean(text)])));
   const next = { ...record, ...figuresOf(steps), status: 'done', ...lists };
   store.save(record.id, 'run.json', next);
   return next;

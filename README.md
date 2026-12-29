@@ -25,9 +25,6 @@ claude plugin install ux-superpowers@ux-superpowers
 
 Claude Code then loads the plugin from this folder, so keep it. Start a new Claude Code session to use the plugin.
 
-**On Windows, choose a short path.** The whole path of the folder `ux-superpowers` can have at most 99 characters. With a longer one git stops
-with "Filename too long", when you clone and also when you update.
-
 These commands, and those under [Update](#update) and [Uninstall](#uninstall), were tried on Windows with Claude Code 2.1.358 and a
 clone of a repository on the same computer. Cloning from GitHub was not tried.
 
@@ -95,9 +92,9 @@ works once, for 72 hours, while the content, the missing points and the critical
 **Between the signatures Claude asks you things:** what the goal is, which look you like, who draws the prototype, whether it may install a browser.
 Expect more questions than signatures.
 
-**It takes longer and uses more of your Claude plan than work without the plugin:** in a first pilot, building one screen from a finished design took
-96,000 new tokens and 7 minutes with it, 69,000 and 2 without, and both met every criterion. Our one complete walk, a small screen of a new product with
-an agent in the role of the person, took over two hours from the first signature to checked code, ten agents and six signatures.
+**Expect it to take longer and to use more of your Claude plan than work without the plugin,** because several agents work on one feature. How much
+more is not measured. Our one complete walk, a small screen of a new product with an agent in the role of the person, took over two hours from the
+first signature to checked code, ten agents and six signatures.
 
 The programs of the plugin see to this:
 
@@ -142,7 +139,12 @@ None of these is needed.
 
 ## What is not covered or not proven
 
-- **Whether the plugin makes the work of Claude better is not measured yet.** <!-- evaluation -->
+- **Whether work with the plugin is better than without is not measured yet.** Three of our four sets of tasks are not run, and in trial runs of two of
+  them both sides solved everything, so these tasks are probably too easy to show a difference. The fourth asks if Claude finds the right skill by
+  names and descriptions, with 60 short requests, once each, on Claude Sonnet 5.6: of 30 that need a skill of this plugin, 29 led to a fitting one. It
+  still counts as [failed](evals/results/README.md), because 1 of 12 requests for a server also led to one, where our rule allows none, as did 1 of
+  18 near misses. The description of the skill that was wrongly taken, `api-integration`, was made clearer afterwards. This was not
+  measured again.
 - **No test with real users has taken place.** The usability tests in our trials were simulated, and nobody used a screen reader.
 - **The look may miss the character that you asked for.** In our trials, agents that saw only the pictures told the designs from an ordinary page, but
   mostly did not see the traits that were wanted. No person was asked. Look at the pictures yourself before you choose.

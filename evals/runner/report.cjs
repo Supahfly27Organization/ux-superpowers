@@ -54,6 +54,21 @@ function rowsOf(run, grade) {
   return [...(run.attempts ?? []), run].map(row);
 }
 
+/** Why sets were not run that could have been, one line for each reason. A set that has a run by now is left out. */
+function explainNotRun(results) {
+  const isNotRun = (name) => results.some(({ set, result }) => set === name && result.verdict === 'not run');
+  const lines = plan.notRun.flatMap(({ sets, why }) => {
+    const names = sets.filter(isNotRun).map((name) => name.toUpperCase());
+    return names.length ? [`- ${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} not run. ${why}`] : [];
+  });
+  return lines.length ? [lines.join('\n')] : [];
+}
+/** Where a case of behavior stands. A case in a set that was not run is not covered by it. */
+function stateOf({ status, coveredBy }, results) {
+  if (status) return status;
+  return results.some(({ set, result }) => coveredBy.startsWith(set) && result.verdict === 'not run') ? `not run (planned in ${coveredBy})` : `in ${coveredBy}`;
+}
+
 function renderReport(store, corrections = []) {
   const records = store.all();
   const of = (field) => [...new Set(records.map(field).filter(Boolean))].sort();
@@ -69,11 +84,12 @@ function renderReport(store, corrections = []) {
       ...results.map(({ set, result }) => [`${set}, ${plan.sets[set].title.toLowerCase()}`, `${count(set)} of ${runsOf(set).length}`, (set === 'c8' ? WORDS_C8 : WORDS)[result.verdict], describe(result)]),
       ...comparisons.map(({ id, title }) => [`${id}, ${title}`, '0', 'not run', '-']),
     ]),
+    ...explainNotRun(results),
     'Only C1 and C5 can make a skill "evaluated", when they passed. C8 describes its four tasks and proves nothing beyond them. The set find-skill says something about names and descriptions, and nothing about what a skill does.',
     ...results.filter(({ result }) => result.pairs?.length).flatMap(({ set, result }) => [
       `### ${set}`, table(['Task', 'With', 'Without', 'Difference'], result.pairs.map((pair) => [pair.task, pair.with, pair.without, pair.difference])),
     ]),
-    '## Cases of behavior', table(['Case', 'What', 'State'], cases.map(({ id, title, status, coveredBy }) => [id, title, status ?? `in ${coveredBy}`])),
+    '## Cases of behavior', table(['Case', 'What', 'State'], cases.map((one) => [one.id, one.title, stateOf(one, results)])),
     '## Repaired graders', corrections.map(({ date, reason, files }) => `- ${date}: ${reason} (${files.join(', ')})`).join('\n') || 'None.',
     '## All runs',
     'New tokens are those that were sent for the first time or written. Tokens read again come from the store of the service and count far less. "Known by" says where the figures come from.',

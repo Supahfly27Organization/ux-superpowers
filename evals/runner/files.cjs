@@ -37,6 +37,11 @@ function listFiles(top, folder = '') {
 }
 
 const copyFolder = (from, to) => { for (const rel of listFiles(from)) writeFile(path.join(to, rel), fs.readFileSync(path.join(from, rel))); };
+
+// Many texts in one file, as {path: [line, ...]}. Paths of the plugin inside of paths of this evaluation are too long for a clone on Windows.
+const packTexts = (texts) => Object.fromEntries(Object.entries(texts).map(([rel, text]) => [rel, text.split('\n')]));
+const unpackTexts = (packed) => Object.fromEntries(Object.entries(packed).map(([rel, lines]) => [rel, lines.join('\n')]));
+
 /** The hash of each file below a folder. */
 const hashFolder = (top) => Object.fromEntries(listFiles(top).map((rel) => [rel, hashBuffer(fs.readFileSync(path.join(top, rel)))]));
 const hashOfAll = (hashes) => sha256(Object.entries(hashes).sort(([a], [b]) => (a < b ? -1 : 1)).map(([rel, hash]) => `${rel} ${hash}`).join('\n'));
@@ -60,4 +65,4 @@ function runNode(args, { cwd, env = {}, timeout = 180_000 }) {
 /** A mistake of whoever calls the runner. Its message says what to do, so no stack is shown. */
 const stop = (message) => Object.assign(new Error(message), { isExpected: true });
 
-module.exports = { EVALS, LIMITS, NOT_A_RESULT, REPOSITORY, canonicalJson, compareFolder, copyFolder, hashBuffer, hashFolder, hashOfAll, listFiles, readJson, runNode, sha256, stop, writeFile };
+module.exports = { EVALS, LIMITS, NOT_A_RESULT, REPOSITORY, canonicalJson, compareFolder, copyFolder, hashBuffer, hashFolder, hashOfAll, listFiles, packTexts, readJson, runNode, sha256, stop, unpackTexts, writeFile };
