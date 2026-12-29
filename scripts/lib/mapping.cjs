@@ -2,6 +2,7 @@
 
 const path = require('node:path');
 const { PROJECT, contentFiles, featureSlugs, loadFeature, loadProject } = require('./artifacts.cjs');
+const { beforeStructure } = require('./before-structure.cjs');
 const { loadConfig } = require('./config.cjs');
 const { deriveFeature, deriveProject } = require('./derive.cjs');
 const { checkpointOf, isAudit, isSettled, typeOf } = require('./gates.cjs');
@@ -142,18 +143,25 @@ function nextCommand(owner, checkpoint, status) {
 const FOUNDATION = { feature: PROJECT, checkpoint: 'foundation' };
 const foundationCommand = (project) => nextCommand(PROJECT, 'foundation', project.checkpoints.foundation.status);
 
+/** In a new product, what comes before the signature of the structure, as in `ux status`. Null when that is not the step now. */
+function lookFirst(root, { changeType }, holder, status, project) {
+  if (changeType !== 'greenfield' || holder !== 'structure' || status !== 'awaiting-approval') return null;
+  return beforeStructure({ root, project: project(), config: loadConfig(root).config })?.text ?? null;
+}
+
 function featureIssue(root, slug, project, cache) {
   const feature = statusOf(root, slug, cache);
   const { checkpoints } = feature;
   if (isSettled(checkpoints.handoff)) return null;
   const holder = BEFORE_CODE.find((name) => !isSettled(checkpoints[name]));
   const { status, missing } = checkpoints[holder];
-  const shared = waitsForFoundation(root, feature, holder, project());
+  const look = lookFirst(root, feature, holder, status, project);
+  const shared = !look && waitsForFoundation(root, feature, holder, project());
   return {
     feature: slug,
     checkpoint: 'handoff',
     message: `The feature ${slug} is not ready for code: its ${holder} checkpoint is ${status}. ${missing[0]}`,
-    next: shared ? foundationCommand(project()) : nextCommand(slug, holder, status),
+    next: look ?? (shared ? foundationCommand(project()) : nextCommand(slug, holder, status)),
     waitsAt: shared ? FOUNDATION : { feature: slug, checkpoint: holder },
   };
 }
@@ -175,7 +183,8 @@ function projectIssue(components, project) {
 
 /**
  * What stands in the way of editing a UI file. Anything else has no open issues and costs nothing.
- * `waitsAt` names the checkpoint that has to be settled first, which `next` is about.
+ * `next` is a command, or in a new product without its look a sentence. `waitsAt` names the checkpoint that has to be settled first,
+ * which it is about.
  * A caller that asks about many files passes one object as `cache`, as for classify.
  */
 function openIssues(root, { kind, features, components }, cache = {}) {
