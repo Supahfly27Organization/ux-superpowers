@@ -1,0 +1,4 @@
+.tick { width: var(--space-5); height: var(--space-5); margin: 0; accent-color: var(--accent); }
+.choice { display: flex; gap: var(--space-2); align-items: center; justify-self: start; }
+.give-over { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.give-over ul { margin: 0; padding-inline-start: var(--space-5); }

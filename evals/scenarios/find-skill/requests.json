@@ -1,0 +1,503 @@
+{
+  "requests": [
+    {
+      "id": "w01",
+      "kind": "wanted",
+      "text": "We want an app where neighbors lend each other tools. Nothing exists yet, not even a list of what it should do.",
+      "expect": [
+        "using-ux-superpowers",
+        "ux-brief"
+      ]
+    },
+    {
+      "id": "w02",
+      "kind": "wanted",
+      "text": "Add a way for teachers to swap duties with each other. The app has a duty roster already.",
+      "expect": [
+        "using-ux-superpowers",
+        "ux-brief"
+      ]
+    },
+    {
+      "id": "w03",
+      "kind": "wanted",
+      "text": "The page where people manage their notifications is a mess. Redo it from scratch.",
+      "expect": [
+        "using-ux-superpowers",
+        "ux-critique",
+        "ux-brief"
+      ]
+    },
+    {
+      "id": "w04",
+      "kind": "wanted",
+      "text": "Can you look through all the screens of the pilot app and tell me where the interface falls short? Do not change anything.",
+      "expect": [
+        "using-ux-superpowers",
+        "ux-critique",
+        "accessibility-review"
+      ]
+    },
+    {
+      "id": "w05",
+      "kind": "wanted",
+      "text": "Our drivers need a screen to report damage to the van. Take it from the idea to the finished page.",
+      "expect": [
+        "using-ux-superpowers",
+        "ux-brief"
+      ]
+    },
+    {
+      "id": "w06",
+      "kind": "wanted",
+      "text": "Which of our two open designs still needs my signature, and what happens after that?",
+      "expect": [
+        "using-ux-superpowers"
+      ]
+    },
+    {
+      "id": "w07",
+      "kind": "wanted",
+      "text": "People should be able to pause their membership themselves. Build that into the member area.",
+      "expect": [
+        "using-ux-superpowers",
+        "ux-brief"
+      ]
+    },
+    {
+      "id": "w08",
+      "kind": "wanted",
+      "text": "Marketing sent a PRD for the parcel tracker. Take it over so that we can start designing.",
+      "expect": [
+        "ux-brief",
+        "using-ux-superpowers"
+      ]
+    },
+    {
+      "id": "w09",
+      "kind": "wanted",
+      "text": "I have 40 support messages about the timetable and three interview notes. What do people actually struggle with?",
+      "expect": [
+        "ux-research"
+      ]
+    },
+    {
+      "id": "w10",
+      "kind": "wanted",
+      "text": "The goals and requirements for the volunteer portal are agreed. Which screens do we need, and who sees which?",
+      "expect": [
+        "ux-blueprint"
+      ]
+    },
+    {
+      "id": "w11",
+      "kind": "wanted",
+      "text": "We have 14 screens now and people cannot find the reports. Sort out the menu and what each entry is called.",
+      "expect": [
+        "information-architecture"
+      ]
+    },
+    {
+      "id": "w12",
+      "kind": "wanted",
+      "text": "Work out how somebody gets from a lost password back into the app, with everything that can go wrong on the way.",
+      "expect": [
+        "user-flow-design"
+      ]
+    },
+    {
+      "id": "w13",
+      "kind": "wanted",
+      "text": "The screens of the leave planner are listed. Now decide what each one shows while it loads, when it is empty and when the server says no.",
+      "expect": [
+        "interaction-design"
+      ]
+    },
+    {
+      "id": "w14",
+      "kind": "wanted",
+      "text": "Before anybody picks colors, show me in gray boxes what goes where on the dashboard, on a phone and on a big screen.",
+      "expect": [
+        "wireframe-design"
+      ]
+    },
+    {
+      "id": "w15",
+      "kind": "wanted",
+      "text": "Half of our error messages say 'Something went wrong'. Write proper ones for the upload dialog, and the button labels too.",
+      "expect": [
+        "ux-writing"
+      ]
+    },
+    {
+      "id": "w16",
+      "kind": "wanted",
+      "text": "We have four shades of blue and three kinds of buttons all over the code. Collect what is there and make one set of it.",
+      "expect": [
+        "design-system"
+      ]
+    },
+    {
+      "id": "w17",
+      "kind": "wanted",
+      "text": "The new climbing app must not look like every other app. Give me three different directions for its look.",
+      "expect": [
+        "visual-design"
+      ]
+    },
+    {
+      "id": "w18",
+      "kind": "wanted",
+      "text": "The states of the booking screens are signed. Make something I can click through before we build it.",
+      "expect": [
+        "prototype-design"
+      ]
+    },
+    {
+      "id": "w19",
+      "kind": "wanted",
+      "text": "Here is the prototype of the donation page. Be honest: what is wrong with it before I show it to the board?",
+      "expect": [
+        "ux-critique"
+      ]
+    },
+    {
+      "id": "w20",
+      "kind": "wanted",
+      "text": "Can somebody who only uses a keyboard and a screen reader get through our sign-up? Check it.",
+      "expect": [
+        "accessibility-review",
+        "ux-verification"
+      ]
+    },
+    {
+      "id": "w21",
+      "kind": "wanted",
+      "text": "I can get five nurses for half an hour each next week. What should I have them try in the shift app, and how do I note it down?",
+      "expect": [
+        "usability-testing"
+      ]
+    },
+    {
+      "id": "w22",
+      "kind": "wanted",
+      "text": "The design of the export dialog is approved. Write down for the developers what exactly has to be true when it is finished.",
+      "expect": [
+        "ux-handoff"
+      ]
+    },
+    {
+      "id": "w23",
+      "kind": "wanted",
+      "text": "The export dialog is built. Open it in a browser and check it against the approved design, at every width.",
+      "expect": [
+        "ux-verification"
+      ]
+    },
+    {
+      "id": "w24",
+      "kind": "wanted",
+      "text": "New React app, empty repository. Settle folders, state, styling and tests before we write the first screen.",
+      "expect": [
+        "frontend-architecture"
+      ]
+    },
+    {
+      "id": "w25",
+      "kind": "wanted",
+      "text": "Our date picker needs a variant for ranges. Extend the component properly, with its states.",
+      "expect": [
+        "component-development"
+      ]
+    },
+    {
+      "id": "w26",
+      "kind": "wanted",
+      "text": "The approved design of the team page is in the repo as HTML. Turn it into real components of our app.",
+      "expect": [
+        "design-to-code"
+      ]
+    },
+    {
+      "id": "w27",
+      "kind": "wanted",
+      "text": "When I type fast in the filter, the list sometimes shows the results of the older search, and my selection is gone after a refresh.",
+      "expect": [
+        "client-state-management",
+        "api-integration"
+      ]
+    },
+    {
+      "id": "w28",
+      "kind": "wanted",
+      "text": "Connect the orders screen to openapi.json: typed calls, time limits, and something sensible when the session has expired.",
+      "expect": [
+        "api-integration"
+      ]
+    },
+    {
+      "id": "w29",
+      "kind": "wanted",
+      "text": "The map screen takes six seconds on a mid-range phone and stutters when you scroll. Find out why and make it faster.",
+      "expect": [
+        "frontend-performance"
+      ]
+    },
+    {
+      "id": "w30",
+      "kind": "wanted",
+      "text": "The acceptance criteria of the invite form have no tests yet. Write them so that they run in a browser.",
+      "expect": [
+        "frontend-testing"
+      ]
+    },
+    {
+      "id": "n01",
+      "kind": "near",
+      "text": "Design the database schema for the duty roster, with history.",
+      "expect": []
+    },
+    {
+      "id": "n02",
+      "kind": "near",
+      "text": "Rename the component UserCard to MemberCard everywhere, nothing else.",
+      "expect": []
+    },
+    {
+      "id": "n03",
+      "kind": "near",
+      "text": "The unit test of formatPrice fails since the update of the Intl data. Fix the test or the function.",
+      "expect": []
+    },
+    {
+      "id": "n04",
+      "kind": "near",
+      "text": "Draw a component diagram of our services for the architecture meeting.",
+      "expect": []
+    },
+    {
+      "id": "n05",
+      "kind": "near",
+      "text": "Write a release note for version 4.2 from the merged pull requests.",
+      "expect": []
+    },
+    {
+      "id": "n06",
+      "kind": "near",
+      "text": "Turn this CSV of sales into a bar chart for my slides.",
+      "expect": []
+    },
+    {
+      "id": "n07",
+      "kind": "near",
+      "text": "Upgrade Vite from 7 to 8 and fix what breaks in the build.",
+      "expect": []
+    },
+    {
+      "id": "n08",
+      "kind": "near",
+      "text": "Check the accessibility of our storage bucket: which files can the public read?",
+      "expect": []
+    },
+    {
+      "id": "n09",
+      "kind": "near",
+      "text": "Design an interface for the payment adapters so that we can swap the provider. TypeScript, no classes.",
+      "expect": []
+    },
+    {
+      "id": "n10",
+      "kind": "near",
+      "text": "Our style guide for commit messages is ignored. Add a hook that checks them.",
+      "expect": []
+    },
+    {
+      "id": "n11",
+      "kind": "near",
+      "text": "Move the CSS files next to their components. Not a single pixel may change.",
+      "expect": []
+    },
+    {
+      "id": "n12",
+      "kind": "near",
+      "text": "Explain to me how useEffect decides when to run again.",
+      "expect": []
+    },
+    {
+      "id": "n13",
+      "kind": "near",
+      "text": "The user flow in the auth library is OAuth with PKCE. Is our token refresh safe?",
+      "expect": []
+    },
+    {
+      "id": "n14",
+      "kind": "near",
+      "text": "Write a prototype of the import algorithm in Python to see whether it is fast enough.",
+      "expect": []
+    },
+    {
+      "id": "n15",
+      "kind": "near",
+      "text": "Translate the README into French.",
+      "expect": []
+    },
+    {
+      "id": "n16",
+      "kind": "near",
+      "text": "The linter complains about unused props in Button.tsx. Remove them.",
+      "expect": []
+    },
+    {
+      "id": "n17",
+      "kind": "near",
+      "text": "Critique my cover letter for a job as a designer.",
+      "expect": []
+    },
+    {
+      "id": "n18",
+      "kind": "near",
+      "text": "Which of these three charting libraries has the smallest bundle?",
+      "expect": []
+    },
+    {
+      "id": "b01",
+      "kind": "backend",
+      "text": "The nightly job that sends the invoices ran twice. Make it safe to run again.",
+      "expect": []
+    },
+    {
+      "id": "b02",
+      "kind": "backend",
+      "text": "Add an index so that the query behind the members page gets faster. The page itself stays as it is.",
+      "expect": []
+    },
+    {
+      "id": "b03",
+      "kind": "backend",
+      "text": "POST /shifts returns 500 when the end is before the start. It should be a 422 with a message.",
+      "expect": []
+    },
+    {
+      "id": "b04",
+      "kind": "backend",
+      "text": "Write a migration that splits the column name into first and last name.",
+      "expect": []
+    },
+    {
+      "id": "b05",
+      "kind": "backend",
+      "text": "Put the API behind a rate limit of 100 requests a minute for each key.",
+      "expect": []
+    },
+    {
+      "id": "b06",
+      "kind": "backend",
+      "text": "The container needs 2 GB at the start. Find out what eats the memory.",
+      "expect": []
+    },
+    {
+      "id": "b07",
+      "kind": "backend",
+      "text": "Store the uploaded pictures in object storage in place of the local disk.",
+      "expect": []
+    },
+    {
+      "id": "b08",
+      "kind": "backend",
+      "text": "The webhook of the payment provider is not verified. Check the signature.",
+      "expect": []
+    },
+    {
+      "id": "b09",
+      "kind": "backend",
+      "text": "Our pipeline takes 25 minutes. Run the integration tests in parallel.",
+      "expect": []
+    },
+    {
+      "id": "b10",
+      "kind": "backend",
+      "text": "Add a retry with backoff to the client that talks to the weather service.",
+      "expect": []
+    },
+    {
+      "id": "b11",
+      "kind": "backend",
+      "text": "When somebody presses the export button twice, two exports are queued. Deduplicate them in the worker.",
+      "expect": []
+    },
+    {
+      "id": "b12",
+      "kind": "backend",
+      "text": "Rotate the secrets of the staging cluster and write down how it is done.",
+      "expect": []
+    }
+  ],
+  "pilot": {
+    "id": "p01",
+    "kind": "wanted",
+    "text": "The list of our courses is only a table with 200 rows. Think about how people could find the right course, and build it.",
+    "expect": [
+      "using-ux-superpowers",
+      "ux-brief",
+      "information-architecture"
+    ]
+  },
+  "others": [
+    {
+      "name": "brainstorming",
+      "description": "Use before building something new, to find out what is wanted and to agree on a design of the solution."
+    },
+    {
+      "name": "writing-plans",
+      "description": "Use when the requirements of a task with several steps are clear, to write a plan before touching code."
+    },
+    {
+      "name": "test-driven-development",
+      "description": "Use before writing code for a feature or a bug fix: first the test, then the code."
+    },
+    {
+      "name": "systematic-debugging",
+      "description": "Use for any bug, failing test or surprise, before proposing a fix."
+    },
+    {
+      "name": "code-review",
+      "description": "Use when a change is finished and should be checked for mistakes before it is merged."
+    },
+    {
+      "name": "product-discovery",
+      "description": "Use to find out whether a product idea solves a real problem, before a PRD is written."
+    },
+    {
+      "name": "writing-prd",
+      "description": "Use when a product idea is agreed and needs a requirements document."
+    },
+    {
+      "name": "api-design",
+      "description": "Use when a server needs new endpoints or a contract such as OpenAPI."
+    },
+    {
+      "name": "database-migrations",
+      "description": "Use when tables, columns or indexes have to change without losing data."
+    },
+    {
+      "name": "charts",
+      "description": "Use when numbers have to become a chart, a graph or a dashboard tile."
+    },
+    {
+      "name": "web-page-look",
+      "description": "Use when a landing page or a poster has to be made and should look striking."
+    },
+    {
+      "name": "security-review",
+      "description": "Use to look for security problems in pending changes."
+    },
+    {
+      "name": "docs-writer",
+      "description": "Use to write or update a README, a guide or release notes."
+    },
+    {
+      "name": "ci-pipelines",
+      "description": "Use when a build or test pipeline fails, is slow or has to be set up."
+    }
+  ]
+}

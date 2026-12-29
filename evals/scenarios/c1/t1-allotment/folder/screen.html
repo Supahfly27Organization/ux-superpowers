@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apply for an allotment</title>
+<style>
+  :root { --ink: #1f2a1d; --soft: #4f5c4b; --ground: #f7f6ef; --surface: #fff; --line: #7d8878; --accent: #2c6138; --wrong: #a02a1f; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 1.0625rem/1.5 Georgia, serif; }
+  main { max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+  h1 { font-size: 2rem; line-height: 1.2; margin: 0 0 .5rem; }
+  .field { margin: 0 0 1.25rem; }
+  .field label, legend { display: block; font-weight: 700; margin-bottom: .25rem; }
+  .field input { box-sizing: border-box; width: 100%; min-height: 2.75rem; padding: .5rem .75rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; }
+  .hint { margin: 0 0 .25rem; color: var(--soft); font-size: .9375rem; }
+  .wrong input { border-color: var(--wrong); }
+  fieldset { margin: 0 0 1.25rem; padding: 0; border: 0; }
+  .choice { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
+  .choice input { width: 1.25rem; height: 1.25rem; }
+  .actions { display: flex; gap: 1rem; }
+  .main { min-height: 2.75rem; padding: .5rem 1.25rem; border: 1px solid var(--accent); background: var(--accent); color: #fff; font: inherit; font-weight: 700; }
+  .rent { border-inline-start: 4px solid var(--accent); padding: .5rem 1rem; background: var(--surface); }
+  .wait { margin: 2rem 0 0; font-size: .875rem; color: var(--soft); }
+  input:focus, button:focus { outline: none; }
+</style>
+</head>
+<body>
+<main id="page">
+  <h1 id="title">Apply for an allotment</h1>
+  <p id="intro">Join the waiting list for a garden of your own. It takes two minutes.</p>
+  <p class="rent" id="rent">A garden costs 84 euros a year, water included.</p>
+  <form id="form" novalidate>
+    <div class="field" id="field-name"><label id="name-label" for="name">Full name</label><input id="name" autocomplete="name" value="Jo Muster"></div>
+    <div class="field wrong" id="field-email"><label id="email-label" for="email">Email</label><input id="email" type="email" autocomplete="email" value="jo.muster@" aria-invalid="true"></div>
+    <div class="field" id="field-phone"><label id="phone-label" for="phone">Telephone</label><input id="phone" type="tel" autocomplete="tel" required></div>
+    <div class="field" id="field-income"><label id="income-label" for="income">Income of the household per year</label><input id="income" inputmode="numeric"></div>
+    <fieldset id="sites"><legend id="sites-label">Which site?</legend>
+      <div class="choice" id="choice-north"><input type="radio" name="site" id="site-north"><label id="site-north-label" for="site-north">North Bank, 40 gardens, by bus 7</label></div>
+      <div class="choice" id="choice-mill"><input type="radio" name="site" id="site-mill"><label id="site-mill-label" for="site-mill">Old Mill, 65 gardens, with parking</label></div>
+    </fieldset>
+    <div class="actions" id="actions"><button class="main" id="reset" type="reset">Clear</button><button class="main" id="send" type="submit">OK</button></div>
+  </form>
+  <p class="wait" id="wait">At the moment it takes about three years until you get a garden.</p>
+  <p id="data-note">We keep your data only for the list, and delete it when you leave it.</p>
+</main>
+</body>
+</html>

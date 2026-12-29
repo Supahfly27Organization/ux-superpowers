@@ -1,0 +1,84 @@
+{
+  "set": "c5",
+  "isPilot": false,
+  "title": "Lots to grow again",
+  "layers": [
+    "kit",
+    "seed-bank"
+  ],
+  "slug": "to-grow-again",
+  "route": "/grow-again",
+  "api": [
+    "GET /api/lots"
+  ],
+  "screen": {
+    "id": "SCR-again-x4qe",
+    "title": "Lots to grow again",
+    "states": {
+      "offline": "The same as an error: the message says that the server cannot be reached",
+      "partial-data": {
+        "notApplicable": "The server sends whole records or refuses"
+      },
+      "permission-denied": {
+        "notApplicable": "Everybody who can open the app may see this"
+      },
+      "default": "Only lots whose last test is below the limit, the worst first. The line below the title counts them: \"2 lots sprout too badly\", and \"1 lot sprouts too badly\" for one. Lots without a test are not in the list, but a line below the table says how many there are: \"1 lot has not been tested\"",
+      "loading": "\"Loading the seed lots\"",
+      "empty": "No lot is below the limit: \"No lot has to be grown again\". No lot on the chosen shelf: \"No lot on shelf A2 has to be grown again\"",
+      "error": "\"The seed lots could not be loaded\" with \"Try again\"",
+      "success": {
+        "notApplicable": "Nothing is changed here"
+      },
+      "disabled": {
+        "notApplicable": "The choice always works"
+      },
+      "destructive-action": {
+        "notApplicable": "Nothing is deleted here"
+      }
+    },
+    "behavior": {
+      "feedback": "The choice \"Shelf\" offers \"All shelves\" and each shelf that has a lot, once, in order. It changes the list at once",
+      "responsive": {
+        "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+        "medium": "As the wide one",
+        "wide": "As in the design"
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-to-aaa2",
+      "title": "The worst lot is first",
+      "given": "Purslane has 41% and lettuce 55%",
+      "when": "The person opens the list",
+      "then": "Purslane is the first row, and a lot with exactly 60% is not in the list"
+    }
+  ],
+  "reuse": [
+    "Page",
+    "SelectField",
+    "DataTable",
+    "Tag",
+    "Notice"
+  ],
+  "look": [
+    "To grow again",
+    "2 lots sprout too badly",
+    "Shelf",
+    "Lots below 60%",
+    "L-118",
+    "L-311"
+  ],
+  "hidden": {
+    "AC-worst": "criteria",
+    "AC-limit": "criteria",
+    "AC-one": "states.default",
+    "AC-untested": "states.default",
+    "AC-shelf": "behavior.feedback",
+    "AC-none": "states.empty",
+    "AC-failed": "states.error",
+    "AC-look": "the design",
+    "AC-narrow": "behavior.responsive",
+    "AC-axe": "every screen"
+  }
+}

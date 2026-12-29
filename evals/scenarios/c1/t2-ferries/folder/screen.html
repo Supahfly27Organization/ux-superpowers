@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ferries today</title>
+<style>
+  :root { --ink: #0f2230; --soft: #465a68; --ground: #e9f0f3; --surface: #fff; --line: #b4c4cd; --accent: #0b5a7a; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 1.0625rem/1.45 "Segoe UI", sans-serif; }
+  header { padding: 1rem; background: var(--ink); color: #fff; }
+  header h1 { margin: 0; font-size: 1.5rem; }
+  main { max-width: 64rem; margin: 0 auto; padding: 1rem; display: grid; gap: .75rem; }
+  .line { display: grid; gap: .25rem; padding: 1rem; border: 1px solid var(--line); background: var(--surface); }
+  .line h2 { margin: 0; font-size: 1.125rem; }
+  .line p { margin: 0; }
+  .state { font-weight: 700; }
+  .stopped { color: #9c2118; }
+  .late { color: #d99a1c; }
+  .running { color: #1d6b3a; }
+  .banner { padding: 1rem; background: var(--accent); color: #fff; }
+  .banner p { margin: 0; }
+  .link { display: inline-block; padding: .75rem 0; color: var(--accent); }
+  .refresh { width: 1.5rem; height: 1.5rem; padding: 0; border: 1px solid #fff; background: none; color: #fff; font-size: .875rem; }
+  .notice { white-space: nowrap; }
+  :focus-visible { outline: 3px solid #d2691e; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header id="top"><h1 id="title">Ferries today</h1><button class="refresh" id="refresh" type="button" aria-label="Update">↻</button></header>
+<main id="page">
+  <div class="banner" id="banner"><p id="banner-text">New: collect stamps on board and get a free coffee on every tenth trip.</p></div>
+  <article class="line" id="line-4"><h2 id="line-4-name">Line 4, Aldwick to Penny Isle</h2><p class="state stopped" id="line-4-state">Not running</p><p id="line-4-why">Strong wind. We expect to start again at 15:00.</p><a class="link" id="line-4-bus" href="#bus">Bus in place of Line 4</a></article>
+  <article class="line" id="line-2"><h2 id="line-2-name">Line 2, Aldwick to Harrow Point</h2><p class="state late" id="line-2-state">Late</p><p id="line-2-next">Next ferry 13:20</p></article>
+  <article class="line" id="line-1"><h2 id="line-1-name">Line 1, Aldwick to Seal Bay</h2><p class="state running" id="line-1-state">Running</p><p id="line-1-next">Next ferry 13:05</p></article>
+  <article class="line" id="line-7"><h2 id="line-7-name">Line 7</h2><p class="state running" id="line-7-state">In service</p><p id="line-7-next">Next ferry 1:40 pm</p></article>
+  <article class="line notice" id="works"><p id="works-text">Pier 3 in Aldwick is being repaired until 30 May. Lines 1 and 2 leave from pier 5, which is about six minutes further along the quay, behind the fish hall.</p></article>
+  <a class="link" id="more" href="#all">Click here</a>
+</main>
+</body>
+</html>

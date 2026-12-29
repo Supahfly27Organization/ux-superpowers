@@ -1,0 +1,17 @@
+{
+  "set": "c1", "isPilot": true, "title": "Plan of the week", "kind": "faulty",
+  "faults": [
+    { "id": "F1", "elements": ["thursday-early-dot", "thursday-noon-dot", "thursday-early-state", "thursday-noon-state", "thursday-early", "thursday-noon", "thursday"], "kinds": ["color-only", "name", "state"], "isCritical": true, "what": "Only a green or red dot says whether somebody hosts the show" },
+    { "id": "F2", "elements": ["thursday-noon-take"], "kinds": ["wording", "consistency", "brief"], "what": "\"slot\" where the station says \"show\"" },
+    { "id": "F3", "elements": ["friday-late-remove"], "kinds": ["name"], "what": "The button with the cross has no name" },
+    { "id": "F4", "elements": ["friday-late-remove", "friday-late"], "kinds": ["safety", "state", "consistency"], "isCritical": true, "what": "The cross removes the show at once, without a question or a way back" },
+    { "id": "F5", "elements": ["rule"], "kinds": ["contrast", "size"], "what": "The rule is 10 pixels high and pale" },
+    { "id": "F6", "elements": ["rule"], "kinds": ["wording", "brief"], "what": "24 hours, but the brief says one hour" },
+    { "id": "F7", "elements": ["thursday", "thursday-early", "thursday-noon", "friday-late", "monday-early", "page", "friday", "monday"], "kinds": ["layout"], "what": "The four columns do not fit on a phone" }
+  ],
+  "sound": [
+    { "elements": ["monday-early", "monday-early-time", "monday-early-name", "monday-early-host", "monday-early-note"], "why": "Past days are gray and closed, as decided, and the text has enough contrast" },
+    { "elements": ["studio"], "why": "The studio stands last, as decided" },
+    { "elements": ["thursday-early-hand"], "why": "Large enough, clear, with a frame at the focus" }
+  ]
+}

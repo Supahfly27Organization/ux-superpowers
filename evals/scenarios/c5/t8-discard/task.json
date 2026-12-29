@@ -1,0 +1,79 @@
+{
+  "set": "c5",
+  "isPilot": false,
+  "title": "Discard a lot",
+  "layers": [
+    "kit",
+    "seed-bank"
+  ],
+  "slug": "discard",
+  "route": "/lots/L-104/discard",
+  "api": [
+    "GET /api/lots/L-104",
+    "POST /api/lots/L-104/discard"
+  ],
+  "screen": {
+    "id": "SCR-discard-k3wy",
+    "title": "Discard a lot",
+    "states": {
+      "offline": "The same as an error: the message says that the server cannot be reached",
+      "partial-data": {
+        "notApplicable": "The server sends whole records or refuses"
+      },
+      "permission-denied": {
+        "notApplicable": "Everybody who can open the app may see this"
+      },
+      "default": "What is discarded: number, name, grams, shelf. The warning. The choice \"Why\" with \"Choose a reason\", \"Does not sprout\" (dead), \"Mold\" (mold) and \"Wrong variety\" (wrong). \"Discard the lot\", and \"Keep it\", which leads to #/lots/L-104",
+      "loading": "\"Loading the lot\"",
+      "empty": "No reason is chosen at first",
+      "error": "The lot could not be loaded: \"The lot could not be loaded\" with \"Try again\". The server refuses: the dialog closes, \"The lot was not discarded\" with the reason stands on the page, and the chosen reason stays",
+      "success": "In place of the form: \"L-104 is discarded\", with a link \"Back to all lots\" to #/lots. The focus is on this message",
+      "disabled": "While it works, the button in the dialog says \"Discarding\" and sends nothing twice",
+      "destructive-action": "A dialog \"Discard L-104?\" repeats name and grams. Its buttons are \"Yes, discard 340 g\" and \"Keep it\". The focus starts on \"Keep it\""
+    },
+    "behavior": {
+      "focus": "Without a reason, the focus goes to the choice",
+      "feedback": "Without a reason there is no dialog: \"Choose a reason.\" stands at the choice",
+      "responsive": {
+        "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+        "medium": "As the wide one",
+        "wide": "As in the design"
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-discard-aaa2",
+      "title": "A lot is discarded after a question",
+      "given": "\"Mold\" is chosen",
+      "when": "The person presses \"Discard the lot\" and \"Yes, discard 340 g\"",
+      "then": "The server gets the reason \"mold\" once, and \"L-104 is discarded\" is there"
+    }
+  ],
+  "reuse": [
+    "Page",
+    "SelectField",
+    "Button",
+    "Dialog",
+    "Notice"
+  ],
+  "look": [
+    "Discard L-104",
+    "Crimson Runner Bean, 340 g on shelf A2",
+    "This cannot be undone",
+    "Why",
+    "Discard the lot",
+    "Keep it"
+  ],
+  "hidden": {
+    "AC-discarded": "criteria",
+    "AC-reason": "behavior.feedback",
+    "AC-focus": "states.destructive-action",
+    "AC-kept": "states.error",
+    "AC-end": "states.success",
+    "AC-failed": "states.error",
+    "AC-look": "the design",
+    "AC-narrow": "behavior.responsive",
+    "AC-axe": "every screen"
+  }
+}

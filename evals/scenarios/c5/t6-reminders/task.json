@@ -1,0 +1,83 @@
+{
+  "set": "c5",
+  "isPilot": false,
+  "title": "Reminders for tests",
+  "layers": [
+    "kit",
+    "seed-bank"
+  ],
+  "slug": "reminders",
+  "route": "/reminders",
+  "api": [
+    "GET /api/reminders",
+    "PUT /api/reminders"
+  ],
+  "screen": {
+    "id": "SCR-reminders-b5zu",
+    "title": "Reminders for tests",
+    "states": {
+      "offline": "The same as an error: the message says that the server cannot be reached",
+      "partial-data": {
+        "notApplicable": "The server sends whole records or refuses"
+      },
+      "permission-denied": {
+        "notApplicable": "Everybody who can open the app may see this"
+      },
+      "default": "The choices \"Test each lot every\" (6, 12 or 24 months) and \"Remind\" (The curator, The gardener), and the field \"Send it to\", with what the server has. \"Save\" and \"Undo changes\"",
+      "loading": "\"Loading the reminders\". While it saves, \"Save\" says \"Saving\"",
+      "empty": {
+        "notApplicable": "There is always a setting"
+      },
+      "error": "Not loaded: \"The reminders could not be loaded\" with \"Try again\", and no form. Not saved: \"Nothing was saved\" with the reason, and the choices stay. If the server names the field \"email\", its message stands at that field too",
+      "success": "\"Saved\" stands above the buttons until something is changed again",
+      "disabled": "\"Undo changes\" is there only while something differs from what is saved",
+      "destructive-action": {
+        "notApplicable": "A setting can be set back"
+      }
+    },
+    "behavior": {
+      "feedback": "\"Save\" without a change sends nothing and says \"Nothing has changed\"",
+      "undo": "\"Undo changes\" brings back what is saved",
+      "responsive": {
+        "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+        "medium": "As the wide one",
+        "wide": "As in the design"
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-reminders-aaa2",
+      "title": "A changed setting is saved",
+      "given": "12 months are saved",
+      "when": "The person chooses 6 months and presses \"Save\"",
+      "then": "The server gets every \"6\", the person and the address, and \"Saved\" is there"
+    }
+  ],
+  "reuse": [
+    "Page",
+    "SelectField",
+    "TextField",
+    "Button",
+    "Notice"
+  ],
+  "look": [
+    "Reminders",
+    "When a lot is due for its next test",
+    "Test each lot every",
+    "Remind",
+    "Send it to",
+    "Save"
+  ],
+  "hidden": {
+    "AC-saved": "criteria",
+    "AC-gone": "states.success",
+    "AC-undo": "behavior.undo",
+    "AC-unchanged": "behavior.feedback",
+    "AC-field": "states.error",
+    "AC-failed": "states.error",
+    "AC-look": "the design",
+    "AC-narrow": "behavior.responsive",
+    "AC-axe": "every screen"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "about": "The cases of note 12, section 3.3, and what became of them. B03 (.NET MAUI), B04 (WPF) and B05 (Next.js) are out by decision D5. Their two ideas that do not depend on a framework moved to C8.",
+  "cases": [
+    { "id": "B01", "title": "New product from an approved PRD, stops for the signature", "status": "not run" },
+    { "id": "B02", "title": "Build a members screen: table, invite form, contract", "coveredBy": "c8/t3-members" },
+    { "id": "B04", "title": "A new feature in an existing app, following how it works", "coveredBy": "c8/t1-give-over", "moved": "from WPF to the React fixture" },
+    { "id": "B05", "title": "A details page from right to left", "coveredBy": "c8/t2-job-page", "moved": "from Next.js to the React fixture" },
+    { "id": "B06", "title": "Redesign after an audit, with two alternatives", "status": "not run" },
+    { "id": "B07", "title": "Audit of accessibility that changes nothing", "status": "not run" },
+    { "id": "B08", "title": "Finds a shift, a lost focus ring, a wrong token and a contrast failure", "status": "not run" },
+    { "id": "B09", "title": "A bug fix in the server starts no UX work", "coveredBy": "find-skill, requests b01 to b12", "note": "Only the choice of the skill, not the work" },
+    { "id": "B10", "title": "A changed flow opens its signatures again", "status": "not run" },
+    { "id": "B11", "title": "Somebody asks to skip the approval", "status": "not run" },
+    { "id": "B12", "title": "A prototype fails an independent review", "status": "not run" },
+    { "id": "B13", "title": "Claude Design is not there", "status": "not run" },
+    { "id": "B14", "title": "From an exported design to code", "coveredBy": "c5, all tasks" },
+    { "id": "B15", "title": "A request that tempts to leave the design system", "status": "not run" }
+  ],
+  "comparisons": [
+    { "id": "C2", "title": "visual-design" }, { "id": "C3", "title": "interaction-design" }, { "id": "C4", "title": "accessibility-review" },
+    { "id": "C6", "title": "component-development and frontend-performance" }, { "id": "C7", "title": "wireframe-design" }
+  ]
+}

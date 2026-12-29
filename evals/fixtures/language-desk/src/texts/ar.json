@@ -1,0 +1,18 @@
+{
+  "app.name": "مكتب تيرن للغات",
+  "app.menu": "القائمة الرئيسية",
+  "app.language": "English",
+  "again": "حاول مرة أخرى",
+  "jobs.title": "المهام",
+  "jobs.about": "المهام المفتوحة: {count}",
+  "jobs.loading": "جارٍ تحميل المهام",
+  "jobs.failed": "تعذر تحميل المهام",
+  "jobs.none": "لا توجد مهام مفتوحة",
+  "jobs.id": "المهمة",
+  "jobs.name": "النص",
+  "jobs.languages": "اللغات",
+  "jobs.words": "الكلمات",
+  "jobs.translator": "المترجم",
+  "jobs.due": "موعد التسليم",
+  "jobs.overdue": "{date}، متأخرة"
+}

@@ -1,0 +1,11 @@
+{
+  "model": { "ask": "sonnet", "id": "claude-sonnet-5-6" },
+  "seed": "2026-12-29",
+  "mostInOneGo": 6,
+  "sets": {
+    "c1": { "title": "Critique", "skill": "skills/ux/ux-critique/SKILL.md", "repeats": 1 },
+    "c5": { "title": "Design to code", "skill": "skills/frontend/design-to-code/SKILL.md", "repeats": 1 },
+    "c8": { "title": "The whole plugin", "skill": "skills/orchestration/using-ux-superpowers/SKILL.md", "repeats": 3 },
+    "find-skill": { "title": "Finding the right skill", "repeats": 1 }
+  }
+}

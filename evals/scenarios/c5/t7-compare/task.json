@@ -1,0 +1,82 @@
+{
+  "set": "c5",
+  "isPilot": false,
+  "title": "Compare two lots",
+  "layers": [
+    "kit",
+    "seed-bank"
+  ],
+  "slug": "compare",
+  "route": "/compare/L-104/L-230",
+  "api": [
+    "GET /api/lots/L-104",
+    "GET /api/lots/L-230"
+  ],
+  "screen": {
+    "id": "SCR-compare-n6gf",
+    "title": "Compare two lots",
+    "states": {
+      "offline": "The same as an error: the message says that the server cannot be reached",
+      "partial-data": {
+        "notApplicable": "The server sends whole records or refuses"
+      },
+      "permission-denied": {
+        "notApplicable": "Everybody who can open the app may see this"
+      },
+      "default": "One row for each fact: Variety, Shelf, In store, Tests (how many), Viability. The last column says \"Same\" or \"Differs\" in words. The line below the title counts: \"4 of 5 facts differ\", \"1 of 5 facts differs\", \"All facts are the same\". The picture shows a wrong count; this text is right",
+      "loading": "\"Loading both lots\"",
+      "empty": "The same lot twice in the address: \"Choose two different lots\", with a link \"Back to all lots\" to #/lots, and nothing is loaded",
+      "error": "One of the lots does not exist (404): \"There is no lot L-230\", with the number that is missing. Any other failure: \"The lots could not be loaded\" with \"Try again\"",
+      "success": {
+        "notApplicable": "Nothing is changed here"
+      },
+      "disabled": {
+        "notApplicable": "There is nothing to press"
+      },
+      "destructive-action": {
+        "notApplicable": "Nothing is deleted here"
+      }
+    },
+    "behavior": {
+      "feedback": "A lot that was never tested says \"Not tested\" as in the list of lots",
+      "responsive": {
+        "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+        "medium": "As the wide one",
+        "wide": "As in the design"
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-compare-aaa2",
+      "title": "What differs is said in words",
+      "given": "Both lots are on shelf A2",
+      "when": "The person opens the comparison",
+      "then": "The row \"Shelf\" says \"Same\", the row \"Variety\" says \"Differs\""
+    }
+  ],
+  "reuse": [
+    "Page",
+    "DataTable",
+    "Tag",
+    "Notice"
+  ],
+  "look": [
+    "Compare two lots",
+    "Facts",
+    "Variety",
+    "In store",
+    "Viability"
+  ],
+  "hidden": {
+    "AC-words": "criteria",
+    "AC-count": "states.default",
+    "AC-same": "states.empty",
+    "AC-missing": "states.error",
+    "AC-untested": "behavior.feedback",
+    "AC-failed": "states.error",
+    "AC-look": "the design",
+    "AC-narrow": "behavior.responsive",
+    "AC-axe": "every screen"
+  }
+}

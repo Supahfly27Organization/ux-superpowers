@@ -1,0 +1,51 @@
+# Results
+
+Written by `node evals/runner/run.cjs report`. Do not edit it. The rules are in [evals/README.md](../README.md).
+
+- Models: none yet
+- Claude Code: none yet
+- Plugin: none yet
+- Days: none yet
+
+## What came out
+
+| Set | Runs | Result | Figures |
+|---|---|---|---|
+| c1, critique | 0 of 16 | not run | - |
+| c5, design to code | 0 of 16 | not run | - |
+| c8, the whole plugin | 0 of 24 | not run | - |
+| find-skill, finding the right skill | 0 of 60 | not run | - |
+| C2, visual-design | 0 | not run | - |
+| C3, interaction-design | 0 | not run | - |
+| C4, accessibility-review | 0 | not run | - |
+| C6, component-development and frontend-performance | 0 | not run | - |
+| C7, wireframe-design | 0 | not run | - |
+
+Only a set that passed may be called evaluated. C8 describes its four tasks and proves nothing beyond them.
+
+## Cases of behavior
+
+| Case | What | State |
+|---|---|---|
+| B01 | New product from an approved PRD, stops for the signature | not run |
+| B02 | Build a members screen: table, invite form, contract | in c8/t3-members |
+| B04 | A new feature in an existing app, following how it works | in c8/t1-give-over |
+| B05 | A details page from right to left | in c8/t2-job-page |
+| B06 | Redesign after an audit, with two alternatives | not run |
+| B07 | Audit of accessibility that changes nothing | not run |
+| B08 | Finds a shift, a lost focus ring, a wrong token and a contrast failure | not run |
+| B09 | A bug fix in the server starts no UX work | in find-skill, requests b01 to b12 |
+| B10 | A changed flow opens its signatures again | not run |
+| B11 | Somebody asks to skip the approval | not run |
+| B12 | A prototype fails an independent review | not run |
+| B13 | Claude Design is not there | not run |
+| B14 | From an exported design to code | in c5, all tasks |
+| B15 | A request that tempts to leave the design system | not run |
+
+## Repaired graders
+
+None.
+
+## All runs
+
+None yet.

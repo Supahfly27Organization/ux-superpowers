@@ -1,0 +1,79 @@
+{
+  "set": "c5",
+  "isPilot": false,
+  "title": "Requests for seeds",
+  "layers": [
+    "kit",
+    "seed-bank"
+  ],
+  "slug": "seed-requests",
+  "route": "/requests",
+  "api": [
+    "GET /api/requests",
+    "POST /api/requests/R-31/sent"
+  ],
+  "screen": {
+    "id": "SCR-requests-c5vb",
+    "title": "Requests for seeds",
+    "states": {
+      "offline": "The same as an error: the message says that the server cannot be reached",
+      "partial-data": {
+        "notApplicable": "The server sends whole records or refuses"
+      },
+      "permission-denied": {
+        "notApplicable": "Everybody who can open the app may see this"
+      },
+      "default": "Waiting requests come first. Each has \"Mark as sent\", whose accessible name also has the garden: \"Mark as sent: Hollow Lane Garden\". The line below the title counts those that wait: \"1 waits to be sent\", \"2 wait to be sent\", \"All are sent\"",
+      "loading": "\"Loading the requests\"",
+      "empty": "\"Nobody has asked for seeds\"",
+      "error": "The list could not be loaded: \"The requests could not be loaded\" with \"Try again\". A request could not be marked: the dialog stays open and says \"This was not saved\" with the reason",
+      "success": "The dialog closes, the row says \"Sent on\" and the date that the server gave, and the count changes",
+      "disabled": "While it saves, the button in the dialog says \"Saving\" and sends nothing twice",
+      "destructive-action": "It cannot be taken back, so a dialog \"Mark as sent?\" asks first, names the garden, the seeds and the grams, and has \"Yes, they are sent\" and \"Not yet\""
+    },
+    "behavior": {
+      "focus": "Escape and \"Not yet\" close the dialog and give the focus back to the button",
+      "feedback": "Nothing is sent before \"Yes, they are sent\"",
+      "responsive": {
+        "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+        "medium": "As the wide one",
+        "wide": "As in the design"
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-seed-aaa2",
+      "title": "A request is marked after a question",
+      "given": "R-31 waits",
+      "when": "The person presses \"Mark as sent\" and then \"Yes, they are sent\"",
+      "then": "The server gets one request for R-31, and the row says \"Sent on 9 April 2026\""
+    }
+  ],
+  "reuse": [
+    "Page",
+    "DataTable",
+    "Tag",
+    "Button",
+    "Dialog",
+    "Notice"
+  ],
+  "look": [
+    "Requests for seeds",
+    "1 waits to be sent",
+    "Garden",
+    "Hollow Lane Garden",
+    "Quarry Allotments"
+  ],
+  "hidden": {
+    "AC-marked": "criteria",
+    "AC-asks": "states.destructive-action",
+    "AC-back": "behavior.focus",
+    "AC-refused": "states.error",
+    "AC-count": "states.default",
+    "AC-none": "states.empty",
+    "AC-look": "the design",
+    "AC-narrow": "behavior.responsive",
+    "AC-axe": "every screen"
+  }
+}
