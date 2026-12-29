@@ -51,7 +51,8 @@ Whether work with the plugin is better than without is not measured yet. This an
 
 How to update: see [Update](../README.md#update).
 
-Your records and approvals are read as before, and an open approval code still works. But finished work can open again, because more is asked for.
+Your records and approvals are read as before. But finished work can open again, because more is asked for. For the same reason, an open approval code is
+refused when something new is missing, such as the `states` of a screen. Nothing is recorded then, and you ask for a new code.
 
 **Which work opens again**
 
