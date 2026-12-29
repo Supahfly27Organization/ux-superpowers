@@ -34,7 +34,10 @@ with the rounds: `npx --no-install vitest run --reporter=verbose`.
 
 ```ts
 // src/test/randomOrders.ts
-/** Numbers from 0 to 1 that are the same for the same seed (mulberry32). */
+/**
+ * Numbers from 0 to 1 that are the same for the same seed. This is mulberry32, adapted from
+ * https://gist.github.com/tommyettinger/46a874533244883189143505d203312c (CC0).
+ */
 function numbersFrom(seed: number) {
   let state = seed;
   return () => {
