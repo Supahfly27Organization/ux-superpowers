@@ -17,7 +17,8 @@ Measure first, change one thing, measure again. Use the built app: `vite build`,
   React ([React](https://react.dev/blog/2025/10/01/react-19-2#performance-tracks), 2026-12-29)
 - **`useMemo` is for work that you measured as slow,** not for every value. See the compiler in [components](components.md)
   ([React](https://react.dev/learn/you-might-not-need-an-effect#how-to-tell-if-a-calculation-is-expensive), 2026-12-29)
-- **Typing stays smooth when only the slow part waits:** `useDeferredValue` or `startTransition`, from React 18 on
-  ([React](https://react.dev/blog/2022/03/29/react-v18#new-feature-transitions), 2026-12-29)
+- **The page reacts first when only the slow part waits:** `startTransition` for the update, or `useDeferredValue` for the value that the slow part
+  gets, from React 18 on. The slow part does not get quicker. It needs `memo`, or it is drawn at once all the same. Compare both values
+  to show that a result is old ([React](https://react.dev/reference/react/useDeferredValue), 2026-12-29)
 - **A slow start of the development server** often comes from plugins and barrel files, not from React
   ([Vite](https://vite.dev/guide/performance), 2026-12-29)
