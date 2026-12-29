@@ -7,8 +7,22 @@ const path = require('node:path');
 
 /** Folders of this process that nobody has removed yet. */
 const leftover = new Set();
-/** Another program, such as a virus scanner, can hold a new file for a moment on Windows. */
-const removeFolder = (folder) => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+/**
+ * Removes a folder. On Windows a process that is just ending, or a virus scanner, can hold it for a moment, so
+ * this tries for up to `patience` milliseconds. `maxRetries` of rmSync is no help: on Windows, Node 22 does not
+ * wait between the tries.
+ */
+function removeFolder(folder, patience = 5000) {
+  for (const end = Date.now() + patience; ;) {
+    try {
+      fs.rmSync(folder, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (!['EBUSY', 'EPERM', 'ENOTEMPTY'].includes(error.code) || Date.now() >= end) throw error;
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  }
+}
 const HOUR = 3_600_000;
 
 function isRunning(pid) {
@@ -30,7 +44,7 @@ function removeAbandoned() {
     const pid = Number(/^ux test (\d+) /.exec(name)?.[1]);
     const folder = path.join(os.tmpdir(), name);
     try {
-      if (pid && !isRunning(pid) && Date.now() - fs.statSync(folder).mtimeMs > HOUR) removeFolder(folder);
+      if (pid && !isRunning(pid) && Date.now() - fs.statSync(folder).mtimeMs > HOUR) removeFolder(folder, 0);
     } catch { /* Another test process removes it at the same time, or it stays until the next run. */ }
   }
 }
@@ -353,6 +367,6 @@ function makeApprovedFeature(options) {
 }
 
 module.exports = {
-  makeProject, quickest, assertGrowsInProportion, authorsOf, makeFeature, makeApprovedFeature, makeNode, nodesFile, ALL_STATES,
+  makeProject, removeFolder, quickest, assertGrowsInProportion, authorsOf, makeFeature, makeApprovedFeature, makeNode, nodesFile, ALL_STATES,
   HUMAN, AGENT,
 };

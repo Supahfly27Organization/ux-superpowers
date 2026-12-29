@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const { removeFolder } = require('../helpers.cjs');
 const { createScope, windowsPowerShell } = require('./run-scope.cjs');
 
 const DUMMY_KEY = 'dummy-local-mock';
@@ -66,7 +67,7 @@ function makeHome() {
 
 function removeHome(home) {
   try {
-    fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    removeFolder(home);
   } catch {
     // A process left by a killed run can still hold the folder; the result matters more.
   }

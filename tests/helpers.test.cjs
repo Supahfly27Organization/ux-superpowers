@@ -6,11 +6,12 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { removeFolder } = require('./helpers.cjs');
 
 /** An empty folder for temporary files, so that this test sees only its own. */
 function tempFolder(t) {
   const folder = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'ux helpers ')));
-  t.after(() => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 }));
+  t.after(() => removeFolder(folder));
   return folder;
 }
 
@@ -46,4 +47,15 @@ test('a later run removes what a killed one left, and nothing else', (t) => {
   const old = new Date(Date.now() - 2 * 3_600_000);
   for (const name of [abandoned, ...others]) fs.utimesSync(path.join(temp, name), old, old);
   assert.deepEqual(next(), others.sort());
+});
+
+test('a project is removed although a program holds its folder for a moment', (t) => {
+  const temp = tempFolder(t);
+  const { status, stderr } = run(temp, `
+    const { root, cleanup } = makeProject({ 'a.txt': 'x' });
+    const holder = require('node:child_process').spawn(process.execPath,
+      ['-e', "console.log('ready'); setTimeout(() => {}, 1000)"], { cwd: root, stdio: ['ignore', 'pipe', 'ignore'] });
+    holder.stdout.once('data', () => cleanup());`);
+  assert.equal(status, 0, stderr);
+  assert.deepEqual(fs.readdirSync(temp), []);
 });

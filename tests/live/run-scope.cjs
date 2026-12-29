@@ -3,8 +3,9 @@
 // enough: a shell command goes on. Nor is following the IDs of the parents, because Git Bash on Windows and a
 // command in the background of a shell leave processes whose parent has ended.
 //
-// Windows: a helper puts the process into a job object, and all that it starts from then on belongs to it too. When
-// the helper ends, Windows ends them. That also happens when the tests themselves are killed.
+// Windows: a helper puts the process and what it has started so far into a job object, and all that these start from
+// then on belongs to it too. When the helper ends, Windows ends them. That also happens when the tests themselves are
+// killed.
 // Elsewhere: every process of the run has the temporary home folder of the run in its environment.
 
 // Taken from the module now, so that a test that replaces `spawn` for Claude Code does not change this one.
@@ -30,13 +31,31 @@ for ($i = 0; $i -lt $size; $i++) { [Runtime.InteropServices.Marshal]::WriteByte(
 [Runtime.InteropServices.Marshal]::WriteInt32($info, 16, 0x2000)
 $job = [UxTest.Jobs]::CreateJobObject([IntPtr]::Zero, $null)
 if (-not [UxTest.Jobs]::SetInformationJobObject($job, 9, $info, $size)) { throw 'The job could not be set up' }
-# While this handle is open, nobody else can get the ID. Before that, the process can have ended and another one can have it.
-$process = Get-Process -Id ${pid}
-$handle = $process.Handle
-$parent = (Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').ParentProcessId
-if ($null -eq $parent) { throw 'The process had ended already' }
-if ($parent -ne ${process.pid}) { throw 'The process is not one that these tests started' }
-if (-not [UxTest.Jobs]::AssignProcessToJobObject($job, $handle)) { throw 'The process could not be added to the job' }
+# While a handle is open, nobody else can get the ID. Before that, the process can have ended and another one can have it.
+function Open-Same($item) {
+  $process = Get-Process -Id $item.ProcessId -ErrorAction Stop
+  $null = $process.Handle
+  if ([Math]::Abs(($process.StartTime - $item.CreationDate).TotalMilliseconds) -gt 100) { throw 'Another process has the ID now' }
+  $process
+}
+$root = Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}'
+if ($null -eq $root) { throw 'The process had ended already' }
+if ($root.ParentProcessId -ne ${process.pid}) { throw 'The process is not one that these tests started' }
+$open = @{ [int]$root.ProcessId = (Open-Same $root) }
+if (-not [UxTest.Jobs]::AssignProcessToJobObject($job, $open[[int]$root.ProcessId].Handle)) { throw 'The process could not be added to the job' }
+# What it had started before that. Again until nothing is new, because these can start others in the meantime.
+for ($round = 0; $round -lt 10; $round++) {
+  $new = @(Get-CimInstance Win32_Process | Where-Object {
+    $open.ContainsKey([int]$_.ParentProcessId) -and -not $open.ContainsKey([int]$_.ProcessId) -and $_.CreationDate -ge $root.CreationDate })
+  if (-not $new) { break }
+  foreach ($item in $new) {
+    try {
+      $process = Open-Same $item
+      $null = [UxTest.Jobs]::AssignProcessToJobObject($job, $process.Handle)
+      $open[[int]$item.ProcessId] = $process
+    } catch { } # It has ended by itself.
+  }
+}
 'ready'
 [Console]::In.ReadLine() | Out-Null
 `;

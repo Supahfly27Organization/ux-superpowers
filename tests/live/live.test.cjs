@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { describe, it } = require('node:test');
-const { HUMAN, makeFeature, makeProject } = require('../helpers.cjs');
+const { HUMAN, makeFeature, makeProject, removeFolder } = require('../helpers.cjs');
 const { readEvents } = require('../../scripts/lib/events.cjs');
 const { createRequest } = require('../../scripts/lib/requests.cjs');
 const { claudeAvailable, runClaude } = require('./mock-api.cjs');
@@ -31,7 +31,7 @@ const skip = available.ok ? false : `live tests need Claude Code. ${available.re
 
 function tempDir(t, name) {
   const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), name)));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeFolder(dir, 10_000));
   return dir;
 }
 
@@ -42,7 +42,7 @@ function tempDir(t, name) {
  */
 function prepare(t, project) {
   execFileSync('git', ['init', '--quiet'], { cwd: project.root });
-  t.after(() => fs.rmSync(project.root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }));
+  t.after(() => removeFolder(project.root, 10_000));
   return { ...project, at: (rel) => path.join(project.root, rel) };
 }
 

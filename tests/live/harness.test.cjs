@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
+const { removeFolder } = require('../helpers.cjs');
 const mock = require('./mock-api.cjs');
 const { createScope } = require('./run-scope.cjs');
 
@@ -14,7 +15,7 @@ const live = { skip: available.ok ? false : available.reason, timeout: 400_000 }
 
 function tempDir(t, name = 'ux-mock-') {
   const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), name)));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+  t.after(() => removeFolder(dir, 10_000));
   return dir;
 }
 
@@ -287,6 +288,26 @@ test('the timeout ends the process that was started', live, async (t) => {
   assert.match(run.stderr, /killed after 8000 ms/);
   assert.equal(spawn.mock.callCount(), 1);
   assert.throws(() => process.kill(spawn.mock.calls[0].result.pid, 0), { code: 'ESRCH' });
+});
+
+test('a process that was started before the scope was ready ends with it too', async (t) => {
+  // Claude Code starts git at once, and on a busy computer that can still run when the time limit ends the run.
+  // `detached`, because Node ends its other children with itself on Windows. Claude Code does not.
+  const home = tempDir(t);
+  const script = "const { spawn } = require('node:child_process');"
+    + "console.log(spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore', detached: true }).pid); setTimeout(() => {}, 60000);";
+  const parent = childProcess.spawn(process.execPath, ['-e', script], { stdio: ['ignore', 'pipe', 'ignore'], env: { ...process.env, HOME: home } });
+  const pid = Number(await new Promise((resolve) => parent.stdout.once('data', resolve)));
+  const scope = createScope(parent.pid, home);
+  await scope.ready;
+  parent.kill('SIGKILL');
+  await scope.close();
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  try {
+    assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' });
+  } finally {
+    try { process.kill(pid); } catch { /* It has ended, as it should. */ }
+  }
 });
 
 test('a process that somebody else started does not end with a run', { skip: process.platform !== 'win32' }, async (t) => {
