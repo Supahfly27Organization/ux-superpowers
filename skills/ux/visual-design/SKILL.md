@@ -14,7 +14,7 @@ Find out what this product should feel like, show it in three directions, and re
   and name the skill `prototype-design`. In a redesign, ask what stays. That is fixed in all directions.
 - **The taste of the person:** three to five products that they like and why, one or two that they dislike, rules of the brand. The main
   session asks. Without answers, take the character from the brief, and write your guesses under "Assumed".
-- `WIRE` nodes: optional. They settle what is on a screen and what weighs most, not its arrangement.
+- `WIRE` nodes: optional. They settle what is on a screen and which facts and actions matter most, not its arrangement.
 - **A browser for pictures.** Without one: "pictures: not run, blocked", with the install command to approve.
 
 ## Do
@@ -43,7 +43,7 @@ fill in every row of its table in `personality.md`, before any HTML.
 
 ### 4. Look, let a stranger look, correct
 
-1. Go through "Craft" in the reference with every picture, and correct. Then put the three side by side, small and gray: if
+1. Go through "Craft" in the reference with every picture. Then put the three side by side, small and gray: if
    two look alike, replace one idea.
 2. The main session gives a new agent the pictures and who uses the screen, without names, traits or this skill. It asks: what
    would you do first, what did you have to work out, which would you rather work with and why, what is the worst fault, is
@@ -53,10 +53,10 @@ fill in every row of its table in `personality.md`, before any HTML.
 
 ### 5. Let the person choose
 
-Show the pictures side by side. Say what each direction is best at, what it costs and what the strangers said. Recommend the one that
+Show the pictures. Say what each direction is best at, what it costs and what the strangers said. Recommend the one that
 they would rather work with, or say why not.
 After the choice, or a change and a new look, complete `personality.md` and go on with the skill `design-system`. A choice
-that arranges the screen differently goes back into the wireframe.
+that arranges the screen differently goes back into `behavior.responsive` and the wireframe.
 
 ## Write
 

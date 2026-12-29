@@ -17,7 +17,7 @@ concurrency:
 jobs:
   room-booking:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30 # A slow package mirror alone can take ten minutes.
     env:
       APP: ${{ github.workspace }}/../room-booking
     steps:
