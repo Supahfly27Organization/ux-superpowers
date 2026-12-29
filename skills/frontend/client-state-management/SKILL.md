@@ -28,13 +28,18 @@ Decide where each value lives, so that the screen never shows something that nob
 4. **Hold such a change beside the server data,** by ID, and lay it over them while rendering:
    - Confirmed: put the answer into the server data and drop the change.
    - Refused: drop this change only. A saved copy of the whole list would also undo the others.
-   - An answer to a list that was asked for before the confirmation is older than it. Do not use it.
+   - A list that was asked for before the newest answer is older than it. Do not use it: ask again.
    - Two changes of the same thing go one after the other, and the last one holds.
-5. **Give every change an end.** Without an answer in time, nobody knows if it counts. Say that, ask the server, and show what it has.
-   If it still has the old value, say that the change is not saved. It can still arrive late, and then the next answer settles it. If nobody
-   has decided how long to wait, take 10 seconds and note it as assumed.
-6. **Nothing goes back without a word.** The message names the thing and says that the change does not count, where it can be seen even if
-   the filter hides the thing itself. It stays until the person closes it or tries again, or the server has what they wanted.
+5. **Give every change an end.** Without an answer in time, nobody knows if it counts. Say so, and ask the server again and again:
+   - It has the new value: the change counts.
+   - It has the old one: that proves nothing yet, because the change may still arrive. Keep saying that nobody knows, let the
+     next change of the same thing wait, and ask on until this one can no longer arrive. The contract or the person says when; otherwise ask for the time limit of the request.
+   - Then say what the server has. If it cannot be read, say that nobody knows, and offer to check again.
+
+   If nobody has decided how long to wait, take 10 seconds. Note every time that you chose as assumed.
+6. **Nothing goes back without a word.** Keep the messages by ID too, so that no failure hides another. Each one names the thing and says what
+   the app knows about the change, where it can be seen even if the filter hides the thing itself. It stays until the person closes it or tries
+   again, or a list has what they wanted.
 7. **Add no library** as long as the existing means can do it. If they cannot, write down the value, what fails today and the command
    to install it. The person decides. Build the rest without it.
 
@@ -44,15 +49,16 @@ Decide where each value lives, so that the screen never shows something that nob
 
 - The code in the files of the `PCMP` nodes, with the list of step 1 in their `notes`. A file that is not in `files` yet is added: that
   reopens `handoff`, so say why.
-- Tests for the orders that go wrong: two changes at once of which one fails, an old list after a new answer, no answer at all.
+- Tests for the orders that go wrong: two changes at once of which both fail, an old list after a new answer, no answer although the change is
+  stored seconds later, and no answer while the list cannot be read.
 
 Main session: `ux lint <feature>`. Requests, their types and time limits belong to the skill `api-integration`.
 
 ## Done when
 
 - Each value of the list has one owner and stands in one place.
-- A failed change goes back alone, and a message names it, also when it failed without an answer.
-- No waiting state can last forever, and after no answer the screen claims neither the old nor the new value as certain.
+- A failed change goes back alone, and a message names it. Two failures give two messages.
+- Each waiting state ends by itself or with a button. After no answer, nothing says "not saved" while the change can still arrive.
 - `package.json` has no new package, or the person has agreed to it.
 
 ## Stop when
