@@ -99,7 +99,7 @@ For shell commands, in `Bash`, `PowerShell` and `Monitor`:
   To test that hook, run it in a terminal of your own.
 
 A note goes to Claude, not to you. A note about a UI file comes once per file and session. When an edit or command is refused,
-Claude gets the reason.
+Claude gets the reason. Its `Next:` line names the open approval request when there is one for the checkpoint that is missing.
 
 ### PostToolUse
 

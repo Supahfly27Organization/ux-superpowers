@@ -56,7 +56,7 @@ submodule are not checked**: the diff shows the submodule as one entry. Run the 
 A feature claims a file through its `sources` or through a component contract (PCMP) that lists it. A component contract of
 the project claims it for everyone. An audit claims nothing. A path or pattern that starts with a linked folder also stands
 for the files behind the link, because git knows only those. An entry of `ui.exclude` does so only for files that `ui.include`
-reaches through the same folder: it never takes out the real folder.
+reaches through the same folder, and leaves files that `ui.include` names by their real path.
 
 Claims count both as they are and as they were at the merge base. A change cannot take an approved claim away and rewrite
 the file in the same step: not by removing the feature, narrowing its `sources`, shortening or removing a contract, and not
