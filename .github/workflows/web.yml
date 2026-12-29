@@ -1,8 +1,10 @@
 name: Web example
 
-# Builds and tests examples/room-booking on every push. The app is installed only in a copy outside the repository, so that no
-# package and no lockfile gets near the plugin.
-on: push
+# Builds and tests examples/room-booking on every push, trial branches aside. The app is installed only in a copy outside
+# the repository, so that no package and no lockfile gets near the plugin.
+on:
+  push:
+    branches-ignore: ['trial/**']
 
 permissions:
   contents: read
