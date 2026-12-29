@@ -167,7 +167,9 @@ function runCheck(root, { base, approvers }) {
     warnings.push(...unmatchedEntries(root, config.ui.include, () => change.files)
       .map((entry) => `${CONFIG_FILE}: ${describeUnmatched(entry)}`));
     warnings.push(...uncheckedWarnings(root, change, head, isUi));
-    errors.push(...checkRepairs(change, ui, head, retired), ...checkBaselines(root, change, head));
+    const pictures = checkBaselines(root, change, head);
+    errors.push(...checkRepairs(change, ui, head, retired), ...pictures.errors);
+    warnings.push(...pictures.warnings);
   }
   return {
     ok: !errors.length, errors: [...new Set(errors)], warnings: [...new Set(warnings)], project: change.prefix,
