@@ -146,7 +146,8 @@ None of these is needed.
   them both sides solved everything, so these tasks are probably too easy to show a difference. The fourth asks if Claude finds the right skill by
   names and descriptions, with 60 short requests, once each, on Claude Sonnet 5.6: of 30 that need a skill of this plugin, 29 led to a fitting one. It
   still counts as [failed](evals/results/README.md), because 1 of 12 requests for a server also led to one, where our rule allows none, as did 1 of
-  18 near misses.
+  18 near misses. The description of the skill that was wrongly taken, `api-integration`, was made clearer afterwards. This was not
+  measured again.
 - **No test with real users has taken place.** The usability tests in our trials were simulated, and nobody used a screen reader.
 - **The look may miss the character that you asked for.** In our trials, agents that saw only the pictures told the designs from an ordinary page, but
   mostly did not see the traits that were wanted. No person was asked. Look at the pictures yourself before you choose.
