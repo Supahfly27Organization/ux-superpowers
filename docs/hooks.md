@@ -197,12 +197,12 @@ These are medians, of 5 to 10 calls in the first column and 9 in the second. Sin
 and up to 1.7 seconds in the second. The largest project had 50 features. For the rows about UI files and `Stop`, all of them
 listed the same file, which is a worst case.
 
+About 40 ms of each call is the start of Node.js. Where there is no project, a hook takes about 50 to 65 ms.
+
 The line about the clients and the errors in a component came later. Measured against the version before them, both in turns: a
 session start took as long as before in a small project and 0.3 seconds longer in one with 12,000 folders. An edit of a component
 of 300 lines took 0.06 to 0.1 seconds longer, also in a feature with 200 components, and 1.1 seconds longer when 50 features list the
 file.
-
-About 40 ms of each call is the start of Node.js. Where there is no project, a hook takes about 50 to 65 ms.
 
 ## How to turn them off
 
