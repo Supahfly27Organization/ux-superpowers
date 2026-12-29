@@ -167,4 +167,4 @@ function renderHandoff(slug, nodes, notes) {
 /** Whether the text is a page of ux render, which it may overwrite. */
 const isGenerated = (text) => text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] === FIRST_LINE;
 
-module.exports = { NOTES, STEP_KINDS, isGenerated, renderFlows, renderHandoff, toMermaid };
+module.exports = { NOTES, STEP_KINDS, code, describeField, inline, isGenerated, renderFlows, renderHandoff, toMermaid };
