@@ -384,8 +384,8 @@ Use `wont-fix` only when a person decided it, and say who: a role or a name, not
 ux finding reorder --id <finding-id> --status wont-fix --reason "The product owner: it is rare, and the next version replaces it"
 ```
 
-Fixing a finding changes the design, so both reviews have to be done and recorded again. Fix all critical and major ones first, then
-review once. Without a `fail`, a `minor` one starts no new round.
+Fixing a finding changes the design, so both reviews have to be done and recorded again. Fix each finding that means `fail` first,
+then review once. Without a `fail`, a `minor` one starts no new round.
 
 A finding on the design is `fixed` only when the design shows the answer. One that is settled only in the code stays open, also when the
 person agreed to that, and goes into the design with its next change. Otherwise the signed prototype and the app differ, and nobody sees it.

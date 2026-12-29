@@ -141,8 +141,11 @@ describe('what the reviewers are told', () => {
   it('ux-reviewer answers in writing what each medium and wide picture gives, before it judges', () => {
     const text = textOf(fileOf('ux-reviewer'));
     assert.match(text, /each medium and wide picture by itself, in writing, before you judge/);
-    assert.match(text, /that the narrow one does not give/);
-    assert.match(text, /"Nothing" and another order are findings, `major` where the brief names people at a desk, otherwise `minor`/);
+    assert.match(text, /What can a person see at once or do only here\?/);
+    assert.match(text, /fixed order \(steps, dates, levels\) run in one row or one column\?/);
+    // "Nothing more than on a phone" alone is right for a sign-in or a short form.
+    assert.match(text, /`major` where the brief names people at a desk, otherwise `minor`: a mostly empty window that the content or task could use, and an order that misleads\./);
+    assert.match(text, /A reason in the files can excuse the first, not the second/);
   });
 
   it('the checks of a repair can be done without a design', () => {

@@ -107,6 +107,10 @@ describe('skills', () => {
     for (const name of ['ux/prototype-design', 'ux/ux-verification', 'frontend/design-to-code']) {
       assert.match(read(`skills/${name}/SKILL.md`), /\]\(\.\.\/\.\.\/orchestration\/using-ux-superpowers\/references\/review-rounds\.md\)/, name);
     }
+    // A small failure of WCAG can mean `fail` too, so "critical and major" would leave it open.
+    const others = ['skills/ux/prototype-design/SKILL.md', 'skills/ux/ux-verification/references/recording.md',
+      'skills/orchestration/using-ux-superpowers/references/file-formats.md'];
+    for (const file of [rule, ...others]) assert.match(read(file).replace(/\s+/g, ' '), /each finding that means `fail`/, file);
   });
 
   it('every ux command and option in the texts exists', (t) => {
