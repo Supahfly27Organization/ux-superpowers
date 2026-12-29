@@ -22,6 +22,8 @@ docs/ux-superpowers/              commit this folder
     feature.json                  title, type, code, documents
     brief.md  blueprint.md        documents
     *.json                        nodes
+    handoff-notes.md              what is decided and what is open for the build
+    flows.md  handoff.md          written by ux render, never by hand
     decisions/  evidence/  findings/    written by ux only
 .ux-superpowers/                  local and ignored by git
 ```
@@ -250,7 +252,14 @@ only in a new product, a feature or a redesign.
   "nodes": [
     {
       "id": "FLOW-reorder-aaaa", "kind": "FLOW", "title": "From a past order to the cart", "deps": ["US-reorder-aaaa"],
-      "steps": ["Open a past order", "Choose Order again", "See the cart with the items"]
+      "steps": [
+        { "id": "open", "kind": "start", "text": "Opens a past order", "screen": "SCR-order-aaaa", "next": ["again"] },
+        { "id": "again", "kind": "action", "text": "Presses Order again", "screen": "SCR-order-aaaa", "next": ["stock", "failed"] },
+        { "id": "stock", "kind": "decision", "text": "Is every item still for sale?", "next": ["cart", "rest"] },
+        { "id": "rest", "kind": "action", "text": "No: sees which are sold out, and adds the others", "screen": "SCR-order-aaaa", "next": ["cart", "failed"] },
+        { "id": "failed", "kind": "failure", "text": "Nothing was added, because the shop did not answer", "screen": "SCR-order-aaaa", "next": ["again"] },
+        { "id": "cart", "kind": "end", "text": "Yes: sees the cart with the items", "next": [] }
+      ]
     },
     {
       "id": "SCR-order-aaaa", "kind": "SCR", "title": "Past order", "deps": ["FLOW-reorder-aaaa", "CMP-button-aaaa"],
@@ -283,10 +292,36 @@ only in a new product, a feature or a redesign.
 `{ "notApplicable": "<reason>" }` when that cannot happen. An empty text or reason does not count. While a name is missing or
 unknown, `structure` does not pass.
 
+**`steps` of a `FLOW` node** is a list of objects:
+
+| Field | Holds |
+|---|---|
+| `id` | A short name of your choice, once in each flow |
+| `kind` | `start`, `action`, `decision`, `failure` or `end`. A flow can have several starts and ends |
+| `text` | What happens there. For a decision the question. The step after it begins with the answer |
+| `screen` | Optional: the ID of the `SCR` node on which it happens. Leave it out for what happens on no screen |
+| `next` | The IDs of the steps that can follow. Empty for an end |
+
+`ux lint` reports a step that leads nowhere or cannot be reached, a circle without an end, and a failure without a way back. The way back
+leads to a step of the usual way, such as trying again: only ending is none. Steps written as plain texts stay valid, with a note, but
+nothing in them is checked.
+
+The screen depends on the flow, not the other way round: name screens in `screen`, not in the `deps` of the flow. To see the flows as
+diagrams, run this after each change. It writes `flows.md`, which nobody edits or signs:
+
+```bash
+ux render reorder
+```
+
 **`NAV` and `WIRE`** are optional:
 
 - One `NAV` node is one navigation area, such as the main menu. Each entry of `items` needs a `label`, a `target` (the ID of a screen,
-  or an address) and `roles`, the list of who sees it.
+  or an address) and `roles`, the list of who sees it. The first entry of a role in the main area is its first screen. These are optional:
+  - `on`, a list of the IDs of the screens on which the area stands, such as the links of a list to its details. Without it, it stands on
+    every screen.
+  - `place`, a text that says where it stands in a narrow and in a wide window
+  - `group` in an entry, the heading under which it stands
+  - `search`, a text in the main area: where people can search and for what, or that there is no search, and why
 - One `WIRE` node is the wireframe of one screen. `files` needs at least one file. As with a prototype, the content of these files is part
   of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
   Keep them under `docs/ux-superpowers/`, so that they never count as UI code.
@@ -451,6 +486,19 @@ Every `PCMP` node lists its files.
 }
 ```
 
+`handoff-notes.md`, next to it, holds what no node says: what is decided, what is open for the build, questions, and test data that
+several criteria share. Then let `ux` write `handoff.md`, the one page for whoever builds it, from the notes and these nodes:
+
+```bash
+ux render reorder
+```
+
+- Run it again after each change. Nobody edits or signs `handoff.md`: change the notes or the nodes.
+- The fields `notes`, `rationale` and `comment` of a node are left out, because no approval covers them. None covers `handoff-notes.md`
+  either, so it changes nothing that a person has signed.
+- A `flows.md` or `handoff.md` that somebody wrote by hand is never overwritten. The command says what to do with it: a `handoff.md`
+  from before this command becomes `handoff-notes.md`, without what the nodes say.
+
 A `PCMP` node is a component in the code. Its files may not exist yet, but their paths must be decided. This list connects the
 code with the design. The CI check warns about a new UI file that no `PCMP` node lists.
 
@@ -551,7 +599,7 @@ passing. The states are also a rule of `structure`, which does.
 |---|---|---|---|
 | `REQ` | Requirement. `"outOfScope": true` keeps it on record without work | Nothing, or the `requirements` document | structure |
 | `US` | User story | Its `REQ` | structure |
-| `FLOW` | Steps through screens | Its `US` or `REQ` | structure |
+| `FLOW` | Steps through screens. Has `steps` | Its `US` or `REQ` | structure |
 | `SCR` | Screen. Needs all ten `states` | Its `FLOW`, `US` or `REQ`, and the shared project components it uses | structure |
 | `NAV` | Navigation area. Needs `items` | The screens it leads to | structure |
 | `WIRE` | Wireframe of one screen. Needs `files` | Its `SCR` | structure |
