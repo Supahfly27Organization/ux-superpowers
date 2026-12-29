@@ -72,7 +72,7 @@ function listFiles(top, limits) {
       if (stat.isSymbolicLink()) problems.push(`${quoteName(rel)} is a link. Put the file itself there`);
       else if (NEVER_STORED.test(name)) leftOut.push(rel);
       else if (!isFolder && !stat.isFile()) problems.push(`${quoteName(rel)} is neither a file nor a folder. Remove it`);
-      else if (!isFolder && PACKED.includes(extensionOf(name))) problems.push(`${quoteName(rel)} is a packed file. Unpack it, then import the folder`);
+      else if (!isFolder && PACKED.includes(extensionOf(name))) problems.push(`${quoteName(rel)} is a packed file. Unpack it, take it out of the folder, then import the folder`);
       else if (!isFolder && !kindOf(name)) leftOut.push(rel);
       else {
         const reason = explainAll(rel);
@@ -116,7 +116,7 @@ function readSteadily({ file, stat }) {
 /** Why the content of a file cannot be used, or null. */
 function explainContent({ rel, kind, bytes }) {
   const name = quoteName(rel);
-  if (isPacked(bytes)) return `${name} is a packed file. Unpack it, then import the folder`;
+  if (isPacked(bytes)) return `${name} is a packed file. Unpack it, take it out of the folder, then import the folder`;
   if (kind === 'page' && !bytes.toString('utf8').trim()) return `${name} is empty. Export it again`;
   if (kind !== 'picture') return null;
   if (!bytes.length) return `${name} is empty. Export it again`;

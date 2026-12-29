@@ -70,7 +70,8 @@ const WEAK = { end: 'found by the end of the name of the file', text: 'found onl
 function describeArtboards({ matched, missing, duplicate, unknown }, where) {
   const files = (names) => names.map((name) => quoteName(name)).join(' and ');
   const describe = ({ name, files: from, fidelity, weak = [] }) => [`${name}, ${fidelity}: ${files(from)}`, ...weak.map((one) => WEAK[one])].join(', ');
-  const describeUnknown = ({ name, file, why }) => `${name === undefined ? '' : `${quoteName(name)} in `}${quoteName(file)}${why ? `: ${cleanText(why)}` : ''}`;
+  const describeUnknown = ({ name, file, why, picture }) => `${name === undefined ? '' : `${quoteName(name)} in `}${quoteName(file)}${
+    picture ? `, with the picture ${quoteName(picture)}` : ''}${why ? `: ${cleanText(why)}` : ''}`;
   return [
     `matched (${matched.length}): the names fit. Whether an artboard shows what it should, a review has to say`,
     ...list(matched.map(describe), where),

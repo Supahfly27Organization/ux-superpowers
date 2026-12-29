@@ -371,6 +371,20 @@ test('one artboard that came only as a picture makes image the lowest value of t
   assert.match(out, new RegExp(`stay open for 1 of 2 artboards: ${WIDE}`));
 });
 
+test('the picture of an artboard that the designer added belongs to it, and leaves no check open', (t) => {
+  const name = 'NEW SCR-pay-aaaa--called off--wide';
+  const f = setup(t, { 'all.html': `${board(NARROW, 'Pay')}${board(name, 'Called off')}`, [`${name}.png`]: PNG });
+  const { out } = f.import();
+  const { fidelity, open, artboards } = f.revision();
+  assert.deepEqual([fidelity, open, artboards.unknown], ['html', [], [{ file: 'files/all.html', name, picture: `files/${name}.png` }]]);
+  assert.match(out, new RegExp(`unknown \\(1\\)[^]*"${name}" in "files/all\\.html", with the picture "files/${name}\\.png"`));
+});
+
+test('a packed file beside its files is refused with what to do', (t) => {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'source.zip': 'x' });
+  assertExitOne(f.import(), /"source\.zip" is a packed file\. Unpack it, take it out of the folder, then import the folder/);
+});
+
 test('source is recorded only when the caller says so', (t) => {
   const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'canvas.json': '{}' });
   f.import();

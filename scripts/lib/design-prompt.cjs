@@ -171,7 +171,7 @@ const forPerson = (request, number, attachments, previousFiles) => [
     ? `3. **Attach the files in the folder \`attachments\`** beside this page: ${attachments.map(code).join(', ')}. If the tool takes only pictures, open each page in a browser and take a picture of it.`
     : `3. There are no ${request.previous || cutDocuments(request).length ? 'other files' : 'files'} to attach.`,
   '4. **If the product has screens already,** attach pictures of the two that are closest to the new ones.',
-  '5. **When the design is done,** take it out as section 7 says, and put everything into one folder. Unpack a ZIP first.',
+  '5. **When the design is done,** take it out as section 7 says, and put everything into one folder. Unpack a ZIP first, and leave the ZIP itself out.',
   `6. **Bring it back.** Open Claude Code in the project and say: "The design for ${request.feature} is back, in <folder>. Import it as an answer to design request ${number}."`,
   '',
 ];
@@ -205,7 +205,8 @@ function renderPrompt(request, { number, changed = [], previousFiles = [] }) {
     'Start with the state that is hardest to fit: the person cannot have what they came for, or the content is at its longest. Settle its layout '
       + 'in the narrow and in the wide window. Only then draw the other states.', '',
     '- The wide window is a layout of its own, not the narrow one with more room around it. Use the room for what people compare, or for a list '
-      + 'beside its detail. If a part stays empty, write the reason in a note. It comes from the content or the task; "phone first" is none.',
+      + 'beside its detail. If a part stays empty, write the reason in a note. It comes from the content or the task; "phone first" is none. What '
+      + 'section 2 or 4 says about the wide window goes before this.',
     '- The layout changes where the content needs it: where a line gets too long, or a column has room beside it. Not at the width of a device.',
     '- A group with a fixed order, such as steps, days or sizes, runs in one direction: one row or one column. It never wraps into both.', '',
     '## 4. The screens', '',
@@ -225,7 +226,7 @@ function renderPrompt(request, { number, changed = [], previousFiles = [] }) {
     `- Put one note on the canvas that starts with \`Request ${request.feature} ${number}\` and lists what you decided and what you left out.`, '',
     '## 7. What to give back', '',
     'The more of this, the better. The first line is the best:', '',
-    '1. The source files of the whole design, as a .zip, and beside it a PNG of each artboard.',
+    '1. The source files of the whole design in a folder, or as a .zip if your tool gives nothing else, and beside them a PNG of each artboard.',
     '2. The design as HTML, with its styles, fonts and pictures in the same folder, and a PNG of each artboard.',
     '3. Only a PNG of each artboard. Then nobody can check colors by their names, the structure of the page, or how it behaves.', '',
     'The file of an artboard has the name of the artboard, such as '

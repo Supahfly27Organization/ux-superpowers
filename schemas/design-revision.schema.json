@@ -65,7 +65,7 @@
         },
         "unknown": {
           "type": "array",
-          "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "name": { "type": "string" }, "why": { "type": "string" } } }
+          "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "name": { "type": "string" }, "why": { "type": "string" }, "picture": { "description": "The picture of an artboard that the designer added.", "type": "string" } } }
         }
       }
     },

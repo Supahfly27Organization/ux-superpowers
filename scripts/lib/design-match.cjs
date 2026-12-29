@@ -385,6 +385,17 @@ function createHits() {
   return { hits, add };
 }
 
+/** Puts the picture of an artboard that the designer added to its place in a page. A picture without one stays by itself. */
+function joinPictures(unknown, pictures) {
+  const places = new Map(unknown.filter(({ name, why, file }) => name && !why && !pictures.has(file)).map((one) => [keyOf(one.name), one]));
+  return unknown.filter(({ file }) => {
+    const place = pictures.has(file) && places.get(keyOf(path.posix.basename(file, path.posix.extname(file))));
+    if (!place || place.picture) return true;
+    place.picture = file;
+    return false;
+  });
+}
+
 /**
  * Compares what came back with the artboards that were asked for: {matched, missing, duplicate, unknown}. Two pages or two pictures of
  * one artboard are a duplicate, a page and its picture are not. `weak` names what a match rests on when it is less than the whole name
@@ -424,7 +435,8 @@ function matchArtboards({ artboards }, files) {
       else if (!page.unknown.length) leave();
     }
   }
-  const result = { matched: [], missing: [], duplicate: [], unknown };
+  const ownPictures = new Set(files.filter(({ kind }) => kind === 'picture').map(stored));
+  const result = { matched: [], missing: [], duplicate: [], unknown: joinPictures(unknown, ownPictures) };
   for (const { name } of artboards) {
     const hit = hits.get(name);
     if (!hit) {
