@@ -157,6 +157,15 @@ test('the clients of a workspace at the deepest level are found, and a plain fol
   assert.equal(scanStacks(p.root).isPartial, false);
 });
 
+test('a pnpm-workspace.yaml that holds only settings makes no workspace', (t) => {
+  const p = setup(t, {
+    'client/package.json': REACT_VITE, 'client/pnpm-workspace.yaml': 'onlyBuiltDependencies:\n  - esbuild\n# packages: none\n',
+    'client/e2e/samples/demo/package.json': REACT_VITE,
+    'quoted/package.json': REACT_VITE, 'quoted/pnpm-workspace.yaml': '\uFEFF"packages" :\r\n  - "apps/*"\r\n', 'quoted/apps/shop/package.json': REACT_VITE,
+  });
+  assert.deepEqual(kinds(p.root).map(([folder]) => folder), ['client', 'quoted', 'quoted/apps/shop']);
+});
+
 test('damaged and strange package.json files are survived, and the command names the damaged one', (t) => {
   const p = setup(t, {
     'docs/ux-superpowers/config.json': { schema: 'ux/config@1' },

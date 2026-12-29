@@ -125,14 +125,17 @@ function toProblem(rule, problem) {
   return { rule, id, file, line, message, severity };
 }
 
-/** The problems that one rule finds. A rule that fails is a problem itself, so that the others still run. */
+/**
+ * The problems that one rule finds. A rule that fails is a problem itself, so that the others still run. After an edit only its
+ * quick part runs, if it has one.
+ */
 function runRule(file, context, isAfterEdit) {
   let name = path.basename(file, '.cjs');
   try {
-    const { rule, check, afterEdit = false } = require(file);
+    const { rule, check, afterEdit } = require(file);
     if (isAfterEdit && !afterEdit) return [];
     if (isText(rule)) name = rule;
-    const found = check(context);
+    const found = isAfterEdit ? afterEdit(context) : check(context);
     if (!Array.isArray(found)) throw new Error('check must return a list of problems');
     return Array.from(found, (problem) => toProblem(name, problem));
   } catch (error) {
@@ -197,8 +200,8 @@ function easeImported(problem, { nodes, imported }) {
  * [{rule, id, file, line, message, severity: "error" | "note"}]. `id`, `file` and `line` can be null.
  * Problems of the files themselves have the rule "files".
  *
- * `isFile` is for the hook after an edit: a function that knows the edited file by its path. Then only the rules with `afterEdit`
- * run, and components that do not list the file are left out, because a person waits for it.
+ * `isFile` is for the hook after an edit: a function that knows the edited file by its path. Because a person waits for it, each
+ * rule then runs only its `afterEdit`, without `listFiles`, and components that do not list the file are left out.
  *
  * To add a rule, add a file to the folder `lint`. docs/lint-rules.md says what it gets and returns.
  */
@@ -213,7 +216,7 @@ function lint(root, slug, { folder = RULES, isFile = null } = {}) {
   const context = {
     root, slug, changeType, feature, nodes, config,
     readText: (rel) => read(rel).text,
-    listFiles: () => { files ??= listFiles(root); return files; },
+    ...(!isFile && { listFiles: () => { files ??= listFiles(root); return files; } }),
   };
   let names;
   try {

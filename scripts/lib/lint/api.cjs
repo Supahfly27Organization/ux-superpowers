@@ -237,21 +237,29 @@ function secretsIn(text) {
   return [...byLine.values()].sort((a, b) => a.line - b.line);
 }
 
-function check({ slug, nodes, readText }) {
+const ownNodes = ({ slug, nodes }) => {
   const scope = slug === 'project' ? 'project' : 'feature';
-  const own = [...nodes.values()].filter((node) => node.scope === scope);
-  const contracts = own.filter(({ kind, data }) => kind === 'API' && data.contract !== undefined)
-    .map((node) => contractProblem(node, readText)).filter(Boolean);
+  return [...nodes.values()].filter((node) => node.scope === scope);
+};
+
+function contractProblems(context) {
+  return ownNodes(context).filter(({ kind, data }) => kind === 'API' && data.contract !== undefined)
+    .map((node) => contractProblem(node, context.readText)).filter(Boolean);
+}
+
+/** The secrets in the files of components. This also runs after each edit, so it reads nothing else. */
+function secretProblems(context) {
   /** Each component file with the first component that lists it. */
   const files = new Map();
-  for (const { id, kind, data } of own) {
+  for (const { id, kind, data } of ownNodes(context)) {
     for (const file of (kind === 'PCMP' && data.files) || []) {
       const name = path.posix.normalize(file.replaceAll('\\', '/'));
       if (!files.has(name) && !NOT_THE_APP.test(name)) files.set(name, id);
     }
   }
-  const secrets = [...files].flatMap(([file, id]) => secretsIn(readText(file) ?? '').map((secret) => ({ id, file, ...secret })));
-  return [...contracts, ...secrets];
+  return [...files].flatMap(([file, id]) => secretsIn(context.readText(file) ?? '').map((secret) => ({ id, file, ...secret })));
 }
 
-module.exports = { rule: 'api', check };
+const check = (context) => [...contractProblems(context), ...secretProblems(context)];
+
+module.exports = { rule: 'api', check, afterEdit: secretProblems };

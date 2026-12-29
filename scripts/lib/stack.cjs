@@ -63,6 +63,8 @@ const SKIPPED = new Set(['node_modules', 'bin', 'obj', 'dist', 'build', 'out', '
 
 const PROFILE = path.join(__dirname, '..', '..', 'profiles', REACT_VITE, 'README.md').split(path.sep).join('/');
 
+const PNPM = 'pnpm-workspace.yaml';
+
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /** The known packages that a package.json lists in these fields, as {name: range}. A range that is no text is null. */
@@ -165,8 +167,16 @@ function versionFinder(root) {
   };
 }
 
-/** Its folders hold packages of their own, which can be clients. */
-const isWorkspace = (content, names) => Boolean(content.workspaces) || names.includes('pnpm-workspace.yaml');
+/** Whether the folders below hold packages of their own, which can be clients. pnpm also keeps mere settings in its file. */
+function isWorkspace(folder, content, entries) {
+  if (content.workspaces) return true;
+  if (!entries.some((entry) => entry.name === PNPM && entry.isFile())) return false;
+  try {
+    return /^\uFEFF?(["']?)packages\1\s*:/m.test(fs.readFileSync(path.join(folder, PNPM), 'utf8'));
+  } catch {
+    return false;
+  }
+}
 
 function readFolder(folder) {
   try {
@@ -207,7 +217,7 @@ function scanStacks(root, { maxFolders, maxMs } = BY_HAND) {
       sharedBelow = new Map([...shared, ...listed(content)]);
     }
     // The code of a client holds no other client, but the root and a workspace can be a client and have others below them.
-    const isOwnRoot = isWorkspace(content, names);
+    const isOwnRoot = isWorkspace(folder, content, entries);
     if (!isOwnRoot && ((stack && rel) || depth === MAX_DEPTH)) continue;
     const folders = entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && !SKIPPED.has(entry.name.toLowerCase()));
     for (const { name } of folders.sort(byName)) {

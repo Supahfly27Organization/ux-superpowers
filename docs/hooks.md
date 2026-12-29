@@ -48,8 +48,8 @@ cannot be read, and the next command. It has at most 2,000 characters and is the
 
 With the module `frontend`, one line of at most 500 characters names the framework of each client, with the installed versions of the
 framework, React and Vite. The hook only reads `package.json` files, the nearest folders first. It ends after 0.3 seconds or 5,000
-folders, and then the line says that a client may be missing. `ux stack` searches up to 30 seconds and 100,000 folders. Without a
-client there is no line.
+folders, and then the line says that a client may be missing. `ux stack` searches up to 30 seconds and 100,000 folders. There is no line
+when the whole project was searched, holds no client and no `package.json` is damaged.
 
 ### UserPromptSubmit
 
@@ -129,12 +129,15 @@ wrote the work. When an edit makes a check result out of date, Claude gets a not
 feature lists the file, the note gives the `ux evidence` command that names it, because `ux status` can miss that. The note comes once
 per session for each result, and once per project for the same content of the file.
 
-When a component (`PCMP`) lists the file, Claude also gets the errors that `ux lint` finds in it, at most three with their lines, and how
+When a component (`PCMP`) lists the file, Claude also gets the errors of a quick check in it, at most three with their lines, and how
 many more there are:
 
+- They are the same raw colors, secrets and unreadable files that `ux lint` reports as errors for this file.
+- **Foreign text sizes and typefaces are left out,** although `ux lint` calls them errors. To know them, it has to read the styles of the
+  whole project, which can take seconds. The note says so. Without another error there is no note about them.
 - It comes once for each content of the file, whoever edits it, in all sessions together. A new content with the same error gets a new note.
-- Doubtful results, the notes of `ux lint`, are left out. So a component that only a bug fix lists has no errors about colors, and
-  the note never asks for a design.
+- Doubtful results, the notes of `ux lint`, are left out. A component that only a bug fix lists has no errors about colors. When a
+  finished feature lists it too, they come, and the note says that only the own change is meant. It never asks for a design.
 - With the mode `off` there are no errors.
 - When many features list the same file, the hook starts on no further one after 2 seconds. `ux lint <feature>` always checks everything.
 

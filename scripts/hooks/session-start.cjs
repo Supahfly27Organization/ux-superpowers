@@ -41,12 +41,12 @@ function fit(sections, room) {
   }).join('\n');
 }
 
-/** One client with the versions that decide which rules hold. Only a plain version is shown: anything else is text of the project. */
+/** One client with the versions that decide which rules hold. Only a plain version or a preview with numbers is shown: anything else is text of the project. */
 function describeClient(stack) {
   const [main] = Object.keys(stack.versions);
   const versions = [...new Set([main, 'react', 'vite'])].filter((name) => stack.versions[name]).map((name) => {
     const { resolved } = stack.versions[name];
-    return /^[\d.]{1,20}(?:-[a-z]{1,10}[\d.]{0,10})?$/.test(resolved) ? `${name} ${resolved}` : `${name}: version unknown`;
+    return /^[\d.]{1,20}(?:-[a-z]{1,12}(?:[.-]?[\da-f]{1,12}){0,3})?$/.test(resolved) ? `${name} ${resolved}` : `${name}: version unknown`;
   });
   return `${stack.folder === '.' ? 'the project folder' : nameOf(stack.folder)}: ${titleOf(stack)} (${versions.join(', ')})`;
 }
