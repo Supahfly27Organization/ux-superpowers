@@ -43,8 +43,9 @@ Stop only an app that you started.
 4. **Colors and stored pictures,** as described there: `${CLAUDE_PLUGIN_ROOT}/scripts/lib/browser-colors.cjs` lists colors that are no
    `TOK` value. Compare each picture of a visual test with the prototype.
 5. **Widths.** Narrow (360 to 390 pixels), medium (768) and wide (1280 or more), narrow also with text at 200%.
-   **Repeat every width, not only the narrowest, with a typeface as wide as DejaVu Sans together with wide text spacing.** Look for
-   cut or covered text, sideways scrolling and a wide window that is only a stretched phone.
+   **Repeat every width, not only the narrowest, in Verdana (on Linux DejaVu Sans) with wide text spacing:**
+   [how](references/comparing.md#wide-text). Look for cut or covered text, sideways scrolling and a wide window that only stretches
+   the phone.
 6. **Keyboard.** Go through each screen without a mouse. The focus is visible on every control, and not lost when the screen changes,
    also by itself. Changes are announced.
 7. **axe-core** in every state. No violation means "no violation found", never "conforms to WCAG". A result for each criterion is
@@ -74,8 +75,9 @@ ones left as they are.
 ## Done when
 
 - Every criterion has a passed, tagged test, or is named as not proven.
-- Every state was seen in the app at three widths, or is named as not covered, and next to the prototype at each width that this has:
-  narrow and wide, and 768 for the default and the hardest state. In a later round: what the task names and the change touches.
+- Every state was seen in the app at three widths, also with wide text, or is named as not covered, and next to the prototype at each
+  width that this has: narrow and wide, and 768 for the default and the hardest state. In a later round: what the task names and the
+  change touches.
 - Every finding names the place, the state and what the person sees.
 
 ## Stop when
