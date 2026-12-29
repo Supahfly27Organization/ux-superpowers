@@ -128,7 +128,7 @@ test('a further revision names the artboards whose files changed, by their hashe
   f.back.write('ui.css', 'a{color:red}');
   assert.match(f.import().out, /Changed since revision 2: "files\/ui\.css", which belongs to no single artboard/);
   f.back.write('canvas.json', '{"v":3}');
-  assert.match(f.import().out, /Since revision 3 no artboard has changed/);
+  assert.match(f.import().out, /No file that came both times has changed since revision 3/);
   f.back.write(`${ERROR}.html`, page('Again'));
   assert.deepEqual(JSON.parse(f.import(f.back.root, '--json').out).since, { revision: 4, artboards: [ERROR], files: [], apart: [] });
 });
@@ -147,7 +147,7 @@ test('files of another kind than those of the revision before are not called cha
   assert.doesNotMatch(out, /Changed since/);
   assert.match(out, /Revision 1 came in other files, so nobody can say from them what changed: look at each artboard/);
   // A picture that is added to a page changes nothing.
-  assert.match(again({ 'Checkout.html': both, [`${WIDE}.png`]: PNG }), /Since revision 2 no artboard has changed/);
+  assert.match(again({ 'Checkout.html': both, [`${WIDE}.png`]: PNG }), /No file that came both times has changed since revision 2/);
   const { since } = JSON.parse(again({ [`${NARROW}.png`]: PNG, [`${WIDE}.png`]: Buffer.concat([PNG, PNG]) }, '--json'));
   assert.deepEqual(since, { revision: 3, artboards: [WIDE], files: [], apart: [NARROW] });
 });

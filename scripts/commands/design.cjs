@@ -130,7 +130,7 @@ function describeSince(since) {
       + 'or back to the designer, before anybody signs'] : []),
     ...(apart.length ? [`Revision ${revision} came in other files, so nobody can say from them what changed: look at ${
       isAny ? named(apart) : 'each artboard'}`] : []),
-    ...(isAny || apart.length ? [] : [`Since revision ${revision} no artboard has changed`]),
+    ...(isAny || apart.length ? [] : [`No file that came both times has changed since revision ${revision}`]),
   ];
 }
 
