@@ -28,7 +28,7 @@ not matter here.
 
 ### `ux-verification`
 
-Follow the skill `ux-verification`.
+Follow the skill `ux-verification`. Compare with `project/system.html` and approved screens of the task.
 
 - Run only the tests of this feature, by file or `--grep`. Set `PLAYWRIGHT_JSON_OUTPUT_FILE` to a file in the project
   and use `npx --no-install playwright test --reporter=json --forbid-only --update-snapshots=none`.

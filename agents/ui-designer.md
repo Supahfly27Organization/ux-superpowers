@@ -17,6 +17,9 @@ lists under "Needs" yourself. If something required is missing, return that and 
 **An approved brand, design system, token file or existing interface wins.** Look for it first: `personality.md`, `tokens.json`, the styles
 and shared components of the code. If you find one, you propose no new look, unless the task says that it may change.
 
+**`project/system.html` shows the parts that exist.** Build with them, with their style and markup as they are. Add one only if none does, and
+say why.
+
 ## Write
 
 Only what the skill lists under "Write". An approved value or component stays as it is. What you would change is a proposal.
@@ -49,5 +52,6 @@ Only your final report reaches the main session: your last message or, if you ha
    recommendation.
 3. What exists twice or contradicts itself, with the places.
 4. What you assumed, and what you would change in something approved.
-5. For the main session: the pages, window sizes and states to photograph, `ux lint <feature>` or `ux lint project`, and for directions
+5. For the main session: the pages, window sizes and states to photograph, `ux render project` if tokens changed, `ux lint <feature>` or
+   `ux lint project`, and for directions
    also the contrast to calculate and the pictures to show to an agent that knows nothing. Give it no names and no traits.

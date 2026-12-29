@@ -87,7 +87,7 @@ route, including another editor or a git merge, the approval no longer matches.
 ```text
 docs/ux-superpowers/                 committed
   config.json                        policy and UI folders
-  project/                           personality, design system, tokens, components, frontend architecture, own decisions/
+  project/                           personality, tokens, components and the page with both, frontend architecture, own decisions/
   features/<feature>/                brief, blueprint, flows, screens, copy, handoff
     decisions/                       one file per approval, rejection or waiver
     evidence/                        one file per test or review result
@@ -130,7 +130,7 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
 - **The core checks what the files can show:** that the documents, screens, prototype, criteria and contracts exist, are
   linked and have current results, and that every screen says something about each of ten states. Wireframes, navigation,
   texts and the personality can be recorded and are signed with their checkpoint, but no checkpoint asks for them. Only `ux lint`
-  asks for a wireframe of each screen.
+  asks for a wireframe of each screen, and for the page `system.html` that shows the shared tokens and components.
 - **`ux lint` looks for mistakes in what the files say.** Each rule is one file in `scripts/lib/lint/`, see
   [rules for ux lint](lint-rules.md). Its errors are shown to whoever signs and block nothing, except the states,
   which `structure` checks too.
@@ -139,6 +139,7 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
   and errors once somebody has begun it. A gap in the chain from a requirement to its test is a note while the handoff is signed as it
   stands. An audit or a fix is never asked for what is missing.
 - **`ux render` writes pages for people,** `flows.md` and `handoff.md`, from the JSON files. No approval covers them.
+  `ux render project` writes the tokens onto `system.html`. That page is signed with the foundation.
 - **`ux design` writes a request for a design made outside the terminal, and stores what comes back** as a revision with hashes. It approves
   nothing: a revision counts once a `PROTO` node lists its files. See [Claude Design](claude-design-integration.md).
 - **The brief of a new product is signed before the structure,** so that nobody designs for a goal that was not agreed. In a
@@ -222,9 +223,9 @@ missing.
 | interaction-design | Flows, screens | Ten states and the `behavior` of every screen in `screens.json`: focus, keyboard, feedback, undo, and what a narrow, a medium and a wide window are for |
 | wireframe-design | Screens with states and behavior | A grey HTML page for each screen, in a narrow and a wide window, and `wireframes.json` |
 | ux-writing | Screens, states, personality | `copy.json` with string IDs, voice rules |
-| design-system | Existing code or approved direction | `tokens.json`, `components.json` |
+| design-system | Existing code or approved direction | `tokens.json`, `components.json`, and `system.html`, the page that shows both |
 | visual-design | Brief, wireframes, taste brief | `personality.md`, compared directions and a recorded choice |
-| prototype-design | Wireframes, copy, tokens, the existing interface | The prototype in `prototype/`, and `prototype.json` |
+| prototype-design | Wireframes, copy, tokens, the page `system.html`, the existing interface | The prototype in `prototype/`, and `prototype.json` |
 | ux-critique | Frozen design version | Findings with severity and evidence |
 | accessibility-review | Design or running app | Status for each WCAG 2.2 AA criterion |
 | usability-testing | Flows, prototype | Test plan and results, real or simulated |

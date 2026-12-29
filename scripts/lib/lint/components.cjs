@@ -194,4 +194,4 @@ function afterEdit(context) {
   return inCode.flatMap((file) => colorProblems(file, { isStrict, known }));
 }
 
-module.exports = { rule: 'components', check, afterEdit };
+module.exports = { rule: 'components', check, afterEdit, colorProblems, spacingProblem, spacingValues };

@@ -3,12 +3,13 @@
 const { isUtf8 } = require('node:buffer');
 const fs = require('node:fs');
 const path = require('node:path');
-const { featureDir, loadFeature } = require('../lib/artifacts.cjs');
+const { PROJECT, featureDir, loadFeature, loadProject } = require('../lib/artifacts.cjs');
 const { normalizeText } = require('../lib/hash.cjs');
-const { samePath, toRel, uxCommand } = require('../lib/paths.cjs');
+const { layout, samePath, toRel, uxCommand } = require('../lib/paths.cjs');
 const { writeWhole } = require('../lib/records.cjs');
 const { NOTES, isGenerated, renderFlows, renderHandoff } = require('../lib/render.cjs');
 const { misuse, readFeature } = require('../lib/support.cjs');
+const { EMPTY_PLACE, newPage, putTokens } = require('../lib/system-page.cjs');
 
 const HANDOFF_KINDS = ['AC', 'PCMP', 'API'];
 
@@ -18,6 +19,13 @@ function explainFileError(error, what, slug) {
   return `${what} (${error.code}). Close the program that uses it and check its access rights, then run ${uxCommand(`render ${slug}`)} again`;
 }
 
+/** The text of a file, or null when it is not UTF-8: written back, it would lose its letters. */
+function readUtf8(file) {
+  const bytes = fs.readFileSync(file);
+  // Text in UTF-16 can pass as UTF-8, but it is full of zeros.
+  return isUtf8(bytes) && !bytes.includes(0) ? bytes.toString('utf8') : null;
+}
+
 /** The notes as { text, problem }. Without a file both are null. A link could bring a file from anywhere into the page. */
 function readNotes(file, slug) {
   const refuse = (problem) => ({ text: null, problem: `handoff.md was not written: ${problem}` });
@@ -25,10 +33,8 @@ function readNotes(file, slug) {
     const stat = fs.lstatSync(file, { throwIfNoEntry: false });
     if (!stat) return { text: null, problem: null };
     if (!stat.isFile()) return refuse(`${NOTES} is not a plain file. Put the text itself there`);
-    const bytes = fs.readFileSync(file);
-    // Text in UTF-16 can pass as UTF-8, but it is full of zeros.
-    if (!isUtf8(bytes) || bytes.includes(0)) return refuse(`${NOTES} is not UTF-8. Save it with that encoding`);
-    return { text: bytes.toString('utf8'), problem: null };
+    const text = readUtf8(file);
+    return text === null ? refuse(`${NOTES} is not UTF-8. Save it with that encoding`) : { text, problem: null };
   } catch (error) {
     return refuse(explainFileError(error, `${NOTES} could not be read`, slug));
   }
@@ -61,9 +67,8 @@ function replacePage(file, text) {
   writeWhole(file, text);
 }
 
-/** The nodes of the feature. Throws when a part of them is missing, because a page without them would be wrong. */
-function readNodes(root, slug) {
-  const { nodes, invalid, duplicates } = loadFeature(root, slug, { withProject: false });
+/** Throws when a part of the nodes is missing, because a page without them would be wrong. */
+function assertComplete({ nodes, invalid, duplicates }) {
   const list = [...nodes.values()];
   // A file with nodes in it was read. What else is wrong with it does not change the pages.
   const broken = invalid.filter(({ file }) => file.endsWith('.json') && !list.some((node) => node.file === file));
@@ -71,7 +76,39 @@ function readNodes(root, slug) {
     ...broken.map(({ file, message }) => `${file}: ${message}`), ...[...duplicates.keys()].map((id) => `${id} is defined more than once`),
   ];
   if (problems.length) throw misuse(`Nothing was written. Repair this first: ${problems.join('; ')}`);
-  return list.map(({ data }) => data);
+}
+
+/** The nodes of the feature as they stand in its files. */
+function readNodes(root, slug) {
+  const loaded = loadFeature(root, slug, { withProject: false });
+  assertComplete(loaded);
+  return [...loaded.nodes.values()].map(({ data }) => data);
+}
+
+/** Writes the tokens into system.html, and makes that page if there is none. What a person wrote on it stays. */
+function renderSystem(root) {
+  const loaded = loadProject(root);
+  assertComplete(loaded);
+  const file = path.join(layout(root).project, 'system.html');
+  const name = toRel(root, file);
+  const next = `See what the page does not show yet: ${uxCommand('lint project')}`;
+  const refuse = (...lines) => ({ lines, exitCode: 1 });
+  try {
+    const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+    if (!stat && ![...loaded.nodes.values()].some(({ kind }) => ['TOK', 'CMP'].includes(kind))) {
+      return [`There is no TOK and no CMP node, so ${name} was not written. Write tokens.json first`];
+    }
+    if (stat && !stat.isFile()) return refuse(`${name} is not a plain file. Move it away`);
+    const text = stat ? readUtf8(file) : null;
+    if (stat && text === null) return refuse(`${name} is not UTF-8. Save it with that encoding, then run ${uxCommand(`render ${PROJECT}`)} again`);
+    const { page, problem } = stat ? putTokens(text, loaded.nodes) : { page: newPage(loaded.nodes) };
+    if (problem) return refuse(`${name} ${problem}`, EMPTY_PLACE);
+    if (page === text) return [`${name} is up to date`, next];
+    replacePage(file, page);
+    return [`Wrote ${name}`, next];
+  } catch (error) {
+    return refuse(explainFileError(error, `${name} could not be written`, PROJECT));
+  }
 }
 
 /** The two pages as they would be written now, and what is known about their sources. Throws what readNodes throws. */
@@ -111,8 +148,9 @@ function outdatedPages(root, slug) {
   }
 }
 
-/** `ux render`: writes flows.md and handoff.md. The exit code is 1 when one of them could not be written. */
+/** `ux render`: writes flows.md and handoff.md, or system.html for the project. The exit code is 1 when one of them could not be written. */
 function renderCommand({ root, args: [slug] }) {
+  if (slug === PROJECT) return renderSystem(root);
   const { documents } = readFeature(root, slug);
   const dir = featureDir(root, slug);
   const { pages, hasNotes, hasParts } = preparePages(root, slug);

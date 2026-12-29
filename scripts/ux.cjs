@@ -55,7 +55,10 @@ const COMMANDS = {
     usage: 'stack [--json]', about: 'Shows the UI framework of each client, its tools and scripts, and the profile to read', args: [0, 0],
     options: { json: 'flag' }, run: stackCommand,
   },
-  render: { usage: 'render <feature>', about: 'Writes flows.md and handoff.md from the JSON files, for people to read', args: [1, 1], run: renderCommand },
+  render: {
+    usage: 'render <feature|project>', args: [1, 1], run: renderCommand,
+    about: 'Writes flows.md and handoff.md from the JSON files, for people to read. For the project: the tokens on system.html',
+  },
   design: {
     usage: 'design request <feature>\n'
       + '      design import <feature> <file or folder> [--request <n>] [--fidelity <source|html|image>] [--link <address>] [--json]',

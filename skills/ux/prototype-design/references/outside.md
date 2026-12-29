@@ -7,7 +7,7 @@ For a person who chose Claude Design or another tool. The steps with all their d
 
 1. Only what is in the files of the feature reaches the designer. So write first: texts, tokens, components, `personality.md`, and one `PROTO`
    node for each screen with its `direction` and, in `deps`, the components that it uses. A designer cannot open the files that `direction`
-   names: say what they look like, and give pictures of the two closest screens with the request. In a new
+   names: say what they look like, and give pictures of the two closest screens and the page `project/system.html` with the request. In a new
    product the skills `visual-design` and `design-system` come before the request.
 2. Main session: `ux design request <feature>`. Tell the person what leaves the project with it.
 3. Claude Design: ask before you create anything, and never create something to find out whether it works.

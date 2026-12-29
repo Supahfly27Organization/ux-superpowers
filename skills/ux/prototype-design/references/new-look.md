@@ -4,7 +4,7 @@ Only for a new product, or a redesign in which the person wants a new look. A fe
 
 **If the project has a `personality.md` with a choice, it decides.** `direction` then names it, and says how its traits, its signature and
 its loud and quiet moments show on these screens. Do not write its reasons again. Its colors, sizes and components are the tokens that the
-skill `design-system` made of it. If there are none yet, name that skill first.
+skill `design-system` made of it, and `system.html` shows them. If there are none yet, name that skill first.
 
 Without a choice, stop and name the skill `visual-design`: it asks for the taste of the person and shows three directions to choose from. If
 the person wants a prototype now and no choice, take the Character part of the brief, and write in `direction`:
