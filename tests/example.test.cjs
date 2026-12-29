@@ -60,11 +60,18 @@ test('the examples are what their READMEs say: everything passed', () => {
     // Only what a person decided to leave may be serious, and the README of the example names it.
     const serious = [...shown.stdout.matchAll(/^  - (FND-\S+), (?:major|critical) /gm)].map(([, id]) => id);
     assert.deepEqual(serious, left, feature);
+    const [, leftOnes = ''] = shown.stdout.split('left as they are (wont-fix)');
     for (const id of left) {
-      assert.ok(shown.stdout.indexOf(id) > shown.stdout.indexOf('left as they are (wont-fix)'), id);
+      assert.ok(leftOnes.includes(id), id);
       assert.ok(read(path.join(root, 'README.md')).includes(id), id);
     }
   }
+});
+
+test('the audit of the booking example has nothing open', () => {
+  const { problems, invalid } = deriveFeature(BOOKING, 'app-check');
+  assert.deepEqual([problems, invalid], [[], []]);
+  assert.match(status(BOOKING, 'app-check').stdout, /Next: nothing is open/);
 });
 
 // Whoever adds a rule that the example breaks extends the example.

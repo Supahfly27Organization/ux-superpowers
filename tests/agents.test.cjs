@@ -163,7 +163,7 @@ describe('what the reviewers are told', () => {
 
   // Two reviewers took the first file of a finding, with the status `open`, for its state of today.
   it('every reviewer knows that a finding has a file for each change of its status', () => {
-    for (const name of Object.keys(REVIEWERS)) assert.match(textOf(fileOf(name)), /In `findings\/`, the newest file with an `id` counts\./, name);
+    for (const name of Object.keys(REVIEWERS)) assert.match(textOf(fileOf(name)), /In `findings\/`, the latest `at` of each `id` counts\./, name);
   });
 
   // A part that no round had looked at could end in a `pass`, and so could a finding that was only recorded as fixed.

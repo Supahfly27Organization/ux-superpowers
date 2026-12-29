@@ -13,6 +13,9 @@ For the main session, after `ux-qa` has returned its findings and its verdict. `
    `pass`, and `ux check` reports a picture that changes later.
 3. After a `fail`: correct each finding that means `fail`, then start the next round. After the third in a row, stop:
    [review rounds](../../../orchestration/using-ux-superpowers/references/review-rounds.md).
+   With `"enforcement": "block"`, an open critical finding also refuses the edit that solves it. If the person agrees, record all critical
+   findings first, run `ux waive <feature> design --reason "<finding-id> is being corrected" --until <date>` with a near date, and give them the line to
+   type as a message of its own: `/ux-superpowers:approve <code>`. Never record the finding as `fixed` before it is.
 
 ## When the design itself is wrong
 

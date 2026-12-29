@@ -459,11 +459,12 @@ signature first. Then ask:
 ux request reorder structure
 ```
 
-**Settle first every open question whose answer would change a state or a text.** The answer often comes together with the signature, and
-ends it at once.
+**Settle first every open question whose answer would change a state, or anything else that is signed here.** The answer often comes
+together with the signature, and ends it at once.
 
-If the person wants to sign both in one message, make the two codes and have them enter the code for `structure` before the one for `foundation`:
-the other way round, the code for `structure` no longer works. It passes as soon as both are signed.
+If the person wants to sign both in one go, make the two codes and let them type two messages, first the code for `structure`, then the one for
+`foundation`: the other way round, the code for `structure` no longer works. It passes as soon as both are signed. Two codes in one message record
+nothing.
 
 ## 5. Design
 

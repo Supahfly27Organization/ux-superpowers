@@ -13,7 +13,7 @@ then "everything". A `critical` or `major` problem seen elsewhere still counts.
 
 ## Read
 
-`docs/ux-superpowers/features/<feature>/` and `docs/ux-superpowers/project/`. In `findings/`, the newest file with an `id` counts.
+`docs/ux-superpowers/features/<feature>/` and `docs/ux-superpowers/project/`. In `findings/`, the latest `at` of each `id` counts.
 
 1. The images and the `files` of `PROTO` or `WIRE` nodes in `*.json`.
 2. Answer for each medium and wide picture by itself, in writing, before you judge:

@@ -3,7 +3,7 @@
 const { describe, it, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { createRequest } = require('../scripts/lib/requests.cjs');
+const { createRequest, decideByHuman } = require('../scripts/lib/requests.cjs');
 const { makeProject, makeNode } = require('./helpers.cjs');
 const {
   DOCS, hook, at, contextOf, denialOf, beforeEdit, beforeShell, edit, stop, setup, review, eventsOf,
@@ -105,6 +105,17 @@ describe('hooks', { concurrency: 8 }, () => {
   it('a UI edit after the handoff prints nothing in block mode', async (t) => {
     const project = setup(t, { config: { enforcement: 'block' } });
     project.passUpTo('handoff');
+    assert.equal(await beforeEdit(project, 'src/PayForm.tsx'), null);
+  });
+
+  // The way out stands in skills/ux/ux-verification/references/recording.md.
+  it('an open critical finding stops also the edit that solves it, until a person waives the design', async (t) => {
+    const project = setup(t, { config: { enforcement: 'block' } });
+    project.passUpTo('handoff');
+    const finding = project.find();
+    assert.match(denialOf(await beforeEdit(project, 'src/PayForm.tsx')), /checkout is not ready for code/);
+    const terms = { feature: 'checkout', checkpoint: 'design', kind: 'waive', reason: 'Being corrected', until: '2099-01-01' };
+    decideByHuman(project.root, { code: createRequest(project.root, terms).code, action: 'approve' });
     assert.equal(await beforeEdit(project, 'src/PayForm.tsx'), null);
   });
 

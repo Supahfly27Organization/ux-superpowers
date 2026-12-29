@@ -13,7 +13,7 @@ then "everything". A `critical` or `major` problem seen elsewhere still counts.
 
 ## Read
 
-`docs/ux-superpowers/features/<feature>/` and `docs/ux-superpowers/project/`. In `findings/`, the newest file with an `id` counts.
+`docs/ux-superpowers/features/<feature>/` and `docs/ux-superpowers/project/`. In `findings/`, the latest `at` of each `id` counts.
 The `*.json` files hold screens (`SCR`) with states, prototypes (`PROTO`), acceptance criteria (`AC`) and code files (`PCMP`).
 
 In a repair (`bugfix`, `refactor` or `emergency` in `feature.json`), the expected behavior comes from the task and what

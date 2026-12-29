@@ -3,7 +3,8 @@
 ## When
 
 Screens that exist get a better structure, a better way through, or another look. The audit comes first. Then create the
-work with `--type redesign`. The person signs twice, more often if something shared changes (once for it, then the `structure` of each other feature that uses it, and its `design` if that was signed), and once more for an old feature that keeps some of its screens.
+work with `--type redesign`. The person signs twice, more often if something shared changes (once for it, then the `structure` of each
+other feature that uses it, and its `design` if that was signed), and once more for an old feature that keeps some of its screens.
 
 A skill that ends with a review or a request that has a row of its own here waits for that row.
 
@@ -15,9 +16,8 @@ One small fault is a bug fix. Something that people could not do before is a [fe
 |---|---|---|---|---|---|
 | 1 | [Audit](audit.md) of the screens in question, as a feature of its own | all | Main session, with the reviewers | Findings, the worst first | Says which to solve, and what has to stay as it is |
 
-If the person has findings already, such as from an earlier audit, take those. Findings that the person tells you stand in `brief.md`,
-without an audit. A finding stays open in its audit until somebody records
-there that it is solved. Do that after row 25: `ux finding <audit> --id <finding-id> --status fixed`.
+If the person has findings already, take those. Findings that the person tells you stand in `brief.md`, without an audit.
+A finding stays open in its audit until it is recorded there as solved, after row 25: `ux finding <audit> --id <finding-id> --status fixed`.
 
 ## The new structure
 
@@ -26,7 +26,7 @@ there that it is solved. Do that after row 25: `ux finding <audit> --id <finding
 | 2 | `frontend-architecture`, if the project has no such document | frontend | `frontend-architect` | How the code is made today | Answers what is open |
 | 3 | `design-system` | ux | `ui-designer` | The tokens and components that the code has, and `project/system.html`, which shows them | Decides which of two stays |
 | 4 | `ux-research`, if there are messages, interviews or figures about users that nobody has summed up | ux | `ux-researcher` | `research.md` | Hands over the data |
-| 5 | `ux-brief` | ux | Main session with the person, or `ux-architect` | `brief.md`: which findings it solves, how to see that, what stays. And the requirements | Answers questions. May the look change? |
+| 5 | `ux-brief` | ux | Main session with the person, or `ux-architect` | `brief.md`: which findings it solves, how to see that, what stays. And the requirements, kept ones with new IDs | Answers questions. May the look change? |
 | 6 | `ux-blueprint` | ux | `ux-architect` | Which screens change, go or are added | Answers what is open |
 | 7 | `information-architecture`, if people find something elsewhere afterwards | ux | `ux-architect` | The new menu, and what happens to old addresses | – |
 | 8 | `user-flow-design`, if the steps change | ux | `ux-architect` | The new way to the goal | – |

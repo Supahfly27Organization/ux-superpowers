@@ -13,7 +13,8 @@
 - **Let the browser tests run against the built app,** with the answers of the server given by the test. Name the browser that they use here and in
   CI. (our rule)
 - **Test the awkward answers:** late, twice, in the wrong order, empty, an error without a body. (our rule)
-- **Wait for the answers that are on their way before you move the clock** of the page (`page.clock`). Otherwise the app gives up waiting on a slow
+- **Wait for the answers that are on their way before you move the clock** of the page (`page.clock`), except where the
+  test is about an answer that does not come. Otherwise the app gives up waiting on a slow
   computer, and the test fails now and then. To find such tests, slow the browser down once (`Emulation.setCPUThrottlingRate`). (our rule)
 - **Tag a browser test with its criterion,** such as `@AC-book-y7mk`: see [checks in a browser](../../docs/browser-checks.md). In
   Vitest the tag stands in the title: see [verdicts from Vitest and Jest](../../docs/unit-test-reports.md#tag-the-tests). (our rule)

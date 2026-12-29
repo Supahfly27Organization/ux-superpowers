@@ -33,7 +33,8 @@ Turn an approved design into something that can be built and tested without aski
 4. Write the contract with the server. One `API` for each request: what is sent, what comes back, every way it can fail, and which
    state of the screen each failure leads to. If nobody has confirmed it, say `"assumed": true`.
    Ask also about a successful answer that fits none of your cases: a room can be missing from the list because it is taken, or
-   because its next meeting is near. Give each reason a state, or the code sends the forgotten one into a wrong message.
+   because its next meeting is near. Name for each reason the state that shows it. If none does, see "Stop when":
+   otherwise the code sends the forgotten one into a wrong message.
    If the server has an OpenAPI file, name the operation in `contract`: adding it later reopens the handoff.
 5. Write `handoff-notes.md` with what no node says: **Decided** (do not reopen, with the ID of each), **Open for the build** (data,
    state, libraries, rollout), **Questions** (who has to answer, and what waits for it) and **Test data**. Do not repeat the nodes:
