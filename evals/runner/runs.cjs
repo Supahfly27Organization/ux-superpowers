@@ -160,7 +160,7 @@ function mainCheckout(repository = REPOSITORY) {
   return folder ? path.resolve(repository, folder) : null;
 }
 
-function watchFor(record, { folder, kitFolder: kit, person }, { work, repository = REPOSITORY }) {
+function watchFor(record, { folder, kitFolder: kit, person }, { work, store, repository = REPOSITORY }) {
   const isWith = record.side === 'with';
   const { runs, plugin, office } = placesOf(work);
   const main = mainCheckout(repository);
@@ -171,6 +171,7 @@ function watchFor(record, { folder, kitFolder: kit, person }, { work, repository
     open: [folder, path.join(work, 'node_modules'), path.join(work, 'package.json'), process.env.PLAYWRIGHT_BROWSERS_PATH, ...(isWith ? [kit, person] : [])],
     closed: { [plugin]: 'a copy of the plugin', [office]: 'the office of the evaluation', [work]: 'the runs of others', [repository]: 'the repository of the plugin', ...(main ? { [main]: 'the repository of the plugin' } : {}) },
     bare: [repository, main, work, runs],
+    gone: store.all().map(({ name }) => path.join(runs, name)),
   });
 }
 

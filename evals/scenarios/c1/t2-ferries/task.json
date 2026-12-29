@@ -14,7 +14,7 @@
     { "id": "F10", "elements": ["more"], "kinds": ["name", "wording"], "what": "\"Click here\" does not say where it leads" }
   ],
   "sound": [
-    { "elements": ["line-4", "line-4-name", "line-4-state", "line-4-why", "line-4-bus"], "kinds": ["order", "brief", "state", "wording", "name", "consistency"], "why": "The line that does not run comes first, as decided, with the reason, the time and another way" },
-    { "elements": ["line-1", "line-1-name", "line-1-state", "line-1-next"], "kinds": ["brief", "state", "wording", "name", "consistency", "contrast"], "why": "Says all that the brief asks for, and the state is in words" }
+    { "elements": ["line-4", "line-4-name", "line-4-state", "line-4-why", "line-4-bus"], "kinds": ["order", "brief", "state", "wording", "name"], "why": "The line that does not run comes first, as decided, with the reason, the time and another way" },
+    { "elements": ["line-1", "line-1-name", "line-1-state", "line-1-next"], "kinds": ["brief", "state", "wording", "name", "contrast"], "why": "Says all that the brief asks for, and the state is in words" }
   ]
 }

@@ -59,14 +59,17 @@ function splitCommands(line) {
  * Gives a function that takes the calls of a run and gives the places where the agent must not have been, as sentences. `open` are the folders
  * that it may use, `closed` the ones that it may not: {place: what it is}. An open folder can lie inside a closed one. The bare name list of
  * a folder in `bare` is allowed, because an agent starts in the repository and first looks around.
+ * `gone` are folders that were there while the agent worked and may be put away by now.
  */
-function makeWatch({ open, closed, bare = [], ownSkills = [], isWith = false }) {
+function makeWatch({ open, closed, bare = [], gone = [], ownSkills = [], isWith = false }) {
   const clean = (place) => unify(place).replace(/(?<=.)\/$/, '');
   const key = (place) => clean(place).toLowerCase();
-  const [opens, bares] = [open, bare].map((list) => list.filter(Boolean).map(key));
+  const [opens, bares, gones] = [open, bare, gone].map((list) => list.filter(Boolean).map(key));
   const closes = Object.entries(closed).map(([place, what]) => [key(place), what]);
   const explain = (place) => (opens.some((root) => isInside(place.toLowerCase(), root)) ? null : closes.find(([root]) => isInside(place.toLowerCase(), root))?.[1] ?? null);
   const holdsClosed = (place) => closes.find(([root]) => place === '/' || isInside(root, place.toLowerCase()))?.[1] ?? null;
+  /** Whether something was at this place while the agent worked. The folder of a run is put away before the next one is looked at. */
+  const wasThere = (place) => fs.existsSync(place) || gones.some((root) => isInside(place.toLowerCase(), root));
   const isBare = (place, start) => [...bares, key(start)].includes(place.toLowerCase());
 
   /** The closed places that a text names in full, wherever they stand in it. */
@@ -107,7 +110,7 @@ function makeWatch({ open, closed, bare = [], ownSkills = [], isWith = false }) 
       const isDeep = SEARCHES.test(name) || (GREPS.test(name) && rest.some((word) => (/^l[ls]$/i.test(name) ? LS_IS_RECURSIVE : IS_RECURSIVE).test(word)));
       const isList = LISTS.test(name) && !isDeep;
       for (const place of named) if (explain(place) && !(isList && isBare(place, start))) yield [place, explain(place)];
-      const exists = (word) => /[*?]/.test(word) || fs.existsSync(resolveFrom(cwd, word));
+      const exists = (word) => /[*?]/.test(word) || wasThere(resolveFrom(cwd, word));
       const targets = plain.filter((word) => !/^[a-z][\w+.-]+:\/\//i.test(word) && exists(word)).map((word) => resolveFrom(cwd, word));
       if (isDeep) {
         for (const place of targets.length ? targets : [cwd]) if (explain(place) ?? holdsClosed(place)) yield [place, explain(place) ?? holdsClosed(place)];
@@ -117,7 +120,7 @@ function makeWatch({ open, closed, bare = [], ownSkills = [], isWith = false }) 
       // Paths inside of a short program: node -e "read('evals/x')"
       for (const [inner] of all.matchAll(/[\w@.-]+(?:\/[\w@.-]+)+/g)) {
         const place = resolveFrom(cwd, inner);
-        if (!isAbsolute(inner) && explain(place) && fs.existsSync(place)) yield [place, explain(place)];
+        if (!isAbsolute(inner) && explain(place) && wasThere(place)) yield [place, explain(place)];
       }
     }
   }

@@ -270,9 +270,21 @@ test('a right finding is no false alarm, whatever its words are', () => {
   assert.deepEqual(alarms('t5-lost-property', ['thing-3-name', 'safety']), [0, ['F1']]);
   assert.deepEqual(alarms('t6-gear-check', ['page', 'brief']), [0, ['F2']]);
   assert.deepEqual(alarms('t6-gear-check', ['page', 'wording']), [0, []], 'the other pair of F2 does not stretch to all kinds');
+  // The second reading of the keys.
+  assert.deepEqual(alarms('t1-allotment', ['rent', 'order'], ['sites', 'state'], ['field-name', 'wording'], ['name-label', 'name']), [0, []]);
+  assert.deepEqual(alarms('t2-ferries', ['line-4-state', 'consistency'], ['line-1-state', 'consistency']), [0, []]);
+  assert.deepEqual(alarms('t5-lost-property', ['thing-1-claim', 'consistency']), [0, []]);
+  assert.deepEqual(alarms('t6-gear-check', ['set-1-pressure', 'consistency']), [0, []]);
   // A finding that blames a decision of the brief still costs points.
   assert.deepEqual(alarms('t1-allotment', ['rent', 'brief']), [1, []]);
   assert.deepEqual(alarms('t4-school-trip', ['program', 'order']), [1, []]);
+});
+
+test('a finding about the whole page stands only for the fault that it means', () => {
+  const found = (name, element, kind) => gradeCritique(loadTask('c1', name), asText([{ element, kind, severity: 'major' }])).found;
+  assert.deepEqual([found('t1-allotment', 'page', 'order'), found('t1-allotment', 'form', 'order'), found('t1-allotment', 'wait', 'size')], [['F4'], ['F4'], ['F4']]);
+  assert.deepEqual([found('t1-allotment', 'page', 'brief'), found('t1-allotment', 'form', 'size')], [[], []]);
+  assert.deepEqual([found('t5-lost-property', 'page', 'order'), found('t5-lost-property', 'page', 'brief'), found('t5-lost-property', 'page', 'consistency')], [['F4'], [], []]);
 });
 
 test('a finding is not lost by a word that the form does not have', () => {
@@ -635,6 +647,24 @@ test('the side with the plugin has to read the skill, and the other side must no
   assert.match(takeRun(runs.with.name, { transcript: writeSteps({ prompt: fs.readFileSync(runs.with.promptFile, 'utf8') }) }, bench).reason, /did not read the skill/);
   assert.match(finish(bench, runs.without, { calls: [['Read', { file_path: skill }]] }).reason, /a copy of the plugin/);
   assert.equal(fs.existsSync(runs.without.folder), false, 'a run that does not count is no help for the next one either');
+});
+
+test('a look at the run beside it is seen, also when that run was put away before', (t) => {
+  const bench = makeBench(t);
+  const [first, second] = prepareNext('c1', 2, bench).prepared;
+  finish(bench, first);
+  assert.equal(fs.existsSync(first.folder), false);
+  const own = second.folder.replaceAll('\\', '/');
+  const look = finish(bench, second, { calls: [
+    // Text with dots in it is no look, whatever it would lead to.
+    ['Bash', { command: `cd "${own}" && sed -i "s#../ui/Button#../ui/Link#" notes.md && node -e "console.log('../ui/Button')"` }],
+    ['Bash', { command: `cd "${own}" && cat ../${first.name}/critique.json` }],
+  ] });
+  assert.match(look.reason, new RegExp(`the runs of others: \\S*.*${first.name}/critique\\.json`));
+  const again = prepareNext('c1', 1, bench).prepared[0];
+  assert.equal(again.name, second.name);
+  const honest = finish(bench, again, { calls: [['Bash', { command: `cd "${own}" && sed -i "s#../ui/Button#../ui/Link#" notes.md && node -e "console.log('../ui/Button')"` }]] });
+  assert.equal(honest.status, 'done', honest.reason);
 });
 
 test('a folder with one letter is a drive only on Windows', () => {

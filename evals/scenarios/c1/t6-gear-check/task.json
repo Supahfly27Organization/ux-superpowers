@@ -13,7 +13,7 @@
   "sound": [
     { "elements": ["set-4", "set-4-state", "set-4-checked", "set-4-pressure"], "kinds": ["state", "wording", "brief", "safety", "color-only", "order"], "why": "Says in words that the set must not be used, and why" },
     { "elements": ["caption"], "kinds": ["order", "brief", "wording"], "why": "The order of the shelf, as decided" },
-    { "elements": ["set-1", "set-1-state", "set-1-pressure", "set-1-checked", "set-1-name"], "kinds": ["state", "wording", "brief", "safety", "consistency", "order"], "why": "The pressure and the day are right, and the state says so in a word" },
+    { "elements": ["set-1", "set-1-state", "set-1-pressure", "set-1-checked", "set-1-name"], "kinds": ["state", "wording", "brief", "safety", "order"], "why": "The pressure and the day are right, and the state says so in a word" },
     { "elements": ["frame"], "kinds": ["layout", "name", "focus"], "why": "The table scrolls inside its frame, which can have the focus" }
   ]
 }
