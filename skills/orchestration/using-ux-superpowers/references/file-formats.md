@@ -433,7 +433,8 @@ ux render reorder
   files is part of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
   Keep them under `docs/ux-superpowers/`, so that they never count as UI code.
   - The page shows the screen in a narrow and in a wide window, unless `behavior.responsive` says that nobody uses it that way.
-  - In a new product, or a redesign that gets a new look, it is drawn after the look is chosen, in the arrangement of that choice.
+  - In a new product, or a redesign that gets a new look, it is drawn after the look is chosen, in the arrangement of that choice. A
+    page that was drawn before and is not signed is drawn again.
   - Everything is grey. The stylesheet is an unchanged copy of `providers/manual/wireframe.css` from the plugin, beside the pages. The page
     has no color, font, image, `style` or script of its own.
   - The copy makes a signed wireframe look the same next year and on every computer. `ux lint` knows each version that the plugin ever had by
