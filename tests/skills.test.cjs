@@ -397,6 +397,10 @@ describe('what the second walk through the booking example taught', () => {
   it('an ID that is right can be unknown, when no hook ran in the session', () => {
     assert.match(textOf('skills/orchestration/using-ux-superpowers/references/file-formats.md'), /unknown although it is right: no hook ran in this session/);
   });
+
+  it('a clock that the test moves waits for the answers that are on their way', () => {
+    assert.match(textOf('profiles/react-vite/testing.md'), /before you move the clock/);
+  });
 });
 
 describe('the skill standard', () => {
