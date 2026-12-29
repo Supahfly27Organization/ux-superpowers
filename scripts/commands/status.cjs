@@ -9,7 +9,7 @@ const { availableSkillFor } = require('../lib/next-skill.cjs');
 const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
 const { NAMES, pendingRequests } = require('../lib/requests.cjs');
 const {
-  LEFT_FINDINGS, bullets, describeFinding, describeLeftFinding, describeNeed, isOpenToAgents, isSettledByApproval, isWaiverNote,
+  LEFT_FINDINGS, bullets, describeFinding, describeLeftFinding, describeNeeds, isOpenToAgents, isSettledByApproval, isWaiverNote,
   misuse, readFolder,
 } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
@@ -126,7 +126,7 @@ function describeStatus(status, view) {
     lines.push(`  ${name.padEnd(10)} ${state}`);
     // A blocked checkpoint waits for the one above it, so its own list can wait too. A waived one needs nothing.
     if (['blocked', 'waived'].includes(state)) continue;
-    lines.push(...bullets(needs.map((need) => describeNeed(need, needs)), '    '));
+    lines.push(...bullets(describeNeeds(needs), '    '));
   }
   const problems = status.problems.filter((text) => !configErrors.includes(text));
   if (problems.length) lines.push('Problems:', ...bullets(cleanSentences(problems)));

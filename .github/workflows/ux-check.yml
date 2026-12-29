@@ -1,0 +1,74 @@
+name: UX check of the example
+
+# The workflow of docs/ci.md, on a real project: examples/checkout. To save minutes it runs only when a pull request
+# changes that example, and not on reviews, whose event cannot be limited to files.
+#
+# It shows that the check works on GitHub, and protects nothing: a pull request that also changes scripts/ is judged by its
+# own scripts, so green says nothing there. In your project the plugin comes from a commit that somebody reviewed.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - examples/checkout/**
+      - .github/workflows/ux-check.yml
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  ux-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Your project names a commit of the plugin that somebody reviewed. Here the plugin and the example belong together.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          path: .ux-superpowers-plugin
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Check the change
+        shell: bash
+        working-directory: examples/checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          # People whose latest review, comments aside, approves the current head commit.
+          reviewers=$(
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/reviews?per_page=100" \
+              --jq '.[] | select(.user.type == "User" and .state != "COMMENTED" and .state != "PENDING")
+                    | [.user.login, .state, .commit_id] | @tsv' |
+            awk -F '\t' -v head="$HEAD_SHA" '
+              { state[$1] = $2; commit[$1] = $3 }
+              END {
+                for (user in state)
+                  if (state[user] == "APPROVED" && commit[user] == head) print user
+              }'
+          )
+          approvers=
+          while read -r user; do
+            [ -n "$user" ] || continue
+            if ! permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$user/permission" --jq .permission); then
+              echo "Could not read the permission of $user, so this approval is not counted"
+              continue
+            fi
+            case $permission in
+              admin | write) approvers="$approvers$user," ;;
+            esac
+          done <<< "$reviewers"
+          # The scripts come from the pull request, so they do not get the token.
+          env -u GH_TOKEN node "$GITHUB_WORKSPACE/.ux-superpowers-plugin/scripts/ux.cjs" check --base "origin/$BASE_REF" --approvers "$approvers"

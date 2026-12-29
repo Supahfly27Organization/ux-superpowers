@@ -15,7 +15,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
 | Milestone 1 build | Done and reviewed, see below |
 | Milestones 2 and 3 plan (24 tasks) | [Approved 2026-12-28](superpowers/plans/2026-12-28-milestones-2-3-ux-and-frontend.md) |
-| Milestones 2 and 3 build | Parts 1 and 2 done, see below. The owner said yes to part 3 (tasks 8 to 21) on 2026-12-29, with three additions: layouts for wide windows, a rule for when to stop reviewing, early trials of the corrected checks. They are in the plan as tasks 25 and 26 and in tasks 10, 12 and 13. In progress |
+| Milestones 2 and 3 build | Parts 1 and 2 done, see below. The owner said yes to part 3 (tasks 8 to 21) on 2026-12-29, with three additions: layouts for wide windows, a rule for when to stop reviewing, early trials of the corrected checks. They are in the plan as tasks 25 and 26 and in tasks 10, 12 and 13. The same day the owner agreed to a fourth one: one look over many weeks (tasks 27 and 28). In progress |
 
 ### Milestones 2 and 3 tasks, parts 1 and 2
 
@@ -34,9 +34,10 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Track | Tasks | State |
 |---|---|---|
 | First | 25 stop rule and early trials | Done and reviewed. The design reviewer now finds an empty wide window and a broken order, in one trial. Tasks 13 and 26 try it again |
-| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 11 texts. In progress: 10 behavior and wireframes, 12 look and design system. 13 and 14 wait for them |
-| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React. In progress: 16 components, 17 state and API, 18 tests. 19 and 20 wait for them |
-| Core | 21 | Built, in review. Its trial on GitHub follows after the merge |
+| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts. In progress: 12 look and design system (being corrected after its review), 13 Claude Design and wide prototypes. 14 waits for 13 |
+| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests. In progress: 18 tests, 20 performance and hooks. 19 waits for 13 |
+| Core | 21 | Done and reviewed. The CI check ran on GitHub: an approved change passed, an unapproved one was stopped |
+| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 waits for 12, 28 waits for 13, 14 and 19 |
 | Last | 26 the example with a wide layout | Waits for the tracks |
 
 Progress, review results and rulings are in the local ledger
@@ -51,7 +52,7 @@ Progress, review results and rulings are in the local ledger
 | 3. Invalidation and checkpoint status | Done and reviewed |
 | 4. Map files to components | Done and reviewed |
 | 5. Approval requests and command line | Done and reviewed |
-| 6. CI check | Done and reviewed. Never run as a GitHub workflow |
+| 6. CI check | Done and reviewed. Ran on GitHub on 2026-12-29, see task 21 |
 | 7. Hooks | Done and reviewed |
 | 8. Entry skill | Done and reviewed, four model runs done |
 | 9. Live checks, documentation, release package | Done and reviewed. Installed through the marketplace from a local clone on Windows. A clone from GitHub and an update are still to be tried |
@@ -106,12 +107,11 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 - **Changed from the plan and the architecture during the build:** see
   [decisions.md, D4](../spec/decisions.md#d4-decisions-made-while-building-milestone-1-2026-12-28). The agent leading the build
   decided these, and the owner can change them.
-- **For milestone 2: the event log of the hooks only grows.** Every edit reads all of it, and nothing removes old events. After
-  roughly ten weeks of heavy use, an edit takes about 0.7 s.
-- **For milestone 2: small gaps of the CI check.** An exception does not help when a second repair or emergency is in the same
-  pull request. An entry of `ui.exclude` that goes through a link can exclude the real folder too.
+- **The event log of the hooks still only grows,** but an edit now reads only the part about its own file: about 0.14 s with 50,000
+  old events, 0.85 s before.
 - **For milestone 2: two time limits in tests are too loose** to notice slow code (`routing` and `check-unknown`).
-- **For milestone 2: the CI check has never run as a GitHub workflow.** Only its shell script was tried locally.
+- **The CI check ran on GitHub** with one approved and one unapproved change. Approvals by people in a review of a pull request were
+  only tried locally.
 - **Local status can miss a changed file** that no component lists. Only the CI check reports it.
 - **Not tested so far:** real-model reactions to hook messages, and the output quality of any upstream skill.
 - **Before adapting framework skills (milestone 3 onward):** most were only partly read and need a full read first.

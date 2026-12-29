@@ -2,7 +2,6 @@
 
 const path = require('node:path');
 const { DESIGNED, REPAIRS, isAudit } = require('./gates.cjs');
-const { isUiFile } = require('./mapping.cjs');
 const { matchGlob, pathKey } = require('./paths.cjs');
 
 /*
@@ -23,8 +22,8 @@ const isDesigned = (slug, head) => DESIGNED.includes(typeOf(slug, head));
 const isClaimed = ({ globs, files }, file, key) => files.has(key) || globs.some((glob) => matchGlob(file, glob));
 
 /** Every changed UI file with the features and the shared components that claim it at the head. */
-function uiChanges(root, changed, head, ui) {
-  return changed.filter(({ path: file }) => isUiFile(file, ui)).map(({ path: file, status }) => {
+function uiChanges(root, changed, head, isUi) {
+  return changed.filter(({ path: file }) => isUi(file)).map(({ path: file, status }) => {
     const key = pathKey(path.join(root, file));
     const claims = [...head.features].filter(([, feature]) => isClaimed(feature, file, key)).map(([slug]) => slug);
     return { file, status, key, claims, components: head.shared.get(key) ?? [] };

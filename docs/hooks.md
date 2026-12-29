@@ -28,8 +28,12 @@ exceptions: the hint on a prompt, and the answer to a typed approval.
 | `Stop` | When Claude ends its turn | In `block`: Claude has to go on, a few times | Notes about the session |
 
 The decision goes to `decisions/` in the folder of the feature, which you commit. Everything else goes to `.ux-superpowers/`,
-which git ignores. The files there are small, and nothing removes old ones. You can delete the folder. Then open approval
-requests are gone, and later reviews count as `unverified`, because nobody knows any more who wrote what.
+which git ignores. The files there are small, and nothing removes old ones. The log of edits has one file for each edited file
+in `events/files/`, so an edit reads only what was logged about its own file. You can delete the folder. Then open approval
+requests are gone, and later reviews count as `unverified`, because nobody knows any more who wrote what. After the next
+edit of an item, the log knows only its new author, and a review by an earlier one is not noticed. `unverified` also goes for a
+review of work that a damaged line of the log can be about, and of work that a session from before an update of the plugin
+edited in turns with a newer one.
 
 ## What each hook does
 
@@ -99,7 +103,7 @@ For shell commands, in `Bash`, `PowerShell` and `Monitor`:
   To test that hook, run it in a terminal of your own.
 
 A note goes to Claude, not to you. A note about a UI file comes once per file and session. When an edit or command is refused,
-Claude gets the reason.
+Claude gets the reason. Its `Next:` line names the open approval request when there is one for the checkpoint that is missing.
 
 ### PostToolUse
 
@@ -181,6 +185,9 @@ Claude waits for each hook. Measured on one Windows computer:
 These are medians, of 5 to 10 calls in the first column and 9 in the second. Single calls took up to 0.3 seconds in the first
 and up to 1.7 seconds in the second. The largest project had 50 features. For the rows about UI files and `Stop`, all of them
 listed the same file, which is a worst case.
+
+The number of logged edits hardly matters. With 50,000 of them, `PostToolUse` took 0.1 to 0.2 seconds. The first edit of a
+file after an update from a version that kept one log for each day can take 0.1 to 0.2 seconds longer.
 
 About 40 ms of each call is the start of Node.js. Where there is no project, a hook takes about 50 to 65 ms.
 

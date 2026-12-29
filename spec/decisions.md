@@ -234,9 +234,12 @@ Decided by the project owner.
 
 ## D6. After the first screen (2026-12-29)
 
-The project owner saw the first screen, agreed to build the remaining skills, and to three additions:
+The project owner saw the first screen, agreed to build the remaining skills, and to these additions:
 
 - **Wide windows get a layout of their own.** The first screen was correct at 768 and 1440 pixels, but empty.
 - **Reviews have an end.** `minor` findings start no new round, and after the third failed review in a row the person decides. Reaching the
   limit is never a pass. The details of the rule were proposed by the agent that leads the build.
 - **The corrected checks are tried early,** before other skills copy their texts.
+- **One look over many weeks** (agreed the same day, while Part 3 was being built). Lint finds type, sizes and corners that are not in the system,
+  and a second component for the same job. All shared parts stand on one page that a person signs. Reviews compare a new screen with
+  earlier ones. The details were proposed by the agent that leads the build.
