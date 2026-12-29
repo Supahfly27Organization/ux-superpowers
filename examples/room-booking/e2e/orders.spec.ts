@@ -150,7 +150,9 @@ function makeWorld(seed: number) {
       const shown = text().replace(/\s+/g, ' ');
       const found: string[] = [];
       if (waiting.filter(({ room }) => room).length > 1) found.push('two bookings at once');
-      if (shown.includes('We could not look up') && looks.length > 0 && looks.every((how) => how === 'answered')) found.push('the server has sent a list');
+      // With 60 minutes the app asks for two lists at once, and may say this until both have come.
+      const isAsking = waiting.some(({ room }) => !room);
+      if (shown.includes('We could not look up') && !isAsking && looks.length > 0 && looks.every((how) => how === 'answered')) found.push('the server has sent a list');
       const mine = rooms.filter((room) => held.get(room) === 'me');
       const isSign = document.querySelector('.sign') !== null;
       for (const room of rooms) {
@@ -175,6 +177,8 @@ for (let group = 0; group < GROUPS; group += 1) {
       const round = await context.newPage();
       await round.clock.install({ time: new Date('2027-01-11T14:10:00+01:00') });
       await round.addInitScript(makeWorld, seed);
+      // The clock belongs to the context: without this, a round starts otherwise alone than after others, and ORDERS_SEED proves nothing.
+      await round.clock.pauseAt(new Date('2027-01-11T14:10:00+01:00'));
       await round.goto('/');
       await round.clock.pauseAt(new Date('2027-01-11T14:10:05+01:00'));
       const act = async (what: 'step' | 'end') => {
@@ -196,7 +200,11 @@ for (let group = 0; group < GROUPS; group += 1) {
         if (await button.isVisible()) await button.click();
         for (let step = 0; step < 4; step += 1) await act('step');
       }
-      if (await round.getByText('Free when checked').isVisible()) {
+      // Without a list, a round may only end on the sign of a room or where the person has to sign in again.
+      const list = round.getByText(/Free when checked|Checked at/);
+      const end = list.or(round.locator('.sign')).or(round.getByRole('button', { name: 'Load the page again' }));
+      await expect(end.first(), `ORDERS_SEED=${seed} has no way out`).toBeVisible();
+      if (await list.isVisible()) {
         const free = await round.evaluate(() => (window as unknown as { world: World }).world.free());
         await expect(round.getByRole('heading', { level: 3 }), `ORDERS_SEED=${seed}`).toHaveText(free);
       }

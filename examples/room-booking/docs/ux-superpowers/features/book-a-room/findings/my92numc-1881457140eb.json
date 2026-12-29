@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-2wn5",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-screen-p3u6"
+  ],
+  "evidence": "Review before the merge, run in the app: the clock of the device is set back by 30 minutes in the seconds after a booking without an answer. 'No answer yet' then stays without a button until the clock has caught up, also after a reload, at the latest until the booking would have ended. useBookNow.ts:125-131 counts the ten seconds on the wall clock",
+  "recommendation": "In lookUp, note performance.now() at the start, and also end the wait when PATIENCE has passed on it",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T19:01:17.123Z"
+}
