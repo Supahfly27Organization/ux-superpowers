@@ -15,10 +15,15 @@ const { createRequest } = require('../../scripts/lib/requests.cjs');
 const { claudeAvailable, runClaude } = require('./mock-api.cjs');
 
 const PLUGIN = path.join(__dirname, '..', '..');
-const SKILLS = ['design-to-code', 'prototype-design', 'using-ux-superpowers', 'ux-blueprint', 'ux-brief', 'ux-handoff', 'ux-verification']
-  .map((name) => `ux-superpowers:${name}`);
-const NAMES = ['ux-superpowers:approve', 'ux-superpowers:reject', ...SKILLS].sort();
-const REVIEWERS = ['ux-superpowers:frontend-reviewer', 'ux-superpowers:ux-qa', 'ux-superpowers:ux-reviewer'];
+/** What the folders hold, as Claude Code should name it. A new skill or agent needs no change here. */
+const named = (names) => names.map((name) => `ux-superpowers:${name}`).sort();
+const COMMANDS = named(['approve', 'reject']);
+const isSkill = (entry) => entry.isFile() && entry.name === 'SKILL.md';
+const SKILLS = named(fs.readdirSync(path.join(PLUGIN, 'skills'), { recursive: true, withFileTypes: true }).filter(isSkill)
+  .map((entry) => path.basename(entry.parentPath)));
+const NAMES = [...COMMANDS, ...SKILLS].sort();
+const AGENTS = named(fs.readdirSync(path.join(PLUGIN, 'agents')).map((file) => path.basename(file, '.md')));
+const REVIEWERS = named(['frontend-reviewer', 'ux-qa', 'ux-reviewer']);
 const available = claudeAvailable();
 const skip = available.ok ? false : `live tests need Claude Code. ${available.reason}`;
 
@@ -168,16 +173,16 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     assert.deepEqual(project.records('decisions'), []);
   });
 
-  it('the plugin loads seven skills, two commands and three reviewers', { skip }, async (t) => {
+  it('the plugin loads its skills, two commands and its agents', { skip }, async (t) => {
     const run = await start(t, setup(t), 'hello', [['ok']]);
     const ours = (names) => names.filter((name) => name.includes('ux-superpowers')).sort();
     assert.deepEqual(run.init.plugin_errors ?? [], []);
     assert.deepEqual(ours(run.init.slash_commands), NAMES);
     // Claude Code lists commands as skills too, but offers Claude only what it may start itself.
     assert.deepEqual(ours(run.init.skills), NAMES);
-    assert.deepEqual(ours(run.init.agents), REVIEWERS);
+    assert.deepEqual(ours(run.init.agents), AGENTS);
     const offered = [...run.system.matchAll(/^- (ux-superpowers:[\w-]+): /gm)].map(([, name]) => name);
-    assert.deepEqual(offered.sort(), [...REVIEWERS, ...SKILLS].sort());
+    assert.deepEqual(offered.sort(), [...AGENTS, ...SKILLS].sort());
   });
 
   it('typing the approval command records a decision, and Claude is told', { skip }, async (t) => {

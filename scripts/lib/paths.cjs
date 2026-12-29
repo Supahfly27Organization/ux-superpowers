@@ -288,10 +288,14 @@ function uxCommand(args) {
   return `node "${script}" ${args}`;
 }
 
+const inPlugin = (rel) => path.join(__dirname, '..', '..', rel).split(path.sep).join('/');
+
 /** The guide to the CI check, for messages. */
-const CI_GUIDE = path.join(__dirname, '..', '..', 'docs', 'ci.md').split(path.sep).join('/');
+const CI_GUIDE = inPlugin('docs/ci.md');
+/** The rule for when to stop reviewing, for messages. */
+const REVIEW_ROUNDS = inPlugin('skills/orchestration/using-ux-superpowers/references/review-rounds.md');
 
 module.exports = {
-  CI_GUIDE, describeUnmatched, explainPattern, fileKeys, fileMatcher, findFiles, findRoot, globsBehind, layout, matchGlob,
+  CI_GUIDE, REVIEW_ROUNDS, describeUnmatched, explainPattern, fileKeys, fileMatcher, findFiles, findRoot, globsBehind, layout, matchGlob,
   namesThrough, pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
 };

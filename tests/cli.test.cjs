@@ -10,7 +10,7 @@ const { loadConfig } = require('../scripts/lib/config.cjs');
 const { coversFor, deriveFeature, deriveProject } = require('../scripts/lib/derive.cjs');
 const { appendEvent } = require('../scripts/lib/events.cjs');
 const { hashFile } = require('../scripts/lib/hash.cjs');
-const { readRecords } = require('../scripts/lib/records.cjs');
+const { readRecords, writeRecord } = require('../scripts/lib/records.cjs');
 const { createRequest, decideByHuman } = require('../scripts/lib/requests.cjs');
 const { makeProject, makeFeature, makeApprovedFeature, makeNode } = require('./helpers.cjs');
 
@@ -692,6 +692,82 @@ describe('ux', { concurrency: 8 }, () => {
       feature.root, 'evidence', 'checkout', 'frontend-review', '--verdict', 'pass', '--source', 'src/*.css', '--by', 'r:b-2',
     );
     assertExit(result, 1, /b-2/);
+  });
+
+  // ---- failed reviews in a row
+
+  const RULE = 'skills/orchestration/using-ux-superpowers/references/review-rounds.md';
+  /** Records one result after the other. Returns for each the numbers of failed reviews that its output names. */
+  async function recordAll(feature, ...results) {
+    const counts = [];
+    for (const [check, verdict, id = '1'] of results) {
+      const more = check === 'engineering-tests' ? ['--source', 'src/*.css'] : [];
+      const result = await ux(feature.root, 'evidence', 'checkout', check, '--verdict', verdict, '--by', `r:${id}`, ...more);
+      assertExit(result, 0, new RegExp(`Recorded ${check} for checkout: ${verdict}`));
+      const lines = result.out.split('\n').filter((line) => line.includes('failed review'));
+      assert.ok(lines.length <= 1, result.out);
+      const [, count, named] = /^This is failed review (\d+) of ([a-z-]+) in a row\. Ask the person before another round/.exec(lines[0]) ?? [];
+      if (lines.length) {
+        assert.equal(named, check);
+        const [rule] = /\S.*review-rounds\.md/.exec(lines[0].split('The rule: ')[1]);
+        assert.ok(rule.endsWith(RULE) && fs.existsSync(rule), lines[0]);
+      }
+      counts.push(count ? Number(count) : null);
+    }
+    return counts;
+  }
+
+  it('the third failed review in a row says to ask the person, for each check alone, until a pass', async (t) => {
+    const [critique, access] = ['ux-critique', 'accessibility-design'];
+    const counts = await recordAll(
+      setup(t), [critique, 'fail'], [access, 'fail'], [critique, 'fail'], [access, 'pass'], [critique, 'fail'], [access, 'fail'],
+      [critique, 'fail'], [critique, 'pass'], [critique, 'fail'], [critique, 'fail'], [critique, 'fail'],
+    );
+    assert.deepEqual(counts, [null, null, null, null, 3, null, 4, null, null, null, 3]);
+  });
+
+  it('a review that was blocked or not verified neither counts nor starts the count again', async (t) => {
+    const counts = await recordAll(setup(t), ...['fail', 'blocked', 'fail', 'not-verified', 'blocked', 'fail', 'not-verified', 'fail']
+      .map((verdict) => ['ux-critique', verdict]));
+    assert.deepEqual(counts, [null, null, null, null, null, 3, null, 4]);
+  });
+
+  it('the tests that the author runs are no review and never say to ask the person', async (t) => {
+    const feature = setup(t);
+    feature.write('src/a.css', 'a {}');
+    const counts = await recordAll(feature, ...Array.from({ length: 4 }, () => ['engineering-tests', 'fail']));
+    assert.deepEqual(counts, [null, null, null, null]);
+  });
+
+  it('a result recorded again with the right ID of the agent counts once', async (t) => {
+    const feature = setup(t);
+    for (const id of ['c-1', 'c-2', 'c-3']) logAgent(feature, id);
+    const failed = (id) => ['ux-critique', 'fail', id];
+    // One without an ID, then a mistyped one. The last is a new review by another known agent.
+    assert.deepEqual(await recordAll(feature, failed(''), failed('c-1'), failed('c2'), failed('c-2')), [null, null, null, null]);
+    assert.deepEqual(await recordAll(feature, failed('c-3')), [3]);
+
+    // The content has changed between, so it is another review.
+    const changed = setup(t);
+    logAgent(changed, 'c-1');
+    await recordAll(changed, failed(''), failed(''));
+    changed.editNode('screens.json', 'SCR-pay-aaaa', { title: 'Pay now' });
+    assert.deepEqual(await recordAll(changed, failed('c-1')), [3]);
+  });
+
+  it('failed reviews are counted by their time, and what cannot be read is left out', async (t) => {
+    const feature = setup(t);
+    const at = (hours) => new Date(Date.now() + hours * 3_600_000).toISOString();
+    const folder = path.join(feature.root, feature.dir, 'evidence');
+    const add = (verdict, hours) => writeRecord(folder, {
+      schema: 'ux/evidence@1', check: 'ux-critique', feature: 'checkout', verdict, covers: {}, sources: {},
+      producer: { type: 'agent', id: '', role: 'r' }, at: at(hours),
+    });
+    // Written in another order than they happened, as after a merge. The clock of the last one is ahead.
+    for (const [verdict, hours] of [['fail', -1], ['fail', -2], ['pass', -3], ['fail', -4], ['pass', 1]]) add(verdict, hours);
+    feature.write(`${feature.dir}/evidence/aaaaaaaa-0123456789ab.json`, '{');
+    fs.mkdirSync(path.join(folder, 'aaaaaaaa-ba9876543210.json'));
+    assert.deepEqual(await recordAll(feature, ['ux-critique', 'fail']), [3]);
   });
 
   // ---- finding

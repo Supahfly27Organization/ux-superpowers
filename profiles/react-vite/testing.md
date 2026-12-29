@@ -1,0 +1,20 @@
+# Testing
+
+- **Test what people see and do.** Find elements by role and name, not by class or component. React recommends Testing Library
+  ([React](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#deprecated-react-test-renderer), 2026-12-29)
+- **`react-test-renderer` is deprecated** and no longer maintained. Tests that use it can stay. Write no new ones with it
+  ([React](https://react.dev/warnings/react-test-renderer), 2026-12-29)
+- **Testing Library fits the React version:** 12 for React 17 and older, 13 or later for React 18, 16.1 or later for React 19
+  ([package](https://www.npmjs.com/package/@testing-library/react), 2026-12-29)
+- **From React 19 on, `act` comes from `react`,** and the rest of `react-dom/test-utils` is gone. Testing Library calls it for you
+  ([React](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#removed-react-dom-test-utils), 2026-12-29)
+- **Which test for what:** rules without a screen in a unit test, one component with many cases in a component test, everything that a person
+  does across the page in a browser test. (our rule)
+- **Let the browser tests run against the built app,** with the answers of the server given by the test. Name the browser that they use here and in
+  CI. (our rule)
+- **Test the awkward answers:** late, twice, in the wrong order, empty, an error without a body. (our rule)
+- **Tag a browser test with its criterion,** such as `@AC-book-y7mk`: see [checks in a browser](../../docs/browser-checks.md). (our rule)
+- **Vitest uses the configuration of Vite.** Plugins and aliases need no second place. Look in `vite.config` for `test` before you add a
+  file ([Vitest](https://vitest.dev/guide/#configuring-vitest), 2026-12-29)
+- **The linter finds what tests miss.** `eslint-plugin-react-hooks` also reports what the React Compiler cannot handle. If it is missing,
+  propose it and go on without it ([React](https://react.dev/reference/eslint-plugin-react-hooks), 2026-12-29)

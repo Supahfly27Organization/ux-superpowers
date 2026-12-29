@@ -13,7 +13,7 @@ Make the screens real enough to judge: one local HTML file for each screen, with
   `structure`.
 - **The existing interface,** if there is one: its CSS, components and screens.
 - **`personality.md`, tokens (`TOK`) and components (`CMP`) of the project:** optional. If they are there, they decide the look.
-- `WIRE` and `COPY` nodes: optional. Without them, use the wireframes and words of `blueprint.md`.
+- `WIRE` nodes: order and windows, in `wireframes/`. `COPY` nodes: the words. Both are optional.
 - **A browser for screenshots:** a tool of the project, such as Playwright, or a browser installed on this computer. Say which. Without
   one, write "screenshots: not run, blocked" and the command that would install it, for a person to approve. The critique cannot pass
   without images.
@@ -22,21 +22,18 @@ Make the screens real enough to judge: one local HTML file for each screen, with
 
 ### Look at what is there
 
-Always first, also when no node records a look. Read the variables, the shared components and the page frame in the code. Open the
-two screens closest to yours and take pictures of them. They stay beside yours until the end.
+Always first, also when no node records a look. Read the variables, the shared components and the page frame in the code. Take
+pictures of the two screens closest to yours. They stay beside yours until the end.
 
 ### Decide the look in writing
 
 Before any HTML, write the field `direction` of the `PROTO` node. The person signs it with the screens. Several screens of a feature
 share one: the first node holds it, the others name that node.
 
-**In an existing interface,** `direction` has two parts:
+- **In an existing interface** it says what is inherited and what is new: read [an existing look](references/existing-look.md).
+- **In a new product,** or a redesign in which the person wants a new look: read [a new look](references/new-look.md).
 
-- `inherits`: typeface, colors, distances, components and page frame, each with the file it comes from.
-- `new`: each part that nothing there can do, why, and which existing values it is made of.
-
-A new look is only for a new product, or a redesign in which the person wants a new look. Then `direction` describes it as
-[a new look](references/new-look.md) says: read that before you draw.
+Read the one that applies before you draw.
 
 ### Build it
 
@@ -56,8 +53,8 @@ A new look is only for a new product, or a redesign in which the person wants a 
 1. Take a screenshot of every state at the first width of the brief, and of the default and the hardest state at a narrow, a medium
    and a wide one, with `?bare`. Save them in `screenshots/` of the feature.
 2. Open every picture. Is the answer the first thing you see? How many of the things that people compare fit on the first screen of a
-   phone? Is anything cut off or lost in empty space? Does the wide one use its width? Next to the pictures of the existing screens:
-   the same app? Fix and take them again.
+   phone? Is anything cut off or lost in empty space? Does the wide one use its width? Do groups with a fixed order run in one
+   row or one column? Next to the pictures of the existing screens: the same app? Fix and take them again.
 
 An agent without a shell leaves pictures and `ux` commands to the main session.
 
@@ -73,7 +70,9 @@ An agent without a shell leaves pictures and `ux` commands to the main session.
   tokens, add those you use as `TOK` nodes, with the names and values of the code.
 
 Main session: `ux lint <feature>`. Then let two other agents review it, as step 5 describes: `ux-critique` with all screenshots, and
-`accessibility-design`. Record both, fix what they found, and ask: `ux request <feature> design`.
+`accessibility-design`. Record both. Fix each finding that means `fail`, then review again.
+[Review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says what a later review looks at and when to
+stop. After both pass, ask: `ux request <feature> design`.
 
 ## Done when
 
