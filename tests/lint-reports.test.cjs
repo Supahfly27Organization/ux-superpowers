@@ -127,6 +127,48 @@ test('a result of axe-core needs its version', (t) => {
   }), /"tool"/);
 });
 
+test('another tool may find a fault where axe-core has no rule, but gives no pass either', (t) => {
+  const { root, write } = setup(t);
+  const result = (status) => accessibility((report, get) => {
+    report.tool = { name: 'another checker', version: '2.0' };
+    Object.assign(get('1.3.4'), { status, method: 'automated' });
+  });
+  for (const status of ['fail', 'manual-needed']) {
+    write(`${FEATURE}/accessibility/1.json`, result(status));
+    assert.deepEqual(reportsOf(root), []);
+  }
+  assertError(t, 'accessibility/1.json', result('pass'), /1\.3\.4.*checks only a part/);
+  const byAxe = accessibility((report, get) => {
+    report.tool.name = '@axe-core/playwright';
+    Object.assign(get('1.3.4'), { status: 'fail', method: 'automated' });
+  });
+  assertError(t, 'accessibility/1.json', byAxe, /1\.3\.4.*axe-core has no rule/);
+});
+
+test('a design that was recorded as a pass while its report has a fail is a note', (t) => {
+  const { root, write, prove } = setup(t);
+  const file = `${FEATURE}/accessibility/1.json`;
+  const design = (status) => accessibility((report, get) => {
+    report.target = 'design';
+    get('1.4.3').status = status;
+  });
+  const record = (verdict) => prove('accessibility-design', { verdict, report: { path: file, sha256: 'sha256:x' } });
+  write(file, design('fail'));
+  assert.deepEqual(reportsOf(root), []);
+  record('fail');
+  assert.deepEqual(reportsOf(root), []);
+  record('pass');
+  const [note, ...others] = reportsOf(root);
+  assert.deepEqual([note.severity, note.file, others], ['note', file, []]);
+  assert.match(note.message, /1\.4\.3.*"pass"/);
+  write(file, design('manual-needed'));
+  assert.deepEqual(reportsOf(root), []);
+  // Only the last result counts.
+  write(file, design('fail'));
+  record('fail');
+  assert.deepEqual(reportsOf(root), []);
+});
+
 test('an unusable report is an error', (t) => {
   assertError(t, 'accessibility/1.json', accessibility((report, get) => { get('1.1.1').note = ''; }), /note/);
   assertError(t, 'accessibility/1.json', accessibility((report, get) => { get('1.1.1').status = 'incomplete'; }), /manual-needed/);

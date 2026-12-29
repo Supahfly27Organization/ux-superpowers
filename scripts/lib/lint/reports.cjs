@@ -4,8 +4,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { PROJECT, featureDir } = require('../artifacts.cjs');
 const { readRevision } = require('../design-store.cjs');
+const { latest } = require('../gates.cjs');
 const { toRel } = require('../paths.cjs');
 const { validate } = require('../schema.cjs');
+const { readFolder } = require('../support.cjs');
 const { CRITERIA, isCheckedByAxe } = require('../wcag.cjs');
 const accessibilitySchema = require('../../../schemas/accessibility-report.schema.json');
 const usabilitySchema = require('../../../schemas/usability.schema.json');
@@ -80,11 +82,13 @@ function judgeCriteria({ target, tool, looked, criteria }, context) {
   if (unknown.length) messages.push(`has ${some(unknown)}, which is no criterion of WCAG 2.2 at level A or AA: remove it`);
 
   const automated = criteria.filter(({ id, method }) => method === 'automated' && known.includes(id));
+  // The list says what axe-core can find. Another tool may have other rules.
+  const isAxe = !tool || /\baxe\b/i.test(tool.name);
   for (const { id, status } of automated) {
-    if (!isCheckedByAxe(id)) {
+    if (isAxe && !isCheckedByAxe(id)) {
       messages.push(`says that ${id} is "${status}" by automation, but axe-core has no rule for it. Check it yourself and write "manual"`);
     } else if (!AUTOMATED.includes(status)) {
-      messages.push(`says that ${id} is "${status}" by automation, but axe-core checks only a part of it. Check the rest yourself and `
+      messages.push(`says that ${id} is "${status}" by automation, but a tool checks only a part of it. Check the rest yourself and `
         + 'write "manual", or write "manual-needed"');
     }
   }
@@ -97,6 +101,20 @@ function judgeCriteria({ target, tool, looked, criteria }, context) {
       + 'no names, keyboard or real colors: write "manual-needed", and check them in the app');
   }
   return messages;
+}
+
+/** A note when the last result of the design is a pass, although its report says that a criterion is not met. */
+function comparePass({ root, slug, readText }) {
+  const records = readFolder(root, slug, 'evidence').map(({ data }) => data).filter(({ check }) => check === 'accessibility-design');
+  const { verdict, report } = records.length ? latest(records) : {};
+  if (verdict !== 'pass' || !report) return [];
+  const { data, message } = readReport({ file: report.path }, accessibilitySchema, { slug, readText });
+  const failed = message ? [] : data.criteria.filter(({ status }) => status === 'fail').map(({ id }) => id);
+  return failed.length ? [{
+    file: report.path, severity: 'note',
+    message: `says "fail" for ${some(failed)}, but accessibility-design was recorded as "pass" with it. Correct the design and check it again, `
+      + 'or let the reviewer correct the report',
+  }] : [];
 }
 
 /** Only the newest report of the design and the newest of the app count. The older ones stay as they were. */
@@ -114,7 +132,7 @@ function checkAccessibility(context) {
     newest.add(isTarget ? data.target : 'unknown');
     return (message ? [message] : judgeCriteria(data, context)).map((text) => ({ file: report.file, message: text }));
   });
-  return [...misnamed, ...found];
+  return [...misnamed, ...found, ...comparePass(context)];
 }
 
 // ---- Usability
@@ -153,7 +171,7 @@ function checkUsability(context) {
 /** Reports of reviews say what was really checked, by whom and how. */
 function check(context) {
   if (context.slug === PROJECT) return [];
-  return [...checkAccessibility(context), ...checkUsability(context)].map((problem) => ({ id: null, ...problem, severity: 'error' }));
+  return [...checkAccessibility(context), ...checkUsability(context)].map((problem) => ({ id: null, severity: 'error', ...problem }));
 }
 
 module.exports = { rule: 'reports', check };

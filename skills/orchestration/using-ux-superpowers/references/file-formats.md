@@ -677,7 +677,8 @@ refused without `--verdict`, and for a `pass` without a report while the feature
 as a bug fix, can pass with `--verdict` alone, when `ux-qa` checked it by its own steps with screenshots.
 
 A picture that a visual test compares with is part of the evidence: name each one that `ux-qa` compared with the prototype with `--source`.
-Without that there is no `pass`. If the picture changes later, `ux check` reports it until a reviewer has compared it again.
+Without that there is no `pass`. If the picture changes later, `ux check` gives an error until a reviewer has compared it again. A picture
+of a feature that was never verified is only a warning.
 
 Before you tell the person that a feature is verified, tell them the open findings, and critical and major ones left as they are.
 `ux status <feature>` lists both. An open `major` one stops the checkpoint only through the review that says `fail` because of it.
@@ -731,6 +732,7 @@ It is quiet when one uses the other, or names it in `reuses`.
 
 **Results of reviews** are checked by the rule `reports`. It is an error when the newest accessibility report of the design or of the app
 leaves out a criterion, calls one a `pass` that only a tool or a picture shows, or when a simulated usability result says that it is real.
+A `pass` of `accessibility-design` whose report has a criterion with `fail` is a note.
 
 Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from
 passing. The states are also a rule of `structure`, which does.
