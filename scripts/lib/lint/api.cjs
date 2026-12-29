@@ -147,7 +147,10 @@ const isCertainPassword = ([, , password, host]) => !LOCAL_HOST.test(host) && is
 /** Between two lines of a key, also when they are put together from texts. */
 const LINE_END = '(?:\\s|\\\\[nr]|[\'"`+,]){1,40}';
 
-/** What is a secret by its form alone. `isMeant` sorts out what only has the form. The group `key` in `form` is the secret itself, otherwise all of it. */
+/**
+ * What is a secret by its form alone. `isMeant` sorts out what only has the form.
+ * The secret itself is the group `key` of `form`, and without that group all of it.
+ */
 const CERTAIN = [
   // Only with its content: a form that asks for a key may name the first line.
   { what: 'a private key', form: new RegExp(`-----BEGIN (?:[A-Z]{2,12} ){0,2}PRIVATE KEY(?: BLOCK)?-----(?=${LINE_END}(?:[A-Z][\\w-]{2,12}: [^\\n\\\\]{1,80}${LINE_END}){0,4}(?<key>[A-Za-z0-9+/=]{40}))`, 'g') },

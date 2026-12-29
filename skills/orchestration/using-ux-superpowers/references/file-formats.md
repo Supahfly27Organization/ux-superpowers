@@ -516,9 +516,11 @@ code with the design. The CI check warns about a new UI file that no `PCMP` node
 Adding or changing a `contract` reopens the handoff. A new version of the file does not, so run `ux lint` after each one.
 
 `ux lint` also searches the files of the `PCMP` nodes for secrets. A private key, a known sort of token or a password in an address is an
-error. A text that only looks like one is a note, and so is a password for `localhost`, or one in an address that does not look generated. Everybody
-can read what the browser gets, so a secret belongs on the server. Not searched: names such as `Pay.test.tsx` or `Pay.stories.tsx`, and every
-file below a folder `test`, `tests`, `e2e`, `mock`, `mocks`, `fixture` or `fixtures`, also with `__` around it. Keep no code of the app there.
+error. A text that only looks like one is a note. So is a password in an address if it is for `localhost` or does not look generated.
+Everybody can read what the browser gets, so a secret belongs on the server.
+
+Not searched: names such as `Pay.test.tsx` or `Pay.stories.tsx`, and every file below a folder `test`, `tests`, `e2e`, `mock`, `mocks`,
+`fixture`, `fixtures`, `__tests__`, `__mocks__` or `__fixtures__`. Keep no code of the app there.
 
 By default an agent signs the handoff. Compare it with the approved design first:
 
