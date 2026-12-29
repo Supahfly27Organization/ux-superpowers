@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { quoteName } = require('../lib/design-names.cjs');
 const { changedSince, requestDesign } = require('../lib/design-request.cjs');
-const { FIDELITIES, readReturn, storeReturn } = require('../lib/design-return.cjs');
-const { readRequest, readRevision, requestDir, revisionsDir } = require('../lib/design-store.cjs');
+const { readReturn, storeReturn } = require('../lib/design-return.cjs');
+const { FIDELITIES, readRequest, readRevision, requestDir, revisionsDir } = require('../lib/design-store.cjs');
 const { MAX_TEXT_BYTES } = require('../lib/lint.cjs');
 const { pathKey, realPath, toRel, uxCommand } = require('../lib/paths.cjs');
 const { assertOneOf, bullets, misuse, readFeature } = require('../lib/support.cjs');
@@ -24,14 +24,20 @@ const count = (number, one, many = `${one}s`) => `${number} ${number === 1 ? one
 // ---- ux design request
 
 function request(root, slug) {
-  const { number, dir, isNew, isSigned, revisions, attachments, request: { artboards, screens, findings } } = requestDesign(root, slug);
-  const importCommand = uxCommand(`design import ${slug} <file or folder>`);
+  const { number, dir, isNew, isSigned, revisions, attachments, unsent, cut, previousFolder, request: asked } = requestDesign(root, slug);
+  const { artboards, screens, findings } = asked;
+  const importCommand = uxCommand(`design import ${slug} <file or folder> --request ${number}`);
   return [
     isNew ? `Wrote design request ${number}: ${dir}/` : `Design request ${number} still holds, nothing was written: ${dir}/`,
     `It asks for ${count(artboards.length, 'artboard')} of ${count(screens.length, 'screen')}${findings.length ? `, and to settle ${count(findings.length, 'finding')}` : ''}.`,
     ...(isSigned ? [] : ['The structure is not passed yet. What a person changes there can make the design useless: have it signed first.']),
     ...(revisions.length ? [`What came back so far: ${revisions.map((one) => `${dir}/revisions/${one}/`).join(', ')}`] : []),
     `Give out: ${dir}/prompt.md${attachments.length ? ` and ${dir}/attachments/` : ''}. The brief, the texts and the wireframes leave the project with it, so tell the person before.`,
+    ...cut.map((file) => `Give out as well: ${file}. It is too long for the page and is cut there`),
+    ...(previousFolder ? [`Give it to the same design as last time. If that is not possible, give out the files in ${previousFolder} as well`] : []),
+    ...(unsent.length ? [
+      `These fields are not in the request, because it does not know them: ${cleanText(unsent.slice(0, MAX_LISTED).join('; '), 1000)}. What a designer needs of them belongs in the title or the text`,
+    ] : []),
     `When the design is back: ${importCommand}`,
   ];
 }
@@ -39,15 +45,19 @@ function request(root, slug) {
 // ---- ux design import
 
 /** Everything that the names in a design say is printed as a quotation. */
+const WEAK = { end: 'found by the end of the name of the file', text: 'found only by a text', script: 'found only by a script' };
+
 function describeArtboards({ matched, missing, duplicate, unknown }, where) {
   const files = (names) => names.map((name) => quoteName(name)).join(' and ');
+  const describe = ({ name, files: from, fidelity, weak = [] }) => [`${name}, ${fidelity}: ${files(from)}`, ...weak.map((one) => WEAK[one])].join(', ');
+  const describeUnknown = ({ name, file, why }) => `${name === undefined ? '' : `${quoteName(name)} in `}${quoteName(file)}${why ? `: ${cleanText(why)}` : ''}`;
   return [
     `matched (${matched.length}): the names fit. Whether an artboard shows what it should, a review has to say`,
-    ...list(matched.map(({ name, files: from, fidelity }) => `${name}, ${fidelity}: ${files(from)}`), where),
+    ...list(matched.map(describe), where),
     `missing (${missing.length})`, ...list(missing, where),
-    `duplicate (${duplicate.length})`, ...list(duplicate.map(({ name, files: from }) => `${name}: ${files([...new Set(from)])}`), where),
+    `duplicate (${duplicate.length})`, ...list(duplicate.map(describe), where),
     `unknown (${unknown.length})`,
-    ...list(unknown.map(({ name, file }) => (name === undefined ? quoteName(file) : `${quoteName(name)} in ${quoteName(file)}`)), where),
+    ...list(unknown.map(describeUnknown), where),
   ];
 }
 
@@ -55,10 +65,22 @@ function describeFidelity({ fidelity, open, artboards: { matched, duplicate } })
   const found = [...matched, ...duplicate];
   const pictures = found.filter((one) => one.fidelity === 'image').map(({ name }) => name);
   if (!open.length) return [`Fidelity: ${fidelity}`];
+  if (!found.length) return [`Fidelity: ${fidelity}. No artboard was matched, so the checks of tokens, semantics and interaction stay open`];
   const isMixed = pictures.length > 0 && pictures.length < found.length;
   return [
     `Fidelity: ${fidelity}. A picture proves nothing about tokens, semantics and interaction, so those checks stay open${isMixed
-      ? `. These came only as a picture: ${pictures.slice(0, MAX_LISTED).join(', ')}` : ''}`,
+      ? `. These came only as a picture, or as one with a few words: ${pictures.slice(0, MAX_LISTED).join(', ')}` : ''}`,
+  ];
+}
+
+/** Files that got another name, because a tool would read or run them under their own. */
+function describeRenamed({ files, renamed = [] }, where) {
+  const found = files.filter(({ original }) => original !== undefined);
+  if (!found.length) return [];
+  return [
+    `stored under another name (${found.length}), because tools in a project read or run such files by themselves`,
+    ...list(found.map(({ path: file, original }) => `${quoteName(original)} is ${quoteName(file)}`), where),
+    ...(renamed.length ? [`A page loads some of them, so it may look different here: ${renamed.slice(0, MAX_LISTED).map((name) => quoteName(name)).join(', ')}`] : []),
   ];
 }
 
@@ -100,7 +122,7 @@ function takeIn(root, cwd, slug, source, options) {
   }
   const place = path.resolve(cwd, source);
   assertElsewhere(root, place, requestDir(root, slug, asked.number));
-  const { number, data, isNew, damaged } = storeReturn(root, slug, asked, readReturn(place), { fidelity: options.fidelity, link });
+  const { number, data, isNew, damaged, isCorrected } = storeReturn(root, slug, asked, readReturn(place), { fidelity: options.fidelity, link });
   const dir = `${toRel(root, revisionsDir(root, slug, asked.number))}/${number}`;
   const where = `${dir}/revision.json`;
   const changed = changedSince(root, slug, asked.data);
@@ -113,7 +135,9 @@ function takeIn(root, cwd, slug, source, options) {
     ...damaged.map((one) => `Revision ${one.number} was changed after it was stored: ${one.problems[0]}. Restore it with git`),
     ...describeArtboards(data.artboards, where),
     ...describeFidelity(data),
-    ...(options.fidelity && !isNew && options.fidelity !== data.fidelity ? ['The fidelity is the one that was recorded with these files'] : []),
+    ...(isCorrected ? [`Corrected: nothing in revision ${number} counts for more than ${options.fidelity} any more`] : []),
+    ...(options.fidelity && !isNew && !isCorrected && options.fidelity !== data.fidelity ? ['The fidelity is the one that was recorded with these files. Only a lower one can be recorded later'] : []),
+    ...describeRenamed(data, where),
     ...describeGaps(data),
     ...(large.length ? [`These are too large for ux lint, which reads up to ${MAX_TEXT_BYTES / 1024 / 1024} MiB: ${large.map((name) => quoteName(name)).join(', ')}`] : []),
     ...(changed.length ? [`These changed since the request, so the design can be out of date: ${cleanText(changed.slice(0, MAX_LISTED).join(', '), 1000)}`] : []),

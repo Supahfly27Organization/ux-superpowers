@@ -4,8 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { featureDir, loadFeature, resolveProjectFile } = require('./artifacts.cjs');
 const { deriveFeature } = require('./derive.cjs');
-const { renderPrompt } = require('./design-prompt.cjs');
-const { addNumbered, readRequest, requestsDir, revisionNumbers } = require('./design-store.cjs');
+const { cutDocuments, renderPrompt } = require('./design-prompt.cjs');
+const { addNumbered, readRequest, readRevision, requestsDir, revisionNumbers, revisionsDir } = require('./design-store.cjs');
 const { isSettled, openCriticalFindings, openOtherFindings } = require('./gates.cjs');
 const { canonicalJson } = require('./hash.cjs');
 const { toRel, uxCommand } = require('./paths.cjs');
@@ -20,13 +20,31 @@ const WINDOWS = [
 ];
 /** What the designer needs to know before the screens. Research stays here: it can hold what single people said. */
 const DOCUMENTS = ['personality', 'brief', 'blueprint'];
-/** Fields that nobody signs, and links between the files that say nothing outside the project. */
-const LEFT_OUT = ['deps', 'notes', 'rationale', 'comment', 'files'];
+/** What a designer gets of each item. A field that is not here can hold anything, such as the name of a person from an interview. */
+const FIELDS = {
+  REQ: ['text', 'priority'], US: ['text', 'priority'], NAV: ['items', 'on', 'place', 'search'], FLOW: ['steps'],
+  TOK: ['name', '$type', '$value', 'value', '$description', 'description', 'pairs'], CMP: ['variants', 'states', 'rules'],
+};
+/** The same for the objects in a list. */
+const PARTS = { items: ['label', 'target', 'roles', 'group'], steps: ['id', 'kind', 'text', 'screen', 'next'], pairs: ['on', 'use'] };
+const BEHAVIOR = ['focus', 'keyboard', 'feedback', 'undo', 'responsive'];
+/** Fields that say nothing outside the project. Nobody has to hear that they stay there. */
+const INTERNAL = ['id', 'kind', 'title', 'deps', 'notes', 'rationale', 'comment', 'files', 'outOfScope'];
 /** A finding about these alone is about the code. */
 const CODE_KINDS = ['AC', 'PCMP', 'API'];
 const MAX_ATTACHMENT = 5 * 1024 * 1024;
 
-const contentOf = ({ data }) => Object.fromEntries(Object.entries(data).filter(([name]) => !LEFT_OUT.includes(name)));
+const pick = (value, names) => (isObject(value) ? Object.fromEntries(Object.entries(value).filter(([name]) => names.includes(name))) : value);
+function contentOf({ kind, data }) {
+  const read = (name, value) => (PARTS[name] && Array.isArray(value) ? value.map((part) => pick(part, PARTS[name])) : value);
+  const fields = Object.entries(pick(data, FIELDS[kind])).map(([name, value]) => [name, read(name, value)]);
+  return { id: data.id, kind: data.kind, title: data.title, ...Object.fromEntries(fields) };
+}
+/** The fields of an item that the request does not carry, as "ID: names", or nothing. */
+function describeUnsent({ id, kind, data }) {
+  const names = Object.keys(data).filter((name) => FIELDS[kind] && !FIELDS[kind].includes(name) && !INTERNAL.includes(name));
+  return names.length ? [`${id}: ${names.join(', ')}`] : [];
+}
 
 // ---- Artboards
 
@@ -65,7 +83,7 @@ function readScreen(root, slug, screen, { ofKind, attach }) {
   const mine = (kind) => ofKind(kind).filter(({ deps }) => deps.includes(screen.id));
   const { title, states, behavior } = screen.data;
   return {
-    id: screen.id, title, states, ...(isObject(behavior) && { behavior }),
+    id: screen.id, title, states, ...(isObject(behavior) && { behavior: pick(behavior, BEHAVIOR) }),
     copy: mine('COPY').flatMap(({ data }) => Object.entries(data.strings).map(([key, string]) => ({ key, ...string }))),
     directions: mine('PROTO').flatMap(({ data }) => data.direction ?? []),
     wireframes: mine('WIRE').map(({ id, data }) => {
@@ -105,7 +123,7 @@ function requireScreens(slug, nodes) {
   return screens;
 }
 
-/** The request as the files stand now, and the bytes of its attachments by name. */
+/** The request as the files stand now, the bytes of its attachments by name, and the fields that it does not carry. */
 function buildRequest(root, slug) {
   const { feature, nodes, invalid, duplicates } = loadFeature(root, slug);
   const problems = [...invalid.map(({ file, message }) => `${file}: ${message}`), ...[...duplicates.keys()].map((id) => `${id} is defined more than once`)];
@@ -129,7 +147,8 @@ function buildRequest(root, slug) {
   const isLeftOut = ({ data }) => data.outOfScope === true;
   const documents = DOCUMENTS.flatMap((kind) => ofKind('DOC').filter(({ data }) => data.kind === kind)).flatMap((document) => {
     const bytes = readInside(root, document.file);
-    return bytes ? [{ id: document.id, kind: document.data.kind, text: bytes.toString('utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n') }] : [];
+    const text = bytes?.toString('utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n');
+    return bytes ? [{ id: document.id, kind: document.data.kind, path: document.file, text }] : [];
   });
   const read = screens.map((screen) => readScreen(root, slug, screen, { ofKind, attach }));
   const used = [
@@ -146,7 +165,7 @@ function buildRequest(root, slug) {
     artboards: read.flatMap(artboardsOf), findings: [],
     basis: Object.fromEntries(used.map(({ id, own }) => [id, own])),
   };
-  return { request, attachments };
+  return { request, attachments, unsent: used.flatMap(describeUnsent) };
 }
 
 // ---- Writing it
@@ -165,15 +184,17 @@ function latestRevision(root, slug, number) {
 
 /**
  * Writes a new request, or finds that the latest one still says what the files say. Gives {number, dir, isNew, request,
- * attachments, isSigned}.
+ * attachments, isSigned, revisions, unsent, cut: the documents that do not fit on the page, previousFolder}.
  */
 function requestDesign(root, slug) {
-  const { request, attachments } = buildRequest(root, slug);
+  const { request, attachments, unsent } = buildRequest(root, slug);
   const latest = readRequest(root, slug);
   const previous = latest && latestRevision(root, slug, latest.number);
   if (previous) request.findings = designFindings(root, slug);
   const { structure } = deriveFeature(root, slug).checkpoints;
+  const folderOf = ({ request: number, revision }) => `${toRel(root, revisionsDir(root, slug, number))}/${revision}`;
   const result = (number, isNew, data) => ({
+    unsent, cut: cutDocuments(data).map(({ path: file }) => file), previousFolder: data.previous ? `${folderOf(data.previous)}/files/` : null,
     number, isNew, request: data, dir: `${toRel(root, requestsDir(root, slug))}/${number}`, attachments: [...attachments.keys()].sort(),
     isSigned: !structure || isSettled(structure), revisions: revisionNumbers(root, slug, number),
   });
@@ -183,9 +204,11 @@ function requestDesign(root, slug) {
   }
   if (previous) request.previous = previous;
   const changed = latest ? Object.keys(request.basis).filter((id) => latest.data.basis[id] !== request.basis[id]) : [];
+  const previousFiles = previous
+    ? readRevision(root, slug, previous.request, previous.revision).data.files.map((file) => ({ ...file, path: `${folderOf(previous)}/${file.path}` })) : [];
   const number = addNumbered(root, requestsDir(root, slug), (folder, next) => {
     fs.writeFileSync(path.join(folder, 'request.json'), `${JSON.stringify(request, null, 2)}\n`);
-    fs.writeFileSync(path.join(folder, 'prompt.md'), renderPrompt(request, { number: next, changed }));
+    fs.writeFileSync(path.join(folder, 'prompt.md'), renderPrompt(request, { number: next, changed, previousFiles }));
     for (const [name, bytes] of attachments) {
       const file = path.join(folder, name);
       fs.mkdirSync(path.dirname(file), { recursive: true });

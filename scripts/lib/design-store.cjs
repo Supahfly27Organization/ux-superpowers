@@ -4,17 +4,18 @@ const { randomBytes } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { featureDir, hashProjectFile, resolveProjectFile } = require('./artifacts.cjs');
-const { explainName } = require('./design-names.cjs');
+const { explainName, quoteName } = require('./design-names.cjs');
 const { ensureLocal } = require('./events.cjs');
 const { layout, realPath, toRel } = require('./paths.cjs');
-const { rename } = require('./records.cjs');
+const { rename, writeWhole } = require('./records.cjs');
 const { validate } = require('./schema.cjs');
-const { misuse } = require('./support.cjs');
+const { misuse, now } = require('./support.cjs');
+const correctionSchema = require('../../schemas/design-correction.schema.json');
 const requestSchema = require('../../schemas/design-request.schema.json');
 const revisionSchema = require('../../schemas/design-revision.schema.json');
 
 // Where requests for a design and what comes back are kept: design-requests/<n>/revisions/<n> in the folder of the feature. Both
-// are written once, as a whole folder, and never changed.
+// are written once, as a whole folder, and never changed. Only a correction can be added to a revision.
 
 const DAY_MS = 86_400_000;
 const UNFINISHED_NAME = /^[0-9a-f]{12}$/;
@@ -111,14 +112,49 @@ function readRequest(root, slug, number = numbersIn(requestsDir(root, slug)).at(
 /** The numbers of the revisions of a request. */
 const revisionNumbers = (root, slug, request) => numbersIn(revisionsDir(root, slug, request));
 
+// ---- Fidelity
+
+/** From the best to the one that proves least. */
+const FIDELITIES = ['source', 'html', 'image'];
+/** What nobody can check in a picture. */
+const CHECKS = ['tokens', 'semantics', 'interaction'];
+
+/** A revision that proves no more than `fidelity`. */
+function lowerFidelity(data, fidelity) {
+  const lower = (one) => (FIDELITIES.indexOf(fidelity) > FIDELITIES.indexOf(one) ? fidelity : one);
+  const [matched, duplicate] = [data.artboards.matched, data.artboards.duplicate].map((list) => list.map((one) => ({ ...one, fidelity: lower(one.fidelity) })));
+  return { ...data, fidelity: lower(data.fidelity), open: fidelity === 'image' ? CHECKS : data.open, artboards: { ...data.artboards, matched, duplicate } };
+}
+
+const correctionFile = (root, slug, request, number, fidelity) =>
+  path.join(revisionsDir(root, slug, request), String(number), 'corrections', `${fidelity}.json`);
+
+/** Records that the files of a revision prove less than was said of them. It is one file for each fidelity, and nothing raises it again. */
+function correctRevision(root, slug, request, number, fidelity) {
+  const file = correctionFile(root, slug, request, number, fidelity);
+  assertInside(root, path.dirname(file));
+  if (fs.existsSync(file)) return;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  writeWhole(file, `${JSON.stringify({ schema: 'ux/design-correction@1', at: now(), fidelity }, null, 2)}\n`);
+}
+
+/** The lowest fidelity that a correction gives to a revision, or null. */
+function readCorrection(root, slug, request, number) {
+  const files = FIDELITIES.toReversed().map((fidelity) => correctionFile(root, slug, request, number, fidelity));
+  const file = files.find((one) => fs.existsSync(one));
+  return file ? readJson(root, file, correctionSchema).fidelity : null;
+}
+
 /**
  * A stored revision as {data, paths, problems}. `paths` are its files from the root of the project, as a PROTO node lists them,
- * and `problems` says which of them are not any more what came back.
+ * and `problems` says which of them are not any more what came back. A correction is part of the data.
  */
 function readRevision(root, slug, request, number) {
   const dir = path.join(revisionsDir(root, slug, request), String(number));
   assertInside(root, dir);
-  const data = readJson(root, path.join(dir, 'revision.json'), revisionSchema);
+  const written = readJson(root, path.join(dir, 'revision.json'), revisionSchema);
+  const corrected = readCorrection(root, slug, request, number);
+  const data = corrected ? lowerFidelity(written, corrected) : written;
   const problems = [];
   const paths = [];
   for (const { path: name, sha256 } of data.files) {
@@ -126,11 +162,13 @@ function readRevision(root, slug, request, number) {
     const rel = `${toRel(root, dir)}/${name}`;
     const found = reason ? null : hashProjectFile(root, rel);
     if (reason) problems.push(reason);
-    else if (!found) problems.push(`${rel} is gone or cannot be read`);
-    else if (found !== sha256) problems.push(`${rel} was changed after it was stored`);
+    else if (!found) problems.push(`${quoteName(rel, 400)} is gone or cannot be read`);
+    else if (found !== sha256) problems.push(`${quoteName(rel, 400)} was changed after it was stored`);
     if (!reason) paths.push(rel);
   }
   return { data, paths, problems };
 }
 
-module.exports = { addNumbered, readRequest, readRevision, requestDir, requestsDir, revisionNumbers, revisionsDir };
+module.exports = {
+  CHECKS, FIDELITIES, addNumbered, correctRevision, lowerFidelity, readRequest, readRevision, requestDir, requestsDir, revisionNumbers, revisionsDir,
+};

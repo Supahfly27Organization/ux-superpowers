@@ -23,7 +23,11 @@
         "type": "object",
         "required": ["path", "sha256"],
         "additionalProperties": false,
-        "properties": { "path": { "type": "string", "pattern": "^files/." }, "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+        "properties": {
+          "path": { "type": "string", "pattern": "^files/." },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "original": { "description": "The name that the file came with. Tools in a project would read or run it under that name.", "type": "string" }
+        }
       }
     },
     "artboards": {
@@ -38,7 +42,8 @@
             "properties": {
               "name": { "type": "string" },
               "files": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-              "fidelity": { "enum": ["source", "html", "image"] }
+              "fidelity": { "enum": ["source", "html", "image"] },
+              "weak": { "type": "array", "items": { "enum": ["end", "text", "script"] } }
             }
           }
         },
@@ -51,18 +56,20 @@
             "properties": {
               "name": { "type": "string" },
               "files": { "type": "array", "minItems": 1, "items": { "type": "string" } },
-              "fidelity": { "enum": ["source", "html", "image"] }
+              "fidelity": { "enum": ["source", "html", "image"] },
+              "weak": { "type": "array", "items": { "enum": ["end", "text", "script"] } }
             }
           }
         },
         "unknown": {
           "type": "array",
-          "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "name": { "type": "string" } } }
+          "items": { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" }, "name": { "type": "string" }, "why": { "type": "string" } } }
         }
       }
     },
     "outside": { "description": "Places on the network that the pages load from.", "type": "array", "items": { "type": "string" } },
     "absent": { "description": "Files that the pages name and that did not come with them.", "type": "array", "items": { "type": "string" } },
+    "renamed": { "description": "Files that the pages load and that are stored under another name.", "type": "array", "items": { "type": "string" } },
     "leftOut": { "description": "Files that are no part of a design and were not stored.", "type": "array", "items": { "type": "string" } }
   }
 }

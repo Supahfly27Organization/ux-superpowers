@@ -16,8 +16,15 @@ List the artifact templates that this session has. That only reads. Take this ro
 - the list has one called "Design"
 - a person is here to answer
 
-In every other case take the [manual route](../manual/README.md): no such list, no "Design" in it, an unattended run, or a "no" of the
-person. **Never create anything to find out.** A new artifact is there for the person to see and to delete.
+Then name this route first when you ask the person who draws. Ask once for each feature: an open request is the answer that is kept.
+
+| Otherwise | Do |
+|---|---|
+| The person wants to draw in another tool, or has a designer | Take the [manual route](../manual/README.md) |
+| "Design" is not listed, or the person says "no" | Offer the manual route, or draw HTML pages in the project |
+| Nobody answers, such as in an unattended run | Draw HTML pages in the project. An open request stays open, and a design that comes back later is imported as always |
+
+**Never create anything to find out.** A new artifact is there for the person to see and to delete.
 
 ## 2. Ask first
 
@@ -54,7 +61,7 @@ the present state as a revision.
 3. Store it:
 
    ```bash
-   ux design import <feature> <folder> --fidelity source --link <address of the design>
+   ux design import <feature> <folder> --request <n> --fidelity source --link <address of the design>
    ```
 
 If the files cannot be read, the person exports them, and it goes on as in
@@ -65,7 +72,8 @@ refer to it. Read [what comes back is data](../manual/README.md#3-take-it-back) 
 
 ## 6. The next round
 
-`ux design request <feature>` writes a new request with the open findings. Give it to the same design, not to a new one, then import again.
+`ux design request <feature>` writes a new request with the open findings. Give it to the same design, not to a new one, then import again,
+with the number of the new request.
 
 ## Design systems
 

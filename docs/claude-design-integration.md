@@ -18,7 +18,7 @@ at any time. What Claude does is described in [providers/claude-design](../provi
 | 1. Find out if it is there | Native | The skill lists the artifact templates and looks for "Design". It creates nothing | "To see which ones your session has, ask Claude to list the artifact templates available to you" [A] |
 | 2. Design system | Native, typed by the person | Not started by the plugin. The prompt carries tokens and components | `/design-sync` publishes a React design system. Local session, Claude Code 2.1.334 or later, or 2.1.329 with feature flags [A, C]. In beta, off by default on Enterprise [D] |
 | 3. Structured brief | Native in the plugin | `ux design request` writes `prompt.md` and `request.json` | A prompt has a goal, a layout, content and an audience [S]. No fixed form is described |
-| 4. Ask for a design | Native. Manual without the template or without a person | Claude creates it from `prompt.md` after a "yes", or a person hands `prompt.md` over | From a conversation, from the Artifacts tab, or with `/design` in Claude Code 2.1.265 or later [S, C] |
+| 4. Ask for a design | Native. Manual without the template | Claude creates it from `prompt.md` after a "yes", or a person hands `prompt.md` over | From a conversation, from the Artifacts tab, or with `/design` in Claude Code 2.1.265 or later [S, C] |
 | 5. Import and export | Import: native by link. Export: manual | `ux design import` stores the files, whichever way they came | "Claude Code can save the page's full source to a local file" [A], said of artifacts in general. Export as HTML, PDF, PNG or ZIP is under Share, for a person [S, E] |
 | 6. Revisions | Manual | `revisions/<n>/` with a SHA-256 for each file | "Claude Design doesn't have version history yet" [S] |
 | 7. Feedback of a review | Native for comments. Manual otherwise | Findings are kept by `ux finding` and go into the next request | Claude can read comments by the address, and reply to those sent to it. Claude Code 2.1.221 or later [A] |
@@ -38,8 +38,22 @@ The standalone site and its own server for tools closed on December 14, 2026
 ## When it is not there
 
 From Claude Code, artifacts need a paid plan and a session signed in with `/login`, on Anthropic's own service. They are off by default with `claude -p`,
-in the Agent SDK and in GitHub Actions, and an organization can turn them off [A]. In all these cases the route is manual. The plugin
-does not try to work it out from versions and settings: what the session lists is what counts.
+in the Agent SDK and in GitHub Actions, and an organization can turn them off [A]. In all these cases a person can take the
+[manual route](../providers/manual/README.md). The plugin does not try to work it out from versions and settings: what the session lists is what
+counts.
+
+## Who draws
+
+The question is asked once for each feature. An open request is the answer that is kept.
+
+| Answer | Who draws |
+|---|---|
+| Claude Design. Named first when the session lists "Design" | Claude, in the account of the person, after a "yes" |
+| Another tool, or a designer | The person, with `prompt.md` |
+| No answer, or nobody is there | Claude, as HTML pages in the project. Nothing waits for a person |
+
+If pages were drawn in the project while a request is open, the request stays open. A design that comes back later is imported as a
+revision, as always.
 
 ## What was tried
 
@@ -51,7 +65,8 @@ does not try to work it out from versions and settings: what the session lists i
 
 Until the last one is done, these are assumptions: that artboards keep the names from the prompt, that the names are in the file names or in
 the pages of an export, and that Claude can read all files through the link. If a name is lost, `ux design import` says `missing` or
-`unknown`. It never guesses.
+`unknown`. A match that rests on less than the whole name is printed with what it rests on: the end of a file name, a text in a page, or a
+string in a script. A name proves nothing about what is drawn, so somebody has to look at each match.
 
 ## What the import promises
 
@@ -60,10 +75,19 @@ the pages of an export, and that Claude can read all files through the link. If 
 - A design that changes while it is read, a packed file and an empty page are refused. An import that is stopped in the middle leaves no
   revision.
 - At most 1,000 files, 25 MiB for each and 100 MiB together, because every clone of the project carries them.
-- Names and texts are compared with the names that were asked for, and otherwise only shown. No file is run, and no record of the workflow
-  changes.
+- Names and texts are compared with the names that were asked for, and otherwise only shown. The import runs no file, and no record of the
+  workflow changes.
+- **Tools in the project do not pick up what came back.** A file that they would read or run because of its name is stored with `.txt`
+  added, and a dot at the start of a name gets `_` before it. `revision.json` keeps the first name as `original`, and the output lists each
+  one. These are: Markdown, names and folders that start with a dot, tests and stories, settings such as `*.config.*`, type declarations,
+  manifests such as `package.json`, and lockfiles. A page that loads one of them may look different.
+- A page that only shows pictures counts as pictures. When nothing was matched, or a picture is unknown, tokens, semantics and interaction
+  stay open. A claim that was too high can be lowered later with `--fidelity`, and never raised.
 - **Not promised:** that a page is harmless. An imported page can hold scripts, and they run when somebody opens it in a browser. The
-  import names what a page loads from the network. It does not look at what its scripts do.
+  import names what a page loads from the network. It does not look at what its scripts do. Leave `docs/ux-superpowers/` out of a website that
+  is built from `docs/`: such a page would run there under your own address.
+- **Not promised:** that no tool ever reads a file. Pages, styles and other scripts keep their names, so that a page can be opened. A type check
+  that covers the whole project also reads `.ts` and `.tsx` files of a design. Leave the folder out of it.
 
 The hash is the one that approvals use: line ends and spaces at the end of a line do not count in a text. That is why it can differ from the
 output of `sha256sum`.

@@ -188,3 +188,69 @@ test('wrong use of ux design says how to use it', (t) => {
   assert.match(ux(f.root, 'design', 'request', 'checkout', '--fidelity', 'html').out, /--fidelity belongs to ux design import/);
   assert.match(ux(f.root, 'design', 'request', '../x').out, /no feature/);
 });
+
+test('without a text of its own, the words of the states and wireframes count', (t) => {
+  const f = setup(t);
+  f.request();
+  assert.match(f.prompt(), /Use the words of the states and wireframes below as they stand/);
+  assert.doesNotMatch(f.prompt(), /in the tone of the brief/);
+});
+
+test('decided words reach the designer without a change', (t) => {
+  const f = setup(t);
+  const texts = { a: 'First line\nSecond line', b: 'می\u200cخواهم', c: '24\u00a0EUR', d: '👩\u200d🚀 two  spaces' };
+  f.addNodes('design.json', [makeNode('COPY-pay-aaaa', ['SCR-pay-aaaa'], { strings: { ...Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, { text }])), plain: { text: 'Pay now' } } })]);
+  f.request();
+  const written = f.prompt().split('\n').filter((line) => /^- [abcd]: /.test(line));
+  assert.deepEqual(written.map((line) => JSON.parse(/"(?:[^"\\]|\\.)*"/.exec(line)[0])), Object.values(texts));
+  assert.ok(written.every((line) => /^[\x20-\x7e\p{L}\p{Emoji}`]*$/u.test(line)), 'every special character can be seen');
+  assert.match(f.prompt(), /- plain: `Pay now`/);
+  assert.match(f.prompt(), /JSON/);
+});
+
+test('the prompt after a revision names the files that belong to it', (t) => {
+  const f = setup(t);
+  f.request();
+  f.write('back/SCR-pay-aaaa--default--narrow.html', '<h1>Pay</h1>');
+  ux(f.root, 'design', 'import', 'checkout', 'back');
+  f.find({ severity: 'major', evidence: 'Half empty' });
+  const { out } = f.request();
+  const place = `${f.folder(1)}/revisions/1/files/`;
+  assert.ok(f.prompt(2).includes(place) && out.includes(place), out);
+  assert.match(f.prompt(2), /same design/);
+  assert.doesNotMatch(f.prompt(2), /This page is complete/);
+  assert.match(f.prompt(1), /This page is complete/);
+});
+
+test('fields that a request does not know stay in the project', (t) => {
+  const f = setup(t);
+  f.editNode('requirements.json', 'REQ-pay-aaaa', { source: 'Interview with a buyer', text: 'Pay at once' });
+  f.editNode('design.json', 'CMP-payform-aaaa', { variants: [{ name: 'ready' }], heardFrom: 'Interview with a buyer' });
+  f.editNode('design.json', 'PROTO-pay-aaaa', { direction: { new: 'A ticket stub' }, source: 'Interview with a buyer' });
+  const { out } = f.request();
+  assert.doesNotMatch(f.prompt() + f.read(`${f.folder()}/request.json`), /Interview/);
+  assert.match(f.prompt(), /Pay at once[^]*ready/);
+  assert.match(out, /not in the request[^\n]*REQ-pay-aaaa: source/i);
+});
+
+test('a document that is cut is named on the page and in the output', (t) => {
+  const f = setup(t);
+  f.write(`${f.dir}/brief.md`, `# Brief\n\n${'word '.repeat(9000)}\nTHE LAST RULE`);
+  const { out } = f.request();
+  assert.doesNotMatch(f.prompt(), /This page is complete/);
+  assert.match(f.prompt(), /brief\.md[^\n]*too long/);
+  assert.match(out, /brief\.md[^\n]*too long/);
+});
+
+test('a token without a value is a wish', (t) => {
+  const f = setup(t);
+  f.editNode('tokens.json', 'TOK-color-aaaa', { name: '--ink', title: 'A dark ink' }, 'project');
+  f.request();
+  assert.match(f.prompt(), /`--ink`: still open, choose a value\. What is wished: A dark ink/);
+  assert.doesNotMatch(f.prompt(), /Use these values/);
+});
+
+test('the command for the way back names the request', (t) => {
+  const f = setup(t);
+  assert.match(f.request().out, /design import checkout <file or folder> --request 1/);
+});
