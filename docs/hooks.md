@@ -21,7 +21,7 @@ exceptions: the hint on a prompt, and the answer to a typed approval.
 | `UserPromptSubmit` | On every prompt, in every folder | No | Nothing |
 | `UserPromptExpansion` | When someone types `/ux-superpowers:approve` or `/ux-superpowers:reject` | No | The decision and one line in the log. It also marks the code as used and removes the request |
 | `PreToolUse` | Before Claude edits a file or runs a shell command | **Yes** | Notes about the session |
-| `PostToolUse` | After Claude edited a file | No, the edit is done | The log of edits, notes about the session |
+| `PostToolUse` | After Claude edited a file | No, the edit is done | The log of edits, notes about the session and the file |
 | `SubagentStart` | When Claude starts a subagent | No | One line in the log |
 | `SubagentStop` | When a reviewer of this plugin ends | The reviewer has to go on, once | Notes about the session |
 | `PreCompact` | Before the context is compacted | No | Nothing |
@@ -37,6 +37,11 @@ requests are gone, and later reviews count as `unverified`, because nobody knows
 
 Gives Claude a short overview: features in progress, open critical findings, approval requests that wait for you, files that
 cannot be read, and the next command. It has at most 2,000 characters and is the same in every mode.
+
+With the module `frontend`, one line of at most 500 characters names the framework of each client, with the installed versions of the
+framework, React and Vite. The hook only reads `package.json` files, the nearest folders first. It ends after 0.3 seconds or 5,000
+folders, and then the line says that a client may be missing. `ux stack` searches up to 30 seconds and 100,000 folders. Without a
+client there is no line.
 
 ### UserPromptSubmit
 
@@ -105,7 +110,17 @@ Claude gets the reason.
 
 Writes down which agent changed which file and which items in it. `ux evidence` uses this to tell whether a reviewer also
 wrote the work. When an edit makes a check result out of date, Claude gets a note, also in `off`. When no component of the
-feature lists the file, the note gives the `ux evidence` command that names it, because `ux status` can miss that.
+feature lists the file, the note gives the `ux evidence` command that names it, because `ux status` can miss that. The note comes once
+per session for each result, and once per project for the same content of the file.
+
+When a component (`PCMP`) lists the file, Claude also gets the errors that `ux lint` finds in it, at most three with their lines, and how
+many more there are:
+
+- It comes once for each content of the file, whoever edits it, in all sessions together. A new content with the same error gets a new note.
+- Doubtful results, the notes of `ux lint`, are left out. So a component that only a bug fix lists has no errors about colors, and
+  the note never asks for a design.
+- With the mode `off` there are no errors.
+- When many features list the same file, the hook starts on no further one after 2 seconds. `ux lint <feature>` always checks everything.
 
 ### SubagentStart
 
@@ -181,6 +196,11 @@ Claude waits for each hook. Measured on one Windows computer:
 These are medians, of 5 to 10 calls in the first column and 9 in the second. Single calls took up to 0.3 seconds in the first
 and up to 1.7 seconds in the second. The largest project had 50 features. For the rows about UI files and `Stop`, all of them
 listed the same file, which is a worst case.
+
+The line about the clients and the errors in a component came later. Measured against the version before them, both in turns: a
+session start took as long as before in a small project and 0.3 seconds longer in one with 12,000 folders. An edit of a component
+of 300 lines took 0.06 to 0.1 seconds longer, also in a feature with 200 components, and 1.1 seconds longer when 50 features list the
+file.
 
 About 40 ms of each call is the start of Node.js. Where there is no project, a hook takes about 50 to 65 ms.
 

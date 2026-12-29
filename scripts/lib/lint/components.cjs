@@ -203,4 +203,4 @@ function check(context) {
   return [...(isStrict ? contractProblems(components) : []), ...inCode];
 }
 
-module.exports = { rule: 'components', check };
+module.exports = { rule: 'components', check, afterEdit: true };

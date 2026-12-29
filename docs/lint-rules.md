@@ -1,7 +1,8 @@
 # Rules for `ux lint`
 
 Each `.cjs` file in `scripts/lib/lint/` is one rule and is found by itself. It exports `rule`, its name, and `check(context)`,
-which returns a list of problems. It writes nothing, starts nothing and does not change the context.
+which returns a list of problems. It writes, starts and changes nothing. With `afterEdit: true` it also runs after each edit of a
+component, with only the `PCMP` nodes that list the file. Keep it quick.
 
 ## A problem
 
@@ -13,7 +14,7 @@ which returns a list of problems. It writes nothing, starts nothing and does not
 | `message` | What is wrong and what to do |
 | `severity` | `error` or `note`. Only errors give exit code 1 and appear in `ux request` |
 
-Lint adds the name of the rule. A problem in another form and a rule that throws become errors of the rule.
+Lint adds the name of the rule. Another form, or a rule that throws, is an error of the rule.
 
 ## The context
 
@@ -57,9 +58,9 @@ Leave that one to `ux status`, also in a rule that follows the chain of nodes.
 
 ## Tests
 
-A new rule changes no result of another rule's tests, so look only at the problems of your own.
+Look only at the problems of your own rule.
 `tests/helpers.cjs` has `makeFeature`, a complete feature with `addNodes` and `editNode`, and `makeNode`. `examples/checkout` stays
-without errors: if your rule finds one there, extend the example.
+without errors: extend it if needed.
 
 ## Example
 

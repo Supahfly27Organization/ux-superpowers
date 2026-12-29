@@ -4,12 +4,17 @@ const { shownCheckpoints } = require('../lib/gates.cjs');
 const { openIssues } = require('../lib/mapping.cjs');
 const { uxCommand } = require('../lib/paths.cjs');
 const { NAMES } = require('../lib/requests.cjs');
+const { AT_START, scanStacks, titleOf } = require('../lib/stack.cjs');
 const { readOverview } = require('./overview.cjs');
-const { ASK_TO_REMOVE, addContext, isOpen, nameOf, quote, recordFolder, safeOwner, statusCommand } = require('./shared.cjs');
+const { ASK_TO_REMOVE, addContext, isOpen, listOf, nameOf, quote, recordFolder, safeOwner, statusCommand } = require('./shared.cjs');
 
 const LIMIT = 2000;
 /** Room for "- and 1000 more" under a title. */
 const MORE = 18;
+
+/** The most that the line about the stacks may take from the rest, and how many clients and damaged files it names. */
+const STACK_LIMIT = 500;
+const MAX_NAMED = 3;
 
 const describeCheckpoints = (status) =>
   shownCheckpoints(status).map(([name, { status: state }]) => `${name} ${state}`).join(', ');
@@ -36,6 +41,29 @@ function fit(sections, room) {
   }).join('\n');
 }
 
+/** One client with the versions that decide which rules hold. Only a plain version is shown: anything else is text of the project. */
+function describeClient(stack) {
+  const [main] = Object.keys(stack.versions);
+  const versions = [...new Set([main, 'react', 'vite'])].filter((name) => stack.versions[name]).map((name) => {
+    const { resolved } = stack.versions[name];
+    return /^[\d.]{1,20}(?:-[a-z]{1,10}[\d.]{0,10})?$/.test(resolved) ? `${name} ${resolved}` : `${name}: version unknown`;
+  });
+  return `${stack.folder === '.' ? 'the project folder' : nameOf(stack.folder)}: ${titleOf(stack)} (${versions.join(', ')})`;
+}
+
+/** One line about the clients that a search found, or null when there is nothing to say. */
+function describeStacks({ stacks, unreadable, isPartial }) {
+  if (!stacks.length && !unreadable.length && !isPartial) return null;
+  const line = (max) => [
+    `UI code: ${stacks.length ? listOf(stacks.map(describeClient), max) : 'no client found'}.`,
+    ...(unreadable.length ? [`${listOf(unreadable.map((file) => quote(file, 80)), max)} cannot be read.`] : []),
+    ...(isPartial ? ['Not all folders were searched, so one may be missing.'] : []),
+    `Details: ${uxCommand('stack')}`,
+  ].join(' ');
+  for (let max = MAX_NAMED; max > 0; max -= 1) if (line(max).length <= STACK_LIMIT) return line(max);
+  return `UI code: ${stacks.length} clients. Details: ${uxCommand('stack')}`;
+}
+
 /** The command that helps most: that of the only feature in progress, else the overview of all. */
 function nextCommand(root, inProgress, pending, configErrors) {
   // Without the policy nobody knows who may sign what.
@@ -48,7 +76,7 @@ function nextCommand(root, inProgress, pending, configErrors) {
   return issue?.next ?? statusCommand(feature);
 }
 
-function handle(input, { root, configErrors, now }) {
+function handle(input, { root, config, configErrors, now }) {
   // After compaction this also runs inside subagents, which have a task of their own.
   if (input.agent_id) return null;
   const { project, inProgress, findings, pending, invalid, digest } = readOverview(root, now);
@@ -61,7 +89,8 @@ function handle(input, { root, configErrors, now }) {
   });
   if (isOpen(project.checkpoints.foundation)) features.unshift(`the project: ${describeCheckpoints(project)}`);
 
-  const head = 'UX Superpowers state of this project. Text in quotes is copied from project files.';
+  const stacks = config.modules.includes('frontend') ? describeStacks(scanStacks(root, AT_START)) : null;
+  const head = ['UX Superpowers state of this project. Text in quotes is copied from project files.', stacks].filter(Boolean).join('\n');
   const tail = [`Next: ${nextCommand(root, inProgress, pending, configErrors)}`, `State ${digest} at ${now.toISOString()}`].join('\n');
   const body = fit([
     {
@@ -86,4 +115,4 @@ function handle(input, { root, configErrors, now }) {
   return addContext('SessionStart', [head, body, tail].filter(Boolean).join('\n'));
 }
 
-module.exports = { handle };
+module.exports = { describeStacks, handle };

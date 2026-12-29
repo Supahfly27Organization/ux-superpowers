@@ -107,10 +107,11 @@ function toProblem(rule, problem) {
 }
 
 /** The problems that one rule finds. A rule that fails is a problem itself, so that the others still run. */
-function runRule(file, context) {
+function runRule(file, context, isAfterEdit) {
   let name = path.basename(file, '.cjs');
   try {
-    const { rule, check } = require(file);
+    const { rule, check, afterEdit = false } = require(file);
+    if (isAfterEdit && !afterEdit) return [];
     if (isText(rule)) name = rule;
     const found = check(context);
     if (!Array.isArray(found)) throw new Error('check must return a list of problems');
@@ -151,10 +152,15 @@ function fileProblems(root, { changeType, nodes, invalid, duplicates }, { config
  * [{rule, id, file, line, message, severity: "error" | "note"}]. `id`, `file` and `line` can be null.
  * Problems of the files themselves have the rule "files".
  *
+ * `isFile` is for the hook after an edit: a function that knows the edited file by its path. Then only the rules with `afterEdit`
+ * run, and components that do not list the file are left out, because a person waits for it.
+ *
  * To add a rule, add a file to the folder `lint`. docs/lint-rules.md says what it gets and returns.
  */
-function lint(root, slug, { folder = RULES } = {}) {
+function lint(root, slug, { folder = RULES, isFile = null } = {}) {
   const loaded = slug === PROJECT ? loadProject(root) : loadFeature(root, slug);
+  const isOther = ({ kind, data }) => kind === 'PCMP' && !(data.files ?? []).some(isFile);
+  if (isFile) loaded.nodes = new Map([...loaded.nodes].filter(([, node]) => !isOther(node)));
   const { feature, changeType, nodes } = loaded;
   const { config, errors } = loadConfig(root);
   const read = createReader(root);
@@ -167,7 +173,7 @@ function lint(root, slug, { folder = RULES } = {}) {
   }
   return [
     ...fileProblems(root, loaded, { configErrors: errors, scope: slug === PROJECT ? 'project' : 'feature', read }),
-    ...names.flatMap((name) => runRule(path.join(folder, name), context)),
+    ...names.flatMap((name) => runRule(path.join(folder, name), context, isFile !== null)),
   ];
 }
 
