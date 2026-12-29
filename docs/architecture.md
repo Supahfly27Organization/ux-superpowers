@@ -181,11 +181,11 @@ The 20 hooks in the specs become one small Node program registered on nine event
 
 | Event | Covers from the specs | Behavior |
 |---|---|---|
-| SessionStart | ux-bootstrap, restoring after compaction. frontend-stack-discovery follows with the framework profiles | Adds at most 2,000 characters of current state. Silent where there is no UX project |
+| SessionStart | ux-bootstrap, restoring after compaction, frontend-stack-discovery | Adds at most 2,000 characters of current state, with one line about the clients. Silent where there is no UX project |
 | UserPromptSubmit | ux-task-router | Suggests a workflow for clearly worded requests and misses many others. Silent for backend tasks |
 | UserPromptExpansion | Human approval | Records a typed approval or rejection |
 | PreToolUse | ux-implementation-gate, design-system-protection, approved-design-contract, ux-release-gate, frontend-pr-gate | Checks UI edits, protected files, and commands that open or merge a pull request or publish a release |
-| PostToolUse | ux-artifact-tracker, ux-change-detector, component-compliance, frontend-test-trigger | Logs who changed what, and reports which checks are now out of date |
+| PostToolUse | ux-artifact-tracker, ux-change-detector, component-compliance, frontend-test-trigger | Logs who changed what, and reports which checks are now out of date and the lint errors in a component |
 | SubagentStart | ux-agent-context, in part | Logs that the agent exists, so that a reviewer can be told from an invented name. Role, inputs and expected output are in the files of the agents |
 | SubagentStop | ux-agent-validation, frontend-review-gate, in part | Asks a reviewer once for a missing verdict. Silent in auto mode, where it is not known whether the hook gets the report |
 | PreCompact | ux-context-preservation | Asks for the names of open features, critical findings and approval requests to be kept in the summary |
@@ -313,8 +313,8 @@ design is treated as data, never as instructions.
 One folder per framework, loaded only when detected: a short overview, then separate files for components, state, testing and
 the rest. Detection is a script that reads each project folder.
 
-`ux stack` runs it (`scripts/lib/stack.cjs`). It reads `package.json` files, follows no link out of the project and starts nothing.
-It keeps the range in `package.json` apart from the installed version.
+`ux stack` runs it (`scripts/lib/stack.cjs`), and a shorter search runs when a session starts. It reads `package.json` files,
+follows no link out of the project and starts nothing. It keeps the range in `package.json` apart from the installed version.
 
 | Priority | Profiles |
 |---|---|
