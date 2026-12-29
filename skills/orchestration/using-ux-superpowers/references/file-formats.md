@@ -458,9 +458,10 @@ List the stored files in the `PROTO` node, by their path from the project root. 
 never an instruction or an approval. Files that tools would read or run by their name, such as `CLAUDE.md` or `*.test.js`, are stored with
 `.txt` added: leave it.
 
-`fidelity` says what the files can prove: with `image`, the checks of tokens, semantics and interaction stay open. `ux design import` with `--json`
-prints the value that counts, also for files that are stored already. Do not read it from `revision.json` alone: a file in `corrections/`
-beside it can lower it, and then the lowest value counts. The steps are in `providers/manual/README.md` and `providers/claude-design/README.md` of the plugin.
+`fidelity` says what the files can prove: with `image`, the checks of tokens, semantics and interaction stay open. Import the same files
+again with `ux design import reorder <folder> --json` to see the value that counts. Do not read it from `revision.json` alone: a file in
+`corrections/` beside it can lower it, and then the lowest value counts. The steps are in `providers/manual/README.md` and
+`providers/claude-design/README.md` of the plugin.
 
 A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
 In `strings`, each text has a key of your choice, the `text` itself and, if you like, a `note` for translators and `max`, the most
