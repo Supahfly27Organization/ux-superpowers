@@ -113,7 +113,6 @@ test('raw colors in every way of styling are errors', (t) => {
     'src/Pay.vue': '<template><p :style="{ color: \'#b3261e\' }">Pay</p></template>',
     'src/Block.vue': '<template><p class="pay">Pay</p></template>\n<style scoped>\n.pay { color: #b3261e; }\n</style>',
     'src/Pay.svelte': '<p style:color="#b3261e">Pay</p>',
-    'src/markup.js': 'export const pay = () => `<p style="color: #b3261e">Pay</p>`;',
   };
   for (const [file, text] of Object.entries(cases)) {
     const list = f.places(file, text);
@@ -282,6 +281,40 @@ test('where a raw color may be right, it is a note', (t) => {
     const list = f.found(file, text);
     assert.deepEqual(list.map(([severity]) => severity), ['note'], `${file}: ${JSON.stringify(list)}`);
   }
+});
+
+test('markup in a text of the code is a note, because it can be an email, a printed page or a sample', (t) => {
+  const f = setup(t);
+  for (const [file, text] of Object.entries({
+    'src/mail.ts': `send({ subject: 'Paid', html: '<p style="color:#333333">Paid</p>' });`,
+    'src/mails.ts': 'send({ html: `<p style="color:#333333">${name}</p>` });',
+    'src/styled.ts': "const mail = '<style>p { color: #333333; }</style><p>Paid</p>';",
+    'src/pdf.ts': `await page.pdf({ displayHeaderFooter: true, footerTemplate: '<div style="font-size:8px;color:#333333">Page</div>' });`,
+    'src/sample.tsx': `<pre>{'<b style="color:#333333">x</b>'}</pre>`,
+    'src/clean.ts': `const safe = sanitize('<b style="color:#333333">x</b>');`,
+    'src/markup.js': 'export const pay = () => `<p style="color:#333333">Pay</p>`;',
+    // On the page stands the sample, not the element, and the next statement is another one.
+    'src/escaped.ts': `el.innerHTML = escape('<b style="color:#333333">x</b>');`,
+    'src/hole.ts': 'el.innerHTML = `<pre>${escape(\'<b style="color:#333333">x</b>\')}</pre>`;',
+    'src/next.ts': `el.innerHTML = text\nsend('<b style="color:#333333">x</b>')`,
+    'src/after.ts': `el.innerHTML = text\nconst mail = '<b style="color:#333333">x</b>'`,
+    'src/beside.ts': `use({ __html: text, mail: '<b style="color:#333333">x</b>' });`,
+    'src/compared.ts': `if (el.innerHTML === text) mail = '<b style="color:#333333">x</b>';`,
+  })) {
+    const list = f.found(file, text).filter(([, , message]) => !message.includes('spacing'));
+    assert.deepEqual(list.map(([severity]) => severity), ['note'], `${file}: ${JSON.stringify(list)}`);
+  }
+});
+
+test('markup that is put on the page is an error', (t) => {
+  const f = setup(t);
+  const red = '<b style="color:#333333">x</b>';
+  for (const [i, text] of [
+    `el.innerHTML = '${red}';`, `el.innerHTML = \`${red}\`;`, `el.innerHTML += '<i>a</i>' +\n  '${red}';`, `el.innerHTML = bad ? '${red}' : '';`,
+    `el.outerHTML = '${red}';`, `el.insertAdjacentHTML('beforeend', '${red}');`, `el.insertAdjacentHTML('beforeend', \`${red}\`);`,
+    `<p dangerouslySetInnerHTML={{ __html: '${red}' }} />`, `const x = { __html: \`${red}\` };`,
+    `el.innerHTML = list.map((one) => \`${red}\`).join('');`, `el.innerHTML = \`<ul>\${list.map((one) => { return \`${red}\`; })}</ul>\`;`,
+  ].entries()) assert.deepEqual(f.found(`src/Shown${i}.tsx`, text).map(([severity]) => severity), ['error'], text);
 });
 
 test('in a repair, an emergency and an audit a raw color is only a note, and nothing is asked for that is missing', (t) => {

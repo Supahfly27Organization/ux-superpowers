@@ -254,25 +254,47 @@ function isLikelyColor(text, name) {
 
 /** A text with an element in it. */
 const MARKUP = /<[a-z][\w-]*[\s>]/i;
+/** Where markup is certainly put on the page. Elsewhere it can be an email, a printed page, a sample or what is cleaned first. */
+const ON_PAGE = /(?<![\w$])(?:innerHTML|outerHTML|__html)\s*(?:\+?=(?![=>])|:)/g;
+/** The end of a statement without a semicolon: a line break with no operator before or after it. */
+const LINE_END = /[^\s=+?:&|(,.>{[]\s*?\n\s*(?![\s+.?:&|)])/;
+
+/** Whether what follows this code goes onto the page: a text, or the bracket that the code ends before. */
+function isPutOnPage(segment) {
+  const last = [...segment.matchAll(ON_PAGE)].at(-1);
+  if (!last) return false;
+  const rest = segment.slice(last.index + last[0].length);
+  return !LINE_END.test(rest) && !/(?<![=!<>])=(?![=>])/.test(rest);
+}
+
+/** The same for what stands in the bracket after this code. What a function gets is only shown when it makes a list of markup. */
+function isBracketOnPage(bracket, segment, isAbove) {
+  if (bracket !== '(') return isAbove || isPutOnPage(segment);
+  if (/\binsertAdjacentHTML\s*$/.test(segment)) return true;
+  return /(?:(?:^|[^\w$)\]\s])|\breturn|\.(?:map|flatMap))\s*$/.test(segment) && (isAbove || isPutOnPage(segment));
+}
+
+/** Passes styles on as ones that may be something else. */
+const asUnsure = (add) => (style) => add(style.place === 'style' ? { ...style, place: 'unsure' } : style);
 
 /** Adds what a text in the code sets. */
-function addText(add, content, { at, key, isAttribute, style, isUsed, isClass, isOwn, drawing, depth }) {
+function addText(add, content, { at, key, isAttribute, style, isUsed, isClass, isOwn, isOnPage, isShown, drawing, depth }) {
   if (drawing?.isLogo) return;
   const name = cssName(key);
   const isCanvas = /^(?:fill|stroke)-style$/.test(name);
   const place = drawing || isOwn ? 'unsure' : 'style';
   // A constant can hold other things too, such as a label.
   const isStyleField = style && (!isUsed || COLOR_PROPERTY.test(name) || SPACE_PROPERTY.test(name));
-  const addHere = (one) => add(one.place === 'style' ? { ...one, place } : one);
+  const addHere = place === 'style' ? add : asUnsure(add);
   if (MARKUP.test(content)) {
     // The quotes of the text itself have a backslash.
-    readCode(addHere, content.replace(/\\(?=["'])/g, ' '), { at, isMarkup: true, depth: depth + 1 });
+    readCode(isOnPage ? addHere : asUnsure(add), content.replace(/\\(?=["'])/g, ' '), { at, isMarkup: true, isShown, depth: depth + 1 });
     return;
   }
   // Elsewhere it can be a text about classes.
-  addClasses(isClass || CLASS_NAME.test(cssName(key.replace(/:list$/, ''))) ? addHere : (one) => add({ ...one, place: 'unsure' }), content, at);
+  addClasses(isClass || CLASS_NAME.test(cssName(key.replace(/:list$/, ''))) ? addHere : asUnsure(add), content, at);
   if (name === 'style' || name === 'css-text') {
-    if (/^\s*[{[]/.test(content)) readCode(addHere, content, { at, style: 'plain', depth: depth + 1 });
+    if (/^\s*[{[]/.test(content)) readCode(addHere, content, { at, style: 'plain', isShown, depth: depth + 1 });
     else readCss(addHere, content, at);
   } else if (isStyleField || /(?:^|[.:])style[.:][\w-]+$/.test(key) || isCanvas) {
     // A custom property can be a value that the style sheet of the component uses, as in CSS.
@@ -291,17 +313,17 @@ function addText(add, content, { at, key, isAttribute, style, isUsed, isClass, i
 
 /** Adds what the texts of a template set: a style sheet, markup or a plain text. */
 function addTemplate(add, code, { start, end, holes }, { before, at, depth, ...context }) {
+  const { key: opener, style, isUsed, isClass, isOwn, isOnPage, isShown } = context;
   let content = code.slice(start + 1, end - 1);
   for (const [from, to] of holes) {
     content = content.slice(0, from - start - 1) + '$'.repeat(to - from) + content.slice(to - start - 1);
   }
   const place = at + start + 1;
   if (CSS_TAG.test(before)) readCss(add, content, place, isPrintTag(code.slice(Math.max(0, start - LOOK_BACK), start)));
-  else if (MARKUP.test(content)) readCode(add, content, { at: place, isMarkup: true, depth: depth + 1 });
+  else if (MARKUP.test(content)) readCode(isOnPage ? add : asUnsure(add), content, { at: place, isMarkup: true, isShown, depth: depth + 1 });
   else addText(add, content, { ...context, at: place, depth });
   // A text in a hole belongs to the same property.
-  const { key: opener, style, isUsed, isClass, isOwn } = context;
-  const inherited = { isClass, isOwn, ...(style && { style, isUsed, opener }) };
+  const inherited = { isClass, isOwn, isOnPage, isShown, ...(style && { style, isUsed, opener }) };
   for (const [from, to] of holes) readCode(add, code.slice(from + 2, to - 1), { ...inherited, at: at + from + 2, depth: depth + 1 });
 }
 
@@ -310,7 +332,6 @@ function takeStyleBlocks(add, source, at) {
   const code = source.replace(/<!--[^]*?(?:-->|$)/g, blank);
   const drawings = partFinder(findDrawings(code, code).map(({ start, end }) => [start, end]));
   // A drawing can bring its own style sheet, as many logos do.
-  const addDrawn = (style) => add(style.place === 'style' ? { ...style, place: 'unsure' } : style);
   const parts = [];
   let done = 0;
   const lower = code.toLowerCase();
@@ -320,7 +341,7 @@ function takeStyleBlocks(add, source, at) {
     if (open < 0 || end < 0) break;
     // Sass without braces and Stylus have another grammar.
     const tag = lower.slice(start, open);
-    if (!/\blang=["']?(?:sass|styl)/.test(tag)) readCss(drawings(start) ? addDrawn : add, code.slice(open + 1, end), at + open + 1, isPrintTag(tag));
+    if (!/\blang=["']?(?:sass|styl)/.test(tag)) readCss(drawings(start) ? asUnsure(add) : add, code.slice(open + 1, end), at + open + 1, isPrintTag(tag));
     parts.push(code.slice(done, start), blank(code.slice(start, end)));
     done = end;
   }
@@ -344,16 +365,19 @@ function partFinder(parts) {
 
 /**
  * Adds every style that code or markup sets, with the texts in it. `at` is where the text starts. The other fields say what the
- * code around it is: a `style`, a constant that `isUsed` as one, a list of classes, the sign of a company, the property `opener`.
+ * code around it is: a `style`, a constant that `isUsed` as one, a list of classes, the sign of a company, the property `opener`, and
+ * whether markup in a text goes onto the page. With `isShown` all of it does.
  */
 function readCode(add, source, context = {}) {
-  const { at = 0, isMarkup = false, style = null, isUsed = false, isClass = false, isOwn = false, opener = null, depth = 0 } = context;
+  const {
+    at = 0, isMarkup = false, style = null, isUsed = false, isClass = false, isOwn = false, opener = null, isOnPage = false, isShown = false, depth = 0,
+  } = context;
   if (depth > MAX_DEPTH) return;
   const text = isMarkup ? takeStyleBlocks(add, source, at) : source;
   const { masked, literals } = readLiterals(text);
   const drawings = findDrawings(text, masked);
   const before = (index, from = 0) => Math.max(from, index - LOOK_BACK);
-  const open = [{ start: 0, style, isClass, opener }];
+  const open = [{ start: 0, style, isClass, isOnPage, opener }];
   const uses = depth ? {} : findUses(text, masked, isMarkup);
   const [inClass, inPlain, inThemed] = [uses.class, uses.plain, uses.themed].map((parts) => partFinder(parts ?? []));
   const signs = masked.matchAll(/[{}()[\],;]/g);
@@ -372,6 +396,7 @@ function readCode(add, source, context = {}) {
           start: index + 1,
           style: above.style ?? styleOf(opening),
           isClass: above.isClass || CLASS_OPENER.test(opening),
+          isOnPage: isBracketOnPage(bracket, masked.slice(before(index, above.start), index), above.isOnPage),
           opener: bracket === '{' ? /([\w.:@-]+)\s*=\s*$/.exec(code)?.[1] ?? null : null,
         });
       } else if (',;'.includes(bracket)) open.at(-1).start = index + 1;
@@ -393,6 +418,8 @@ function readCode(add, source, context = {}) {
       isUsed: isUsed || isPlain || isThemed,
       isClass: top.isClass || inClass(start),
       isOwn: isOwn || hasOwnColors(masked.slice(before(start), start)),
+      isOnPage: isShown || top.isOnPage || isPutOnPage(segment),
+      isShown,
       drawing, depth,
     };
     if (literal.isTemplate) addTemplate(add, text, literal, { ...around, before: masked.slice(before(start), start), at });
@@ -441,7 +468,7 @@ function findStyles(file, text, { isShown = false } = {}) {
   const isLogo = LOGO.test(path.posix.basename(file));
   if (STYLE_FILES.includes(kind)) readCss(add, text, 0, /(?:^|[/._-])print\.\w+$/i.test(file));
   else if (CODE_FILES.includes(kind) || MARKUP_FILES.includes(kind)) {
-    readCode((style) => { if (!isLogo || style.place === 'style') add(style); }, text, { isMarkup: MARKUP_FILES.includes(kind) });
+    readCode((style) => { if (!isLogo || style.place === 'style') add(style); }, text, { isMarkup: MARKUP_FILES.includes(kind), isShown });
   }
   return styles.sort((a, b) => a.at - b.at);
 }

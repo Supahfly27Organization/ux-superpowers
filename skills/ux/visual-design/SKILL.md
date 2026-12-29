@@ -15,7 +15,7 @@ Find out what this product should feel like, show it in three different directio
 - **The taste of the person:** three to five products that they like and why, one or two that they dislike, rules of the brand. The main
   session asks. Without answers, take the character from the brief, and write your guesses under "Assumed".
 - `WIRE` nodes: optional. They settle what is on a screen, not how a direction arranges it.
-- **A browser for pictures.** Without one: "pictures: not run, blocked", with the install command for a person to approve.
+- **A browser for pictures.** Without one: "pictures: not run, blocked", with the install command to approve.
 
 ## Do
 
@@ -42,7 +42,7 @@ screen carries at least two traits by itself**. If none does, look for another i
 
 ### 4. Look, let a stranger look, correct
 
-1. Go through "Craft" in the reference with every picture, and correct what you find. Then put the three side by side, small and gray. If
+1. Go through "Craft" in the reference with every picture, and correct. Then put the three side by side, small and gray. If
    two look alike, replace one idea, not its colors.
 2. The main session gives a new agent only the pictures, without names, traits or this skill. It asks: which three words describe each as
    a person, what do you remember, what is the worst fault, is the wide window only the narrow one made wider?
@@ -51,8 +51,8 @@ screen carries at least two traits by itself**. If none does, look for another i
 
 ### 5. Let the person choose
 
-Show the pictures side by side. Say what each direction is best at, what it costs, what the strangers said, and which one you recommend.
-After the choice, complete `personality.md` and go on with the skill `design-system`.
+Show the pictures side by side. Say what each direction is best at, what it costs, what the strangers said, and which you recommend.
+After the choice, or a change and a new look, complete `personality.md` and go on with the skill `design-system`.
 
 ## Write
 

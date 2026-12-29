@@ -264,7 +264,9 @@ test('a token is named only where its whole value is the color', (t) => {
 test('raw colors in scripts, classes and templates of a prototype are found', (t) => {
   for (const body of ["<script>document.body.style.color = '#f00';</script>", '<p class="bg-[#f00] p-2">x</p>', '<script>el.innerHTML = `<b style="color: #f00">x</b>`;</script>',
     `<script>el.innerHTML = '<b style="color: #f00">x</b>';</script>`, `<script>el.innerHTML = "<b style='color: #f00'>x</b>";</script>`,
-    '<script>el.innerHTML = "<b style=\\"color: #f00\\">x</b>";</script>', `<script>el.innerHTML = '<style>b { color: #f00 }</style>';</script>`]) {
+    '<script>el.innerHTML = "<b style=\\"color: #f00\\">x</b>";</script>', `<script>el.innerHTML = '<style>b { color: #f00 }</style>';</script>`,
+    `<script>const row = '<b style="color: #f00">x</b>';</script>`, '<script>const row = () => `<b style="color: #f00">x</b>`;</script>',
+    `<script>show(clean('<b style="color: #f00">x</b>'));</script>`]) {
     const found = feature(t, [INK], { page: page('', body) }).found('tokens');
     assert.deepEqual(found.map(({ line, severity }) => [line, severity]), [[5, 'error']], body);
   }
