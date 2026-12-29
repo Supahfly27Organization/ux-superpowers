@@ -59,7 +59,7 @@ In the folder of the feature:
 - `wireframes.json`: one `WIRE` node for each page. Its `deps` name the `SCR`, its `files` the page and the stylesheet.
 
 Main session: `ux lint <feature>`. Then open each page in a browser and look at every window: is something cut off, on top of something else or
-lost in empty room? Then `ux status <feature>`. When only the approval is missing: `ux request <feature> structure`, and show the person the pages
+lost in empty room? Then `ux status <feature>`. If it asks for `ux request <feature> structure`, show the person the pages
 or pictures of them. Name the two or three views to judge first, such as the hardest state.
 
 ## Done when

@@ -104,7 +104,8 @@ function knownNodes(root) {
 /**
  * What to log about an edit of this file, as {edit, unseen}. `edit` is null when it changed nothing at
  * all. When the content before is not known, or could not be used, all nodes of the file count as
- * changed. For `unseen` see findUnseen. `isArtifact` is true for a file that should hold nodes.
+ * changed. For `unseen` see findUnseen. `isArtifact` is true for a file that should hold nodes. With an
+ * edit, `nodes` are those of the whole project, so that the caller does not read them again.
  */
 function readEdit(root, file, { response, isArtifact }) {
   const bytes = fs.readFileSync(file);
@@ -118,7 +119,8 @@ function readEdit(root, file, { response, isArtifact }) {
   if (before && normalizeText(before.text) === normalizeText(content)) return { edit: null, unseen };
 
   const parsed = isArtifact ? parseNodes(content) : [];
-  const held = nodesOfFile(root, knownNodes(root), file);
+  const all = knownNodes(root);
+  const held = nodesOfFile(root, all, file);
   const isChanged = ({ id, data }) => {
     const item = old?.find((other) => other.id === id);
     return !item || hashDefinition(item) !== hashDefinition(data);
@@ -131,7 +133,7 @@ function readEdit(root, file, { response, isArtifact }) {
     // Also when its nodes are not known, because the folder around it cannot be listed.
     isUnreadable: !parsed || parsed.some(({ id }) => !held.some((node) => node.id === id)),
   });
-  return { edit, unseen };
+  return { edit, unseen, nodes: all };
 }
 
 module.exports = { readEdit };

@@ -50,16 +50,20 @@ const TOPICS = {
 /** Only these are looked up, however many packages a file lists. */
 const KNOWN = [...PLATFORMS, ...LIBRARIES].map(([name]) => name).concat(BASICS, ...Object.values(TOPICS));
 
-/** Clients are often a few folders deep, as in src/Shop.Web/ClientApp. */
+/** Clients are often a few folders deep, as in src/Shop.Web/ClientApp. A workspace counts from its own folder. */
 const MAX_DEPTH = 4;
-/** An end for enormous repositories. The nearest folders come first, so clients are rarely behind it. */
-const MAX_FOLDERS = 5000;
-/** An end for slow disks: this also runs when a session starts. */
-const MAX_MS = 3000;
+/**
+ * An end for enormous repositories and slow disks. The nearest folders come first, so clients are rarely behind it.
+ * At the start of a session a person waits for the hook. Who types the command wants the answer.
+ */
+const AT_START = { maxFolders: 5000, maxMs: 300 };
+const BY_HAND = { maxFolders: 100_000, maxMs: 30_000 };
 /** Results of builds, installed packages and samples for tests: a package.json in them is no client of the project. */
 const SKIPPED = new Set(['node_modules', 'bin', 'obj', 'dist', 'build', 'out', 'target', 'vendor', 'coverage', 'fixtures', '__fixtures__']);
 
 const PROFILE = path.join(__dirname, '..', '..', 'profiles', REACT_VITE, 'README.md').split(path.sep).join('/');
+
+const PNPM = 'pnpm-workspace.yaml';
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -137,30 +141,42 @@ function packageGuard(root) {
 
 /**
  * Finds the installed version of a package as Node does: in node_modules of the folder and of every folder above it.
+ * The first copy decides, also when its version is not known because it is damaged or outside of the project.
  * It remembers what it found in each folder, because many clients share the folders above them.
  */
 function versionFinder(root) {
   const mayRead = packageGuard(root);
   const seen = new Map();
+  /** The version of a copy in this folder, null when it is not known, and undefined without a copy. */
   const versionIn = (folder, name) => {
     const place = path.join(folder, 'node_modules', name);
+    if (!fs.existsSync(path.join(place, 'package.json'))) return undefined;
     // Finding the real path is slow, so do it only where there is something.
-    return fs.existsSync(path.join(place, 'package.json')) && mayRead(place) ? packageVersion(place) : null;
+    return mayRead(place) ? packageVersion(place) : null;
   };
   return function versionOf(folder, name) {
     if (!seen.has(folder)) seen.set(folder, { hasPackages: fs.existsSync(path.join(folder, 'node_modules')), versions: new Map() });
     const { hasPackages, versions } = seen.get(folder);
     if (!versions.has(name)) {
       const parent = path.dirname(folder);
-      const own = hasPackages ? versionIn(folder, name) : null;
-      versions.set(name, own ?? (parent === folder ? null : versionOf(parent, name)));
+      const own = hasPackages ? versionIn(folder, name) : undefined;
+      const isEnd = own !== undefined || parent === folder;
+      versions.set(name, isEnd ? own ?? null : versionOf(parent, name));
     }
     return versions.get(name);
   };
 }
 
-/** Its folders hold packages of their own, which can be clients. */
-const isWorkspace = (content, names) => Boolean(content.workspaces) || names.includes('pnpm-workspace.yaml');
+/** Whether the folders below hold packages of their own, which can be clients. pnpm also keeps mere settings in its file. */
+function isWorkspace(folder, content, entries) {
+  if (content.workspaces) return true;
+  if (!entries.some((entry) => entry.name === PNPM && entry.isFile())) return false;
+  try {
+    return /^\uFEFF?(["']?)packages\1\s*:/m.test(fs.readFileSync(path.join(folder, PNPM), 'utf8'));
+  } catch {
+    return false;
+  }
+}
 
 function readFolder(folder) {
   try {
@@ -176,7 +192,7 @@ const byName = (a, b) => (a.name < b.name ? -1 : 1);
  * The stacks of a project, the nearest folders first. `unreadable` lists the package.json files that are damaged, and
  * `isPartial` says that not all folders were searched, because there are too many or it took too long. Links are not followed.
  */
-function scanStacks(root, { maxFolders = MAX_FOLDERS, maxMs = MAX_MS } = {}) {
+function scanStacks(root, { maxFolders, maxMs } = BY_HAND) {
   const start = performance.now();
   const base = path.resolve(root);
   const versionOf = versionFinder(base);
@@ -189,22 +205,23 @@ function scanStacks(root, { maxFolders = MAX_FOLDERS, maxMs = MAX_MS } = {}) {
     const folder = path.join(base, rel);
     const entries = readFolder(folder);
     const names = entries.map(({ name }) => name);
+    let content = {};
+    let stack = null;
     let sharedBelow = shared;
-    let isEnd = depth === MAX_DEPTH;
     if (entries.some((entry) => entry.name === 'package.json' && entry.isFile())) {
       const parsed = parsePackage(folder);
       if (!parsed) unreadable.push(rel ? `${rel}/package.json` : 'package.json');
-      const content = isObject(parsed) ? parsed : {};
-      const stack = describeStack({ rel, folder, names, content, shared }, versionOf);
+      if (isObject(parsed)) content = parsed;
+      stack = describeStack({ rel, folder, names, content, shared }, versionOf);
       if (stack) stacks.push(stack);
       sharedBelow = new Map([...shared, ...listed(content)]);
-      // The code of a client holds no other client, but the root and a workspace can be a client and have others below them.
-      isEnd ||= Boolean(stack && rel) && !isWorkspace(content, names);
     }
-    if (isEnd) continue;
+    // The code of a client holds no other client, but the root and a workspace can be a client and have others below them.
+    const isOwnRoot = isWorkspace(folder, content, entries);
+    if (!isOwnRoot && ((stack && rel) || depth === MAX_DEPTH)) continue;
     const folders = entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && !SKIPPED.has(entry.name.toLowerCase()));
     for (const { name } of folders.sort(byName)) {
-      if (queue.length < maxFolders) queue.push({ rel: rel ? `${rel}/${name}` : name, depth: depth + 1, shared: sharedBelow });
+      if (queue.length < maxFolders) queue.push({ rel: rel ? `${rel}/${name}` : name, depth: isOwnRoot ? 1 : depth + 1, shared: sharedBelow });
       else isPartial = true;
     }
   }
@@ -236,4 +253,4 @@ function profileOf(stack) {
   return { file: PROFILE, note: `${missing} Use only what the profile ${REACT_VITE} says about React` };
 }
 
-module.exports = { MAX_DEPTH, detectStacks, profileOf, scanStacks, titleOf };
+module.exports = { AT_START, BY_HAND, MAX_DEPTH, detectStacks, profileOf, scanStacks, titleOf };

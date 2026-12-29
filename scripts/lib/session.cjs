@@ -4,7 +4,8 @@ const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { ensureLocal } = require('./events.cjs');
-const { layout } = require('./paths.cjs');
+const { sha256 } = require('./hash.cjs');
+const { layout, pathKey } = require('./paths.cjs');
 
 // What hooks remember about one session: one note per line, only ever appended. Hooks of a session
 // can run at the same time, and rewriting a file would lose what the other one has just written.
@@ -58,6 +59,9 @@ function isFirst(root, sessionId, note) {
   }
 }
 
+/** The same for a note about one file, in all sessions of the project together. Each file has its own few notes. */
+const isFirstForFile = (root, file, note) => isFirst(root, `file-${sha256(pathKey(file)).slice(0, 32)}`, note);
+
 const hasNote = (root, sessionId, note) => readNotes(root, sessionId).some((entry) => entry.note === note);
 
-module.exports = { hasNote, isFirst, takeTurn };
+module.exports = { hasNote, isFirst, isFirstForFile, takeTurn };

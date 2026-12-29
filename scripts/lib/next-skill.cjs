@@ -39,12 +39,15 @@ const BY_RULE = {
 /** The skill of the catalog that settles a need in this type of work, or null when none can. */
 const skillFor = (need, { changeType, isUnbuilt = false }) => BY_RULE[need.rule?.check]?.(need, { changeType, isUnbuilt }) ?? null;
 
-/** The same, but only a skill that exists in this installation and whose module is switched on. */
-function availableSkillFor(need, { changeType, isUnbuilt, modules }) {
-  const skill = catalog.find(({ name }) => name === skillFor(need, { changeType, isUnbuilt }));
+/** The name of the skill, if it exists in this installation and its module is switched on. Otherwise null. */
+function usableSkill(wanted, modules) {
+  const skill = catalog.find(({ name }) => name === wanted);
   const isUsable = skill && modules.includes(skill.module)
     && fs.existsSync(path.join(SKILLS, skill.module, skill.name, 'SKILL.md'));
   return isUsable ? skill.name : null;
 }
 
-module.exports = { availableSkillFor, skillFor };
+/** The same as skillFor, but only a skill that can be used here. */
+const availableSkillFor = (need, { changeType, isUnbuilt, modules }) => usableSkill(skillFor(need, { changeType, isUnbuilt }), modules);
+
+module.exports = { availableSkillFor, skillFor, usableSkill };

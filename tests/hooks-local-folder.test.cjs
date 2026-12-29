@@ -11,9 +11,10 @@ const { loadFeature } = require('../scripts/lib/artifacts.cjs');
 const { loadConfig } = require('../scripts/lib/config.cjs');
 const { readEvents } = require('../scripts/lib/events.cjs');
 const { createRequest, pendingRequests } = require('../scripts/lib/requests.cjs');
+const { readFeature } = require('../scripts/lib/support.cjs');
 const preToolUse = require('../scripts/hooks/pre-tool-use.cjs');
 const {
-  UX, at, beforeEdit, beforeShell, contextOf, denialOf, edit, eventsOf, hook, review, setup, setupEdited, start, type,
+  UX, at, beforeEdit, beforeShell, contextOf, denialOf, edit, eventsOf, hook, review, setup, setupEdited, start, stop, type,
 } = require('./hooks-helpers.cjs');
 const { authorsOf } = require('./helpers.cjs');
 
@@ -161,6 +162,17 @@ test('a log without one readable line refuses a release, and a torn edit among o
   assert.equal(await release(project), null);
 });
 
+test('the status names a log without one readable line, as a release does', async (t) => {
+  const project = await setupEdited(t, BLOCK);
+  const log = logOf(project);
+  const status = async () => (await start([UX, 'status'], project.root, '')).stdout;
+  const lines = project.read(log);
+  project.write(log, `${lines}\n{"torn\n`);
+  assert.doesNotMatch(await status(), /event log/);
+  project.write(log, `\n${lines.trim().slice(0, -20)}\n`);
+  assert.ok((await status()).includes(`The event log in ${EVENTS} cannot be used: ${log} has no line that can be read. A person can repair`));
+});
+
 test('evidence and status name the folder of a log that cannot be used, and the way out', async (t) => {
   const project = await setupEdited(t, BLOCK);
   const status = () => start([UX, 'status'], project.root, '');
@@ -210,6 +222,22 @@ test('a file in the place of the features folder is not "no features"', async (t
   assert.equal(await release(project), null);
 });
 
+test('a claim that the work is done gets a message, once, when nobody can read which features there are', async (t) => {
+  for (const enforcement of ['warn', 'block']) {
+    const project = await setupEdited(t, { config: { enforcement } });
+    replaceByFile(project, FEATURES);
+    assert.equal(await stop(project, 'The form is still open.'), null);
+    const { systemMessage, ...others } = await stop(project);
+    assert.match(systemMessage, /^UX Superpowers: docs\/ux-superpowers\/features is not a folder.*person has to repair it.*nobody knows whether .* verified\.\nNext: .*ux\.cjs" status$/);
+    // Claude cannot repair it, so nothing makes it go on.
+    assert.deepEqual(others, {});
+    assert.equal(await stop(project), null);
+  }
+  const off = await setupEdited(t, { config: { enforcement: 'off' } });
+  replaceByFile(off, FEATURES);
+  assert.equal(await stop(off), null);
+});
+
 test('a release names a feature whose feature.json is damaged', async (t) => {
   const project = setup(t, BLOCK);
   assert.equal(await release(project), null);
@@ -237,6 +265,23 @@ for (const [rel, named] of [
     }
   });
 }
+
+test('a command names the locked folder of a feature, and not a file in it', (t) => {
+  const project = setup(t);
+  const folder = at(project, `${FEATURES}/checkout`);
+  for (const name of ['readFileSync', 'readdirSync', 'accessSync']) {
+    const real = fs[name];
+    t.mock.method(fs, name, (file, ...others) => {
+      if (path.resolve(String(file)).startsWith(folder)) throw Object.assign(new Error('EACCES: made up'), { code: 'EACCES' });
+      return real(file, ...others);
+    });
+  }
+  assert.throws(() => readFeature(project.root, 'checkout'), (error) => {
+    assert.match(error.message, /Repair docs\/ux-superpowers\/features\/checkout: cannot be read \(EACCES\)/);
+    assert.doesNotMatch(error.message, /feature\.json/);
+    return true;
+  });
+});
 
 test('a release names a damaged file that can claim the edited code', async (t) => {
   const project = setup(t, BLOCK);

@@ -1,5 +1,6 @@
 'use strict';
 
+const { baselinesOf } = require('./baselines.cjs');
 const { quotedPath, uxCommand } = require('./paths.cjs');
 const { assertSources, findNewest, findWrongTime, list, readReport, settleVerdict, show } = require('./report-file.cjs');
 const { cleanText } = require('./text.cjs');
@@ -183,6 +184,17 @@ const REPORT_KIND = {
   hint: 'is not a JSON report of Playwright, or it is damaged. Write it with --reporter=json and PLAYWRIGHT_JSON_OUTPUT_FILE',
 };
 
+/** What to say about pictures that the tests of the report compare with and that the evidence does not name, or null. */
+function describeUncompared(root, report, sources) {
+  const missing = baselinesOf(root, [...new Set([...eachTest(report)].map(({ spec }) => String(spec.file ?? '')))].filter(Boolean))
+    .filter((file) => !sources.includes(file));
+  if (!missing.length) return null;
+  const [subject, verb] = missing.length > 1 ? ['pictures', 'are'] : ['picture', 'is'];
+  const more = missing.length > MAX_ERRORS ? ` and ${missing.length - MAX_ERRORS} more` : '';
+  return `${missing.length} ${subject} that the tests compare with ${verb} not in this evidence: ${missing.slice(0, MAX_ERRORS).map((file) => show(file)).join(', ')}${more}. `
+    + 'A test passes with any picture that somebody stored. Open each one beside the approved prototype, then name them with --source';
+}
+
 /**
  * Judges a report file for a feature. `criteria` are its AC nodes and `sources` the files that the evidence
  * covers. A verdict that the caller gives may only be worse than the computed one: a reviewer can see more
@@ -193,9 +205,12 @@ function judgeReportFile(root, rel, { criteria, sources, given }) {
   const { report, sha256 } = readReport(root, rel, REPORT_KIND);
   // A criterion that was changed after the run is not proven by it either.
   const newest = findNewest(root, [...sources, ...criteria.map(({ file }) => file)]);
-  const { verdict: computed, problems, tests } = judgeReport(report, {
+  const { verdict: shown, problems, tests } = judgeReport(report, {
     required: criteria.map(({ id }) => id), newestSource: newest.time,
   });
+  const uncompared = describeUncompared(root, report, sources);
+  if (uncompared) problems.push(uncompared);
+  const computed = uncompared && shown === 'pass' ? 'fail' : shown;
   // A pattern in --source may also match files that the run itself writes.
   if (isStale(report, newest.time)) problems.push(`The file that changed last is ${cleanText(newest.file)}`);
   const verdict = settleVerdict({ given, computed, problems });

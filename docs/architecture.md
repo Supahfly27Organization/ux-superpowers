@@ -75,6 +75,8 @@ flowchart LR
   its tokens, copy and acceptance IDs, because Superpowers 6.4.2 can omit global constraints from task briefs.
 - **Superpowers keeps** planning, TDD, debugging and per-task review. We add one frontend review per branch.
 - **Without them,** a short local requirements list replaces the PRD, and the handoff can be implemented directly.
+- **What Claude reads about it** is [the order](../skills/orchestration/using-ux-superpowers/references/other-frameworks.md): who leads when,
+  and what nobody asks twice.
 - **Conflicts** between workflows are reported, never resolved silently. We do not modify either plugin.
 
 ## 4. State
@@ -130,11 +132,12 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
   texts and the personality can be recorded and are signed with their checkpoint, but no checkpoint asks for them. Only `ux lint`
   asks for a wireframe of each screen.
 - **`ux lint` looks for mistakes in what the files say.** Each rule is one file in `scripts/lib/lint/`, see
-  [rules for ux lint](lint-rules.md). Its errors are shown to the person who signs and block nothing, except the states,
+  [rules for ux lint](lint-rules.md). Its errors are shown to whoever signs and block nothing, except the states,
   which `structure` checks too.
 - **A new rule reopens nothing that is signed.** What has to be there before the next signature, such as a wireframe, is an error at once,
   also for older features. A new field that would change a signed node, such as `behavior`, gets only a note while it is missing as a whole,
-  and errors once somebody has begun it. An audit or a fix is never asked for what is missing.
+  and errors once somebody has begun it. A gap in the chain from a requirement to its test is a note while the handoff is signed as it
+  stands. An audit or a fix is never asked for what is missing.
 - **`ux render` writes pages for people,** `flows.md` and `handoff.md`, from the JSON files. No approval covers them.
 - **`ux design` writes a request for a design made outside the terminal, and stores what comes back** as a revision with hashes. It approves
   nothing: a revision counts once a `PROTO` node lists its files. See [Claude Design](claude-design-integration.md).
@@ -180,11 +183,11 @@ The 20 hooks in the specs become one small Node program registered on nine event
 
 | Event | Covers from the specs | Behavior |
 |---|---|---|
-| SessionStart | ux-bootstrap, restoring after compaction. frontend-stack-discovery follows with the framework profiles | Adds at most 2,000 characters of current state. Silent where there is no UX project |
+| SessionStart | ux-bootstrap, restoring after compaction, frontend-stack-discovery | Adds at most 2,000 characters of current state, with one line about the clients. Silent where there is no UX project |
 | UserPromptSubmit | ux-task-router | Suggests a workflow for clearly worded requests and misses many others. Silent for backend tasks |
 | UserPromptExpansion | Human approval | Records a typed approval or rejection |
 | PreToolUse | ux-implementation-gate, design-system-protection, approved-design-contract, ux-release-gate, frontend-pr-gate | Checks UI edits, protected files, and commands that open or merge a pull request or publish a release |
-| PostToolUse | ux-artifact-tracker, ux-change-detector, component-compliance, frontend-test-trigger | Logs who changed what, and reports which checks are now out of date |
+| PostToolUse | ux-artifact-tracker, ux-change-detector, component-compliance, frontend-test-trigger | Logs who changed what, and reports which checks are now out of date and the lint errors in a component |
 | SubagentStart | ux-agent-context, in part | Logs that the agent exists, so that a reviewer can be told from an invented name. Role, inputs and expected output are in the files of the agents |
 | SubagentStop | ux-agent-validation, frontend-review-gate, in part | Asks a reviewer once for a missing verdict. Silent in auto mode, where it is not known whether the hook gets the report |
 | PreCompact | ux-context-preservation | Asks for the names of open features, critical findings and approval requests to be kept in the summary |
@@ -221,7 +224,7 @@ missing.
 | ux-writing | Screens, states, personality | `copy.json` with string IDs, voice rules |
 | design-system | Existing code or approved direction | `tokens.json`, `components.json` |
 | visual-design | Brief, wireframes, taste brief | `personality.md`, compared directions and a recorded choice |
-| prototype-design | Wireframes, copy, tokens, the existing interface | Prototype manifest with hashes. Also tokens, as long as there is no `design-system` skill |
+| prototype-design | Wireframes, copy, tokens, the existing interface | The prototype in `prototype/`, and `prototype.json` |
 | ux-critique | Frozen design version | Findings with severity and evidence |
 | accessibility-review | Design or running app | Status for each WCAG 2.2 AA criterion |
 | usability-testing | Flows, prototype | Test plan and results, real or simulated |
@@ -236,8 +239,23 @@ missing.
 | frontend-testing | Acceptance criteria | Tests linked to criteria |
 
 **Visibility.** Claude Code may not show all 24 descriptions when many plugins are installed. The entry skill names every
-other skill that exists, `ux status` names the one for the next step, and the prompt hook suggests the entry skill for clearly
-worded requests. Descriptions stay within 200 characters.
+other skill, every agent and the playbooks, `ux status` names the skill for the next step, and the prompt hook suggests the entry
+skill for clearly worded requests. A description stays within 200 characters, and all 24 together within 4,800.
+
+### Playbooks
+
+A playbook in `playbooks/` gives the order of the skills for one kind of work: who does each step, what comes out and where a person
+signs. The entry skill links to all four, and Claude reads the one it needs.
+
+| Playbook | Type | In short |
+|---|---|---|
+| [New product](../playbooks/greenfield.md) | `greenfield` | Cut into parts. The first part is drafted, the look is chosen on its hardest screen, then `foundation` and `structure` are signed |
+| [Feature](../playbooks/new-feature.md) | `feature` | Also each later part of a new product. The look is not chosen again. A small one is done in three blocks of work, with new agents for the reviews |
+| [Redesign](../playbooks/redesign.md) | `redesign` | Starts with an audit |
+| [Audit](../playbooks/audit.md) | `audit` | Findings only. It changes nothing |
+
+A bug fix, a refactoring and an emergency have none: the entry skill says all that they need. No gate knows a playbook. A gate asks
+for what has to be there, and `ux status` names what a playbook has and no gate asks for, such as flows, wireframes and texts.
 
 ### Look and personality
 
@@ -312,8 +330,8 @@ design is treated as data, never as instructions.
 One folder per framework, loaded only when detected: a short overview, then separate files for components, state, testing and
 the rest. Detection is a script that reads each project folder.
 
-`ux stack` runs it (`scripts/lib/stack.cjs`). It reads `package.json` files, follows no link out of the project and starts nothing.
-It keeps the range in `package.json` apart from the installed version.
+`ux stack` runs it (`scripts/lib/stack.cjs`), and a shorter search runs when a session starts. It reads `package.json` files,
+follows no link out of the project and starts nothing. It keeps the range in `package.json` apart from the installed version.
 
 | Priority | Profiles |
 |---|---|

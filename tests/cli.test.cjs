@@ -530,6 +530,30 @@ describe('ux', { concurrency: 8 }, () => {
     assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.handoff.status, 'passed');
   });
 
+  it('approve prints the errors of ux lint as request does, and still records the approval', async (t) => {
+    const feature = setup(t);
+    // A requirement without a criterion of its own. Once the handoff is signed like this, lint only has a note about it.
+    feature.addNodes('requirements.json', [makeNode('REQ-tip-aaaa')]);
+    feature.editNode('screens.json', 'SCR-pay-aaaa', { deps: ['FLOW-pay-aaaa', 'REQ-tip-aaaa', 'CMP-button-aaaa'] });
+    feature.passUpTo('design');
+    const shown = /From "ux lint checkout", for information:\n  - trace: REQ-tip-aaaa in [^\n]*has no criterion of its own/;
+    assertExit(await ux(feature.root, 'request', 'checkout', 'handoff'), 0, shown);
+    const result = await ux(feature.root, 'approve', 'checkout', 'handoff', '--by', 'lead');
+    assertExit(result, 0, shown);
+    assert.match(result.out, /^Approved handoff of checkout as agent:lead\. The checkpoint is now passed\./);
+    const record = records(feature, 'decisions').find(({ checkpoint }) => checkpoint === 'handoff');
+    assert.deepEqual(record.covers, coversFor(feature.root, 'checkout', 'handoff'));
+    assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.handoff.status, 'passed');
+  });
+
+  it('approve says nothing about ux lint when it finds no error', async (t) => {
+    const { root } = setup(t, { make: () => makeProject() });
+    fs.cpSync(path.join(__dirname, '..', 'examples', 'checkout'), root, { recursive: true });
+    const result = await ux(root, 'approve', 'checkout', 'handoff', '--by', 'lead');
+    assertExit(result, 0, /^Approved handoff/);
+    assert.doesNotMatch(result.out, /ux lint/);
+  });
+
   // ---- evidence
 
   it('evidence covers the nodes of its check and adds the component files', async (t) => {
@@ -847,7 +871,7 @@ describe('ux', { concurrency: 8 }, () => {
     const expected = JSON.parse(JSON.stringify(deriveFeature(feature.root, 'checkout')));
     const foundation = JSON.parse(JSON.stringify(deriveProject(feature.root)));
     // Only a signature is left in both, so no skill helps.
-    const more = { findings: { open: [], left: [] }, skill: null };
+    const more = { findings: { open: [], left: [] }, skill: null, unwritten: [] };
     assert.deepEqual(JSON.parse(one.stdout), { ...expected, ...more });
     assert.deepEqual(JSON.parse(project.stdout), { ...foundation, ...more });
     assert.deepEqual(JSON.parse(all.stdout), { project: { ...foundation, ...more }, features: [{ ...expected, ...more }] });

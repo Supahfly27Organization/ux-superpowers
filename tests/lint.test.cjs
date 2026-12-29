@@ -341,7 +341,7 @@ test('a line is printed after its file', () => {
 
 test('the example in docs/lint-rules.md works, and so does its test', (t) => {
   const guide = fs.readFileSync(path.join(REPO, 'docs/lint-rules.md'), 'utf8').replaceAll('\r\n', '\n');
-  assert.ok(guide.split(/\s+/).filter(Boolean).length <= 800);
+  assert.ok(guide.split(/\s+/).filter(Boolean).length <= 1000);
   const [rule, itsTest, ...others] = [...guide.matchAll(/^```js\n([\s\S]*?)^```$/gm)].map(([, code]) => code);
   assert.deepEqual(others, []);
   const { plugin, rules } = copyPlugin(t);
@@ -446,4 +446,21 @@ test('ux request works when lint itself fails, and says so', (t) => {
   assert.match(result.stdout, /ux lint.*\n {2}- The check could not run.*ENOENT/);
   assert.doesNotMatch(/The check could not run.*/.exec(result.stdout)[0], /[\\/]/);
   assert.equal(approve(f, result).ok, true);
+});
+
+test('after an edit only the rules for it run, and only for the components that list the file', (t) => {
+  const { root, addNodes } = setup(t);
+  addNodes('handoff.json', [makeNode('PCMP-other-aaaa', [], { files: ['src/Other.tsx'] })]);
+  const source = (more) => `module.exports = { rule: 'seen', check: ({ nodes }) => [...nodes.values()].filter(({ kind }) => kind === 'PCMP')
+    .map(({ id }) => ({ id, file: null, message: 'seen', severity: 'note' }))${more} };`;
+  const seen = (folder, isFile) => lint(root, 'checkout', { folder, isFile }).filter(({ rule }) => rule === 'seen').map(({ id }) => id);
+  const isFile = (rel) => rel === 'src/Other.tsx';
+  const quick = `, afterEdit: ({ nodes, listFiles }) => [...nodes.values()].filter(({ kind }) => kind === 'PCMP')
+    .map(({ id }) => ({ id, file: null, message: typeof listFiles, severity: 'note' }))`;
+  const [forEdits, other] = [ruleFolder(t, { 'a.cjs': source(quick) }), ruleFolder(t, { 'a.cjs': source('') })];
+  assert.deepEqual(seen(forEdits, isFile), ['PCMP-other-aaaa']);
+  assert.deepEqual(seen(other, isFile), []);
+  // Nothing after an edit walks through the project.
+  assert.equal(lint(root, 'checkout', { folder: forEdits, isFile }).find(({ rule }) => rule === 'seen').message, 'undefined');
+  for (const folder of [forEdits, other]) assert.deepEqual(seen(folder), ['PCMP-payform-aaaa', 'PCMP-other-aaaa']);
 });

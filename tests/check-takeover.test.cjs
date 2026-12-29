@@ -2,9 +2,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { makeNode } = require('./helpers.cjs');
+const fs = require('node:fs');
+const path = require('node:path');
+const { deriveFeature } = require('../scripts/lib/derive.cjs');
+const { classify, openIssues } = require('../scripts/lib/mapping.cjs');
+const { makeNode, nodesFile } = require('./helpers.cjs');
 const {
-  FORM, NEW_PAGE, BUTTON, OTHER, setup, setupTwo, check, assertReported, reverify, rewrite, rewriteButton,
+  DOCS, FORM, NEW_PAGE, BUTTON, OTHER, setup, setupTwo, check, assertReported, reverify, rewrite, rewriteButton,
   claimBySources, claimByContract,
 } = require('./check-helpers.cjs');
 
@@ -99,4 +103,86 @@ test('an approved contract takes a file over, and a warning says from whom', (t)
     assert.deepEqual([name, result.errors], [name, []]);
     assertReported(result, 'warnings', warning);
   }
+});
+
+// ---- A redesign that lives in a folder of its own, as playbooks/redesign.md describes
+
+/** On main: checkout is verified with two screens. The redesign of the form has passed its handoff. */
+function startRedesign(t) {
+  const project = setup(t, {
+    prepare: (p) => {
+      p.write(OTHER, 'x\n');
+      p.addNodes('requirements.json', [makeNode('REQ-refund-aaaa')]);
+      p.edit('screens.json', ({ nodes }) => {
+        const { states } = nodes.find(({ id }) => id === 'SCR-pay-aaaa');
+        nodes.push({ ...makeNode('SCR-refund-aaaa', ['REQ-refund-aaaa']), states });
+      });
+      p.addNodes('design.json', [makeNode('CMP-refund-aaaa', ['SCR-refund-aaaa'])]);
+      p.addNodes('handoff.json', [
+        makeNode('AC-refund-aaaa', ['REQ-refund-aaaa', 'SCR-refund-aaaa']), makeNode('PCMP-refund-aaaa', ['CMP-refund-aaaa'], { files: [OTHER] }),
+      ]);
+      p.passUpTo('verified');
+    },
+  });
+  project.addFeature('new-form', 'redesign');
+  claimBySources(project, [FORM], 'new-form');
+  project.passUpTo('handoff', 'new-form');
+  return project;
+}
+
+test('the code of a redesign is refused as long as the old feature claims it', (t) => {
+  const project = startRedesign(t);
+  rewrite(project);
+  reverify(project, 'new-form');
+  assertReported(check(project), 'errors', FORM, 'The feature checkout is not verified');
+  // The contract of the old feature claims the file too.
+  claimBySources(project, [OTHER]);
+  assertReported(check(project), 'errors', FORM, 'The feature checkout is not verified');
+});
+
+test('an old feature that keeps a screen gives up the others with one signature', (t) => {
+  const project = startRedesign(t);
+  for (const id of ['AC-pay-aaaa', 'PCMP-payform-aaaa']) project.removeNode('handoff.json', id);
+  claimBySources(project, [OTHER]);
+  project.editNode('requirements.json', 'REQ-pay-aaaa', { outOfScope: true });
+  project.decide('checkout', 'structure');
+  project.decide('checkout', 'handoff', { approver: { type: 'agent', id: 'agent:lead', assurance: 'none' } });
+  rewrite(project);
+  reverify(project, 'new-form');
+  reverify(project);
+  for (const slug of ['checkout', 'new-form']) assert.equal(deriveFeature(project.root, slug).checkpoints.verified.status, 'passed', slug);
+  const result = check(project);
+  assert.deepEqual(result.errors, []);
+  assertReported(result, 'warnings', FORM, 'moved from the feature checkout to new-form');
+});
+
+test('an old feature of which nothing is left goes with its folder', (t) => {
+  const project = startRedesign(t);
+  claimByContract(project, [FORM, OTHER], 'new-form');
+  project.decide('new-form', 'handoff');
+  project.remove(project.dir);
+  rewrite(project);
+  project.write(OTHER, 'new\n');
+  reverify(project, 'new-form');
+  const result = check(project);
+  assert.deepEqual(result.errors, []);
+  assertReported(result, 'warnings', 'the feature checkout is retired');
+});
+
+test('a critical finding of the old feature goes on in the audit, and holds up neither the redesign nor the rest', (t) => {
+  const project = startRedesign(t);
+  project.find();
+  const blocked = () => openIssues(project.root, classify(project.root, path.join(project.root, FORM)));
+  assert.match(blocked()[0].message, /The feature checkout is not ready for code.*Critical finding/);
+  project.addPlain('look', 'audit', []);
+  project.write(`${DOCS}/features/look/screens.json`, nodesFile(makeNode('SCR-old-aaaa')));
+  project.find({ nodes: ['SCR-old-aaaa'] }, 'look');
+  claimByContract(project, [FORM, OTHER], 'new-form');
+  project.decide('new-form', 'handoff');
+  project.remove(project.dir);
+  assert.deepEqual(blocked(), []);
+  rewrite(project);
+  reverify(project, 'new-form');
+  assert.deepEqual(check(project).errors, []);
+  assert.equal(fs.readdirSync(path.join(project.root, DOCS, 'features/look/findings')).length, 1);
 });

@@ -11,11 +11,12 @@ const { skillFor } = require('../scripts/lib/next-skill.cjs');
 const { validate } = require('../scripts/lib/schema.cjs');
 const { makeProject } = require('./helpers.cjs');
 const {
-  ENTRY_SKILL, FENCE, HEADINGS, MAX_DESCRIPTION, MAX_ENTRY_WORDS, MAX_WORDS, countWords, linkProblems, read: readIn, skillProblems, titles,
+  ENTRY_SKILL, FENCE, HEADINGS, MAX_DESCRIPTION, MAX_ENTRY_WORDS, MAX_WORDS, countWords, linkProblems, read: readIn, readFrontmatter,
+  skillProblems, titles,
 } = require('./skill-checks.cjs');
 const plugin = require('../.claude-plugin/plugin.json');
 const catalog = require('../references/skill-catalog.json');
-const SCHEMAS = ['config', 'feature', 'nodes'].map((name) => require(`../schemas/${name}.schema.json`));
+const SCHEMAS = ['accessibility-report', 'config', 'feature', 'nodes', 'usability'].map((name) => require(`../schemas/${name}.schema.json`));
 const evidenceSchema = require('../schemas/evidence.schema.json');
 const featureSchema = require('../schemas/feature.schema.json');
 const findingSchema = require('../schemas/finding.schema.json');
@@ -24,6 +25,8 @@ const nodesSchema = require('../schemas/nodes.schema.json');
 const REPO = path.join(__dirname, '..');
 const UX = path.join(REPO, 'scripts', 'ux.cjs');
 const STANDARD = 'docs/skill-standard.md';
+/** For all 24 skills. */
+const MAX_ALL_DESCRIPTIONS = 4800;
 /** The commands that a person types. */
 const TYPED = ['approve', 'reject'];
 
@@ -52,7 +55,7 @@ const read = (file) => readIn(REPO, file);
 
 /** The folders in plugin.json, such as "skills/orchestration/". */
 const listed = plugin.skills.map((folder) => path.posix.normalize(`${folder}/`));
-const markdown = [...new Set(['skills', ...listed].flatMap(filesBelow))].filter((file) => file.endsWith('.md'));
+const markdown = [...new Set(['skills', 'playbooks', ...listed].flatMap(filesBelow))].filter((file) => file.endsWith('.md'));
 const skills = markdown.filter((file) => path.posix.basename(file) === 'SKILL.md');
 
 /** The cells of all tables, as {heading, cell}. */
@@ -94,6 +97,13 @@ describe('skills', () => {
     const folders = foldersIn('skills').flatMap(foldersIn);
     assert.deepEqual(folders.map((folder) => `${folder}/SKILL.md`).sort(), [...skills].sort());
     assert.deepEqual(skills.flatMap((file) => skillProblems(REPO, file, catalog)), []);
+  });
+
+  // Claude Code cuts the list of skills when it gets too long, and other plugins need room too.
+  it('all descriptions together are short', () => {
+    const lengths = skills.map((file) => readFrontmatter(read(file)).fields.description.length);
+    const sum = lengths.reduce((total, one) => total + one, 0);
+    assert.ok(sum < MAX_ALL_DESCRIPTIONS, `${sum} characters`);
   });
 
   it('every link leads to a file and, with a #, to a heading in it', () => {
@@ -294,8 +304,8 @@ describe('the skill catalog', () => {
       assert.ok(!oneOf || oneOf.length > 1, `${name}: a choice needs two inputs`);
       const isItem = (item) => known.has(item) || isDocument(item);
       for (const item of inputsOf(skill)) assert.ok(isItem(item) || FROM_PROJECT.includes(item), `${name}: ${item}`);
-      // `usability/` holds one file for each session.
-      for (const item of writes) assert.ok(isItem(item) || item === 'usability/', `${name}: ${item}`);
+      // Folders with one numbered file for each report. Whoever saves it, it is the result of the skill.
+      for (const item of writes) assert.ok(isItem(item) || ['accessibility/', 'usability/'].includes(item), `${name}: ${item}`);
       for (const item of records) assert.ok([...checks, 'finding'].includes(item), `${name}: ${item}`);
       for (const list of [inputsOf(skill), writes, records]) assert.equal(new Set(list).size, list.length, name);
       assert.ok(writes.length + records.length, `${name} has no result`);
@@ -330,6 +340,11 @@ describe('the skill catalog', () => {
       assert.deepEqual(reads.filter((item) => !there.includes(item)), [], name);
       assert.ok(oneOf?.some((item) => there.includes(item)), name);
     }
+  });
+
+  it('a skill that stores numbered reports in a folder names that folder as its result', () => {
+    const folders = catalog.flatMap(({ name, writes }) => writes.filter((item) => item.endsWith('/')).map((item) => [name, item]));
+    assert.deepEqual(folders, [['accessibility-review', 'accessibility/'], ['usability-testing', 'usability/']]);
   });
 
   it('what a repair or an emergency needs can start with only the running app and the code', () => {
