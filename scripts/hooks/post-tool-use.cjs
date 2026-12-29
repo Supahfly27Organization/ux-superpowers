@@ -6,7 +6,7 @@ const { appendEvent } = require('../lib/events.cjs');
 const { classify } = require('../lib/mapping.cjs');
 const { fileMatcher, quotedPath, toRel, uxCommand } = require('../lib/paths.cjs');
 const { readRecords } = require('../lib/records.cjs');
-const { takeTurn } = require('../lib/session.cjs');
+const { isFirst } = require('../lib/session.cjs');
 const { readEdit } = require('./edited-nodes.cjs');
 const { cleanText } = require('../lib/text.cjs');
 const { addContext, nameOf, ownersOf, placeOf, quote, safeOwner, statusCommand } = require('./shared.cjs');
@@ -42,6 +42,16 @@ const isNodesFile = (place) => (place?.owner === PROJECT
   ? /^(?:tokens|components)\.json$/i.test(place.inside)
   : /^(?!feature\.json$)[^/.][^/]*\.json$/i.test(place?.inside ?? ''));
 
+/** What the file is to the workflow. When the features cannot be read, the edit still has to be logged. */
+function look(root, file, cache) {
+  try {
+    return classify(root, file, cache);
+  } catch (error) {
+    if (!error.isUnreadable) throw error;
+    return { kind: 'not-ui', features: [], components: [] };
+  }
+}
+
 /** Logs the edit in one project and returns what to say about it. `files[0]` is the real path. */
 function track(input, { root, files }) {
   const [file] = files;
@@ -51,7 +61,7 @@ function track(input, { root, files }) {
   const { session_id: session, agent_id: agent, tool_response: response } = input;
 
   const cache = {};
-  const found = files.map((name) => classify(root, name, cache));
+  const found = files.map((name) => look(root, name, cache));
   const owners = [...new Set(found.flatMap((item) => ownersOf(root, item)))];
   const isListed = found.some(({ kind }) => kind === 'component');
   const place = files.map((name) => placeOf(root, toRel(root, name))).find(Boolean);
@@ -66,9 +76,9 @@ function track(input, { root, files }) {
 
   return owners.flatMap((name) => {
     // For the Stop hook: this session worked on the feature.
-    takeTurn(root, session, `edited ${name}`);
+    isFirst(root, session, `edited ${name}`);
     const checks = outdatedEvidence(root, name, file, sha256)
-      .filter((record) => takeTurn(root, session, `outdated ${name} ${record.file}`)).map(({ data }) => data.check);
+      .filter((record) => isFirst(root, session, `outdated ${name} ${record.file}`)).map(({ data }) => data.check);
     if (!checks.length) return [];
     return `${quote(rel)} changed, so this evidence for ${nameOf(name)} is out of date: ${checks.sort().join(', ')}. `
       + `Run these checks again when the change is complete.\n${describeRepeat(name, checks, rel, isListed)}`;

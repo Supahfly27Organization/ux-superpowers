@@ -7,7 +7,7 @@ const {
   KINDS_WITH_CONTENT, featureSlugs, hashDefinition, hashProjectFile, loadFeature, loadProject,
 } = require('./artifacts.cjs');
 const { hashLoosely, sha256 } = require('./hash.cjs');
-const { fileKeys, isMissing, layout, pathKey, samePath, toRel } = require('./paths.cjs');
+const { cannotRead, fileKeys, findObstacle, isMissing, layout, pathKey, samePath, toRel } = require('./paths.cjs');
 
 // The files that these nodes list are part of what a reviewer judges.
 const LISTS_FILES = [...KINDS_WITH_CONTENT, 'PCMP'];
@@ -177,15 +177,100 @@ function inOrder(logs) {
 
 const dayLogs = (root) => namesIn(layout(root).events).filter((name) => DAY_LOG.test(name));
 
-/** The events of each file of the log. */
-function readLogs(root) {
+// No edits are written to other.jsonl.
+const readOther = (file) => readLog(file).filter(({ type }) => type !== LOST);
+
+/** The files of the log, as {file, read}. `holdsEdits` is false for the one without edits. */
+function logFiles(root) {
   const { events } = layout(root);
   const files = path.join(events, 'files');
+  const other = path.join(events, 'other.jsonl');
   return [
-    ...dayLogs(root).map((name) => readLog(path.join(events, name))),
-    readLog(path.join(events, 'other.jsonl')).filter(({ type }) => type !== LOST), // No edits are written there.
-    ...namesIn(files).filter((name) => name.endsWith('.jsonl')).map((name) => readEditLog(path.join(files, name))),
+    ...dayLogs(root).map((name) => ({ file: path.join(events, name), read: readLog, holdsEdits: true })),
+    ...(namesIn(events).includes('other.jsonl') ? [{ file: other, read: readOther, holdsEdits: false }] : []),
+    ...namesIn(files).filter((name) => name.endsWith('.jsonl'))
+      .map((name) => ({ file: path.join(files, name), read: readEditLog, holdsEdits: true })),
   ];
+}
+
+/** An error with `isLogProblem` and `exitCode`, whose message says what is wrong with the log and what to do about it. */
+function logError(root, problem) {
+  const { place, why } = problem;
+  return Object.assign(new Error(`The event log in ${toRel(root, layout(root).events)} cannot be used: ${place} ${why}. A person can `
+    + `repair ${place} and its permissions, or move it away: the log then starts again, and reviews of work from before count as unverified`),
+  { exitCode: 2, isLogProblem: true });
+}
+
+/** What the function returns. When the file system refuses, throws a logError about this place in the log. */
+function withPlace(root, absPath, read) {
+  try {
+    return read();
+  } catch (error) {
+    throw error.isLogProblem ? error : logError(root, { place: toRel(root, absPath), why: cannotRead(error) });
+  }
+}
+
+const listLogs = (root) => withPlace(root, layout(root).events, () => logFiles(root));
+
+/** The events of each file of the log. */
+const readLogs = (root) => listLogs(root).map(({ file, read }) => withPlace(root, file, () => read(file)));
+
+/** The error about something other than a folder where the log should be, or null. Nothing at all is no problem. */
+function findLogObstacle(root) {
+  const { local, events } = layout(root);
+  const obstacle = findObstacle([local, events, path.join(events, 'files')]);
+  return obstacle && logError(root, { place: toRel(root, obstacle.path), why: obstacle.why });
+}
+
+/** What the function returns, or the logError that it throws. */
+function catchLogError(read) {
+  try {
+    return read();
+  } catch (error) {
+    if (!error.isLogProblem) throw error;
+    return error;
+  }
+}
+
+/** Throws when this file of the log cannot be opened or is not a file. */
+function assertReadable(root, file) {
+  const handle = withPlace(root, file, () => fs.openSync(file, 'r'));
+  try {
+    if (!fs.fstatSync(handle).isFile()) throw logError(root, { place: toRel(root, file), why: 'is not a file' });
+  } finally {
+    fs.closeSync(handle);
+  }
+}
+
+/**
+ * The error about a log that is there and cannot be used, or null. It does not read what is in the files,
+ * so it is quick and does not see damaged lines.
+ */
+function findLogProblem(root) {
+  return findLogObstacle(root) ?? catchLogError(() => {
+    for (const { file } of listLogs(root)) assertReadable(root, file);
+    return null;
+  });
+}
+
+/**
+ * All events that can be read, oldest first, and as `problem` the error when a part of the log cannot be used.
+ * For those who may not take "no event" for "no edit". A damaged line among others is no problem.
+ */
+function inspectLog(root) {
+  const problems = [findLogObstacle(root)];
+  const files = catchLogError(() => listLogs(root));
+  const logs = (Array.isArray(files) ? files : []).map(({ file, read, holdsEdits }) => {
+    const log = catchLogError(() => withPlace(root, file, () => read(file)));
+    if (!Array.isArray(log)) problems.push(log);
+    else if (holdsEdits && log.every(({ type }) => type === LOST)) {
+      problems.push(logError(root, { place: toRel(root, file), why: 'has no line that can be read' }));
+    }
+    return Array.isArray(log) ? log : [];
+  });
+  if (!Array.isArray(files)) problems.push(files);
+  const problem = problems.find(Boolean) ?? null;
+  return { events: inOrder(logs), problem };
 }
 
 /** All events, oldest first. */
@@ -337,6 +422,6 @@ function authorship(root, covers, files = []) {
 }
 
 module.exports = {
-  EDITS, FILE_PREFIX, agentKey, allNodes, appendEvent, authorship, editLog, ensureLocal, featureNames: featureSlugs,
-  readEvents, readLatestEdits,
+  EDITS, FILE_PREFIX, LOST, agentKey, allNodes, appendEvent, authorship, editLog, ensureLocal, featureNames: featureSlugs,
+  findLogProblem, inspectLog, readEvents, readLatestEdits,
 };

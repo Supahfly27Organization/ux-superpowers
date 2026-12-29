@@ -1,15 +1,19 @@
 'use strict';
 
 // A refusal does not depend on `.ux-superpowers/`: what is there may add to an answer, never prevent a refusal.
+// And what cannot be read, there or in the folder of the features, is not taken for "there is none".
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { loadConfig } = require('../scripts/lib/config.cjs');
 const { readEvents } = require('../scripts/lib/events.cjs');
 const { createRequest, pendingRequests } = require('../scripts/lib/requests.cjs');
 const preToolUse = require('../scripts/hooks/pre-tool-use.cjs');
-const { at, beforeEdit, beforeShell, contextOf, denialOf, hook, setup, setupEdited, type } = require('./hooks-helpers.cjs');
+const {
+  UX, at, beforeEdit, beforeShell, contextOf, denialOf, edit, eventsOf, hook, review, setup, setupEdited, start, type,
+} = require('./hooks-helpers.cjs');
 
 const BLOCK = { config: { enforcement: 'block' } };
 const FORM = 'src/PayForm.tsx';
@@ -57,24 +61,26 @@ test('a release is refused when the event log cannot be read, and the reason is 
   assert.match(denialOf(await beforeShell(project, 'gh pr create')), /checkout/);
   for (const code of ['EACCES', 'EIO']) {
     const text = denialOf(answerWithout(t, project, code, 'Bash', { command: 'gh pr create' }));
-    assert.match(text, new RegExp(`^gh pr create: The event log cannot be read \\(${code}\\).* these features .*: checkout\\.\n`));
+    assert.match(text, new RegExp(`^gh pr create: The event log in \\.ux-superpowers/events .* cannot be read \\(${code}\\).* these features .*: checkout\\.\n`));
     assert.match(text, /Tell the user/);
   }
   // A folder in the place of one log fails on every system.
-  fs.rmSync(at(project, '.ux-superpowers/events/other.jsonl'), { force: true });
-  fs.mkdirSync(at(project, '.ux-superpowers/events/other.jsonl'));
-  assert.match(denialOf(await beforeShell(project, 'gh pr create')), /The event log cannot be read \(EISDIR\)/);
+  const log = logOf(project);
+  fs.rmSync(at(project, log));
+  fs.mkdirSync(at(project, log));
+  const text = denialOf(await beforeShell(project, 'gh pr create'));
+  assert.ok(text.includes(`${log} cannot be read (EISDIR)`), text);
 });
 
 test('a log that cannot be read refuses no release when everything is verified, and in "warn" it is a note', async (t) => {
   const project = await setupEdited(t);
   const release = () => answerWithout(t, project, 'EACCES', 'Bash', { command: 'gh pr create' });
-  assert.match(contextOf(release()), /The event log cannot be read/);
+  assert.match(contextOf(release()), /The event log in \.ux-superpowers\/events cannot be used/);
   project.passUpTo('verified');
   assert.equal(release(), null);
 });
 
-test('a file in the place of a local folder is the same as no folder, on every system', async (t) => {
+test('a file in the place of a local folder keeps no hook from its answer, on every system', async (t) => {
   for (const rel of ['.ux-superpowers', '.ux-superpowers/requests', '.ux-superpowers/events']) {
     const project = setup(t);
     replaceByFile(project, rel);
@@ -84,5 +90,153 @@ test('a file in the place of a local folder is the same as no folder, on every s
     const answer = contextOf(await type(project, 'ux-superpowers:approve', 'abcdef'));
     assert.match(answer, /abcdef/);
     assert.doesNotMatch(answer, /ENOTDIR/);
+  }
+});
+
+const EVENTS = '.ux-superpowers/events';
+const FEATURES = 'docs/ux-superpowers/features';
+const release = (project) => beforeShell(project, 'gh pr create');
+const remove = (project, rel) => fs.rmSync(at(project, rel), { recursive: true, force: true });
+const logOf = (project) => {
+  const [name] = fs.readdirSync(at(project, `${EVENTS}/files`));
+  return `${EVENTS}/files/${name}`;
+};
+
+/** Checks that need a folder without permission mean nothing for root, and Windows has no such modes. */
+const NEEDS_MODES = { skip: (process.platform === 'win32' || process.getuid() === 0) && 'permissions do not hold here' };
+
+/** Makes a project, takes all permissions of a file or folder in it away for the check, and gives them back. */
+async function withLocked(make, relOf, check) {
+  const cleanups = [];
+  const project = await make({ after: (fn) => cleanups.push(fn) });
+  const absPath = at(project, relOf(project));
+  const { mode } = fs.statSync(absPath);
+  fs.chmodSync(absPath, 0o000);
+  try {
+    await check(project);
+  } finally {
+    fs.chmodSync(absPath, mode);
+    for (const cleanup of cleanups) cleanup();
+  }
+}
+
+/** Puts a link that leads nowhere in the place of a folder. */
+function linkNowhere(project, rel) {
+  remove(project, rel);
+  fs.symlinkSync(at(project, 'gone'), at(project, rel), 'junction');
+}
+
+for (const rel of ['.ux-superpowers', EVENTS, `${EVENTS}/files`]) {
+  test(`only a missing ${rel} means that nothing was edited`, async (t) => {
+    const project = await setupEdited(t, BLOCK);
+    for (const [replace, why] of [[replaceByFile, 'is not a folder'], [linkNowhere, 'is a link that leads nowhere']]) {
+      replace(project, rel);
+      const text = denialOf(await release(project));
+      assert.ok(text?.includes(`${rel} ${why}`), `${why}: ${text}`);
+      assert.match(text, /these features have code that is not verified: checkout/);
+      assert.match(text, /\.ux-superpowers\/events.*repair .* its permissions, or move it away.*unverified/);
+    }
+    remove(project, rel);
+    assert.equal(await release(project), null);
+  });
+}
+
+test('a log without one readable line refuses a release, and a torn edit among others counts as an edit', async (t) => {
+  const project = await setupEdited(t, BLOCK);
+  const log = logOf(project);
+  const lines = project.read(log).trim();
+  for (const text of [`\n${lines.slice(0, -20)}\n`, '\0'.repeat(200), '']) {
+    project.write(log, text);
+    assert.match(denialOf(await release(project)), /has no line that can be read/);
+  }
+  // The lost line is about the file that the other line names, whatever that line is.
+  const other = JSON.stringify({ ...JSON.parse(lines), type: 'other' });
+  project.write(log, `\n${other}\n\n${lines.slice(0, -20)}\n`);
+  assert.match(denialOf(await release(project)), /checkout has not passed/);
+  // A line that is lost says nothing about a feature that nobody touched.
+  project.write(log, `\n${JSON.stringify({ ...JSON.parse(lines), subject: 'README.md', data: {} })}\n\n{"torn\n`);
+  assert.equal(await release(project), null);
+});
+
+test('evidence and status name the folder of a log that cannot be used, and the way out', async (t) => {
+  const project = await setupEdited(t, BLOCK);
+  const status = () => start([UX, 'status'], project.root, '');
+  assert.doesNotMatch((await status()).stdout, /event log/);
+  fs.rmSync(at(project, `${EVENTS}/other.jsonl`), { force: true });
+  fs.mkdirSync(at(project, `${EVENTS}/other.jsonl`));
+  const WAY_OUT = /The event log in \.ux-superpowers\/events .*other\.jsonl.*person can repair.*permissions, or move it away.*unverified/;
+  const refused = await review(project, 'r', 'frontend-review');
+  assert.equal(refused.exit, 2);
+  assert.match(refused.stderr, WAY_OUT);
+  assert.match((await status()).stdout, WAY_OUT);
+  const json = JSON.parse((await start([UX, 'status', '--json'], project.root, '')).stdout);
+  assert.ok(json);
+  // The way out works.
+  remove(project, EVENTS);
+  assert.match((await review(project, 'r', 'frontend-review')).stdout, /unverified/);
+});
+
+test('a note is given again when nobody can write down that it was given', async (t) => {
+  const project = setup(t, { config: { enforcement: 'block', ui: { include: ['web/**'], unknown: 'warn' } } });
+  replaceByFile(project, '.ux-superpowers/sessions');
+  for (let time = 0; time < 2; time += 1) {
+    assert.match(contextOf(await beforeEdit(project, 'web/Loose.tsx')), /no feature or component claims it/);
+  }
+});
+
+test('a file in the place of the features folder is not "no features"', async (t) => {
+  const project = await setupEdited(t, BLOCK);
+  replaceByFile(project, FEATURES);
+  execFileSync('git', ['init', '-q'], { cwd: project.root });
+  execFileSync('git', ['add', '-A'], { cwd: project.root });
+  execFileSync('git', ['-c', 'user.name=x', '-c', 'user.email=x@example.com', 'commit', '-qm', 'x'], { cwd: project.root });
+  const why = /docs\/ux-superpowers\/features:? is not a folder/;
+  assert.match(denialOf(await beforeEdit(project, FORM)), why);
+  assert.match(denialOf(await release(project)), why);
+  assert.match(contextOf(await hook(project, 'session-start')), why);
+  for (const args of [['status'], ['check', '--base', 'HEAD'], ['lint', 'checkout'], ['status', 'checkout']]) {
+    const { stdout, stderr } = await start([UX, ...args], project.root, '');
+    assert.match(stdout + stderr, why, args.join(' '));
+    assert.doesNotMatch(stdout + stderr, /\n\s+at /, args.join(' '));
+  }
+  // The edit is still written down.
+  await edit(project, 'src/Later.tsx', 'x\n');
+  assert.ok(eventsOf(project).some(({ subject }) => subject === 'src/Later.tsx'));
+  // Without the folder there are no features.
+  remove(project, FEATURES);
+  assert.equal(await release(project), null);
+});
+
+test('a release names a feature whose feature.json is damaged', async (t) => {
+  const project = setup(t, BLOCK);
+  assert.equal(await release(project), null);
+  project.write(`${project.dir}/feature.json`, '{ "slug": ');
+  assert.match(denialOf(await release(project)), /Nobody knows whether some features.*features\/checkout\/feature\.json/);
+});
+
+for (const [rel, named] of [
+  [FEATURES, /docs\/ux-superpowers\/features cannot be read \(EACCES\)/],
+  [`${FEATURES}/checkout`, /features\/checkout/],
+  [`${FEATURES}/checkout/feature.json`, /features\/checkout\/feature\.json|checkout is not ready/],
+]) {
+  test(`without permission for ${rel}, nothing passes in silence`, NEEDS_MODES, async () => {
+    for (const [enforcement, read] of [['block', denialOf], ['warn', contextOf]]) {
+      await withLocked((t) => setup(t, { config: { enforcement } }), () => rel, async (project) => {
+        assert.match(read(await beforeEdit(project, FORM)) ?? '', named);
+        assert.match(read(await release(project)) ?? '', /^gh pr create: .*docs\/ux-superpowers\/features/);
+        const { stdout, stderr } = await start([UX, 'status'], project.root, '');
+        assert.match(stdout + stderr, /cannot be read \(EACCES\)/);
+        assert.doesNotMatch(stdout + stderr, /\n\s+at /);
+      });
+    }
+  });
+}
+
+test('without permission for the log, a release is refused and the way out is named', NEEDS_MODES, async () => {
+  for (const relOf of [() => '.ux-superpowers', () => EVENTS, () => `${EVENTS}/files`, logOf]) {
+    await withLocked((t) => setupEdited(t, BLOCK), relOf, async (project) => {
+      assert.match(denialOf(await release(project)) ?? '',
+        /\.ux-superpowers\/events .*cannot be read \(EACCES\).*permissions, or move it away/);
+    });
   }
 });

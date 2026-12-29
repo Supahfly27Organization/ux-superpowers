@@ -46,6 +46,18 @@ function takeTurn(root, sessionId, note, limit = 1) {
   return place >= 0 && place < limit;
 }
 
+/**
+ * True when this note was not given in this session yet, and also when that cannot be told: a note that
+ * comes twice is better than one that never comes. Not for something that has to end, such as a refusal to stop.
+ */
+function isFirst(root, sessionId, note) {
+  try {
+    return takeTurn(root, sessionId, note);
+  } catch {
+    return true;
+  }
+}
+
 const hasNote = (root, sessionId, note) => readNotes(root, sessionId).some((entry) => entry.note === note);
 
-module.exports = { hasNote, takeTurn };
+module.exports = { hasNote, isFirst, takeTurn };
