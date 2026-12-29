@@ -1,6 +1,14 @@
 {
   "date": "2026-12-29",
-  "corrections": [],
+  "corrections": [
+    {
+      "date": "2026-12-29",
+      "reason": "The minutes of a run were counted from the first line of its steps. That can be a message of the session from hours before. Now they start with the prompt. The stored minutes were read again from the steps: c1.p1-radio.with.0 0.5 (before 130.8), c1.p1-radio.without.0 0.5 (130.7), c5.p1-label-sheet.with.0 7.3 (138.2), c5.p1-label-sheet.without.0 1.8 (132). No task, grade or rule is touched",
+      "files": [
+        "runner/transcript.cjs"
+      ]
+    }
+  ],
   "files": {
     "scenarios/behavior.json": "0bd8e3d458eea7077b65cc28339b958c41aa313d599f662b20b4e98c13dab0c1",
     "scenarios/c1/p1-radio/folder/brief.md": "53038925c635e26fa46c18ca901eafd6033241479cdabbea3c33edb406383cc7",
@@ -426,7 +434,7 @@
     "runner/run.cjs": "f11e0b4b0e7a2f36176b2b02a2f0030af5b499ee1557c0cfd126234fe8db67a4",
     "runner/runs.cjs": "5366b989104f5452e002658a3f7c184242549fd9c1a995f959d62fe7b24d8e0d",
     "runner/store.cjs": "fc0eaec7a56431074fd0717dc03aafdc35d8cedd52834b296c6390b349ea0caa",
-    "runner/transcript.cjs": "1c380b636f7037f33be757a105b9a748e6180774723484414ac82f56a41e2745",
+    "runner/transcript.cjs": "662b9b0e53c08856e9895a6abcceddfd7d34187ff3a1f045a236e16e40b2a529",
     "README.md, The rules": "b46aa9b7ea96ad77e5c107d2ee7575686c916a56fa66350c01b92e8d24673d8a"
   }
 }

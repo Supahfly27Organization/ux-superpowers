@@ -48,13 +48,16 @@ function readTranscript(text) {
   const answers = [...messages.values()];
   const users = lines.filter(({ type }) => type === 'user');
   const results = new Map(users.flatMap(({ message }) => (Array.isArray(message?.content) ? message.content : [])).filter(({ type }) => type === 'tool_result').map((block) => [block.tool_use_id, textsOf(block.content).join('\n')]));
-  const times = lines.map(({ timestamp }) => Date.parse(timestamp)).filter(Number.isFinite);
+  const prompt = users.find(({ isMeta }) => !isMeta);
+  // Before the prompt stands what was said in the session, with the time when it was said. That can be hours earlier.
+  const start = Date.parse(prompt?.timestamp);
+  const times = lines.map(({ timestamp }) => Date.parse(timestamp)).filter((time) => time >= start);
   return {
-    prompt: textsOf(users.find(({ isMeta }) => !isMeta)?.message?.content).join('\n'),
+    prompt: textsOf(prompt?.message?.content).join('\n'),
     message: readEnd(answers.at(-1)),
     models: [...new Set(answers.filter(({ isError }) => !isError).map(({ model }) => model).filter(Boolean))],
     usage: sumUsage(answers.map(({ usage }) => usage)),
-    minutes: times.length ? Math.round((Math.max(...times) - Math.min(...times)) / 6000) / 10 : 0,
+    minutes: times.length ? Math.round((Math.max(...times) - start) / 6000) / 10 : 0,
     calls: answers.flatMap(({ blocks }) => blocks).filter(({ type }) => type === 'tool_use').map(({ id, name, input, cwd }) => ({ name, input: input ?? {}, cwd: cwd ?? '', result: results.get(id) ?? '' })),
     skills: lines.filter(({ attachment }) => attachment?.type === 'skill_listing').map(({ attachment }) => String(attachment.content ?? '')).join('\n'),
   };
