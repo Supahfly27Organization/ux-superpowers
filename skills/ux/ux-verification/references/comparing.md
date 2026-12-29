@@ -47,6 +47,11 @@ two pixels, another browser or system. Test it with the values: if edges and sty
 for a higher tolerance or new pictures because of it. What is written down as an agreed difference, such as in `handoff.md`, is none
 either.
 
+## What is only `minor`
+
+The words of a `COPY` node, or a component of the project with its own look, stand in place of what is drawn. If a signed `CMP` or `TOK` node has
+the drawn look, the difference is graded like any other.
+
 ## A design that came back as a picture
 
 For an artboard with `open` in `revision.json`, compare words, order and look. The picture proves nothing about tokens, semantics and

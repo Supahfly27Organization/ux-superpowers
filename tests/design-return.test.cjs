@@ -534,6 +534,147 @@ test('the stored files of a revision can be imported again, to see the fidelity 
   assert.deepEqual(f.list(), ['1']);
 });
 
+/** A design with files that get another name in the project, imported and then corrected to `image`. */
+function correctedReturn(t) {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'styles/ui.css': 'a{}', 'README.md': 'read', 'src/App.tsx': 'x' });
+  f.import();
+  assert.match(f.import(f.back.root, '--fidelity', 'image').out, /Corrected/);
+  const stored = (rel = '') => path.join(f.revisions, '1/files', rel);
+  const shown = (...args) => JSON.parse(f.import(...args, '--json').out);
+  return { ...f, stored, shown };
+}
+
+test('a stored revision is read and never stored again, also with files that got another name', (t) => {
+  const f = correctedReturn(t);
+  for (const source of [f.stored(), f.stored(`${NARROW}.html`), f.stored('README.md.txt'), f.stored('styles'), f.stored('styles/ui.css'), f.back.root]) {
+    const { revision, isNew, fidelity, artboards } = f.shown(source);
+    assert.deepEqual([revision, isNew, fidelity, artboards.matched[0].fidelity], [1, false, 'image', 'image'], source);
+  }
+  const { exit, out } = f.import(f.stored(`${NARROW}.html`));
+  assert.equal(exit, 0, out);
+  assert.match(out, /These files are revision 1 already, nothing was stored/);
+  assert.deepEqual(f.list(), ['1']);
+});
+
+test('a stored revision can be lowered from its folder, also with files that got another name', (t) => {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'README.md': 'read' });
+  f.import(f.back.root, '--fidelity', 'source');
+  const files = path.join(f.revisions, '1/files');
+  assert.match(f.import(files, '--fidelity', 'html').out, /Corrected: nothing in revision 1 counts for more than html any more/);
+  assert.match(f.import(files, '--fidelity', 'source').out, /Fidelity: html[^]*Only a lower one/);
+  assert.deepEqual(f.list(), ['1']);
+});
+
+test('a stored revision with a changed, lost or added file is refused with its name, and nothing is stored', (t) => {
+  const f = correctedReturn(t);
+  const refuse = (source, pattern) => {
+    assertExitOne(f.import(source, '--json'), pattern);
+    assert.deepEqual(f.list(), ['1']);
+  };
+  fs.writeFileSync(f.stored('new.html'), '<p>New');
+  refuse(f.stored(), /"new\.html"[^]*not part of revision 1[^]*folder of its own/);
+  refuse(f.stored('new.html'), /"new\.html"[^]*not part of revision 1/);
+  fs.rmSync(f.stored('new.html'));
+  // The system adds such a file by itself.
+  fs.writeFileSync(f.stored('.DS_Store'), 'x');
+  assert.equal(f.shown(f.stored()).revision, 1);
+  fs.writeFileSync(f.stored('styles/ui.css'), 'changed');
+  for (const source of [f.stored(), f.stored(`${NARROW}.html`)]) refuse(source, /styles\/ui\.css" was changed after it was stored\. Restore it with git/);
+  fs.rmSync(f.stored('styles/ui.css'));
+  refuse(f.stored(), /styles\/ui\.css" cannot be read\. It is gone/);
+});
+
+test('a place in a revision that is not there, and the files of another request, are told apart', (t) => {
+  const f = correctedReturn(t);
+  assertExitOne(f.import(f.stored('gone.html')), /There is nothing at/);
+  assertExitOne(f.import(path.join(f.revisions, '7/files')), /There is nothing at/);
+  f.editNode('screens.json', 'SCR-pay-aaaa', { title: 'New' });
+  ux(f.root, 'design', 'request', 'checkout');
+  // Without --request it is the request that the files are in, and not the latest one.
+  const { request, revision, fidelity } = f.shown(f.stored());
+  assert.deepEqual([request, revision, fidelity], [1, 1, 'image']);
+  assert.deepEqual(f.list(), ['1']);
+});
+
+/** A second request after correctedReturn or setup, and how to see its revisions. */
+function askAgain(f) {
+  f.editNode('screens.json', 'SCR-pay-aaaa', { title: 'New' });
+  assert.equal(ux(f.root, 'design', 'request', 'checkout').exit, 0);
+  const dir = path.join(f.root, f.dir, 'design-requests/2/revisions');
+  return {
+    list: () => (fs.existsSync(dir) ? fs.readdirSync(dir) : []), dir,
+    read: (n = 1) => readRevision(f.root, 'checkout', 2, n),
+  };
+}
+
+test('a stored design can answer a newer request, with its own names and no better fidelity', (t) => {
+  const f = correctedReturn(t);
+  const next = askAgain(f);
+  const before = JSON.stringify([f.revision(), fs.readdirSync(f.stored(), { recursive: true })]);
+  const { exit, out } = f.import(f.stored(), '--request', '2');
+  assert.equal(exit, 0, out);
+  assert.match(out, /Stored revision 1 of design request 2[^]*proves more than image[^\n]*revision 1 of design request 1/);
+  const { data, problems } = next.read();
+  assert.deepEqual([problems, data.files, data.source], [[], f.revision().files, f.revision().source]);
+  assert.deepEqual([data.fidelity, data.artboards.matched[0].fidelity, data.artboards.matched[0].open], ['image', 'image', CHECKS]);
+  assert.deepEqual(validate(schema, JSON.parse(fs.readFileSync(path.join(next.dir, '1/revision.json'), 'utf8'))), []);
+  // Again from there, and the export itself: the same revision.
+  for (const source of [f.stored(), f.back.root]) {
+    const { request, revision, isNew, fidelity } = f.shown(source, '--request', '2');
+    assert.deepEqual([request, revision, isNew, fidelity], [2, 1, false, 'image'], source);
+  }
+  assert.deepEqual([f.list(), next.list()], [['1'], ['1']]);
+  assert.equal(JSON.stringify([f.revision(), fs.readdirSync(f.stored(), { recursive: true })]), before);
+});
+
+test('a design that was only a picture by its first claim stays one in a newer request, and a page stays a page', (t) => {
+  for (const [args, fidelity] of [[['--fidelity', 'image'], 'image'], [[], 'html']]) {
+    const f = setup(t, { [`${NARROW}.html`]: '<p>Pay' });
+    f.import(f.back.root, ...args);
+    const next = askAgain(f);
+    assert.equal(f.import(path.join(f.revisions, '1/files'), '--request', '2').exit, 0);
+    assert.equal(next.read().data.artboards.matched[0].fidelity, fidelity);
+  }
+});
+
+test('a correction comes along to a revision that the newer request has already', (t) => {
+  const f = correctedReturn(t);
+  const next = askAgain(f);
+  assert.equal(f.shown(f.back.root, '--request', '2').fidelity, 'html');
+  assert.match(f.import(f.stored(), '--request', '2').out, /Corrected: nothing in revision 1 counts for more than image any more/);
+  assert.equal(next.read().data.fidelity, 'image');
+  assert.deepEqual(next.list(), ['1']);
+});
+
+test('a damaged revision, one with an added file and a part of one do not go into a newer request', (t) => {
+  const f = correctedReturn(t);
+  const next = askAgain(f);
+  const refuse = (source, pattern) => {
+    assertExitOne(f.import(source, '--request', '2'), pattern);
+    assert.deepEqual(next.list(), []);
+  };
+  refuse(f.stored(`${NARROW}.html`), /only a part of revision 1 of design request 1[^]*whole folder/);
+  fs.writeFileSync(f.stored('new.html'), '<p>New');
+  refuse(f.stored(), /"new\.html"[^]*not part of revision 1/);
+  fs.rmSync(f.stored('new.html'));
+  fs.writeFileSync(f.stored('styles/ui.css'), 'changed');
+  refuse(f.stored(), /ui\.css" was changed/);
+});
+
+test('a revision that takes the place of a damaged one keeps its correction', (t) => {
+  const f = correctedReturn(t);
+  fs.writeFileSync(f.stored('styles/ui.css'), 'changed');
+  const { exit, out } = f.import();
+  assert.equal(exit, 0, out);
+  assert.match(out, /Stored revision 2[^]*Fidelity: image[^]*correction of revision 1/);
+  const { data } = readRevision(f.root, 'checkout', 1, 2);
+  assert.deepEqual([data.fidelity, data.artboards.matched[0].fidelity, data.artboards.matched[0].open], ['image', 'image', CHECKS]);
+  assert.deepEqual(validate(schema, f.revision(2)), []);
+  // Another design starts without it.
+  f.back.write(`${NARROW}.html`, '<p>Pay now');
+  assert.equal(f.shown(f.back.root).fidelity, 'html');
+});
+
 test('a packed file beside its files is refused with what to do', (t) => {
   const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'source.zip': 'x' });
   assertExitOne(f.import(), /"source\.zip" is a packed file\. Unpack it, take it out of the folder, then import the folder/);

@@ -6,6 +6,7 @@ const { featureDir } = require('../lib/artifacts.cjs');
 const { loadConfig } = require('../lib/config.cjs');
 const { coversFor, deriveFeature } = require('../lib/derive.cjs');
 const { allNodes, ensureLocal } = require('../lib/events.cjs');
+const { findErrors } = require('../lib/lint.cjs');
 const { findRoot, layout, toRel, uxCommand } = require('../lib/paths.cjs');
 const { assertRequestable, openRejections } = require('../lib/requests.cjs');
 const { validate } = require('../lib/schema.cjs');
@@ -83,6 +84,7 @@ function approve({ root, args: [feature, checkpoint], options: { by } }) {
     throw refusal(`This content was rejected (${rejections.join('; ')}). Change it, or let a person override that. ${askPerson}`);
   }
 
+  const describeErrors = findErrors(root, feature);
   const file = saveRecord(root, feature, 'decisions', {
     schema: 'ux/decision@1',
     decision: 'approve',
@@ -94,7 +96,7 @@ function approve({ root, args: [feature, checkpoint], options: { by } }) {
   });
   const { status, needs } = deriveFeature(root, feature).checkpoints[checkpoint];
   const outcome = `Approved ${checkpoint} of ${feature} as agent:${cleanText(by)}. The checkpoint is now ${status}.`;
-  return [outcome, ...bullets(needs.map((need) => describeNeed(need, needs))), `Record: ${file}`];
+  return [outcome, ...bullets(needs.map((need) => describeNeed(need, needs))), ...describeErrors(needs), `Record: ${file}`];
 }
 
 module.exports = { approve, createFeature, init, printId };

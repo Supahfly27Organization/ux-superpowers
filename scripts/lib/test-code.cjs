@@ -118,4 +118,4 @@ function isBrowserTest(root, rel, text) {
   return !others.some((name) => UNIT_TOOL.test(name)) && others.some((name) => BROWSER_TOOL_OF_HELPER.test(name));
 }
 
-module.exports = { hasExpectedToFail, isBrowserTest, readTest };
+module.exports = { hasExpectedToFail, isBrowserTest, readCode, readTest };
