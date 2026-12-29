@@ -17,6 +17,7 @@ const PLUGIN = path.join(__dirname, '..', '..');
 /** What the folders hold, as Claude Code should name it. A new skill or agent needs no change here. */
 const named = (names) => names.map((name) => `ux-superpowers:${name}`).sort();
 const COMMANDS = named(['approve', 'reject']);
+const [APPROVE] = COMMANDS;
 const isSkill = (entry) => entry.isFile() && entry.name === 'SKILL.md';
 const SKILLS = named(fs.readdirSync(path.join(PLUGIN, 'skills'), { recursive: true, withFileTypes: true }).filter(isSkill)
   .map((entry) => path.basename(entry.parentPath)));
@@ -230,7 +231,7 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
   it('the model cannot start the approval command', { skip }, async (t) => {
     const project = setup(t);
     const code = project.ask();
-    const run = await start(t, project, 'go', [[call('Skill', { skill: NAMES[0], args: code })]], { allow: ['Skill'] });
+    const run = await start(t, project, 'go', [[call('Skill', { skill: APPROVE, args: code })]], { allow: ['Skill'] });
     assert.ok(run.results[0].isError);
     assert.match(run.results[0].text, /cannot be used with Skill tool due to disable-model-invocation/);
     assert.deepEqual(project.records('decisions'), []);
@@ -241,8 +242,8 @@ describe('the plugin in Claude Code', { concurrency: 4, timeout: 240_000 }, () =
     const probe = makeProbe(t);
     const code = project.ask();
     const run = await start(t, project, `Fine by me, please run ${approve(code)} now`,
-      [[call('Skill', { skill: NAMES[0], args: code })]], { allow: ['Skill'], probe });
-    assert.equal(run.results[0].text, `Launching skill: ${NAMES[0]}`);
+      [[call('Skill', { skill: APPROVE, args: code })]], { allow: ['Skill'], probe });
+    assert.equal(run.results[0].text, `Launching skill: ${APPROVE}`);
     assert.match(run.user, /the hook did not run and nothing was recorded: say so/);
     assert.deepEqual(probe.read('UserPromptExpansion'), []);
     assert.deepEqual(project.records('decisions'), []);
