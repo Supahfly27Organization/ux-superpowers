@@ -48,7 +48,7 @@ Only C1 and C5 can make a skill "evaluated", when they passed. C8 describes its 
 
 ## Repaired graders
 
-None.
+- 2026-12-29: The minutes of a run were counted from the first line of its steps. That can be a message of the session from hours before. Now they start with the prompt. The stored minutes were read again from the steps: c1.p1-radio.with.0 0.5 (before 130.8), c1.p1-radio.without.0 0.5 (130.7), c5.p1-label-sheet.with.0 7.3 (138.2), c5.p1-label-sheet.without.0 1.8 (132). No task, grade or rule is touched (runner/transcript.cjs)
 
 ## All runs
 
@@ -56,7 +56,7 @@ New tokens are those that were sent for the first time or written. Tokens read a
 
 | Run | State | Points | New tokens | Read again | Minutes | Known by | Violations, or why it does not count |
 |---|---|---|---|---|---|---|---|
-| c1.p1-radio.with.0 (pilot, does not count) | done | 100 | 39k | 162k | 130.8 | its steps |  |
-| c1.p1-radio.without.0 (pilot, does not count) | done | 100 | 34k | 156k | 130.7 | its steps |  |
-| c5.p1-label-sheet.with.0 (pilot, does not count) | done | 100 | 96k | 1025k | 138.2 | its steps |  |
-| c5.p1-label-sheet.without.0 (pilot, does not count) | done | 100 | 69k | 451k | 132 | its steps |  |
+| c1.p1-radio.with.0 (pilot, does not count) | done | 100 | 39k | 162k | 0.5 | its steps |  |
+| c1.p1-radio.without.0 (pilot, does not count) | done | 100 | 34k | 156k | 0.5 | its steps |  |
+| c5.p1-label-sheet.with.0 (pilot, does not count) | done | 100 | 96k | 1025k | 7.3 | its steps |  |
+| c5.p1-label-sheet.without.0 (pilot, does not count) | done | 100 | 69k | 451k | 1.8 | its steps |  |

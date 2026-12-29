@@ -591,7 +591,7 @@ test('the figures of a run come from its steps', () => {
   const steps = readTranscript(writeSteps({ prompt: 'Do it.', calls: [['Bash', { command: 'ls' }, 'a.md'], ['Read', { file_path: 'a.md' }]], message: 'All good.' }));
   // Three messages: the first one has two lines, and its tokens count once.
   assert.deepEqual(steps.usage, { input: 30, cacheWrite: 1500, cacheRead: 27000, output: 270, new: 1800 });
-  assert.deepEqual([steps.prompt, steps.message, steps.models, steps.minutes, steps.calls[0].result], ['Do it.', 'All good.', [MODEL], 4, 'a.md']);
+  assert.deepEqual([steps.prompt, steps.message, steps.models, steps.minutes, steps.calls[0].result], ['Do it.', 'All good.', [MODEL], 3.5, 'a.md']);
   assert.equal(readTranscript(writeSteps({ prompt: 'x', message: 'Text.', handsBack: false })).message, 'Text.');
   assert.equal(readTranscript(writeSteps({ prompt: 'x', calls: [['Bash', { command: 'ls' }]], message: null })).message, null);
   const failed = JSON.stringify({ type: 'assistant', isApiErrorMessage: true, message: { id: 'e', model: '<synthetic>', content: [{ type: 'text', text: 'Limit reached' }] } });
@@ -647,6 +647,14 @@ test('the side with the plugin has to read the skill, and the other side must no
   assert.match(takeRun(runs.with.name, { transcript: writeSteps({ prompt: fs.readFileSync(runs.with.promptFile, 'utf8') }) }, bench).reason, /did not read the skill/);
   assert.match(finish(bench, runs.without, { calls: [['Read', { file_path: skill }]] }).reason, /a copy of the plugin/);
   assert.equal(fs.existsSync(runs.without.folder), false, 'a run that does not count is no help for the next one either');
+});
+
+test('the time of a run starts with its prompt, not with what the session said hours before', () => {
+  const said = (text) => JSON.stringify({ type: 'attachment', timestamp: '2026-12-30T07:49:00.000Z', isMeta: true, attachment: { type: 'queued_command', prompt: text } });
+  const steps = writeSteps({ prompt: 'Do it.', calls: [['Bash', { command: 'ls' }]] });
+  const { minutes, prompt } = readTranscript([said('Go on with the plan.'), said('How long will it take?'), steps].join('\n'));
+  assert.deepEqual([minutes, prompt], [readTranscript(steps).minutes, 'Do it.']);
+  assert.ok(minutes > 0 && minutes < 5, `${minutes} minutes`);
 });
 
 test('a look at the run beside it is seen, also when that run was put away before', (t) => {

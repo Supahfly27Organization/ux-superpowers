@@ -25,7 +25,7 @@
     "new": 68746
   },
   "tokens": 68746,
-  "minutes": 132,
+  "minutes": 1.8,
   "model": "claude-sonnet-5-6",
   "proof": "its steps",
   "takenAt": "2026-12-29T14:06:59.213Z",
