@@ -15,14 +15,15 @@ Find what keeps the people in the brief from their goal, and say it so that some
   `prototype-design`.
 - **Pictures** of each state narrow (360 to 390 pixels) and wide (1280 or more), the default and the hardest one also at 768,
   without tool bars or switches that only the prototype has. Of a design from outside, the default state is enough at 768.
+  A window that `behavior.responsive` of the screen rules out with a reason needs no picture.
 - `brief.md`, `CMP`, `TOK`, `COPY`, `personality.md` and `project/system.html`: optional. Say what was missing.
 
 ## Do
 
 ### Main session: start the review
 
-1. Take the pictures. Name each file by its state and width, such as `error-390.png`. Add some of `system.html` and of up to
-   three approved screens: [the same things](references/same-things.md) says which.
+1. Take the pictures. Name each file by its state and width, such as `error-390.png`. Say which state you took as the hardest.
+   Add some of `system.html` and of up to three approved screens: [the same things](references/same-things.md) says which.
 2. Start a new agent `ux-superpowers:ux-reviewer` with the name of the feature, the check `ux-critique`, the folder of the pictures and
    what they show: wireframe, prototype or app. What else to say, and what not, stands under "Reviews" in step 5 of
    [file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#5-design).
@@ -32,6 +33,7 @@ Find what keeps the people in the brief from their goal, and say it so that some
 The agent file has the order, the grades and what means `fail`. To find something:
 
 1. **Know what you have.** A wireframe is judged by order, content, words and ways, not by color or typeface.
+   Of an artboard that is only a picture, judge words, order and look, name the rest as not checked: that alone is no `not-verified`.
 2. **Walk the task,** state by state, as the people in the brief with what they know. What do they have to know or
    decide here, and does it stand there? After a failure: what holds now, and what can they do? After success: what do they need when
    they put the device away?

@@ -176,7 +176,8 @@ A component that a second screen could use belongs here. Only what makes sense o
 
 **When a part of one feature is needed by a second one,** move its node from `design.json` to `components.json`. It keeps its ID, so the `PCMP` that
 builds it still names it. Take the screens out of its `deps`, name it in the `deps` of each screen that shows it, and give it an entry on
-`system.html`. In the feature that it comes from, both design reviews and all signatures from `structure` on are due again: say so to the person before.
+`system.html`. Due again are `foundation`, and in the feature that it comes from both design reviews and all signatures from `structure` on: say so to the
+person before.
 
 **The page `system.html`** shows every token and every component, so that whoever designs the next part sees what is there. It opens by double
 click. It is needed as soon as there are tokens or components, and only while the module `ux` is on:
