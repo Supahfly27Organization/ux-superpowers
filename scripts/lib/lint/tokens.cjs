@@ -5,7 +5,7 @@ const { attributesIn, declarationsOf, isToolBar } = require('../css.cjs');
 const { readExistingTokens } = require('../existing-tokens.cjs');
 const { DESIGNED } = require('../gates.cjs');
 const { cleanText } = require('../text.cjs');
-const { LIMITS, colorKey, colorOf, isObject, knownColors, referenceIn, resolveToken, textOf } = require('../token-values.cjs');
+const { LIMITS, colorKey, colorOf, isObject, knownColors, referenceIn, resolveToken } = require('../token-values.cjs');
 
 /** The types of the format of the Design Tokens Community Group. */
 const TYPES = ['color', 'dimension', 'fontFamily', 'fontWeight', 'duration', 'cubicBezier', 'number', 'strokeStyle', 'border', 'transition',
@@ -137,10 +137,7 @@ function checkCode(own, { root, nodes }) {
   const named = own.filter(({ data }) => typeof data.name === 'string' && data.name);
   if (!named.length) return [];
   const prototypes = new Set([...nodes.values()].filter(({ kind }) => kind === 'PROTO').flatMap(({ data }) => data.files ?? []));
-  const existing = new Map();
-  for (const token of readExistingTokens(root)) {
-    if (!prototypes.has(token.file)) existing.set(token.name, [...(existing.get(token.name) ?? []), token]);
-  }
+  const existing = Map.groupBy(readExistingTokens(root).filter(({ file }) => !prototypes.has(file)), ({ name }) => name);
   const isWholePage = ({ where }) => where === null || where.startsWith('@theme');
   return named.flatMap((node) => {
     const inCode = existing.get(node.data.name) ?? [];
