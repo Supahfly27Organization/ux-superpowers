@@ -584,7 +584,7 @@ test('a stored revision with a changed, lost or added file is refused with its n
   refuse(f.stored(), /styles\/ui\.css" cannot be read\. It is gone/);
 });
 
-test('a place in a revision that is not there, and the files of another request, say what to do', (t) => {
+test('a place in a revision that is not there, and the files of another request, are told apart', (t) => {
   const f = correctedReturn(t);
   assertExitOne(f.import(f.stored('gone.html')), /There is nothing at/);
   assertExitOne(f.import(path.join(f.revisions, '7/files')), /There is nothing at/);
@@ -593,9 +593,72 @@ test('a place in a revision that is not there, and the files of another request,
   // Without --request it is the request that the files are in, and not the latest one.
   const { request, revision, fidelity } = f.shown(f.stored());
   assert.deepEqual([request, revision, fidelity], [1, 1, 'image']);
-  assertExitOne(f.import(f.stored(), '--request', '2'), /revision 1 of design request 1[^]*--request 1/);
-  assert.ok(!fs.existsSync(path.join(f.root, f.dir, 'design-requests/2/revisions')));
   assert.deepEqual(f.list(), ['1']);
+});
+
+/** A second request after correctedReturn or setup, and how to see its revisions. */
+function askAgain(f) {
+  f.editNode('screens.json', 'SCR-pay-aaaa', { title: 'New' });
+  assert.equal(ux(f.root, 'design', 'request', 'checkout').exit, 0);
+  const dir = path.join(f.root, f.dir, 'design-requests/2/revisions');
+  return {
+    list: () => (fs.existsSync(dir) ? fs.readdirSync(dir) : []), dir,
+    read: (n = 1) => readRevision(f.root, 'checkout', 2, n),
+  };
+}
+
+test('a stored design can answer a newer request, with its own names and no better fidelity', (t) => {
+  const f = correctedReturn(t);
+  const next = askAgain(f);
+  const before = JSON.stringify([f.revision(), fs.readdirSync(f.stored(), { recursive: true })]);
+  const { exit, out } = f.import(f.stored(), '--request', '2');
+  assert.equal(exit, 0, out);
+  assert.match(out, /Stored revision 1 of design request 2[^]*proves more than image[^\n]*revision 1 of design request 1/);
+  const { data, problems } = next.read();
+  assert.deepEqual([problems, data.files, data.source], [[], f.revision().files, f.revision().source]);
+  assert.deepEqual([data.fidelity, data.artboards.matched[0].fidelity, data.artboards.matched[0].open], ['image', 'image', CHECKS]);
+  assert.deepEqual(validate(schema, JSON.parse(fs.readFileSync(path.join(next.dir, '1/revision.json'), 'utf8'))), []);
+  // Again from there, and the export itself: the same revision.
+  for (const source of [f.stored(), f.back.root]) {
+    const { request, revision, isNew, fidelity } = f.shown(source, '--request', '2');
+    assert.deepEqual([request, revision, isNew, fidelity], [2, 1, false, 'image'], source);
+  }
+  assert.deepEqual([f.list(), next.list()], [['1'], ['1']]);
+  assert.equal(JSON.stringify([f.revision(), fs.readdirSync(f.stored(), { recursive: true })]), before);
+});
+
+test('a design that was only a picture by its first claim stays one in a newer request, and a page stays a page', (t) => {
+  for (const [args, fidelity] of [[['--fidelity', 'image'], 'image'], [[], 'html']]) {
+    const f = setup(t, { [`${NARROW}.html`]: '<p>Pay' });
+    f.import(f.back.root, ...args);
+    const next = askAgain(f);
+    assert.equal(f.import(path.join(f.revisions, '1/files'), '--request', '2').exit, 0);
+    assert.equal(next.read().data.artboards.matched[0].fidelity, fidelity);
+  }
+});
+
+test('a correction comes along to a revision that the newer request has already', (t) => {
+  const f = correctedReturn(t);
+  const next = askAgain(f);
+  assert.equal(f.shown(f.back.root, '--request', '2').fidelity, 'html');
+  assert.match(f.import(f.stored(), '--request', '2').out, /Corrected: nothing in revision 1 counts for more than image any more/);
+  assert.equal(next.read().data.fidelity, 'image');
+  assert.deepEqual(next.list(), ['1']);
+});
+
+test('a damaged revision, one with an added file and a part of one do not go into a newer request', (t) => {
+  const f = correctedReturn(t);
+  const next = askAgain(f);
+  const refuse = (source, pattern) => {
+    assertExitOne(f.import(source, '--request', '2'), pattern);
+    assert.deepEqual(next.list(), []);
+  };
+  refuse(f.stored(`${NARROW}.html`), /only a part of revision 1 of design request 1[^]*whole folder/);
+  fs.writeFileSync(f.stored('new.html'), '<p>New');
+  refuse(f.stored(), /"new\.html"[^]*not part of revision 1/);
+  fs.rmSync(f.stored('new.html'));
+  fs.writeFileSync(f.stored('styles/ui.css'), 'changed');
+  refuse(f.stored(), /ui\.css" was changed/);
 });
 
 test('a revision that takes the place of a damaged one keeps its correction', (t) => {

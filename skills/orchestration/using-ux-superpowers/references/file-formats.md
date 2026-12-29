@@ -467,8 +467,10 @@ own, so it gets errors again. This is intended.
 `fidelity` says what the files can prove, and it counts for each artboard: with `image`, the checks of tokens, semantics and interaction stay
 open for that one, as its field `open` says. They stay open for the whole revision only when nothing was matched or a picture has no place.
 The `fidelity` of the revision is the lowest value of all, for information. To see the value that counts, give
-`ux design import reorder <folder> --json` the folder `files/` of the revision: it reads that one and stores nothing. Do not read the
-value from `revision.json` alone: a file in `corrections/` beside it can lower it, and then the lowest value counts. The steps are in `providers/manual/README.md` and
+`ux design import reorder <folder> --json` the folder `files/` of the revision: it reads that one and stores nothing. With `--request` and the
+number of another request, it stores the design there too, and nothing in it proves more than before. Do not read the
+value from `revision.json` alone: a file in `corrections/` beside it can lower it, and then the lowest value counts. The steps are in
+`providers/manual/README.md` and
 `providers/claude-design/README.md` of the plugin.
 
 A `COPY` node holds the texts of one screen and depends on it. It is optional, but once it exists the reviews have to cover it.
@@ -732,7 +734,7 @@ A step that has not begun misses nothing. A bug fix, a refactor, an emergency an
 criterion has a passed test is checked by `ux evidence`.
 
 A shared component that exists is named with its file in one line of `handoff-notes.md` or one field of a `PCMP`: `CMP-button: src/ui/Button.tsx`.
-The name alone does not count.
+The name alone does not count. A component of a package is named by the package: `CMP-table: @scope/name`, or without a scope `CMP-table: node_modules/name`.
 
 While the handoff is signed as it stands, or waived, the errors about nodes are notes: nobody has to sign again because of this rule. They are errors
 again as soon as the handoff has to be signed again in any case. A test with an old tag stays an error.
