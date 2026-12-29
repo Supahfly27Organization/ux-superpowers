@@ -13,8 +13,8 @@ Write down in a few lines, before anything else:
 - **The usual three:** a chart of the list, one huge sentence on a colored ground, and a small picture for each item. Whoever hurries
   through the table below gets these. At most one of them may stay, and only if it passes both questions below.
 
-None of the directions may be one of the first two. Rows may stand beside the main thing. They are not the idea. A look from the third line needs a reason that only this product has. A product that
-the person likes is no such reason.
+None of the directions may be one of the first two. Rows may stand beside the main thing. They are not the idea. A look from the third
+line needs a reason that only this product has. A product that the person likes is no such reason.
 
 **The thing that the work is about is not usual.** It is what the person came for, or what they have in their head while they work: the
 thing itself, the place, the day. Drawn as it is, with its real sizes, places and order, it needs no key, and it is often the best idea.
@@ -40,7 +40,7 @@ it never stands in its place. Of the actions, one is the next step, and it stand
 
 **Then choose by the traits.** Of the ideas that passed, take the one whose largest thing, alone and without color, shows most of the
 traits. If none passed, look for another in the same place. "Generous" is a thing that is larger than it has to be, not a soft
-background. A trait is a character. "Time first" is an order: it names a layout and proves nothing.
+background. A trait is a character. "Time first" is an order: it names a layout and proves nothing. Replace such a trait.
 
 **Then ask what drowns it.** Shapes, ground and type have a character of their own, and a stranger hears the strongest of them. Cover the
 largest thing: what does the rest say? If it could be the page of any other product, the look is not made yet. The main thing stands

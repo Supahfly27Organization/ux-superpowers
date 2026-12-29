@@ -39,7 +39,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Core | 21 | Done and reviewed. The CI check ran on GitHub: an approved change passed, an unapproved one was stopped |
 | One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. Both done and reviewed. In the trial with a shop, three lists designed in three sessions look and work the same, after one correction of the texts. The look itself missed its aim there (nobody saw "handmade"); `visual-design` has one more step for that, which the blind comparison in task 24 tries |
 | Last | 26 the example with a wide layout | In progress |
-| Part 4, started early | 22 playbooks, 23 evaluation, 24 release and final review | 22 done and reviewed, also beside Superpowers and Product Superpowers. 23: done and reviewed. Of the four sets one was run: Claude found the right skill in 29 of 30 requests, but took one of ours once for a server, so by the rule the set counts as failed. The owner decided not to run the other three. Nothing measured says yet that work with the plugin is better than without. 24: license notices and a trial of install, update and uninstall are done and reviewed; the release texts are done. The final review found nothing critical; its corrections are merged or being made. In the blind comparison (three pairs, 2026-12-29) the owner chose ours once, plain Claude once, and saw no difference once. That is no clear win, so `visual-design` is being corrected. Small faults that earlier reviews had put off are corrected and merged. The owner is asked before the larger evaluation runs |
+| Part 4, started early | 22 playbooks, 23 evaluation, 24 release and final review | 22 done and reviewed, also beside Superpowers and Product Superpowers. 23: done and reviewed. Of the four sets one was run: Claude found the right skill in 29 of 30 requests, but took one of ours once for a server, so by the rule the set counts as failed. The owner decided not to run the other three. Nothing measured says yet that work with the plugin is better than without. 24: license notices and a trial of install, update and uninstall are done and reviewed; the release texts are done. The final review found nothing critical; its corrections are merged or being made. In the blind comparison (three pairs, 2026-12-29) the owner chose ours once, plain Claude once, and saw no difference once. That is no clear win, so `visual-design` was corrected: it now asks what a stranger knows at once and would rather work with. The one trial of the correction was mixed; a second blind comparison is being made. Small faults that earlier reviews had put off are corrected and merged. The owner is asked before the larger evaluation runs |
 
 Progress, review results and rulings are in the local ledger
 `.superpowers/sdd/2026-12-28-milestones-2-3-ux-and-frontend/progress.md`, which is not committed.
@@ -56,7 +56,7 @@ Progress, review results and rulings are in the local ledger
 | 6. CI check | Done and reviewed. Ran on GitHub on 2026-12-29, see task 21 |
 | 7. Hooks | Done and reviewed |
 | 8. Entry skill | Done and reviewed, four model runs done |
-| 9. Live checks, documentation, release package | Done and reviewed. Installed through the marketplace from a local clone on Windows. A clone from GitHub and an update are still to be tried |
+| 9. Live checks, documentation, release package | Done and reviewed. Installed through the marketplace from a local clone on Windows. A clone from GitHub and an update from 0.1.0 were tried on 2026-12-29 |
 | Independent review of the whole branch | Done. The fixes are made and were reviewed again |
 
 The decisions made during the build are in [decisions.md,
@@ -112,8 +112,8 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
   old events, 0.85 s before.
 - **For milestone 2: two time limits in tests are too loose** to notice slow code (`routing` and `check-unknown`).
 - **The look does not reliably show the intended character.** In the trials of task 12, strangers never named two of the three intended
-  traits in two of three directions, neither freely nor from a list of words. They did tell every direction from an ordinary page. The
-  corrected skill is tried again in task 28.
+  traits in two of three directions, neither freely nor from a list of words. In the first blind comparison ours won one pair, lost one and
+  tied one. Since then the skill no longer chooses by the traits that a stranger names. Whether that is better, the second one shows.
 - **Wide layouts are not proven to be better.** In one trial of task 13 the earlier skill did as well as the corrected one. New scenarios measure it
   again in tasks 23 and 26.
 - **The CI check ran on GitHub** with one approved and one unapproved change. Approvals by people in a review of a pull request were
