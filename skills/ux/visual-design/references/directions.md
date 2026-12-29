@@ -92,7 +92,7 @@ the person is shown, and enters `personality.md` only after the choice.
 
 ## The wide window
 
-A wide window is not a phone with more air. Something has to be visible in the still picture that the narrow one does not have, such as:
+A wide window is not a phone with more air. Its still picture shows something that the narrow one does not, such as:
 
 - a second dimension, for example people across and their tasks down
 - everything at once, where the phone shows one after the other
@@ -105,22 +105,23 @@ the controls at the side.
 **When the person cannot have what they came for,** the usual view stays where it was. The loss is marked in it, at its place,
 with the message beside it, and what is still possible stays in view.
 
-Cover the text and look at the shapes. Could it be the narrow page, moved, enlarged or cut in two? Draw it again. If there is
-little content, it stays together in one group.
+Cover the text: could it be the narrow page, moved, enlarged or cut in two? Draw it again. If there is little content, it stays
+together in one group.
 
 ## Color and type
 
 - **Color has a job from the start.** The colors of the subject lead: what the things, the place or the material really look like.
-  Things that differ in kind differ in color where that helps to tell them apart, and a word, a shape or a place says it too, never
-  the color alone. One color marks the next step and nothing else.
-- Say in one sentence where and in what light people look at this screen: that decides between light and dark.
+  Things that differ in kind differ in color, also where facts lead, and a word, a shape or a place says it too, never the color
+  alone. A page only in beige, grey and black is not enough, unless the person or the brand wants it. One color marks only the
+  next step.
+- Where, and in what light, do people look at this screen? That decides between light and dark.
 - This prints a contrast, with the plugin's folder in place of the variable:
   `node -p "require('${CLAUDE_PLUGIN_ROOT}/scripts/lib/color.cjs').contrast('#5b5f66', '#f4f1ea')"`
 - **Name the typeface for each system of the brief,** as in "Constantia on Windows, Charter on Apple, Noto Serif on Android", and
   why it fits this product. The default font of a system needs a reason too, and "it reads well" is none. Your two directions
   share none on any system. If no system has one that fits, propose a font file with an open license that ships with the app: name
   it, its license, and what the picture shows in its place. Load nothing from a font service, and download nothing without a yes.
-- One family or two. At most six sizes, with clear steps.
+- At most two families and six sizes, with clear steps.
 
 ## Craft
 

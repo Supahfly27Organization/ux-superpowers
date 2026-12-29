@@ -26,7 +26,7 @@ Draw what stands where, in grey, while a change is still cheap.
    and what each would mean for the screen.
 2. Fix the order of reading for each screen: what the person came for is first, then what they do about it. It is the order of the HTML in
    every window.
-3. Draw one page for each screen, with one view for each picture that a person has to judge:
+3. Draw one page for each screen, with one view for each picture that a person judges:
    - the default;
    - the hardest state: the person came for something and cannot have it. Show what they can do instead;
    - each state in which parts appear, go away or cover others. If only that part changes, draw only it, in a `.window.part`.
@@ -39,14 +39,15 @@ Draw what stands where, in grey, while a change is still cheap.
    - Both windows have the same actions. What waits behind a press in the narrow one is named there.
 5. Use real words and data that fit together, the longest that can occur, and enough rows to fill the first screen. Every action that a
    state mentions is in a view, as a real `<button>`, `<a>` or field with its label.
-6. Look at the first screen of the wide window. If a third of it is empty, look once more for something that people compare, or that waits
-   behind a press or a scroll. If there is nothing, or the column is narrow on purpose (`.measure`), a note says why.
+6. **On a phone, what the person works on begins in the first view:** settings and tools that would fill it are reduced, or come
+   on request. If a third of a wide window's first screen is empty, look for something that people compare, or that waits behind a
+   press or a scroll. If there is nothing, or the column is narrow on purpose (`.measure`), a note says why.
 7. Number at most five decisions for each view and say below why, not what.
 
 **For a small change of an existing screen,** one page with the changed part is enough, as a `.window.part` in both widths. The neighbors
 that stay are boxes with the class `same` and their names.
 
-Everything is grey. The page uses only the stylesheet of the plugin: no color, font, image, `style` or script of its own.
+The page uses only the grey stylesheet of the plugin: no color, font, image, `style` or script of its own.
 
 ## Write
 
@@ -62,9 +63,9 @@ In the folder of the feature:
 - `wireframes.json`: one `WIRE` node for each page. Its `deps` name the `SCR`, its `files` the page and the stylesheet.
 - `screens.json`: only an arrangement that you derived, in `behavior.responsive`.
 
-Main session: `ux lint <feature>`. Then open each page in a browser and look at every window: is something cut off, covered or
-lost in empty room? Then `ux status <feature>`. If it asks for `ux request <feature> structure`, show the person the pages
-or pictures of them. Name the two or three views to judge first.
+Main session: `ux lint <feature>`. Open every window of each page in a browser: is something cut off, covered or lost in empty
+room? Then `ux status <feature>`. If it asks for `ux request <feature> structure`, show the person the pages or pictures of them.
+Name the two or three views to judge first.
 
 ## Done when
 
