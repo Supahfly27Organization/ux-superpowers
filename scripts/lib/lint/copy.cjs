@@ -136,7 +136,7 @@ const NEXT_STEP = new RegExp(`\\b(?:${['again', 'please', 'must', 'needs?', 'you
 const ERROR_WORDS = ['error', 'errors', 'failed', 'failure'];
 /** The last word of a key that names a part of one message, as in "errorDeclinedTitle". Any button is a next step. */
 const BUTTONS = ['button', 'action', 'link', 'retry'];
-const PARTS = [...BUTTONS, 'title', 'heading', 'text', 'body', 'message', 'hint', 'help', 'detail', 'label'];
+const PARTS = [...BUTTONS, 'title', 'heading', 'headline', 'lead', 'text', 'body', 'message', 'hint', 'help', 'detail', 'label'];
 
 const wordsOf = (key) => key.replace(/(\p{Ll}|\d)(?=\p{Lu})/gu, '$1 ').toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean);
 
