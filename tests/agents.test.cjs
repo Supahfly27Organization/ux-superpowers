@@ -162,11 +162,13 @@ describe('what the reviewers are told', () => {
   });
 
   // A part that no round had looked at could end in a `pass`, and so could a finding that was only recorded as fixed.
-  it('every text that starts a later round names the same three things', () => {
-    const texts = ['review-rounds', 'file-formats'].map((name) => `skills/orchestration/using-ux-superpowers/references/${name}.md`);
-    for (const file of [...texts, 'skills/ux/ux-verification/SKILL.md']) {
-      assert.match(textOf(file), /findings of the last review, also those recorded as `fixed`.{0,60}what changed.{0,60}what (?:it did|was) not cover/, file);
+  it('what a later round is told stands in one place, and every text that starts one leads there', () => {
+    const [rule, formats] = ['review-rounds', 'file-formats'].map((name) => `skills/orchestration/using-ux-superpowers/references/${name}.md`);
+    assert.match(textOf(rule), /findings of the last review, also those recorded as `fixed`.{0,60}what changed.{0,60}what it did not cover/);
+    for (const file of [formats, 'skills/ux/ux-verification/SKILL.md', 'skills/ux/accessibility-review/SKILL.md']) {
+      assert.match(textOf(file), /in a later round[:,] .{0,20}\[[^\]]*\]\([^)]*review-rounds\.md\) asks for/i, file);
     }
+    assert.match(textOf('skills/ux/ux-critique/SKILL.md'), /What else to say, and what not, stands under "Reviews" in step 5 of \[file formats\]/);
   });
 
   it('a major finding in the code is a fail too, unless a named person left it', () => {

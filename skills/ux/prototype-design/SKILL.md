@@ -21,7 +21,7 @@ Make one local HTML file for each screen, with real content and every state.
 
 ### Ask who draws
 
-Main session, once for each feature: Claude Design (first, if the session lists the artifact template "Design"), another tool, or you, as
+Main session, once for each feature: Claude Design (first, if [its page](../../../providers/claude-design/README.md) says it is there), another tool, or you, as
 HTML? An open request in `design-requests/` is the answer. If nobody answers, you draw. For the other two, read
 [a design from outside](references/outside.md).
 
@@ -61,7 +61,7 @@ others name it. Read:
 
 ### Look at it
 
-1. Take a screenshot of every state, narrow and wide, and of the default and the hardest one in between, with `?bare`.
+1. Take a screenshot of every state, narrow and wide, and of the default and the hardest one at 768, with `?bare`.
 2. Open every picture. Is the answer seen first? Is anything cut off? How much of what people compare fits on a phone's first
    screen? What does only the wide window show? Next to the existing screens: the same app? Fix, retake.
 

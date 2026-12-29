@@ -174,6 +174,10 @@ and what it left out.
 
 A component that a second screen could use belongs here. Only what makes sense on a single screen stays in `design.json` of its feature.
 
+**When a part of one feature is needed by a second one,** move its node from `design.json` to `components.json`. It keeps its ID, so the `PCMP` that
+builds it still names it. Take the screens out of its `deps`, name it in the `deps` of each screen that shows it, and give it an entry on
+`system.html`. In the feature that it comes from, both design reviews and all signatures from `structure` on are due again: say so to the person before.
+
 **The page `system.html`** shows every token and every component, so that whoever designs the next part sees what is there. It opens by double
 click. It is needed as soon as there are tokens or components, and only while the module `ux` is on:
 
@@ -422,6 +426,8 @@ ux render reorder
   - `place`, a text that says where it stands in a narrow and in a wide window
   - `group` in an entry, the heading under which it stands
   - `search`, a text in the main area: where people can search and for what, or that there is no search, and why
+- The main menu is one node for the whole product, and it stays in the feature that made it. A later feature that needs an entry adds it there, with the
+  address of its screen as `target`, because a node cannot name a screen of another feature. Then a person signs `structure` of that first feature again.
 - One `WIRE` node is the wireframe of one screen. `files` lists its HTML page and the stylesheet. As with a prototype, the content of these
   files is part of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
   Keep them under `docs/ux-superpowers/`, so that they never count as UI code.
@@ -436,7 +442,8 @@ ux render reorder
     `structure`. `"outOfScope": true` in a `SCR` node takes it out, and so does a screen that serves only requirements out of scope.
 
 A screen depends on the shared project components it uses. It never depends on the components of its own feature: those are
-designed later and depend on the screen.
+designed later and depend on the screen. Whoever writes the screen names the shared ones that exist in its `deps`. The main session adds those
+that come later, after `design-system` and before `structure` is signed. In a new product these are all of them.
 
 ```bash
 ux status reorder
@@ -538,23 +545,23 @@ that wrote none of the design and changes nothing:
 Give a reviewer what it cannot find out itself:
 
 - the name of the feature and of the check
-- `ux-critique`: screenshots of the screens in every state and width. Without them the look cannot be judged, and the verdict is `not-verified`
+- `ux-critique`: pictures of each state narrow and wide, the default and the hardest one also at 768. The reviewer cannot open a browser: without
+  them the look cannot be judged, and the verdict is `not-verified`
 - `ux-critique` and `ux-verification`: the page `project/system.html` and up to three approved screens with the same kind of content, so that somebody asks
   whether the same things look and behave the same. For the critique give pictures of them. Without the page or without approved screens, the other one is enough.
   How to compare, and how grave a difference is: [the same things](../../../ux/ux-critique/references/same-things.md)
 - `frontend-review`: the list of changed files
 - `ux-verification`: the address of the running app, or the command that starts it, and the changed files
 - for a bug fix, a refactor or an emergency: the behavior that is expected, and the feature that owns the component, if there is one
-- in a later round: that it is one, the findings of the last review, also those recorded as `fixed`, what changed since, and what it
-  did not cover. See [when to stop reviewing](review-rounds.md)
+- in a later round: what [when to stop reviewing](review-rounds.md) asks for
 
 Reviewers can work at the same time as long as nobody edits the files. Two that both start the app or its browser tests go one after the
 other, because they use the same ports and the same build.
 
-Do not describe the design or its personality: the reviewer reads the files itself. It returns a table of findings and, as its last
-line, `Verdict: <verdict>`. It records nothing, so do that yourself: each row with `ux finding`, as below, and the verdict with
-`ux evidence`. Without a verdict, record none: ask the same agent for it. The ID of the agent is the `agentId` that Claude Code
-names with its result.
+Do not describe the design or its personality: the reviewer reads the files itself. Say nothing about how good it is, and name no doubt of
+your own. It returns a table of findings and, as its last line, `Verdict: <verdict>`. It records nothing, so
+do that yourself: each row with `ux finding`, as below, and the verdict with `ux evidence`. Without a verdict, record none: ask the same
+agent for it. The ID of the agent is the `agentId` that Claude Code names with its result.
 
 Record each result:
 
@@ -736,8 +743,8 @@ A picture that a visual test compares with is part of the evidence: name each on
 Without that there is no `pass`. If the picture changes later, `ux check` gives an error until a reviewer has compared it again. A picture
 of a feature that was never verified is only a warning.
 
-Before you tell the person that a feature is verified, tell them the open findings, and critical and major ones left as they are.
-`ux status <feature>` lists both. An open `major` one stops the checkpoint only through the review that says `fail` because of it.
+What to tell the person before you call a feature verified stands in SKILL.md under "The checkpoints". An open `major` finding
+stops the checkpoint only through the review that says `fail` because of it.
 
 The files of the `PCMP` nodes are included automatically and must exist. Changing one of them makes the evidence out of date.
 Add other files with `--source`, for example `--source "src/orders/**"`. A feature without `PCMP` nodes needs `--source` in all three

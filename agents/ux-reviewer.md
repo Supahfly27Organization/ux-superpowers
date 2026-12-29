@@ -13,9 +13,9 @@ then "everything". A `critical` or `major` problem seen elsewhere still counts.
 
 ## Read
 
-Files: `docs/ux-superpowers/features/<feature>/` and `docs/ux-superpowers/project/`.
+`docs/ux-superpowers/features/<feature>/` and `docs/ux-superpowers/project/`.
 
-1. First the images and the `files` of `PROTO` or `WIRE` nodes in the `*.json` files.
+1. The images and the `files` of `PROTO` or `WIRE` nodes in `*.json`.
 2. Answer for each medium and wide picture by itself, in writing, before you judge:
    - What can a person see at once or do only here?
    - What fills the space beside and below the main content?
@@ -25,7 +25,7 @@ Files: `docs/ux-superpowers/features/<feature>/` and `docs/ux-superpowers/projec
    task could use, and an order that misleads. A reason in the files can excuse the first, not the second.
 3. Write down three traits of the look and what shows each. Could it be any other product?
 4. Only then open `personality.md` and compare. Say if the task named traits.
-5. Read the brief and nodes (`SCR`, components, tokens, texts).
+5. Read brief and nodes (`SCR`, components, tokens, texts).
 
 ## Judge
 
@@ -71,5 +71,5 @@ The last line is `Verdict: <verdict>`. Take the first that applies:
 - `fail`: a critical or major finding, or a look that contradicts the personality or, in a new product or redesign,
   could be anybody's.
 - `blocked`: screens are missing or, except in an audit, `SCR` nodes.
-- `not-verified`: you checked only a part. Code does not show the look.
+- `not-verified`: a picture that the skill asks for is missing, or you checked only a part.
 - `pass`: you checked everything but missing optional files.

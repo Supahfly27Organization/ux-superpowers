@@ -2,9 +2,9 @@
 
 ## When
 
-Nothing exists yet, and somebody wants a shop, an app or a tool. The first part is created with `--type greenfield`, each later one with
+Nothing exists yet, and somebody wants a shop, an app or a tool. Create the first part with `--type greenfield`, each later one with
 `--type feature`. The person chooses the look once, signs four times for the first part and twice for each later one, more often if the
-system changes: also for each feature that uses it.
+[system changes](new-feature.md#the-structure).
 
 A skill that ends with a review or a request that has a row of its own here waits for that row.
 
@@ -17,18 +17,19 @@ A skill that ends with a review or a request that has a row of its own here wait
 
 **Cut the product into parts, in the brief under Scope.**
 
-- A part is what somebody can do from start to finish, on a few screens, and it can be tried when it is built. A shop: products, cart,
+- A part is what somebody can do from start to finish, on a few screens, and try when it is built. A shop: products, cart,
   checkout and payment, account and orders.
 - First comes a part that the product is nothing without, with a screen that is hard enough to judge a look by.
-- What it needs from a later part, such as an account, is assumed, and the brief says so.
+- What it needs from a later part, such as an account, the brief assumes.
 - Name what is no screen and comes from elsewhere: the server, a contract for payments, legal texts, hosting.
 
 The brief covers the whole product and is signed in the first part. Create only that one now.
 
 ## The first part, as an unsigned draft
 
-**From row 8 on, you need pictures of pages.** If this session has no browser tool, give the person the install command now
-and wait for a yes. Rows 3 to 7 can go on meanwhile.
+**From row 8 on, you need pictures of pages.** If this session has no browser tool, give the person the commands now and wait
+for a yes: `npm init -y`, `npm install --save-dev @playwright/test`, `npx playwright install chromium`. A `package.json` is no UI
+code. Rows 3 to 7 can go on meanwhile.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
@@ -62,8 +63,8 @@ they are drafts and not approved.
 
 ## From the texts to the running app
 
-Reviews need pictures of each state in three widths, the last rows an app that runs. Find out early whether both are possible, and ask
-the person to install what is missing. Agree who builds what the server lacks: no skill here does.
+Reviews need pictures of each state narrow and wide, the default and the hardest one also at 768. The last rows need
+an app that runs. Ask the person early to install what is missing. Agree who builds what the server lacks: no skill here does.
 
 With Superpowers installed, the handoff goes to superpowers:brainstorming, and its plan leads `design-to-code`. The rows after
 it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-frameworks.md).
@@ -75,8 +76,8 @@ it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-f
 | 17 | `usability-testing`, if people can try it or a wrong turn would cost them something | ux | `ux-reviewer` | What real people did, or a walk-through that is marked as simulated | Is asked once for people. Without any now, do the walk-through |
 | 18 | `ux-critique` | ux | `ux-reviewer` | Findings and a verdict: is it clear, does it look right? | – |
 | 19 | `accessibility-review` | ux | `ux-qa` | Findings and a verdict: can everybody use it? | Signs `design`, when both reviews have passed |
-| 20 | `ux-handoff` | ux | `ux-architect` | `handoff.md`: criteria to test, components with their files, what the server answers | Nothing: an agent signs the handoff, unless `config.json` names a person |
-| 21 | `design-to-code`, with `component-development`, `client-state-management` and `api-integration` where they are needed | frontend | `frontend-developer` | The code with its tests | Decides about gaps and what cannot be built as drawn |
+| 20 | `ux-handoff` | ux | `ux-architect` | `handoff.md`: criteria to test, components with their files, what the server answers | An agent signs, unless `config.json` names a person |
+| 21 | `design-to-code`, with `component-development`, `client-state-management` and `api-integration` where needed | frontend | `frontend-developer` | The code with its tests | Decides about gaps and what cannot be built as drawn |
 | 22 | `frontend-performance`, if something is slow or a limit in time was agreed | frontend | `frontend-developer` | Measurements before and after | – |
 | 23 | `frontend-testing` | frontend | `frontend-qa` | The result of all tests | – |
 | 24 | Review of the code | all | `frontend-reviewer` | Findings and a verdict | – |
