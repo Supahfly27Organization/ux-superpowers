@@ -108,7 +108,7 @@ function readJwt(text) {
 
 const EXAMPLE_HOST = /^(?:[\w.-]+\.)?example(?:\.(?:com|org|net))?$|\.(?:test|invalid)$/i;
 /** A part that is filled in later, or a word that stands for the password. */
-const PLACEHOLDER = /[${}<>%*]|^(?:pass(?:word|wd)?|pwd|pw|secret|token|x+|\.+)$/i;
+const PLACEHOLDER = /[${}<>*]|%[sd]$|^(?:pass(?:word|wd)?|pwd|pw|secret|token|x+|\.+)$/i;
 
 /** An address with a name, a password and a host. */
 const ADDRESS = /(?<![\w+.-])[a-z][a-z0-9+.-]{1,20}:\/\/[^\s/:@?#'"`]{0,100}:([^\s/:@?#'"`]{3,200})@([\w.-]{1,200})/gi;

@@ -195,6 +195,7 @@ const CERTAIN = [
   ['a storage key', (secret) => `const c = 'AccountName=shop;${'Account'}Key=${secret}==';`, letters(86)],
   ['a JWT that may do everything', (secret) => `createClient(url, '${secret}');`, jwt({ role: 'service_role' })],
   ['a password in a URL', (secret) => `fetch('https://shop:${secret}@api.shop.de/orders');`, PASSWORD],
+  ['a password with an encoded character in a URL', (secret) => `fetch('https://shop:${secret}@api.shop.de');`, 'n7Rk%40pq2'],
   ['a password in a database URL', (secret) => `const db = 'postgres://app:${secret}@db.shop.de:5432/orders';`, PASSWORD],
 ];
 
