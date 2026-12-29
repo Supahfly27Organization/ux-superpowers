@@ -1,7 +1,7 @@
 {
   "name": "ux-superpowers",
   "version": "0.1.0",
-  "description": "Keeps design approvals and check results for UI work in the project, with hooks and a CI check as a workflow guard",
+  "description": "Leads Claude from an idea to tested interface code: skills, reviewing agents and playbooks for UX and frontend work, with design approvals and check results kept in the project, and hooks and a CI check as a workflow guard",
   "author": {
     "name": "UX Superpowers contributors"
   },
