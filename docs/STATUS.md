@@ -15,7 +15,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
 | Milestone 1 build | Done and reviewed, see below |
 | Milestones 2 and 3 plan (24 tasks) | [Approved 2026-12-28](superpowers/plans/2026-12-28-milestones-2-3-ux-and-frontend.md) |
-| Milestones 2 and 3 build | Parts 1 and 2 done, see below. Part 3 waits for the owner's yes |
+| Milestones 2 and 3 build | Parts 1 and 2 done, see below. The owner said yes to part 3 (tasks 8 to 21) on 2026-12-29, with three additions: layouts for wide windows, a rule for when to stop reviewing, early trials of the corrected checks. Not started yet |
 
 ### Milestones 2 and 3 tasks, parts 1 and 2
 
@@ -27,7 +27,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | 4. Verdicts from a browser report | Done and reviewed. Needs Playwright 1.64 or later in the user's project |
 | 5. Three independent reviewers | Done and reviewed. Real models have run them in tasks 6 and 7. In auto mode nothing asks for a missing verdict |
 | 6. First versions of six skills | Done and reviewed. Tried by agents on one new screen and one feature in an existing app, never with a real person. The last changes to handoff, code and check texts are tried in task 7 |
-| 7. The first screen, then stop | Done and reviewed: `examples/room-booking`. **Work stops here until the owner has judged it.** An extra review found two false sentences in the app after the chain had passed it; both are corrected, and rare cases are still open. Wide windows are weak. The corrected skill texts have hardly been tried |
+| 7. The first screen, then stop | Done and reviewed: `examples/room-booking`. The owner has judged it and agreed on 2026-12-29. An extra review found two false sentences in the app after the chain had passed it; both are corrected, and rare cases are still open. Wide windows are weak. The corrected skill texts have hardly been tried |
 
 Progress, review results and rulings are in the local ledger
 `.superpowers/sdd/2026-12-28-milestones-2-3-ux-and-frontend/progress.md`, which is not committed.
