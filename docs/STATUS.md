@@ -15,7 +15,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
 | Milestone 1 build | Done and reviewed, see below |
 | Milestones 2 and 3 plan (24 tasks) | [Approved 2026-12-28](superpowers/plans/2026-12-28-milestones-2-3-ux-and-frontend.md) |
-| Milestones 2 and 3 build | Parts 1 and 2 done, see below. The owner said yes to part 3 (tasks 8 to 21) on 2026-12-29, with three additions: layouts for wide windows, a rule for when to stop reviewing, early trials of the corrected checks. They are in the plan as tasks 25 and 26 and in tasks 10, 12 and 13. In progress |
+| Milestones 2 and 3 build | Parts 1 and 2 done, see below. The owner said yes to part 3 (tasks 8 to 21) on 2026-12-29, with three additions: layouts for wide windows, a rule for when to stop reviewing, early trials of the corrected checks. They are in the plan as tasks 25 and 26 and in tasks 10, 12 and 13. The same day the owner agreed to a fourth one: one look over many weeks (tasks 27 and 28). In progress |
 
 ### Milestones 2 and 3 tasks, parts 1 and 2
 
@@ -37,6 +37,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts. In progress: 12 look and design system (being corrected after its review), 13 Claude Design and wide prototypes. 14 waits for 13 |
 | Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests. In progress: 18 tests, 20 performance and hooks. 19 waits for 13 |
 | Core | 21 | Reviewed, last small correction. Its trial on GitHub follows after the merge |
+| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 waits for 12, 28 waits for 13, 14 and 19 |
 | Last | 26 the example with a wide layout | Waits for the tracks |
 
 Progress, review results and rulings are in the local ledger
