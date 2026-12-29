@@ -379,6 +379,26 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
     assert.equal(missing.some((text) => text.includes('ux-verification')), false);
   });
 
+  it('gives no pass while a picture that the tests compare with is not part of the evidence', async (t) => {
+    const feature = setup(t);
+    const [mine, other] = ['tests/passed.spec.js-snapshots/pay-chromium-linux.png', 'tests/other.spec.js-snapshots/a.png'];
+    for (const file of [mine, other]) {
+      feature.write(file, 'picture');
+      setTime(feature, file, '2026-12-01');
+    }
+    const without = await check(feature, 'passed', '--verdict', 'fail');
+    assert.equal(without.exit, 0, without.out);
+    assert.match(without.out, /1 picture that the tests compare with is not in this evidence: tests\/passed\.spec\.js-snapshots\/pay-chromium-linux\.png/);
+    assert.match(without.out, /beside the approved prototype[^]*--source/);
+    assert.doesNotMatch(without.out, /other\.spec/);
+    const claimed = await check(feature, 'passed', '--verdict', 'pass');
+    assert.equal(claimed.exit, 1, claimed.out);
+    const named = await check(feature, 'passed', '--verdict', 'pass', '--source', 'tests/passed.spec.js-snapshots/**');
+    assert.equal(named.exit, 0, named.out);
+    assert.match(named.out, /Recorded ux-verification for checkout: pass/);
+    assert.ok(records(feature).some(({ sources }) => sources[mine] === hashFile(path.join(feature.root, mine))));
+  });
+
   it('records a fail or blocked with the criteria that lack a passing test and what to run next', async (t) => {
     const cases = [['failed', 'fail'], ['skipped', 'fail'], ['browser-missing', 'blocked'], ['no-tests', 'blocked']];
     for (const [name, verdict] of cases) {

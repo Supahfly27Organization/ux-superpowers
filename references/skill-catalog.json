@@ -67,11 +67,11 @@
   {
     "name": "accessibility-review", "module": "ux", "agent": "ux-qa",
     "reads": ["SCR"], "oneOf": ["PROTO", "running app"], "optional": ["CMP", "TOK", "COPY", "PCMP"],
-    "writes": [], "records": ["accessibility-design", "finding"]
+    "writes": ["accessibility/"], "records": ["accessibility-design", "finding"]
   },
   {
     "name": "usability-testing", "module": "ux", "agent": "ux-reviewer",
-    "reads": [], "oneOf": ["PROTO", "running app"], "optional": ["FLOW"],
+    "reads": [], "oneOf": ["PROTO", "running app"], "optional": ["FLOW", "SCR", "brief.md"],
     "writes": ["usability/"], "records": ["finding"]
   },
   {

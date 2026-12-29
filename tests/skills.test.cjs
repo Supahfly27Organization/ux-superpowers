@@ -15,7 +15,7 @@ const {
 } = require('./skill-checks.cjs');
 const plugin = require('../.claude-plugin/plugin.json');
 const catalog = require('../references/skill-catalog.json');
-const SCHEMAS = ['config', 'feature', 'nodes'].map((name) => require(`../schemas/${name}.schema.json`));
+const SCHEMAS = ['accessibility-report', 'config', 'feature', 'nodes', 'usability'].map((name) => require(`../schemas/${name}.schema.json`));
 const evidenceSchema = require('../schemas/evidence.schema.json');
 const featureSchema = require('../schemas/feature.schema.json');
 const findingSchema = require('../schemas/finding.schema.json');
@@ -294,8 +294,8 @@ describe('the skill catalog', () => {
       assert.ok(!oneOf || oneOf.length > 1, `${name}: a choice needs two inputs`);
       const isItem = (item) => known.has(item) || isDocument(item);
       for (const item of inputsOf(skill)) assert.ok(isItem(item) || FROM_PROJECT.includes(item), `${name}: ${item}`);
-      // `usability/` holds one file for each session.
-      for (const item of writes) assert.ok(isItem(item) || item === 'usability/', `${name}: ${item}`);
+      // Folders with one numbered file for each report. Whoever saves it, it is the result of the skill.
+      for (const item of writes) assert.ok(isItem(item) || ['accessibility/', 'usability/'].includes(item), `${name}: ${item}`);
       for (const item of records) assert.ok([...checks, 'finding'].includes(item), `${name}: ${item}`);
       for (const list of [inputsOf(skill), writes, records]) assert.equal(new Set(list).size, list.length, name);
       assert.ok(writes.length + records.length, `${name} has no result`);
@@ -330,6 +330,11 @@ describe('the skill catalog', () => {
       assert.deepEqual(reads.filter((item) => !there.includes(item)), [], name);
       assert.ok(oneOf?.some((item) => there.includes(item)), name);
     }
+  });
+
+  it('a skill that stores numbered reports in a folder names that folder as its result', () => {
+    const folders = catalog.flatMap(({ name, writes }) => writes.filter((item) => item.endsWith('/')).map((item) => [name, item]));
+    assert.deepEqual(folders, [['accessibility-review', 'accessibility/'], ['usability-testing', 'usability/']]);
   });
 
   it('what a repair or an emergency needs can start with only the running app and the code', () => {
