@@ -49,16 +49,15 @@ test('no texts at all, an empty text and one that shows nothing are errors', (t)
 });
 
 test('filler is an error, and a word that can be a real one is not', (t) => {
-  for (const text of ['Lorem ipsum', 'Pay now. LOREM  IPSUM dolor', 'Dolor sit amet, consectetur', 'TBD', 'FIXME', 'TBD: ask the bank', 'xxx',
-    'Text goes here', '[Insert text here]']) {
-    assert.equal(judge(t, text), 'error', text);
-  }
+  for (const text of ['Lorem ipsum', 'Pay now. LOREM  IPSUM dolor', 'Dolor sit amet, consectetur']) assert.equal(judge(t, text), 'error', text);
   for (const text of ['Ipsum', 'Add Ipsum Pro to your basket', 'Ver TODO', 'Todo', 'Title', 'XXL', 'Size XXX',
     'Your text here', 'Placeholder text']) {
     assert.equal(judge(t, text), undefined, text);
   }
-  // In Spanish it means "all".
-  for (const text of ['TODO', 'TODO: ask the bank']) assert.equal(judge(t, text), 'note', text);
+  // Each can be meant: TODO is "all" in Spanish, XXX a size, and an editor can say "Text here".
+  for (const text of ['TODO', 'TODO: ask the bank', 'TBD', 'TBD: ask the bank', 'FIXME', 'XXX', 'xxx', 'Text here', 'Text goes here', '[Insert text here]']) {
+    assert.equal(judge(t, text), 'note', text);
+  }
 });
 
 test('a text longer than its max is an error, counted in the characters that a person sees', (t) => {
@@ -81,8 +80,25 @@ test('of a text with a placeholder, only the fixed part counts', (t) => {
   assert.equal(judge(t, '{n, plural, one {# loaf} other {# loaves}} left', 'left', { note, max: 8 }), undefined);
 });
 
+test('what is not shown does not count: placeholders of any form, tags and invisible characters', (t) => {
+  const note = 'x';
+  for (const [text, max] of [['{ $minutes } min', 4], ['{price:.2f} EUR', 4], ['%@ left', 5], ['%.2f EUR', 4], ['%02d min', 4], ['${price} EUR', 4],
+    ['%(name)s left', 5], ['Read <link>the terms</link>', 14], ['Read<br/> <0>it</0>', 7], ['Kunden\u00ADkarte', 11], ['\u2068Pay\u2069', 3], ['Hi :name', 3]]) {
+    assert.equal(judge(t, text, 'x', { note, max }), undefined, text);
+    assert.equal(judge(t, text, 'x', { note, max: 1 }), 'error', text);
+  }
+});
+
+test('a text that is too long only with a part that the rule cannot read is a note', (t) => {
+  for (const text of ['{user[0]} left', '$t(shop.name) {', 'Terms &amp; rules', '%zz left now']) {
+    assert.equal(judge(t, text, 'x', { max: 8 }), 'note', text);
+    assert.equal(judge(t, text, 'x', { max: 20 }), undefined, text);
+  }
+});
+
 test('a placeholder without a note is one error, however it is written', (t) => {
-  for (const text of ['{count} left', '{ count } left', 'Hello {0}', '{{user.name}}', '${price}', '%s left', '%1$s of %2$s', '{a} of {b}',
+  for (const text of ['{count} left', '{ count } left', 'Hello {0}', '{{user.name}}', '${price}', '%s left', '%1$s of %2$s', '{a} of {b}', '{ $count } left', '{0:C}', '{price:.2f}', '%@ left', '%.2f EUR',
+    '%ds left', '%{count} left', '%(count)s left', '{{- name}}', '{count | number}',
     '{count, plural, one {# loaf} other {# loaves}}']) {
     assert.equal(judge(t, text), 'error', text);
     assert.equal(judge(t, text, 'text', { note: ' ' }), 'error', text);
@@ -91,8 +107,25 @@ test('a placeholder without a note is one error, however it is written', (t) => 
   assert.match(problemsIn(t, { left: { text: '{count} of {total}' } })[0].message, /"left".*\{count\}, \{total\}.*note/);
 });
 
+test('a plural text names only its outer placeholders', (t) => {
+  const text = '{count, plural, one {{bread}: {only}} other {# {things}}} for {name}';
+  assert.match(problemsIn(t, { left: { text } })[0].message, /has \{count\}, \{name\} and no note/);
+});
+
+// ":hover" can be a word of the product.
+test('a word after a colon is probably a placeholder, so without a note it is a note', (t) => {
+  for (const text of ['Hi :name', ':count left']) {
+    assert.equal(judge(t, text), 'note', text);
+    assert.equal(judge(t, text, 'text', { note: 'x' }), undefined, text);
+  }
+  for (const text of ['Time: now', 'at 10:30', 'Thanks :)', 'See https://example.com', 'Party :tada:', 'std::string']) {
+    assert.equal(judge(t, text), undefined, text);
+  }
+});
+
 test('braces in code style, an empty pair and a percentage are no placeholders', (t) => {
-  for (const text of ['Write `{count}` where the number goes', 'An object starts with {', 'Use {} for none', '20% discount', '100 %', 'Save 5 % so far']) {
+  for (const text of ['Write `{count}` where the number goes', 'An object starts with {', 'Use {} for none', '20% discount', '100 %', 'Save 5 % so far', '50% off', '50%discount', '100 %sure',
+    '5%-10%', '100%%']) {
     assert.equal(judge(t, text), undefined, text);
   }
 });
@@ -141,6 +174,15 @@ test('a large file of texts takes time in proportion to its size', async (t) => 
   await assertGrowsInProportion(t, '2000 texts', () => check(small), () => check(large), 400);
 });
 
+test('a node with two lists of texts is an error, because the first one is lost', (t) => {
+  const f = feature(t, `{ "schema": "ux/nodes@1", "nodes": [{ "id": "${COPY}", "kind": "COPY", "title": "Texts", "deps": [],
+    "strings": { "pay": { "text": "Pay" } },
+    "strings": { "pay": { "text": "Pay" }, "strings": { "text": "Guitar strings" } } }] }`);
+  const [{ id, line, severity, message }, ...rest] = f.found();
+  assert.deepEqual([id, line, severity, rest.length], [COPY, 3, 'error', 0]);
+  assert.match(message, /"strings" is there twice/);
+});
+
 // ---- Notes: what is probably weak
 
 test('words that say nothing are a note', (t) => {
@@ -178,6 +220,13 @@ test('the title, the text and the button of one error are judged together', (t) 
   assert.match(found[0].message, /"errorLostTitle".*what to do/);
 });
 
+test('one case of an error does not hide another, and a button of the case counts for all below it', (t) => {
+  const keysOf = (strings) => problemsIn(t, strings).map(({ message }) => /^"([^"]+)"/.exec(message)[1]);
+  assert.deepEqual(keysOf({ 'error.field.number': { text: 'The number is not complete' }, 'error.field.expiry': { text: 'Enter a later date' },
+    'error.button': { text: 'Try again' } }), ['error.field.number']);
+  assert.deepEqual(keysOf({ 'error.field.number': { text: 'The number is not complete' }, 'error.field.button': { text: 'Try again' } }), []);
+});
+
 test('in another language the English word lists stay silent, and the certain errors do not', (t) => {
   const german = { title: { text: 'Deine Bestellung ist noch nicht bezahlt' }, send: { text: 'Submit' },
     error: { text: 'Die Zahlung ist fehlgeschlagen' } };
@@ -191,6 +240,20 @@ test('in another language the English word lists stay silent, and the certain er
 });
 
 // ---- Which nodes
+
+test('without a signed design nothing missing is asked for, and what is wrong stays an error', (t) => {
+  const strings = { left: { text: '{count} left' }, hi: { text: 'Hi :name' }, error: { text: 'The payment failed' }, title: { text: 'Lorem ipsum' },
+    send: { text: 'Submit' }, pay: { text: 'Pay now', max: 3 } };
+  const keys = { greenfield: 6, feature: 6, redesign: 6, bugfix: 3, refactor: 3, emergency: 3, audit: 3 };
+  for (const [changeType, count] of Object.entries(keys)) {
+    const f = makeFeature({ changeType });
+    t.after(f.cleanup);
+    f.write(`${f.dir}/${FILE}`, nodesFile(copyNode(strings), copyNode({}, { id: 'COPY-none-aaaa' })));
+    const found = lint(f.root, f.slug).filter(({ rule }) => rule === 'copy');
+    assert.equal(found.filter(({ id }) => id === COPY).length, count, changeType);
+    assert.equal(found.length - count, count === 6 ? 1 : 0, changeType);
+  }
+});
 
 test('only the texts of the run are judged', (t) => {
   const f = feature(t, copyNode({ title: { text: 'Pay' } }));

@@ -1,6 +1,10 @@
 'use strict';
 
+const { REPAIRS } = require('../gates.cjs');
 const { cleanText } = require('../text.cjs');
+
+/** The types of work in which nobody signs a design. They get told what is wrong, and not what is missing. */
+const WITHOUT_DESIGN = [...REPAIRS, 'emergency', 'audit'];
 
 /** The name of a text, as it is shown in a message. */
 const quote = (key) => JSON.stringify(cleanText(key, 60));
@@ -8,48 +12,86 @@ const problem = (severity, { id, file }, message, line = null) => ({ id, file, l
 
 // ---- One text
 
-/** Text that only holds a place. Words that a screen can really show, such as "Title" or "Ipsum", are not here. */
-const FILLER = /\blorem\s+ipsum\b|\bdolor\s+sit\s+amet\b|^\W*(?:(?:TBD|FIXME)(?::.*)?|xxx+|asdf\w*|(?:insert )?text (?:goes )?here)\W*$/;
-const isFiller = (text) => FILLER.test(text) || FILLER.test(text.toLowerCase());
+const FILLER = /\blorem\s+ipsum\b|\bdolor\s+sit\s+amet\b/i;
 
-/** A placeholder: `{count}`, `{{count}}`, `{count, plural, ...}`, `%s` or `%1$s`. */
-const PLACEHOLDER = /\{\s*([\p{L}\d_][\w.$-]*)\s*[,}]|%(?:\d+\$)?[sd]\b/gu;
+/** A placeholder in braces, up to the end of its name: `{count}`, `{{- user.name}}`, `{ $count }`, `{price:.2f}`, `{count, plural, ...}`. */
+const NAME = /^\{+\s*-?\s*\$?([\p{L}\d_][\p{L}\d_.$-]*)\s*(?:[,}|]|:(?=\S))/u;
+/** The other forms. "50%discount" and "at 10:30" have none of them. */
+const FORMS = [
+  { form: /(?<!\d\s?)%(?:\d+\$)?(?:\(\w+\))?0?\d?(?:\.\d+)?[@sdiuf]/g, severity: 'error' }, // %s, %1$s, %@, %.2f, %(name)s
+  { form: /(?<![^\s(]):[a-z]\w*\b(?!:)/gi, severity: 'note' }, // :name. It can be a word of the product, such as ":hover".
+];
+const TAG = /<\/?[a-z\d][^<>]*>/gi;
+/** What can stand for something else on the screen, once all that is known has been taken out. */
+const UNREAD = /[{}]|%[a-z@(]|&#?\w+;/i;
 /** A screen can explain a placeholder to people who program: then it stands in code style. */
 const withoutCode = (text) => text.replace(/`[^`]*`/g, '');
-const placeholdersIn = (text) =>
-  [...new Set([...withoutCode(text).matchAll(PLACEHOLDER)].map(([all, name]) => (name ? `{${name}}` : all)))];
 
-const segmenter = new Intl.Segmenter();
-/** The characters that a person counts: an emoji of several parts is one. */
-const lengthOf = (text) => [...segmenter.segment(text)].length;
-
-/** The text without its placeholders. Their values are not known here, so only the rest is sure to be shown. */
-function fixedPart(text) {
-  let rest = text.replace(/%(?:\d+\$)?[sd]\b/g, '');
-  for (let before = ''; before !== rest;) {
-    before = rest;
-    rest = rest.replace(/\{[^{}]*\}/g, '');
+/** The text cut into its outermost pairs of braces and the rest. A plural text has more braces inside. */
+function splitBraces(text) {
+  const [pairs, between] = [[], []];
+  let [depth, from] = [0, 0];
+  for (const { 0: brace, index } of text.matchAll(/[{}]/g)) {
+    if (brace === '{') {
+      if (depth === 0) {
+        between.push(text.slice(from, index));
+        from = index;
+      }
+      depth += 1;
+    } else if (depth > 0) {
+      depth -= 1;
+      if (depth > 0) continue;
+      pairs.push(text.slice(from, index + 1));
+      from = index + 1;
+    }
   }
-  return rest;
+  return { pairs, between: [...between, text.slice(from)] };
 }
 
-/** What is certainly wrong with a text. */
-function errorsOf(key, { text, note, max }) {
-  if (!cleanText(text)) return [`${quote(key)} is empty: write the text, or remove the key`];
-  const found = [];
-  if (isFiller(cleanText(text, Infinity))) found.push(`${quote(key)} is only filler: write what the person will read`);
-  const placeholders = placeholdersIn(text);
-  if (max < 1) {
-    found.push(`${quote(key)} has a max of ${max}: give the number of characters that fit, or remove max`);
-  } else if (max !== undefined) {
-    const length = lengthOf(placeholders.length ? fixedPart(text) : text);
-    const without = placeholders.length ? ' without its placeholders' : '';
-    if (length > max) found.push(`${quote(key)} has ${length} characters${without}, but only ${max} fit: shorten it, or give it more room`);
+/** The placeholders of a text as [{name, severity}], and the rest, which is sure to be shown unless UNREAD is in it. */
+function read(text) {
+  const { pairs, between } = splitBraces(text);
+  const names = pairs.map((pair) => NAME.exec(pair)?.[1]);
+  const found = names.filter(Boolean).map((name) => ({ name: `{${name}}`, severity: 'error' }));
+  // `${count}`, `%{count}` and `#{count}` have a sign before the brace.
+  let rest = between.map((part, i) => (names[i] ? part.replace(/[$%#]$/, '') : part + (pairs[i] ?? ''))).join('');
+  for (const { form, severity } of FORMS) {
+    rest = rest.replace(form, (name) => {
+      found.push({ name, severity });
+      return '';
+    });
   }
-  if (placeholders.length && !cleanText(note)) {
-    found.push(`${quote(key)} has ${placeholders.join(', ')} and no note: say in "note" what it stands for, with an example`);
+  return { found, rest: rest.replace(TAG, '') };
+}
+
+const segmenter = new Intl.Segmenter();
+/** The characters that a person counts: an emoji of several parts is one, and a soft hyphen or a mark for the direction is none. */
+const lengthOf = (text) => [...segmenter.segment(text)]
+  .filter(({ segment }) => !/^[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]+$/u.test(segment)).length;
+
+function explainLength(key, text, max) {
+  if (max === undefined) return [];
+  if (max < 1) return [['error', `${quote(key)} has a max of ${max}: give the number of characters that fit, or remove max`]];
+  const { rest } = read(text);
+  const length = lengthOf(rest);
+  if (length <= max) return [];
+  if (UNREAD.test(rest)) return [['note', `${quote(key)} may be too long, with parts that this rule cannot read: see if ${max} characters are enough`]];
+  const without = rest === text ? '' : ' without placeholders and tags';
+  return [['error', `${quote(key)} has ${length} characters${without}, but only ${max} fit: shorten it, or give it more room`]];
+}
+
+/** What is wrong with one text, as [severity, message]. */
+function problemsOf([key, { text, note, max }], asksForMissing) {
+  if (!cleanText(text)) return [['error', `${quote(key)} is empty: write the text, or remove the key`]];
+  const problems = explainLength(key, text, max);
+  if (FILLER.test(text)) problems.push(['error', `${quote(key)} is only filler: write what the person will read`]);
+  const { found } = read(withoutCode(text));
+  if (asksForMissing && found.length && !cleanText(note)) {
+    const names = [...new Set(found.map(({ name }) => name))].join(', ');
+    const severity = found.some((one) => one.severity === 'error') ? 'error' : 'note';
+    problems.push([severity, `${quote(key)} has ${names} and no note: say in "note" what it stands for, with an example`]);
   }
-  return found;
+  return problems;
 }
 
 // ---- Weak words. These lists are English, and a match is only probably a mistake.
@@ -70,7 +112,8 @@ const WEAK = [
   [/\bclick\s+here\b/i, 'says "click here": name what opens, because a screen reader lists links without the text around them'],
   [/^\W*submit\W*$/i, 'says only "Submit": name what happens, such as "Send the order"'],
   [/\b(?:oops|whoops)\b/i, 'says "oops": say what happened'],
-  [/^TODO(?::|$)/, 'looks unfinished: write the text'],
+  [/^(?:TODO|TBD|FIXME)(?::|$)|^(?:XXX+|xxx+|asdf)$/, 'looks unfinished: write the text'],
+  [/^\W*(?:insert )?text (?:goes )?here\W*$/i, 'looks unfinished: write the text'],
 ];
 
 /** Something that a person can do, or that goes on without them. Left out is what is as often a thing: "Your order failed". */
@@ -80,34 +123,34 @@ const NEXT_STEP = new RegExp(`\\b(?:${['again', 'please', 'must', 'needs?', 'you
 const ERROR_WORDS = ['error', 'errors', 'failed', 'failure'];
 /** The last word of a key that names a part of one message, as in "errorDeclinedTitle". Any button is a next step. */
 const BUTTONS = ['button', 'action', 'link', 'retry'];
-const PARTS = [...BUTTONS, 'title', 'heading', 'text', 'body', 'message', 'hint', 'detail', 'label'];
+const PARTS = [...BUTTONS, 'title', 'heading', 'text', 'body', 'message', 'hint', 'help', 'detail', 'label'];
 
 const wordsOf = (key) => key.replace(/(\p{Ll}|\d)(?=\p{Lu})/gu, '$1 ').toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean);
 
-/** What the texts of one error have in common: the words of the key up to "error" and the case after it. Null for other texts. */
-function errorOf(words) {
-  const at = words.findIndex((word) => ERROR_WORDS.includes(word));
-  if (at < 0) return null;
-  return words.slice(0, words.length > at + 1 && !PARTS.includes(words[at + 1]) ? at + 2 : at + 1).join(' ');
-}
-
-/** The errors that name no next step, each by its first key. The title, the text and the button of an error count together. */
+/**
+ * The errors that name no next step, each by its first key. The title, the text and the button of an error count together, and
+ * those of "error.field" also count for "error.field.number". Those of "error" alone do not count for every error.
+ */
 function errorsWithoutStep(strings) {
   const errors = new Map();
+  const withStep = new Set();
   for (const [key, { text }] of strings) {
     const words = wordsOf(key);
-    const name = errorOf(words);
-    if (name === null) continue;
-    if (!errors.has(name)) errors.set(name, { key, hasStep: false });
-    if (BUTTONS.includes(words.at(-1)) || NEXT_STEP.test(text)) errors.get(name).hasStep = true;
+    const hasStep = BUTTONS.includes(words.at(-1)) || NEXT_STEP.test(text);
+    const start = words.findIndex((word) => ERROR_WORDS.includes(word)) + 1;
+    if (!start) continue;
+    while (words.length > start && PARTS.includes(words.at(-1))) words.pop();
+    const name = words.join(' ');
+    if (hasStep) withStep.add(name);
+    if (!errors.has(name)) errors.set(name, { key, above: words.slice(start + 1).map((_, i) => words.slice(0, start + 1 + i).join(' ')) });
   }
-  return [...errors.values()].filter(({ hasStep }) => !hasStep).map(({ key }) => key);
+  return [...errors].filter(([name, { above }]) => ![name, ...above].some((one) => withStep.has(one))).map(([, { key }]) => key);
 }
 
-function notesOf(strings) {
+function notesOf(strings, asksForMissing) {
   const weak = strings.flatMap(([key, { text }]) => WEAK.filter(([pattern]) => pattern.test(cleanText(text, Infinity)))
     .map(([, message]) => `${quote(key)} ${message}`));
-  return [...weak, ...errorsWithoutStep(strings).map((key) =>
+  return [...weak, ...(asksForMissing ? errorsWithoutStep(strings) : []).map((key) =>
     `${quote(key)} may not say what to do now: add it, unless a button beside it does`)];
 }
 
@@ -131,7 +174,7 @@ function sharedKeys(copies) {
 }
 
 /**
- * The keys that one `strings` has twice, as {id, key, line}. JSON.parse keeps the last one and says nothing, so this
+ * The keys that one `strings` has twice, and "strings" where a node has two, as {id, key, line}. JSON.parse keeps the last one and says nothing, so this
  * looks at the text of the file, which is known to be valid JSON.
  */
 function repeatedKeys(text) {
@@ -142,7 +185,8 @@ function repeatedKeys(text) {
     const inside = open.at(-1);
     if (colon) {
       key = JSON.parse(string);
-      if (inside.name === 'strings' && inside.keys.has(key)) found.push({ node: open.at(-2), key, index });
+      const isText = inside.name === 'strings';
+      if ((isText || key === 'strings') && inside.keys.has(key)) found.push({ node: isText ? open.at(-2) : inside, key, index });
       inside.keys.add(key);
     } else if (string) {
       if (key === 'id') inside.id = JSON.parse(string);
@@ -156,8 +200,9 @@ function repeatedKeys(text) {
   return found.map(({ node, key: name, index }) => ({ id: node.id, key: name, line: text.slice(0, index).split('\n').length }));
 }
 
-function check({ slug, nodes, readText }) {
+function check({ slug, changeType, nodes, readText }) {
   const scope = slug === 'project' ? 'project' : 'feature';
+  const asksForMissing = !WITHOUT_DESIGN.includes(changeType);
   const copies = [...nodes.values()].filter((node) => node.kind === 'COPY' && node.scope === scope);
   const isEnglish = areEnglish(copies.flatMap(({ data }) => Object.values(data.strings).map(({ text }) => text)));
   const repeated = [...new Set(copies.map(({ file }) => file))].flatMap((file) => repeatedKeys(readText(file) ?? '')
@@ -166,11 +211,11 @@ function check({ slug, nodes, readText }) {
   return [
     ...copies.flatMap((node) => {
       const strings = Object.entries(node.data.strings);
-      if (!strings.length) return [problem('error', node, 'has no texts: write them, or remove the node')];
+      if (!strings.length) return asksForMissing ? [problem('error', node, 'has no texts: write them, or remove the node')] : [];
       const written = strings.filter(([, { text }]) => cleanText(text));
       return [
-        ...strings.flatMap(([key, string]) => errorsOf(key, string)).map((message) => problem('error', node, message)),
-        ...(isEnglish ? notesOf(written) : []).map((message) => problem('note', node, message)),
+        ...strings.flatMap((entry) => problemsOf(entry, asksForMissing)).map(([severity, message]) => problem(severity, node, message)),
+        ...(isEnglish ? notesOf(written, asksForMissing) : []).map((message) => problem('note', node, message)),
       ];
     }),
     ...sharedKeys(copies),
