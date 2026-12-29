@@ -68,6 +68,9 @@ Agents that saw only the pictures, and the sentence "older people in a garden, o
 
 Both would rather work with 1: "It is the garden. I see where it is dry without reading."
 
+Worst faults: in 1, "the word in the far beds is small". In 2, "I do not see the other beds". In 3, "two names stand too close to
+tell apart". Only made wider: 2, at first. Now the week stands beside the sentence.
+
 ## Choice
 
 Direction 1, by the chair of the garden, 9 May: "I see my bed at once, and I do not have to read."

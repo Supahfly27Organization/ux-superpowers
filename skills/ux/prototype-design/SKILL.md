@@ -14,7 +14,7 @@ Make one HTML file for each screen, with real content and every state.
 - **The look,** optional: `personality.md` from the skill `visual-design`, and from `design-system` tokens (`TOK`), components (`CMP`) and
   the page with both, `project/system.html`. They decide.
 - Optional: the existing interface, `WIRE` and `COPY` nodes.
-- **A browser for screenshots.** Without one, write "screenshots: not run, blocked" and the command
+- **A browser for screenshots.** Without one: "screenshots: not run, blocked" and the command
   that would install it, to approve.
 
 ## Do
@@ -64,7 +64,7 @@ others name it. Read:
 1. Take a screenshot of every state, narrow and wide, and of the default and the hardest one at 768, with `?bare`.
 2. Open every picture. Is what people ask most answered in the first view? Is anything cut off? How much of what people compare fits
    on a phone's first screen? What does only the wide window show? Next to the existing screens or the chosen direction: the same
-   look, no new box or typeface? Fix, retake.
+   look, no frame around what stood free? Fix, retake.
 
 An agent without a shell leaves pictures and `ux` commands to the main session.
 
@@ -79,7 +79,7 @@ An agent without a shell leaves pictures and `ux` commands to the main session.
   that only this feature has, with its variants and states. As long as the project has no tokens or components, add those you use as `TOK`
   and `CMP` nodes, with the names and values of the code and the file in `exists`.
 
-Main session: `ux lint <feature>`. Then two other agents review it, see step 5: `ux-critique` with all screenshots, and
+Main session: `ux lint <feature>`. Then two other agents review it (step 5): `ux-critique` with all screenshots, and
 `accessibility-review`. Record both. Fix each finding that means `fail`, then review again:
 [when to stop](../../orchestration/using-ux-superpowers/references/review-rounds.md). After both pass: `ux request <feature> design`.
 

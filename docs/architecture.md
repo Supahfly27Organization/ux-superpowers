@@ -282,7 +282,8 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
 |---|---|---|
 | Default fonts and palettes, values outside the system, too many text sizes, poor contrast | Script | Finding |
 | Logo swap: with the logo hidden, could this be any other product? | Independent critic, from screenshots | A generic result returns the design |
-| Blind look: what would you do first, what did you have to work out, which would you rather work with? The critic sees only the pictures | Independent critic | A wrong first step, or something to work out, returns the design |
+| Blind trait match: which traits do these screens express? The critic answers before seeing `personality.md` | Independent critic | A mismatch returns the design |
+| Blind look at the three directions: what would you do first, what did you have to work out, which would you rather work with? | A new agent that knows nothing, in `visual-design` | One correction, then the person chooses |
 | Does it look good, and does it feel like us? | The person, at checkpoint 2 | Signature |
 | Our screens against plain Claude's, unlabeled | People, before a release | If ours do not clearly win, the skill is changed or cut |
 

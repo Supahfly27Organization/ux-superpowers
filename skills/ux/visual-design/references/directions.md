@@ -6,13 +6,14 @@ Write down in a few lines, before anything else:
 
 - **The page that you would draw without thinking:** what stands on top, how the items are arranged, where the button is. For most apps that
   is a title, a filter, and a column of rows or cards with a button at the right.
-- **The tool that the app replaces:** the paper, the board, the old program. Everybody has this idea.
+- **The tool that the app replaces, copied:** the paper, the board, the old program. Everybody has this idea. What the tool shows, such
+  as the seats in the room, is the thing itself and stays allowed.
 - **The usual looks:** equal white cards with round corners and soft shadows; a blue or violet button; cream paper with a serif and a
   rust-red accent; black with one neon color; small gray capitals above each heading; a large number with a small label.
 - **The usual three:** a chart of the list, one huge sentence on a colored ground, and a small picture for each item. Whoever hurries
-  through the table below gets these. At most one of them may stay, and only if it carries the traits better than anything else.
+  through the table below gets these. At most one of them may stay, and only if it passes both questions below.
 
-None of the directions may be one of the first two. A look from the third line needs a reason that only this product has. A product that
+None of the directions may be one of the first two. Rows may stand beside the main thing. They are not the idea. A look from the third line needs a reason that only this product has. A product that
 the person likes is no such reason.
 
 **The thing that the work is about is not usual.** It is what the person came for, or what they have in their head while they work: the
@@ -38,7 +39,8 @@ needs a key, a scale or a code of marks to be learned does not pass, however exa
 it never stands in its place. Of the actions, one is the next step, and it stands where the eye already is.
 
 **Then choose by the traits.** Of the ideas that passed, take the one whose largest thing, alone and without color, shows most of the
-traits. "Generous" is a thing that is larger than it has to be, not a soft background.
+traits. If none passed, look for another in the same place. "Generous" is a thing that is larger than it has to be, not a soft
+background. A trait is a character. "Time first" is an order: it names a layout and proves nothing.
 
 **Then ask what drowns it.** Shapes, ground and type have a character of their own, and a stranger hears the strongest of them. Cover the
 largest thing: what does the rest say? If it could be the page of any other product, the look is not made yet. The main thing stands
@@ -61,8 +63,9 @@ free on the ground, and a frame goes only around what is an object of its own.
 | Ground and colors | | | |
 
 Read the rows of the idea and the arrangement across. Two cells that say the same in other words, such as "list" and "table", are alike:
-change the idea. No cell stays empty. Colors and typefaces come last, because they are the easiest way to look different without being
-it. All three must be able to win.
+change the idea. No cell stays empty. Colors and typefaces come last in the table, because they are the easiest way to look different
+without being it. They do not count least: see "Type and color". All three must be able to win, so all three are drawn with the same
+content and care.
 
 ## The wide window
 

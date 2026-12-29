@@ -14,7 +14,7 @@ Find out what this product should feel like, show it in three directions, and re
   and name the skill `prototype-design`. In a redesign, ask what stays. That is fixed in all directions.
 - **The taste of the person:** three to five products that they like and why, one or two that they dislike, rules of the brand. The main
   session asks. Without answers, take the character from the brief, and write your guesses under "Assumed".
-- `WIRE` nodes: optional. They settle what is on a screen, not how a direction arranges it.
+- `WIRE` nodes: optional. They settle what is on a screen and what weighs most, not its arrangement.
 - **A browser for pictures.** Without one: "pictures: not run, blocked", with the install command to approve.
 
 ## Do
@@ -29,40 +29,40 @@ color, shape, density, motion, imagery, wording, behavior. For each, write its s
 ### 2. Three ideas that carry the traits
 
 Read [three directions](references/directions.md). Collect ideas from three places. Keep those whose largest thing the person **knows
-at once, without a key**, and that show what to do next. From each place, take the one that carries most of the traits. Then fill in
-the table there, before any HTML.
+at once, without a key**, and that show what to do or read first. From each place, take the one that carries most of the traits. Then
+fill in every row of its table in `personality.md`, before any HTML.
 
 ### 3. Build each one
 
 1. Take the hardest real screen, with as much content as the brief expects and the longest names. Show two states: the usual one,
    and the one in which the person cannot have what they came for.
-2. **Each direction is a page of its own, started from an empty file.** Three stylesheets for one HTML are one direction. Only the facts
-   are the same in all three, not their order, arrangement or words.
-3. Draw both states narrow and wide, at 390 and 1440 pixels. The wide window is a layout of its own.
+2. **Each direction is a page of its own, started from an empty file.** Only the facts are the same in all three, not their order,
+   arrangement or words. At least two arrange the screen in another way than the wireframe.
+3. Draw both states narrow and wide, at 390 and 1440 pixels.
 4. No look costs contrast, visible focus, targets of 44 pixels or reduced motion.
 
 ### 4. Look, let a stranger look, correct
 
-1. Go through "Craft" in the reference with every picture, and correct. Then put the three side by side, small and gray. If
-   two look alike, replace one idea, not its colors.
-2. The main session gives a new agent only the pictures and who uses the screen, without names, traits or this skill. It asks: what
-   would you do first in each, what did you have to work out, which would you rather work with and why, what is the worst fault, is
+1. Go through "Craft" in the reference with every picture, and correct. Then put the three side by side, small and gray: if
+   two look alike, replace one idea.
+2. The main session gives a new agent the pictures and who uses the screen, without names, traits or this skill. It asks: what
+   would you do first, what did you have to work out, which would you rather work with and why, what is the worst fault, is
    the wide window only the narrow one made wider?
-3. Where the stranger had to work something out, or would begin at the wrong place, change the largest thing or what drowns it, not
-   the details. Correct once, and ask another agent.
+3. Where the stranger had to work something out, or would begin at the wrong place, change the largest thing or what drowns it.
+   Correct once, and ask another agent.
 
 ### 5. Let the person choose
 
 Show the pictures side by side. Say what each direction is best at, what it costs and what the strangers said. Recommend the one that
 they would rather work with, or say why not.
-After the choice, or a change and a new look, complete `personality.md` and go on with the skill `design-system`.
+After the choice, or a change and a new look, complete `personality.md` and go on with the skill `design-system`. A choice
+that arranges the screen differently goes back into the wireframe.
 
 ## Write
 
 `ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`. A finished one: [example](references/example.md).
 
-- `docs/ux-superpowers/project/personality.md`, with the headings of the example. Until somebody chooses, "Choice" says "open" and what
-  you recommend.
+- `docs/ux-superpowers/project/personality.md`.
 - `directions/` in the folder of the feature: one HTML file for each direction that opens without a server, and its pictures.
 
 `ux lint` does not read `directions/`: work out the lowest contrast of each direction as the reference shows.
@@ -73,11 +73,12 @@ An agent without a shell leaves pictures, contrast and the stranger to the main 
 ## Done when
 
 - The pictures show three ideas and three arrangements.
-- A stranger said for each direction what to do first, and was right. The file says which they would rather work with.
+- A stranger said for each direction what to do or read first, and was right, or the file says what stayed wrong or open, and
+  which they would rather work with.
 - Both wide states of each direction show something that the narrow ones do not.
 - Cover the largest thing: ground, type and edges still say whose product this is. The typeface of the system and white round boxes
-  on gray say nothing, because every screen has them.
-- `personality.md` has the headings of the example and the filled table. "Choice" names who chose and why, or says "open".
+  on gray, without a reason from this product, say nothing.
+- `personality.md` has the headings of the example and the table with every row. "Choice" names who chose and why, or says "open".
 
 ## Stop when
 
