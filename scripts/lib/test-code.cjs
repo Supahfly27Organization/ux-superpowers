@@ -15,6 +15,8 @@ const STRING_OR_COMMENT = /'(?:\\.|[^'\\\n])*'?|"(?:\\.|[^"\\\n])*"?|`(?:\\.|[^`
 /** The package or file of an import, export or require. */
 const IMPORT = /\b(?:from|import|require)\s*(?:\(\s*)?['"`]([^'"`\n]+)['"`]/g;
 const BROWSER_TOOL = /^(?:@playwright\/|(?:playwright|cypress|@testing-library\/cypress)(?:\/|$))/;
+/** The default name of a Cypress test. Such a test normally imports nothing. */
+const CYPRESS_FILE = /\.cy\.[jt]sx?$/i;
 /** A test with one of these packages runs in Vitest or Jest, whatever its helpers import. */
 const UNIT_TOOL = /^(?:(?:vitest|@jest\/globals)(?:\/|$)|@testing-library\/(?!cypress(?:\/|$)))/;
 const ENDINGS = ['', '.ts', '.tsx', '.js', '.jsx', '.mts', '.mjs', '.cts', '.cjs'];
@@ -72,13 +74,15 @@ function resolveImport(root, from, name) {
 }
 
 /**
- * Whether a test is one for a browser: its file, or a file of the project that it imports, imports Playwright or
- * Cypress. Names that only the configuration can resolve, such as `@/fixtures`, are not followed.
+ * Whether a test is one for a browser: it has the name of a Cypress test, or its file, or a file of the project that
+ * it imports, imports Playwright or Cypress. Names that only the configuration can resolve, such as `@/fixtures`, are
+ * not followed.
  */
 function isBrowserTest(root, file, text) {
   const project = path.resolve(root);
   let level = [{ file: path.resolve(project, file), imports: importsOf(text) }];
   if (level[0].imports.some((name) => UNIT_TOOL.test(name))) return false;
+  if (CYPRESS_FILE.test(file)) return true;
   const seen = new Set([level[0].file]);
   for (let step = 0; level.length; step += 1) {
     if (level.some(({ imports }) => imports.some((name) => BROWSER_TOOL.test(name)))) return true;

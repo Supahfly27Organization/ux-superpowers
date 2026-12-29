@@ -71,9 +71,9 @@ A run does not count, whatever its tests say, when one of these is true:
 
 - It started before the last change of a covered file or of a test file in the report, or it lies in the future. A report that joins
   several runs is as old as the oldest of them.
-- A test file of the feature is not in the report. Tests for a browser are left out here. A file counts as one when it imports
-  `@playwright/…`, `playwright` or `cypress`, or imports by a relative path a file that does, at most two files away. Names that need the
-  configuration, such as `@/fixtures`, are not followed. A file that itself imports Vitest, `@jest/globals` or Testing Library never counts
+- A test file of the feature is not in the report. Tests for a browser are left out here. A file counts as one when it has the
+  default name of Cypress, `*.cy.js`, `.jsx`, `.ts` or `.tsx`, when it imports `@playwright/…`, `playwright` or `cypress`, or when it imports
+  by a relative path a file that does, at most two files away. Names that need the configuration, such as `@/fixtures`, are not followed. A file that itself imports Vitest, `@jest/globals` or Testing Library never counts
   as one.
 - Snapshots were new or replaced. They were compared with nothing. Read them and run again.
 - The report names no test file of this project, or one that is gone.

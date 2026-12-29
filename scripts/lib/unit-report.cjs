@@ -126,7 +126,7 @@ function judgeUnitReport(report, { newestSource, exitCode, isOurs = () => true, 
   if (report.wasInterrupted === true) invalid.push('The run was interrupted: run the tests again');
   if (leftOut.length) {
     invalid.push(`Not every test of this feature was run: ${nameFiles(leftOut)} is missing. Run all tests at once, without naming files. `
-      + 'If it is a test for a browser, it has to import Playwright, or a file that does');
+      + 'If it is a test for a browser, it has to import Playwright or Cypress, or a file that does');
   }
   const { skipped = 0, todo = 0, ...ran } = tests;
   const hasRun = Object.keys(ran).length > 0;

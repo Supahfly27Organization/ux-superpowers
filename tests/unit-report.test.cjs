@@ -500,6 +500,11 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
       ['tests/pay.spec.tsx', "const Pay = ({ page }) => page;\ntest('pays @AC-pay-aaaa', () => { show(Pay); });", true],
       ['tests/pay.spec.tsx', "// Not with cypress\ntest('pays @AC-pay-aaaa', () => {});", true],
       ['e2e/pay.cy.spec.ts', "import '@testing-library/cypress/add-commands';\nit('pays @AC-pay-aaaa', () => { cy.visit('/'); });", false],
+      // Cypress tests normally import nothing. Only the default name of Cypress shows what they are.
+      ['src/__tests__/pay.cy.tsx', "it('pays @AC-pay-aaaa', () => { cy.visit('/'); });", false],
+      ['src/__tests__/pay.cy.js', "it('pays @AC-pay-aaaa', () => { cy.visit('/'); });", false],
+      ['src/__tests__/pay.cy.tsx', "import { it } from 'vitest';\nit('pays @AC-pay-aaaa', () => {});", true],
+      ['e2e/pay.spec.ts', "it('pays @AC-pay-aaaa', () => { cy.visit('/'); });", true],
       ['.claude/worktrees/other/pay.test.js', '// @AC-pay-aaaa', false],
       ['node_modules/x/PayForm.test.js', '// @AC-pay-aaaa', false],
     ];
@@ -510,7 +515,7 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
       const { out } = await check(feature, 'vitest-passed');
       assert.match(out, isLeftOut ? /checkout: blocked/ : /checkout: pass/, `${file}\n${out}`);
       assert.equal(out.includes(file), isLeftOut, out);
-      assert.equal(/for a browser, it has to import Playwright, or a file that does/.test(out), isLeftOut, out);
+      assert.equal(/for a browser, it has to import Playwright or Cypress, or a file that does/.test(out), isLeftOut, out);
     }));
   });
 
