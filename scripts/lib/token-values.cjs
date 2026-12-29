@@ -114,4 +114,4 @@ function knownColors(nodes) {
   return known;
 }
 
-module.exports = { LIMITS, colorKey, colorOf, isObject, knownColors, referenceIn, resolveToken, textOf, textsOf, valueText };
+module.exports = { LIMITS, colorKey, colorOf, isObject, knownColors, rawOf, referenceIn, resolveToken, textOf, textsOf, valueText };

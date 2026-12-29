@@ -1,6 +1,6 @@
 # Rules for `ux lint`
 
-Each `.cjs` file in `scripts/lib/lint/` is one rule and is found by itself. It exports `rule`, its name, and `check(context)`,
+Each `.cjs` file in `scripts/lib/lint/` is one rule and found by itself. It exports `rule`, its name, and `check(context)`,
 which returns a list of problems. It writes nothing, starts nothing and does not change the context.
 
 ## A problem
@@ -24,7 +24,8 @@ Lint adds the name of the rule. A problem in another form and a rule that throws
 | `feature` | The content of `feature.json` with `sources` and `documents`. `null` for `project`, or when it cannot be used |
 | `nodes` | A Map from ID to node, with the nodes of the project too |
 | `config` | The configuration with its defaults |
-| `readText(path)` | The text of a project file, see below |
+| `readText(path)` | A file's text, see below |
+| `listFiles()` | The project's files as `[{ file, reason }]`. Skip one with a `reason` |
 | `root` | The project folder. Never put it in a message |
 
 **A node** has `id`, `kind`, `deps`, `file` (where it is defined), `scope` (`feature` or `project`) and `data`. `data` holds the
@@ -57,7 +58,7 @@ Leave that one to `ux status`.
 
 ## Tests
 
-A new rule changes no result of another rule's tests, so look only at the problems of your own.
+A new rule changes no other rule's tests, so look only at yours.
 `tests/helpers.cjs` has `makeFeature`, a complete feature with `addNodes` and `editNode`, and `makeNode`. `examples/checkout` stays
 without errors: if your rule finds one there, extend the example.
 

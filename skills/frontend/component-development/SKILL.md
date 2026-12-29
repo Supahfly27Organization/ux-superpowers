@@ -41,7 +41,7 @@ A whole screen is the work of `design-to-code`.
    - Each state that changes behavior, for every variant in one table. The next variant only adds its name.
    - **The keyboard in a test of its own:** Tab reaches it, its keys do what the pointer does (Enter and Space, arrows in a group,
      Escape for what opens), while busy the focus stays and the keys do nothing.
-5. **Style with the names of tokens.** For a value without a name see "Stop when".
+5. **Style with the names of tokens,** type and corners too. Without a name: see "Stop when".
 6. **Look at it** in a browser, every variant in every state. Unit tests see no style. Without a browser, say what nobody has seen.
 
 Report older faults. Correct them only in your variant, or when asked.
@@ -58,7 +58,7 @@ Report older faults. Correct them only in your variant, or when asked.
 - If the shared component has a `PCMP` in `project/components.json`, change that contract too. A person signs it again.
 - In a bug fix, a refactor or an emergency, add no node and no contract. Correct one that is no longer true.
 
-Run `ux lint <feature>` and correct the errors of the rule `components`. Answer its notes in your report.
+Run `ux lint <feature>` and correct the errors of `components`. Answer its notes and those of `same-job` in your report.
 
 Main session: compare the node with the design, then `ux approve <feature> handoff --by ux-lead`, or `ux request <feature> handoff` if
 a person signs it. Then record `engineering-tests`.
@@ -69,11 +69,11 @@ a person signs it. Then record `engineering-tests`.
 - Every state of the contract exists in the code, and each that changes behavior has a test, for every variant.
 - One test uses only the keyboard, if people operate the component.
 - Each new test failed before the change, or your report says why it could not.
-- All tests, the type check and the build pass, and `ux lint` shows no error.
+- All tests, type check and build pass, and `ux lint` shows no error.
 
 ## Stop when
 
-- The design and the tokens lack a color, a size or a state that is needed. Say where and what is nearest. A person decides.
+- The tokens lack a color, a size or a corner, or the design a state. Say where and what is nearest. A person decides.
 - The change would alter how an existing variant looks or behaves for others.
 - Two existing components do the same, and it is not clear which one stays.
 - A package is missing. Say "not run, blocked" with the command.
