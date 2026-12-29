@@ -162,6 +162,17 @@ test('a log without one readable line refuses a release, and a torn edit among o
   assert.equal(await release(project), null);
 });
 
+test('the status names a log without one readable line, as a release does', async (t) => {
+  const project = await setupEdited(t, BLOCK);
+  const log = logOf(project);
+  const status = async () => (await start([UX, 'status'], project.root, '')).stdout;
+  const lines = project.read(log);
+  project.write(log, `${lines}\n{"torn\n`);
+  assert.doesNotMatch(await status(), /event log/);
+  project.write(log, `\n${lines.trim().slice(0, -20)}\n`);
+  assert.ok((await status()).includes(`The event log in ${EVENTS} cannot be used: ${log} has no line that can be read. A person can repair`));
+});
+
 test('evidence and status name the folder of a log that cannot be used, and the way out', async (t) => {
   const project = await setupEdited(t, BLOCK);
   const status = () => start([UX, 'status'], project.root, '');

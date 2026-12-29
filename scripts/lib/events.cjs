@@ -235,27 +235,6 @@ function catchLogError(read) {
   }
 }
 
-/** Throws when this file of the log cannot be opened or is not a file. */
-function assertReadable(root, file) {
-  const handle = withPlace(root, file, () => fs.openSync(file, 'r'));
-  try {
-    if (!fs.fstatSync(handle).isFile()) throw logError(root, { place: toRel(root, file), why: 'is not a file' });
-  } finally {
-    fs.closeSync(handle);
-  }
-}
-
-/**
- * The error about a log that is there and cannot be used, or null. It does not read what is in the files,
- * so it is quick and does not see damaged lines.
- */
-function findLogProblem(root) {
-  return findLogObstacle(root) ?? catchLogError(() => {
-    for (const { file } of listLogs(root)) assertReadable(root, file);
-    return null;
-  });
-}
-
 /**
  * All events that can be read, oldest first, and as `problem` the error when a part of the log cannot be used.
  * For those who may not take "no event" for "no edit". A damaged line among others is no problem.
@@ -275,6 +254,9 @@ function inspectLog(root) {
   const problem = problems.find(Boolean) ?? null;
   return { events: inOrder(logs), problem };
 }
+
+/** The error about a log that is there and cannot be used, or null. */
+const findLogProblem = (root) => inspectLog(root).problem;
 
 /** All events, oldest first. */
 const readEvents = (root) => inOrder(readLogs(root));
