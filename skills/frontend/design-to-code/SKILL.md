@@ -25,6 +25,8 @@ Build the approved design with the parts and rules of the project, and say where
    name. A value of the design that no token names is a difference: step 6.
 3. **Tests before code.** Write a browser test for each `AC`, with the tag `@<AC ID>` and the data of its `given`. See it fail for
    the right reason, then build. Start with the hardest state.
+   Let one test name every control and every group by role and name, as with `toMatchAriaSnapshot`: axe-core does not report a
+   group without a name.
 4. **Build from the prototype without copying it.** It shows words, order, sizes and behavior. Its markup, script, bar and made-up
    data stay out. Keep the state of a screen in one value with a name for each case, not in several flags.
 5. **Compare.** Take a picture of the app and one of the prototype in each state at the first width of the brief, and in the most
@@ -40,6 +42,8 @@ Build the approved design with the parts and rules of the project, and say where
 
    A finding says what the design shows, what the code does and why. One finding for each decision, so that each can be closed by
    itself. Never edit the design to match the code.
+7. **A second finding with the same cause** means that the part is built wrong. Rebuild it, with tests for each order in which its
+   events can come. Do not patch it again.
 
 ## Write
 

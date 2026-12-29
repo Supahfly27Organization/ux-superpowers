@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-yujp",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-cdfa"
+  ],
+  "evidence": "after-end: nothing visible says why the sign has gone, the sentence is only read out (ux-reviewer, round 2)",
+  "recommendation": "Show the sentence above the list too",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:26:28.089Z"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-ef4n",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-sign-5kk5"
+  ],
+  "evidence": "success-long-name at 1280 pixels: browser zoom enlarges the name to 165% at most (ux-qa, round 2)",
+  "recommendation": "Limit the size so that zoom can double it",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:26:28.498Z"
+}

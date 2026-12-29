@@ -86,7 +86,7 @@ agree to an extra cost. The website exists, with a header and a contact page.
         "loading": "The number and the word Looking. As in every state, the phone number of the shop stands below",
         "empty": "No number typed yet: one field, and where the number is on the ticket",
         "error": "There is no ticket with this number, and the number stays in the field. An answer about the price that did not arrive: the question again, and that it has to be sent again",
-        "success": "Ready: until when to come today, and the price. After a yes to the price: thanks, and the day",
+        "success": "Ready: until when to come today, and the price. After a yes to the price: thanks, and the day. After a reload the answer stands there, not the question",
         "disabled": "The answer about the price cannot be changed once the mechanic has started. A sentence says so",
         "permission-denied": { "notApplicable": "Whoever has the number may see the repair. There are no accounts" },
         "offline": "The last answer with its time, and that it may be out of date",

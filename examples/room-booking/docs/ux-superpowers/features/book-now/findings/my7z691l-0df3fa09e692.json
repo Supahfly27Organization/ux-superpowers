@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-ys3z",
+  "severity": "major",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-cdfa"
+  ],
+  "evidence": "App: a booking gets 409 and the connection breaks before the fresh list comes. Birch was just taken stands above the old list, nothing says No connection, and every Book button works (ux-qa) (app round 2)",
+  "recommendation": "Show No connection above the list, and say that Birch was taken when the connection is back",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:35:50.985Z"
+}

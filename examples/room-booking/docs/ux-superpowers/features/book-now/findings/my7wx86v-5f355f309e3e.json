@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-3snn",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-sign-5kk5",
+    "CMP-notice-xuzb"
+  ],
+  "evidence": "The sizes of the sign and of the notice headings are fixed numbers in the prototype without a token (ux-reviewer, round 3)",
+  "recommendation": "Give them names, so that the build has one place for each",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:32:50.743Z"
+}

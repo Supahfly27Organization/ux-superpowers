@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-vm2d",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "COPY-book-m77h"
+  ],
+  "evidence": "ux-qa, app round 6: after a 502, one look-up gets 500: the screen says 'We cannot reach the server' and 'We check again when the connection is back', although the connection never went and the server answered. Seconds later it changes to 'Birch was not booked'",
+  "recommendation": "Do not tie the text to the connection, or wait for the 10 seconds before showing it",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T03:06:07.890Z"
+}

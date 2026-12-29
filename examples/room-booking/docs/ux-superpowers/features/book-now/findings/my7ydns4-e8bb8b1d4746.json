@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-w5kg",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "COPY-book-m77h",
+    "PROTO-book-wrou"
+  ],
+  "evidence": "The prototype and the texts do not show the points that handoff.md settles in the build (connection back, start time, ended line, zoom, names of the lines, Check again at 320, names of sizes), so three findings that are fixed in the app are still visible in the prototype (ux-reviewer and ux-qa, design round 4)",
+  "recommendation": "The table in handoff.md says that it goes before the prototype",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:13:37.060Z"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-hxpa",
+  "severity": "major",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-cdfa",
+    "CMP-yours-424d"
+  ],
+  "evidence": "App, state disabled: with one room booked, press Book on a second, then Show, then Back before the answer. The list looks ready, but no Book button does anything, and minutes changed meanwhile can get a list for the other time (frontend-reviewer and ux-qa, app round 1)",
+  "recommendation": "Show is off while a booking is on its way",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:19:54.112Z"
+}

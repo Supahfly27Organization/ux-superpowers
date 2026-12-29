@@ -1,0 +1,620 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "AC-free-6mfi",
+      "kind": "AC",
+      "title": "The free rooms, by floor",
+      "deps": [
+        "REQ-free-ko2e",
+        "SCR-book-cdfa"
+      ],
+      "given": "The test data",
+      "when": "A person opens the app",
+      "then": "\"30 minutes\" is chosen. \"Free now, checked at 14:10\". Floor 1 with Alder, Hazel and Horse Chestnut, floor 2 with Birch and Maple, floor 3 with Elm and Weeping Willow, in this order. Birch says \"free until 15:00, 6 seats\""
+    },
+    {
+      "id": "AC-minutes-glkt",
+      "kind": "AC",
+      "title": "60 minutes shows only rooms that are free for that long",
+      "deps": [
+        "REQ-minutes-jgli",
+        "SCR-book-cdfa"
+      ],
+      "given": "The test data",
+      "when": "The person chooses \"60 minutes\"",
+      "then": "The server is asked for 60 minutes. The list holds Alder, Horse Chestnut, Maple and Weeping Willow, and no other room"
+    },
+    {
+      "id": "AC-last-lvqn",
+      "kind": "AC",
+      "title": "The last choice of minutes counts",
+      "deps": [
+        "REQ-minutes-jgli",
+        "SCR-book-cdfa"
+      ],
+      "given": "The answer for 60 minutes needs one second, the answer for 30 comes at once",
+      "when": "The person chooses \"60 minutes\" and then \"30 minutes\"",
+      "then": "\"30 minutes\" is chosen and all seven rooms stay in the list, also after the answer for 60 has come"
+    },
+    {
+      "id": "AC-book-jipr",
+      "kind": "AC",
+      "title": "One press books one room, and the end time is that of the server",
+      "deps": [
+        "REQ-book-mopo",
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "The server confirms Birch until 14:42",
+      "when": "The person presses \"Book Birch\"",
+      "then": "The server gets one booking, with the room r-204 and 30 minutes. The screen says \"Booked\", \"Birch\", \"Floor 2\" and \"Yours until 14:42\", and has the focus. \"Wrong room? Cancel it in Outlook.\" stands below"
+    },
+    {
+      "id": "AC-once-fx3c",
+      "kind": "AC",
+      "title": "Nobody books two rooms while one booking is on its way",
+      "deps": [
+        "REQ-book-mopo",
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "The answer to the booking needs two seconds",
+      "when": "The person presses \"Book Birch\" twice and then \"Book Maple\"",
+      "then": "The server gets one booking, for Birch. Until it has answered, Birch says \"Booking\" and keeps the focus, the other rooms and the minutes cannot be used, and nothing says \"Booked\""
+    },
+    {
+      "id": "AC-reload-y5lj",
+      "kind": "AC",
+      "title": "The confirmation is still there after a reload",
+      "deps": [
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "Birch is booked until 14:40",
+      "when": "The person reloads the page",
+      "then": "\"Booked\", \"Birch\" and \"Yours until 14:40\" are there"
+    },
+    {
+      "id": "AC-yours-rci6",
+      "kind": "AC",
+      "title": "The booking stays in sight above the list",
+      "deps": [
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "Birch is booked until 14:40",
+      "when": "The person presses \"Back to the free rooms\"",
+      "then": "\"Birch is yours until 14:40\" stands above the list, and Birch is not in the list. \"Show Birch\" opens the confirmation again"
+    },
+    {
+      "id": "AC-end-frpl",
+      "kind": "AC",
+      "title": "The end of a booking is said, and the free rooms come back",
+      "deps": [
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "Birch is booked until 14:40, and the confirmation is open",
+      "when": "It becomes 14:40",
+      "then": "\"Your booking of Birch has ended.\" stands above the free rooms, and nothing says \"Yours until\". The sentence goes when the person presses \"Check again\""
+    },
+    {
+      "id": "AC-gone-r2dm",
+      "kind": "AC",
+      "title": "A booking that was cancelled in Outlook is no longer shown as theirs",
+      "deps": [
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "\"Birch is yours until 14:40\" stands above the list. Birch has been cancelled in Outlook, and the server lists it as free for 30 minutes, but not for 60",
+      "when": "The person presses \"Check again\", chooses \"60 minutes\", or returns to the app",
+      "then": "\"Birch is no longer booked for you. It is free again.\" stands where the line was, and is said. Nothing says that Birch is theirs. Birch is in the list for 30 minutes and can be booked. The sentence goes with the next press"
+    },
+    {
+      "id": "AC-stay-a4uy",
+      "kind": "AC",
+      "title": "The confirmation goes too when the booking was cancelled, and only then",
+      "deps": [
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "The confirmation of Birch is open",
+      "when": "The person returns to the app or loads the page again, first while the server does not answer, then while it does not list Birch, and then after Birch was cancelled in Outlook",
+      "then": "The first two times, the confirmation stays and nothing else is said. The third time, the free rooms take its place, with \"Birch is no longer booked for you. It is free again.\" above them and the focus on the title"
+    },
+    {
+      "id": "AC-proof-3lnm",
+      "kind": "AC",
+      "title": "A list from before the confirmation takes no booking away",
+      "deps": [
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "A list was asked for before the server confirmed Birch. It comes after the confirmation and holds Birch",
+      "when": "It arrives",
+      "then": "Birch is still theirs, and is not in the list"
+    },
+    {
+      "id": "AC-taken-kioh",
+      "kind": "AC",
+      "title": "Somebody else was faster",
+      "deps": [
+        "REQ-taken-rtic",
+        "SCR-book-cdfa"
+      ],
+      "given": "The server answers the booking with 409, and Birch is no longer free",
+      "when": "The person presses \"Book Birch\"",
+      "then": "\"Birch was just taken\" has the focus, with \"Somebody else was faster. You have no room yet.\" Below it is a fresh list without Birch. Nothing says \"Booked\""
+    },
+    {
+      "id": "AC-left-gn3t",
+      "kind": "AC",
+      "title": "Too slow, and nothing else is free for as long",
+      "deps": [
+        "REQ-taken-rtic",
+        "REQ-none-7ued",
+        "SCR-book-cdfa"
+      ],
+      "given": "60 minutes are chosen. The server answers the booking of Maple with 409. Now no room is free for 60 minutes, and Hazel and Elm for 30",
+      "when": "The person presses \"Book Maple\"",
+      "then": "\"Maple was just taken\", \"No other room is free for 60 minutes\" and \"2 rooms are free for 30.\" \"Show rooms for 30 minutes\" leads to a list of Hazel and Elm, with \"30 minutes\" chosen"
+    },
+    {
+      "id": "AC-none-apq7",
+      "kind": "AC",
+      "title": "No room is free",
+      "deps": [
+        "REQ-none-7ued",
+        "SCR-book-cdfa"
+      ],
+      "given": "No room is free for 30 or 60 minutes",
+      "when": "The person opens the app, and then chooses \"60 minutes\"",
+      "then": "First \"No room is free for 30 minutes\" with \"Check again in a few minutes.\", then \"No room is free for 60 minutes\" with \"None is free for 30 either.\""
+    },
+    {
+      "id": "AC-unanswered-l442",
+      "kind": "AC",
+      "title": "No answer, and the room is still free: it was not booked",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "The server never answers the first booking. Birch stays free",
+      "when": "The person presses \"Book Birch\" and waits 10 seconds",
+      "then": "\"Birch was not booked\" and \"The server did not answer, and the room is still free.\" The server has got one booking. It gets the second one only when the person presses \"Try Birch again\""
+    },
+    {
+      "id": "AC-early-pdkz",
+      "kind": "AC",
+      "title": "A failure that comes at once does not mean that nothing was booked",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "The connection is reset right after the press, or a proxy answers with 502 or 504. The server books Birch three seconds later",
+      "when": "The person presses \"Book Birch\"",
+      "then": "\"No answer yet\" with \"The server did not answer. We are looking up if Birch is still free.\" Then \"We do not know if Birch is yours\". \"Birch was not booked\" is never said here. If Birch stays free, it is said 10 seconds after the press, and not before"
+    },
+    {
+      "id": "AC-maybe-as5r",
+      "kind": "AC",
+      "title": "No answer, and the room is taken: perhaps by this person",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "The server never answers the booking, and Birch is no longer free",
+      "when": "The person presses \"Book Birch\" and waits 10 seconds",
+      "then": "\"We do not know if Birch is yours\" and \"The server did not answer, and Birch is taken now, perhaps by you. Look in Outlook before you go in or book another room.\" Nothing says \"Booked\""
+    },
+    {
+      "id": "AC-second-sq5j",
+      "kind": "AC",
+      "title": "A second try ends with taken: perhaps by the first try",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "The first booking of Birch got no answer and Birch seemed free. The server answers the second one with 409",
+      "when": "The person presses \"Try Birch again\"",
+      "then": "\"Birch is taken, perhaps by you\" and \"Your first try may have worked. Look in Outlook before you go in or book another room.\" Nothing says \"Somebody else was faster\""
+    },
+    {
+      "id": "AC-unknown-zdbz",
+      "kind": "AC",
+      "title": "No connection after an uncertain booking",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "The connection breaks while Birch is being booked",
+      "when": "The connection comes back, and Birch is still free",
+      "then": "Before, \"We do not know if Birch is yours\" and \"We cannot reach the server. Look in Outlook before you go in or book another room. We check again when the connection is back.\" After it, without a press, \"Birch was not booked\""
+    },
+    {
+      "id": "AC-reloaded-rkut",
+      "kind": "AC",
+      "title": "A reload while the booking is on its way, and the room is taken: perhaps by this person",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "The server has not answered the booking of Birch, and Birch is no longer free",
+      "when": "The person presses \"Book Birch\" and loads the page again",
+      "then": "\"No answer yet\" and \"The page was loaded again before the server answered. We are looking up if Birch is still free.\", then, without waiting for the 10 seconds, \"We do not know if Birch is yours\" with \"taken now, perhaps by you\". Each has the focus. The server has got one booking. After one more reload the question is still there. It goes with \"Back to the free rooms\""
+    },
+    {
+      "id": "AC-waited-nf7b",
+      "kind": "AC",
+      "title": "A reload while the booking is on its way, and the room is still free: not booked, but not said too early",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "The server has not answered the booking of Birch. Birch stays free",
+      "when": "The person presses \"Book Birch\" and loads the page again at once",
+      "then": "\"No answer yet\" stays until 10 seconds after the press. Then \"Birch was not booked\". The server has got one booking, and gets the second only with \"Try Birch again\""
+    },
+    {
+      "id": "AC-alone-2a4f",
+      "kind": "AC",
+      "title": "The sign of the first room cannot be opened while a second booking is on its way",
+      "deps": [
+        "REQ-book-mopo",
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "Birch is booked until 14:40. The answer to the booking of Maple needs two seconds",
+      "when": "The person presses \"Back to the free rooms\", \"Book Maple\" and then \"Show Birch\"",
+      "then": "\"Show Birch\" is off and does nothing. The sign of Maple opens when the server has answered"
+    },
+    {
+      "id": "AC-openq-ixu5",
+      "kind": "AC",
+      "title": "The question about a second room is not forgotten",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "Birch is booked until 14:40. The booking of Maple got no answer, and the server cannot be reached",
+      "when": "The person presses \"Show Birch\" and then \"Back to Maple\"",
+      "then": "The sign of Birch opens, also after a reload. Then \"No answer yet\", and after it the case that is true now, for example \"We do not know if Maple is yours\""
+    },
+    {
+      "id": "AC-wifi-rnzo",
+      "kind": "AC",
+      "title": "The look-up is refused, because the server does not know the device",
+      "deps": [
+        "REQ-unclear-ah3d",
+        "SCR-book-cdfa"
+      ],
+      "given": "The booking of Birch got no answer, and the server answers the look-up with 401",
+      "when": "The person has pressed \"Book Birch\"",
+      "then": "\"We do not know if Birch is yours\" and \"The server does not know this device. Look in Outlook before you go in or book another room. Connect to the company Wi-Fi, then check again.\" Nothing says that nothing was booked. When the server knows the device again, the plate changes without a press"
+    },
+    {
+      "id": "AC-refused-7rg2",
+      "kind": "AC",
+      "title": "The server refuses the booking",
+      "deps": [
+        "REQ-book-mopo",
+        "SCR-book-cdfa"
+      ],
+      "given": "The server answers the booking with 400",
+      "when": "The person presses \"Book Birch\"",
+      "then": "\"Birch was not booked\" and \"The server refused the booking. You have no room yet.\" The list stays. Nothing says \"Booked\""
+    },
+    {
+      "id": "AC-failed-rfq6",
+      "kind": "AC",
+      "title": "The free rooms cannot be loaded",
+      "deps": [
+        "REQ-free-ko2e",
+        "SCR-book-cdfa"
+      ],
+      "given": "The server answers the request for the free rooms with 500, and the next one with the test data",
+      "when": "The person opens the app, and then presses \"Try again\"",
+      "then": "First \"The free rooms could not be loaded\" and \"The server did not answer.\", then the seven rooms"
+    },
+    {
+      "id": "AC-device-e4gb",
+      "kind": "AC",
+      "title": "The server does not know the device",
+      "deps": [
+        "REQ-book-mopo",
+        "SCR-book-cdfa"
+      ],
+      "given": "The server answers the booking with 403",
+      "when": "The person presses \"Book Birch\"",
+      "then": "\"The server does not know this device\" and \"Nothing was booked. Connect to the company Wi-Fi, then try again.\" \"Try again\" loads the free rooms"
+    },
+    {
+      "id": "AC-offline-cwgh",
+      "kind": "AC",
+      "title": "Without a connection nothing can be booked, and the rows stay in place",
+      "deps": [
+        "REQ-free-ko2e",
+        "REQ-book-mopo",
+        "SCR-book-cdfa"
+      ],
+      "given": "The list of 14:10 is open",
+      "when": "The connection breaks, and later comes back",
+      "then": "First \"No connection\" and \"You cannot book right now. These rooms were free at 14:10. The list loads again when the connection is back.\", and no room can be booked. Then, without a press, \"The connection is back.\" stands in the same place, the rooms can be booked, and no row has moved"
+    },
+    {
+      "id": "AC-return-r77b",
+      "kind": "AC",
+      "title": "An old list is loaded again when somebody returns",
+      "deps": [
+        "REQ-free-ko2e",
+        "SCR-book-cdfa"
+      ],
+      "given": "The list of 14:10 is open, and the person leaves the app",
+      "when": "The person returns at 14:12",
+      "then": "\"Free now, checked at 14:12\""
+    },
+    {
+      "id": "AC-partial-2gol",
+      "kind": "AC",
+      "title": "Missing details are left out, and the room can still be booked",
+      "deps": [
+        "REQ-free-ko2e",
+        "REQ-confirm-276h",
+        "SCR-book-cdfa"
+      ],
+      "given": "Alder comes without seats, Hazel without an end time, Weeping Willow without a floor. The answer to the booking has no end time",
+      "when": "The person presses \"Book Weeping Willow\"",
+      "then": "Before, \"free until 15:30\" for Alder, \"free for 30 minutes, 2 seats\" for Hazel, and Weeping Willow last with \"floor not known\". Then \"Weeping Willow\" and \"Yours for 30 min from 14:10\""
+    },
+    {
+      "id": "API-rooms-7z2a",
+      "kind": "API",
+      "title": "Read the free rooms",
+      "deps": [
+        "REQ-free-ko2e",
+        "REQ-minutes-jgli",
+        "REQ-none-7ued"
+      ],
+      "assumed": true,
+      "source": "openapi.json. The person described it roughly, the backend colleague has not confirmed it",
+      "request": "GET /rooms/free?minutes=30 or 60. When 60 gives an empty list, also 30",
+      "response": "200 with a list of rooms: id, name, floor, seats, freeUntil",
+      "failures": {
+        "empty list": "empty, and in the prototype empty-60 and empty-60-and-30",
+        "401 or 403": "permission-denied",
+        "any other status, no answer after 10 seconds, an answer that is no list": "error, in the prototype error-not-loaded",
+        "no connection": "offline with the last list, or offline-no-list",
+        "a room without floor, seats or freeUntil": "partial-data. A room without id or name is left out",
+        "after a 409: the fresh list does not come": "error: the last list without the room, with its own time"
+      },
+      "assumes": "A list that is asked for after a 201 leaves out the room until its booking ends or is cancelled. With a running booking, the app also asks for 30 minutes when 60 are chosen"
+    },
+    {
+      "id": "API-booking-p23m",
+      "kind": "API",
+      "title": "Book a room from now on",
+      "deps": [
+        "REQ-book-mopo",
+        "REQ-confirm-276h",
+        "REQ-taken-rtic",
+        "REQ-unclear-ah3d"
+      ],
+      "assumed": true,
+      "source": "openapi.json, as above",
+      "request": "POST /bookings with roomId and minutes. Never sent again without a press",
+      "response": "201 with id, roomId, start, end",
+      "failures": {
+        "409": "error, with a fresh list. After an uncertain first try for the same room: error-taken-again",
+        "201 without a usable end": "success, in the prototype success-no-end",
+        "401 or 403": "permission-denied",
+        "any other 4xx but 408": "error, in the prototype error-refused",
+        "408, 5xx, any other 2xx, no answer after 10 seconds, no connection": "error-checking, then error-not-booked, error-maybe-yours or error-unknown"
+      },
+      "assumes": "No booking goes through later than 10 seconds after the request"
+    },
+    {
+      "id": "PCMP-slide-uf66",
+      "kind": "PCMP",
+      "title": "BookButton",
+      "deps": [
+        "CMP-slide-uuvh"
+      ],
+      "files": [
+        "src/book-now/BookButton.tsx",
+        "src/book-now/BookButton.css"
+      ],
+      "states": [
+        "default",
+        "disabled",
+        "offline"
+      ],
+      "notes": "Looked in src/ for a button to extend: only Button, made for this feature. Kept apart, because this one is built of a plate over a green ground and has a busy state."
+    },
+    {
+      "id": "PCMP-board-sz76",
+      "kind": "PCMP",
+      "title": "Board",
+      "deps": [
+        "CMP-board-f24y"
+      ],
+      "files": [
+        "src/book-now/Board.tsx",
+        "src/book-now/Board.css"
+      ],
+      "states": [
+        "default",
+        "disabled",
+        "offline",
+        "partial-data"
+      ],
+      "uses": "BookButton",
+      "notes": "Looked in src/ for a component with this role or look: the project was empty. Built new."
+    },
+    {
+      "id": "PCMP-minutes-wmzq",
+      "kind": "PCMP",
+      "title": "MinutesChoice",
+      "deps": [
+        "CMP-minutes-dvdr"
+      ],
+      "files": [
+        "src/book-now/MinutesChoice.tsx",
+        "src/book-now/MinutesChoice.css"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "disabled",
+        "offline"
+      ],
+      "notes": "Looked in src/ for a component with this role or look: the project was empty. Built new."
+    },
+    {
+      "id": "PCMP-notice-eglc",
+      "kind": "PCMP",
+      "title": "Notice",
+      "deps": [
+        "CMP-notice-xuzb"
+      ],
+      "files": [
+        "src/book-now/Notice.tsx",
+        "src/book-now/Notice.css"
+      ],
+      "states": [
+        "error",
+        "permission-denied",
+        "offline"
+      ],
+      "uses": "Button",
+      "notes": "Looked in src/ for a component with this role or look: the project was empty. Built new, with Button."
+    },
+    {
+      "id": "PCMP-sign-6lm3",
+      "kind": "PCMP",
+      "title": "Sign",
+      "deps": [
+        "CMP-sign-5kk5"
+      ],
+      "files": [
+        "src/book-now/Sign.tsx",
+        "src/book-now/Sign.css"
+      ],
+      "states": [
+        "success"
+      ],
+      "uses": "Button",
+      "notes": "Looked in src/ for a component with this role or look: the project was empty. Built new, with Button."
+    },
+    {
+      "id": "PCMP-yours-mt7q",
+      "kind": "PCMP",
+      "title": "YoursLine",
+      "deps": [
+        "CMP-yours-424d"
+      ],
+      "files": [
+        "src/book-now/YoursLine.tsx",
+        "src/book-now/YoursLine.css"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error"
+      ],
+      "uses": "Button",
+      "notes": "Looked in src/ for a component with this role or look: the project was empty. Built new, with Button."
+    },
+    {
+      "id": "PCMP-button-7hho",
+      "kind": "PCMP",
+      "title": "Button",
+      "deps": [
+        "CMP-button-mz5g"
+      ],
+      "files": [
+        "src/book-now/Button.tsx",
+        "src/book-now/Button.css"
+      ],
+      "notes": "Looked in src/ and in the packages for a button: none. Built new. Every button except the one that books uses it."
+    },
+    {
+      "id": "PCMP-none-d6yq",
+      "kind": "PCMP",
+      "title": "NoRoom",
+      "deps": [
+        "CMP-none-dpjm"
+      ],
+      "files": [
+        "src/book-now/NoRoom.tsx",
+        "src/book-now/NoRoom.css"
+      ],
+      "states": [
+        "empty",
+        "error"
+      ],
+      "uses": "Button",
+      "notes": "Looked in src/ for a component with this role or look: the project was empty. Built new, with Button."
+    },
+    {
+      "id": "PCMP-screen-wprw",
+      "kind": "PCMP",
+      "title": "BookNow: the screen, its state and its texts",
+      "deps": [
+        "CMP-slide-uuvh",
+        "CMP-board-f24y",
+        "CMP-minutes-dvdr",
+        "CMP-notice-xuzb",
+        "CMP-sign-5kk5",
+        "CMP-yours-424d",
+        "CMP-button-mz5g",
+        "CMP-none-dpjm",
+        "API-rooms-7z2a",
+        "API-booking-p23m"
+      ],
+      "files": [
+        "src/book-now/BookNow.tsx",
+        "src/book-now/BookNow.css",
+        "src/book-now/state.ts",
+        "src/book-now/useBookNow.ts",
+        "src/book-now/useConnection.ts",
+        "src/book-now/findRooms.ts",
+        "src/book-now/texts.ts",
+        "src/book-now/keep.ts",
+        "src/main.tsx",
+        "index.html",
+        "src/styles/tokens.css",
+        "src/styles/base.css"
+      ],
+      "states": [
+        "default",
+        "loading",
+        "empty",
+        "error",
+        "success",
+        "disabled",
+        "permission-denied",
+        "offline",
+        "partial-data"
+      ],
+      "notes": "Looked in src/ for a state helper, a text file, tokens or base styles: the project was empty. Built new with useReducer, no state library. useConnection.ts and findRooms.ts were taken out of useBookNow.ts, which had become hard to read."
+    },
+    {
+      "id": "PCMP-server-i7dl",
+      "kind": "PCMP",
+      "title": "server: both requests and what their failures mean",
+      "deps": [
+        "CMP-board-f24y",
+        "CMP-notice-xuzb",
+        "API-rooms-7z2a",
+        "API-booking-p23m"
+      ],
+      "files": [
+        "src/api/server.ts"
+      ],
+      "notes": "Looked in src/ for a request helper or a client for this server: the project was empty. Built new with fetch, no library."
+    }
+  ]
+}

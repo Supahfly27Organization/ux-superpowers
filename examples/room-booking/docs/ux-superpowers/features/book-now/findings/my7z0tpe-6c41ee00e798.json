@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-75yg",
+  "severity": "minor",
+  "status": "wont-fix",
+  "nodes": [
+    "CMP-sign-5kk5"
+  ],
+  "evidence": "Sign with a name of many short words, for example The Old Library on the Garden Side, Second Door on the Left: on a phone it takes eight lines, and Yours until is below the first screen. Built as approved: the name is as large as its longest word allows",
+  "recommendation": "Proposal: make names of more than about 25 letters smaller, so that the time stays in sight. The person decides if the office has such names",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:31:37.825Z",
+  "reason": "The person decided on 2026-12-29: \"No, 25 letters is about the longest we have. Leave it.\""
+}

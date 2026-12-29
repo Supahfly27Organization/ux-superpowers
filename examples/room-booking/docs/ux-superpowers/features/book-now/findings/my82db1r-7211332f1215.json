@@ -1,0 +1,15 @@
+{
+  "id": "FND-book-now-d22q",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-sign-5kk5",
+    "CMP-none-dpjm",
+    "TOK-small-oadt"
+  ],
+  "evidence": "ux-reviewer, design round 5: 'Booked', 'Yours until' and 'No room is free' have the size 1.5rem as a number, without a token, and TOK-small is described as for narrow phones, but 'Floor' uses it everywhere",
+  "recommendation": "Name TOK-title there, and correct the description of TOK-small",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T02:05:19.023Z"
+}

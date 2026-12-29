@@ -39,6 +39,7 @@ changed files. For a repair, add the behavior that is expected. Say nothing abou
 5. **axe-core** in every state, not only the first. No violation means "no violation found", never "conforms to WCAG".
 6. **In between.** Press twice. Reload while it works. Let the answer come late, or the request after it fail. Leave the tab and
    return.
+7. **Is it true?** For each message that states a fact, ask how the app knows it, and try the case in which it is false.
 
 A criterion counts as met only with a passed, tagged test. Without one it is not proven: name the test to write, with its `given`,
 `when` and `then`. For a repair or an emergency without criteria of its own, your own steps with pictures are enough.

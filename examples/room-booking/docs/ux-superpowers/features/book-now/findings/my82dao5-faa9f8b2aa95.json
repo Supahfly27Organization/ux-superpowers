@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-7v2k",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-notice-xuzb"
+  ],
+  "evidence": "ux-qa, design round 5: offline to after-offline moves the rows by 4 pixels at 320 pixels, and by about 90 with text at 200%, because 'Check again' comes back below",
+  "recommendation": "Reserve the space of 'Check again' while there is no connection",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T02:05:18.533Z"
+}

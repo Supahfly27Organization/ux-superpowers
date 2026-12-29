@@ -1,0 +1,15 @@
+{
+  "id": "FND-book-now-w2wv",
+  "severity": "major",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-cdfa",
+    "CMP-yours-424d",
+    "CMP-sign-5kk5"
+  ],
+  "evidence": "The same colleague: booked Birch and cancelled it in Outlook, as the sign says. Back in the app it still says 'Birch is yours until 14:40', and Birch is missing from the free rooms, also after Check again, although the server lists it as free",
+  "recommendation": "When a list that was asked for after the confirmation holds the room, say that the booking is gone and show the room again",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T02:17:57.771Z"
+}

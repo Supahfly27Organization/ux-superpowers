@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-kyam",
+  "severity": "minor",
+  "status": "wont-fix",
+  "nodes": [
+    "CMP-sign-5kk5"
+  ],
+  "evidence": "App, success-long-name at 768 and 1280: the name is smaller than the time, and at 768 both stand side by side, where the design stacks them. Follows from the smaller sign (FND-book-now-umoj) (ux-qa, app round 1)",
+  "recommendation": "Tell the person. Nothing to change if they are fine with it",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:13:37.299Z",
+  "reason": "The person decided on 2026-12-29: \"The name next to the time on a tablet is fine.\""
+}

@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-bsyh",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-sign-5kk5"
+  ],
+  "evidence": "Sign with a word of more than 12 letters: the design makes the name as large as its longest word allows, which is 13 pixels for 38 letters. In the app it is never smaller than 32 pixels at normal text size, and such a word breaks instead. Found with the new address ?case=long-names",
+  "recommendation": "Look at it in the stand-in. If it is fine, write it into the rule of the sign with the next change of the design",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T01:59:09.194Z"
+}

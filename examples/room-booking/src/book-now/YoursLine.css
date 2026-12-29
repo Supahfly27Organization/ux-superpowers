@@ -1,0 +1,45 @@
+.yours,
+.ended {
+  min-height: calc(var(--target) + 0.5rem + 1px);
+}
+
+.yours {
+  --focus: var(--color-on-dark);
+  border-bottom: 1px solid transparent; /* an edge for high contrast themes */
+  background: var(--color-yours);
+  color: var(--color-on-dark);
+}
+
+.yours .button-link[aria-disabled] {
+  color: color-mix(in srgb, var(--color-on-dark) 65%, var(--color-yours));
+}
+
+.yours-inside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space);
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.yours-text {
+  min-width: 0;
+  font: 700 var(--size-label)/1.2 var(--type-sign);
+  overflow-wrap: anywhere;
+}
+
+.ended {
+  display: grid;
+  align-items: center;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.ended-text {
+  width: 100%;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

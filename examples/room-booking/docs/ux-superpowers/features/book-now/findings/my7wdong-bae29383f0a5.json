@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-ifrh",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "COPY-book-m77h"
+  ],
+  "evidence": "The texts name Outlook, the blueprint says your calendar, and no answer of the person is on record (ux-reviewer)",
+  "recommendation": "Confirm the name with the person and record it",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:17:38.956Z"
+}

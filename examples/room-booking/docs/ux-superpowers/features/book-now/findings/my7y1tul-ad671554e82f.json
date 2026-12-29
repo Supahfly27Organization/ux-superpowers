@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-vux3",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-cdfa"
+  ],
+  "evidence": "App: the tests of AC-once-fx3c, AC-yours-rci6 and AC-end-frpl check less than the criteria say (ux-qa, app round 1)",
+  "recommendation": "Check every other button, and that the line stands above the list",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:04:25.053Z"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-43oy",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-board-f24y"
+  ],
+  "evidence": "App: when the connection is back and Birch was just taken appears, the number of free rooms is not said (frontend-reviewer) (app round 3)",
+  "recommendation": "Say it",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:45:14.830Z"
+}

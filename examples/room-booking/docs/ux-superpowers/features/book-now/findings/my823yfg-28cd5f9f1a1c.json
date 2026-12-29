@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-xuam",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-book-cdfa"
+  ],
+  "evidence": "The same colleague: after a 409 with 60 minutes chosen, the app waits up to 5 seconds for each of two lists, together almost 10. The code promises 5",
+  "recommendation": "One limit for both requests",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T01:58:02.764Z"
+}

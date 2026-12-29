@@ -1,0 +1,20 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "reject",
+  "feature": "project",
+  "checkpoint": "foundation",
+  "covers": {
+    "DOC-frontend-architecture-root": {
+      "own": "a43d11d3892e8794b2e276a3792f1826ea4eaacde32003f5e234cf423be835d2",
+      "deps": {}
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-28T23:01:52.827Z",
+  "request": "q5xmmp",
+  "reason": "I want to try it with npm run dev without our server: add a small stand-in for the two calls, clearly named, not in the build, that shows me the awkward cases by an address. Browser tests in e2e/, exact versions in package.json, no lockfile."
+}

@@ -187,6 +187,7 @@ was recorded.
 - [Checks in a browser](docs/browser-checks.md): verdicts computed from a Playwright report
 - [File formats](skills/orchestration/using-ux-superpowers/references/file-formats.md): how to write requirements, screens and components
 - [The example project](examples/checkout/README.md): more to try
+- [The example app](examples/room-booking/README.md): one screen from the brief to checked React code. Agents did the work and the reviews; the approvals are samples
 - [Architecture](docs/architecture.md): why it works this way
 
 To work on the plugin itself: `npm test` runs the tests. `npm run test:live` runs the plugin in the installed Claude Code

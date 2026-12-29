@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-jz3n",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-none-dpjm"
+  ],
+  "evidence": "error-none-left: the notice gets the focus, and a screen reader does not hear that no other room is free and that 2 are free for 30 minutes (ux-qa, round 2)",
+  "recommendation": "Include both sentences in the description of the notice",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:26:28.606Z"
+}

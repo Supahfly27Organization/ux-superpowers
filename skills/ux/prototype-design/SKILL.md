@@ -14,8 +14,9 @@ Make the screens real enough to judge: one local HTML file for each screen, with
 - **The existing interface,** if there is one: its CSS, components and screens.
 - **`personality.md`, tokens (`TOK`) and components (`CMP`) of the project:** optional. If they are there, they decide the look.
 - `WIRE` and `COPY` nodes: optional. Without them, use the wireframes and words of `blueprint.md`.
-- **A browser tool that the project already has,** such as Playwright, for screenshots. Without one, write "screenshots: not run,
-  blocked" and the command that would install it, for a person to approve. The critique cannot pass without images.
+- **A browser for screenshots:** a tool of the project, such as Playwright, or a browser installed on this computer. Say which. Without
+  one, write "screenshots: not run, blocked" and the command that would install it, for a person to approve. The critique cannot pass
+  without images.
 
 ## Do
 
@@ -32,7 +33,7 @@ share one: the first node holds it, the others name that node.
 **In an existing interface,** `direction` has two parts:
 
 - `inherits`: typeface, colors, distances, components and page frame, each with the file it comes from.
-- `new`: each part that nothing there can do, why, and which existing values it is made of. Often this is very little.
+- `new`: each part that nothing there can do, why, and which existing values it is made of.
 
 A new look is only for a new product, or a redesign in which the person wants a new look. Then `direction` describes it as
 [a new look](references/new-look.md) says: read that before you draw.
@@ -43,10 +44,11 @@ A new look is only for a new product, or a redesign in which the person wants a 
    longest. Settle the layout there. Then make the other states.
 2. Write one HTML file for each screen that opens without a server or a build. Each state of the `SCR` node has its own address, such
    as `book.html#offline`. The actions work: a press leads through `loading` to what comes next.
-3. A small bar switches the states and says that the data is made up. It is a tool of the prototype: `?bare` hides it.
-4. Use real content: names and times that fit together, long ones too.
-5. Put every color, size and distance that is used twice into a CSS variable. One that the code has keeps its name and value.
-6. Give it what a picture does not show: semantic elements, visible focus, calculated contrast, targets of 44 pixels, changes that a
+3. A small bar switches the states and says that the data is made up. `?bare` hides it.
+4. Use real content: names and times that fit together, and the longest that can occur, also one long word.
+5. A part that you add later, as after a review, goes through every state again: what does it do while something else runs?
+6. Put every color, size and distance that is used twice into a CSS variable. One that the code has keeps its name and value.
+7. Give it what a picture does not show: semantic elements, visible focus, calculated contrast, targets of 44 pixels, changes that a
    screen reader announces, less motion for those who ask for it.
 
 ### Look at it
@@ -55,9 +57,9 @@ A new look is only for a new product, or a redesign in which the person wants a 
    and a wide one, with `?bare`. Save them in `screenshots/` of the feature.
 2. Open every picture. Is the answer the first thing you see? How many of the things that people compare fit on the first screen of a
    phone? Is anything cut off or lost in empty space? Does the wide one use its width? Next to the pictures of the existing screens:
-   the same app? In a new look: is the idea there, or only described in `direction`? Fix and take them again.
+   the same app? Fix and take them again.
 
-An agent without a shell leaves the pictures and the `ux` commands to the main session, which gives it the pictures to look at.
+An agent without a shell leaves pictures and `ux` commands to the main session.
 
 ## Write
 

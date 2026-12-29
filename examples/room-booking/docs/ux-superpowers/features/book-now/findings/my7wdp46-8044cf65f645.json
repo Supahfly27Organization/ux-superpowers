@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-zjdg",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-minutes-dvdr",
+    "CMP-board-f24y"
+  ],
+  "evidence": "With 200% text the two choices of minutes touch their borders. At 320 pixels the page also scrolls sideways (ux-qa)",
+  "recommendation": "Side padding, and let the choices, the floor and the button stack",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:17:39.558Z"
+}

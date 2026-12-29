@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-iwrt",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PROTO-book-wrou",
+    "CMP-board-f24y"
+  ],
+  "evidence": "Both design reviewers, round 5: in after-cancel-taken the prototype says only that Birch is free again, and not how many rooms are free, as the rule of the board asks",
+  "recommendation": "Add the number to the prototype",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T02:05:18.718Z"
+}

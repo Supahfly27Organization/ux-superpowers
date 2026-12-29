@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-now-gm74",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-screen-wprw"
+  ],
+  "evidence": "frontend-reviewer, app round 6: a press on 'Try' during the reload cancels the fresh list. If the server refuses, the list from before comes back, possibly hours old, as 'Free now, checked at' the old time with usable buttons, until the next return or press",
+  "recommendation": "After refused from phase.kept, load the list again while keeping the plate",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T03:06:07.116Z"
+}

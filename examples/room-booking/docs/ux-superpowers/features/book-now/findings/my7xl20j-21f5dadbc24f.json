@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-oqsq",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-sign-5kk5",
+    "CMP-yours-424d"
+  ],
+  "evidence": "success-no-end: Yours for 30 min has no start, so after a reload it reads as 30 minutes from now. Only if the server sends no end (ux-reviewer, round 3)",
+  "recommendation": "Add the start, for example 30 min from 14:10",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-28T23:51:22.483Z"
+}

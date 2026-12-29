@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-now-zunh",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "CMP-yours-424d",
+    "CMP-button-mz5g"
+  ],
+  "evidence": "disabled-yours: Show is off, but stays white on green and only loses its underline, so it can look pressable (ux-reviewer and ux-qa, design round 4)",
+  "recommendation": "Give the off link on green a visibly quieter look",
+  "schema": "ux/finding@1",
+  "feature": "book-now",
+  "at": "2026-12-29T00:13:36.775Z"
+}

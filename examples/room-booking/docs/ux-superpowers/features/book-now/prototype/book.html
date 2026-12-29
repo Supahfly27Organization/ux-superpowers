@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a room now</title>
+<style>
+  :root {
+    --color-wall: #dbe3e1;      /* TOK-wall: the painted corridor, the ground of everything */
+    --color-ink: #14201d;       /* TOK-ink: text, and the plate that slides */
+    --color-ink-soft: #43514d;  /* TOK-soft: seats, quiet lines */
+    --color-line: #9fb0ab;      /* TOK-line: rules between rooms. Decoration only */
+    --color-yours: #00744a;     /* TOK-yours: what the plate uncovers */
+    --color-on-dark: #ffffff;   /* TOK-light: text on ink and on green */
+    --type-sign: "DIN Alternate", Bahnschrift, Roboto, "Helvetica Neue", Arial, sans-serif; /* TOK-sign */
+    --type-text: system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;                  /* TOK-text */
+    --size-title: 1.5rem;       /* TOK-title */
+    --size-room: 1.375rem;      /* TOK-room */
+    --size-floor: 3.25rem;      /* TOK-floor */
+    --size-where: 2rem;         /* TOK-where */
+    --size-notice: 1.75rem;     /* TOK-notice */
+    --size-notice-alone: 2.25rem; /* TOK-alone */
+    --size-label: 1.125rem;     /* TOK-label */
+    --size-message: 1.0625rem;  /* TOK-message */
+    --size-small: .9375rem;     /* TOK-small */
+    --space: 1rem;              /* TOK-space */
+    --target: 3rem;             /* TOK-target: 48 pixels */
+    --slide-time: 250ms;        /* TOK-slide */
+    --grip: repeating-linear-gradient(90deg, var(--color-on-dark) 0 1px, transparent 1px 4px); /* TOK-grip: the ridges by which a thumb pushes a plate */
+    --focus: var(--color-ink);  /* the ring takes the color that stands out on its ground */
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--color-wall); color: var(--color-ink); font: 1rem/1.4 var(--type-text); }
+  h1, h2, h3, p, ul { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  .wrap { max-width: 78rem; margin: 0 auto; padding: 0 var(--space); }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :focus { outline: none; }
+  :focus-visible, .minutes input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+  .title { padding: var(--space) 0 .75rem; font: 700 var(--size-title)/1.1 var(--type-sign); }
+
+  /* Choice of minutes: two plates on one rail */
+  .minutes { display: flex; flex-wrap: wrap; margin: 0; padding: 0; border: 0; max-width: 26rem; }
+  .minutes label { flex: 1 1 0; cursor: pointer; }
+  .minutes input { position: absolute; opacity: 0; }
+  .minutes span { display: grid; place-items: center; min-height: var(--target); padding: 0 .75rem; border: 2px solid var(--color-ink); font: 700 var(--size-label)/1.1 var(--type-sign); white-space: nowrap; }
+  .minutes input:checked + span { background: var(--color-ink); color: var(--color-on-dark); }
+  .minutes input:disabled + span { border-style: dashed; cursor: default; }
+  .minutes input:disabled:not(:checked) + span { color: var(--color-ink-soft); }
+
+  .checked { max-width: 26rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space); min-height: calc(var(--target) + .5rem); padding: .25rem 0; }
+  .checked p { flex: 1 1 8rem; }
+  .link { min-width: var(--target); min-height: var(--target); padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; }
+  .link[aria-disabled] { color: var(--color-ink-soft); text-decoration: none; cursor: default; }
+
+  /* The board: a large floor number like the one opposite the lift, and the rooms of that floor beside it */
+  .board { container-type: inline-size; }
+  .floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 0 2.5rem; align-items: start; padding-bottom: 2rem; }
+  .floor { display: grid; grid-template-columns: minmax(3rem, max-content) minmax(0, 1fr); border-top: 3px solid var(--color-ink); }
+  .floor h2 { padding: .6rem .35rem 0 0; font: 700 var(--size-small)/1 var(--type-sign); }
+  .floor h2 b { display: block; font-size: var(--size-floor); line-height: 1; }
+  .room { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; padding: .625rem 0; }
+  .room + .room { border-top: 1px solid var(--color-line); }
+  .room div { flex: 1 1 6rem; }
+  .room h3 { font: 700 var(--size-room)/1.1 var(--type-sign); }
+  .room p { color: var(--color-ink-soft); }
+  .keep { white-space: nowrap; }
+  .room p b { color: var(--color-ink); font-weight: 600; }
+
+  /* The slide: the plate on a door sign that is pushed aside. A press pushes it and uncovers the green. */
+  .slide { flex: none; min-width: 7rem; min-height: var(--target); padding: 0; border: 2px solid var(--color-ink); background: var(--color-yours); cursor: pointer; font: 700 var(--size-label)/1 var(--type-sign); text-align: left; }
+  .plate { position: relative; display: flex; align-items: center; margin-right: 1rem; min-height: calc(var(--target) - 4px); padding: 0 .5rem 0 .75rem; white-space: nowrap; background: var(--color-ink); color: var(--color-on-dark); transition: transform var(--slide-time) ease-out; }
+  .plate::after { content: ""; position: absolute; right: .5rem; top: 28%; bottom: 28%; width: .5rem; background: var(--grip); }
+  .slide:hover:not([aria-disabled]) .plate { transform: translateX(-.25rem); }
+  .slide.is-busy .plate { transform: translateX(1rem); }
+  .slide.is-busy .plate::after { display: none; }
+  .slide[aria-disabled]:not(.is-busy) { background: none; border-style: dashed; cursor: default; }
+  .slide[aria-disabled]:not(.is-busy) .plate { background: none; color: var(--color-ink-soft); }
+  .slide[aria-disabled]:not(.is-busy) .plate::after { display: none; }
+
+  /* A narrow phone: the seats get a line of their own. Text twice as large: the floor and the button go to lines of their own. */
+  @container (max-width: 21.5rem) {
+    .comma { display: none; }
+    .room .keep { display: block; white-space: normal; }
+  }
+  @container (max-width: 19rem) {
+    .floor { grid-template-columns: minmax(2.75rem, max-content) minmax(0, 1fr); }
+    .room { column-gap: .5rem; }
+    .room p { font-size: var(--size-small); }
+    .slide { min-width: 6rem; }
+    .plate { padding: 0 .4rem 0 .5rem; }
+  }
+  @container (max-width: 12rem) {
+    .floor { grid-template-columns: minmax(0, 1fr); }
+    .floor h2 b { display: inline; }
+    .slide { min-width: 7rem; }
+  }
+
+  /* A narrow phone: the time and "Check again" stay on one line */
+  @media (max-width: 21.5rem) { .checked { column-gap: .5rem; padding-top: .5rem; font-size: var(--size-small); } }
+
+  /* The closed plate: what stands here is not yours */
+  .notice { --focus: var(--color-on-dark); border-bottom: 1px solid transparent; position: relative; margin-bottom: 1.25rem; background: var(--color-ink); color: var(--color-on-dark); padding: 1.125rem 0 1.25rem; }
+  .notice::after { content: ""; position: absolute; right: .5rem; top: 0; bottom: 0; width: .6rem; background: var(--grip) center / 100% 3rem no-repeat; }
+  .notice .wrap { padding-left: 16px; padding-right: 40px; }
+  /* Without a list below it, the closed plate is as large as the open sign */
+  .notice.is-alone { min-height: min(62vh, 27rem); margin-bottom: 0; padding: 1.75rem 0; }
+  .notice.is-alone h2 { font-size: min(var(--size-notice-alone), 13vw); }
+  .notice.is-alone::after { background-size: 100% 4rem; }
+  .notice:focus-visible { outline-offset: -6px; }
+  .notice h2 { font: 700 min(var(--size-notice), 13vw)/1.1 var(--type-sign); text-wrap: balance; }
+  .notice p { max-width: 36rem; margin-top: .5rem; font-size: var(--size-message); }
+  /* The connection is back: the text of before keeps its space, so that no row moves under a finger */
+  .notice .stack { display: grid; }
+  .notice .stack > * { grid-area: 1 / 1; }
+  .notice .space { visibility: hidden; }
+  .notice .space-title { margin: 0; font: 700 min(var(--size-notice), 13vw)/1.1 var(--type-sign); }
+  .button { min-height: var(--target); padding: .5rem 1rem; border: 2px solid currentColor; background: none; color: inherit; font: 700 var(--size-label)/1.1 var(--type-sign); overflow-wrap: anywhere; cursor: pointer; }
+  .notice .button { margin-top: 1rem; background: var(--color-on-dark); color: var(--color-ink); border-color: var(--color-on-dark); }
+  .button.main { background: var(--color-ink); color: var(--color-on-dark); border-color: var(--color-ink); }
+
+  /* What is yours stays in sight above the list */
+  .yours { --focus: var(--color-on-dark); background: var(--color-yours); color: var(--color-on-dark); border-bottom: 1px solid transparent; }
+  .yours .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space); padding-top: .25rem; padding-bottom: .25rem; }
+  .yours p { font: 700 var(--size-label)/1.2 var(--type-sign); }
+  .yours .link[aria-disabled] { color: color-mix(in srgb, var(--color-on-dark) 65%, var(--color-yours)); }
+  .yours + .wrap, .ended + .wrap { padding-top: 1rem; }
+  /* Takes the place of the green line. No green: this room is not yours any more */
+  .ended { border-top: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); padding: .75rem 0; font-weight: 600; }
+
+  .none { padding: 1.25rem 0 1.5rem; border-top: 3px solid var(--color-ink); }
+  .none h2 { font: 700 1.5rem/1.15 var(--type-sign); text-wrap: balance; }
+  .none p { margin-top: .5rem; font-size: var(--size-message); }
+  .none .button { margin-top: 1rem; }
+
+  /* The open sign: the plate has gone to the edge and the whole width is green. Large enough to hold up at the door. */
+  .sign { --focus: var(--color-on-dark); border-bottom: 1px solid transparent; position: relative; min-height: min(62vh, 27rem); padding: 1.5rem 0; background: var(--color-yours); color: var(--color-on-dark); font-family: var(--type-sign); font-weight: 700; }
+  .sign::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 28px; background: var(--grip) center / .6rem 4rem no-repeat var(--color-ink); }
+  .sign:focus-visible { outline-offset: -6px; }
+  .sign .wrap { display: flex; flex-wrap: wrap; gap: 1.75rem 8rem; padding-left: 16px; padding-right: 48px; }
+  .sign h1, .sign .until { font-size: 1.5rem; line-height: 1.2; }
+  .sign .big { display: block; font-size: max(min(var(--size-where), 10vw), min(9rem, calc(56rem / var(--letters)), calc((100vw - 72px) / (var(--letters) * .6)))); line-height: .95; overflow-wrap: anywhere; margin: .1em 0 .08em; }
+  .sign .where { display: block; font-size: var(--size-where); line-height: 1.1; }
+  .after { display: grid; gap: var(--space); justify-items: start; padding-top: 1.25rem; padding-bottom: 2rem; }
+
+  .tool { padding: .75rem; background: #fff; color: #000; font: 14px/2 system-ui; border-top: 2px dashed #000; }
+  .tool a { margin-right: .75rem; color: #000; }
+  /* High contrast themes replace the grounds: the chosen minutes stay recognizable */
+  @media (forced-colors: active) { .minutes input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; } }
+  @media (prefers-reduced-motion: reduce) { .plate { transition: none; } }
+</style>
+</head>
+<body>
+<p class="vh" role="status" id="say"></p>
+<main id="app"></main>
+<nav class="tool" id="tool" aria-label="States of the prototype"></nav>
+<script>
+  // Made-up rooms at 14:10. "until" is what the server calls freeUntil.
+  const all = [
+    { name: 'Alder', floor: 1, seats: 4, until: '15:30' },
+    { name: 'Hazel', floor: 1, seats: 2, until: '14:45' },
+    { name: 'Horse Chestnut', floor: 1, seats: 10, until: '16:00' },
+    { name: 'Birch', floor: 2, seats: 6, until: '15:00' },
+    { name: 'Maple', floor: 2, seats: 12, until: '18:00' },
+    { name: 'Elm', floor: 3, seats: 4, until: '14:50' },
+    { name: 'Weeping Willow', floor: 3, seats: 8, until: '17:00' },
+  ];
+  const partial = [
+    { name: 'Alder', floor: 1, until: '15:30' },
+    { name: 'Hazel', floor: 1, seats: 2 },
+    { name: 'Birch', floor: 2, seats: 6, until: '15:00' },
+    { name: 'Weeping Willow', seats: 8, until: '17:00' },
+  ];
+  const long = all.filter((room) => room.until >= '15:10');
+  const without = (name, rooms = all) => rooms.filter((room) => room.name !== name);
+  const few = all.filter((room) => ['Hazel', 'Elm'].includes(room.name));
+  const birch = all[3];
+  const maple = all[4];
+
+  const faster = 'Somebody else was faster. You have no room yet.';
+  const again = { label: 'Try again', go: 'default' };
+  const back = { label: 'Back to the free rooms', go: 'default' };
+  const leave = { label: 'Back to the free rooms', go: 'without-birch' };
+  const tryBirch = { label: 'Try Birch again', book: 'Birch' };
+
+  // One entry for each address. The first part is the state of the SCR node.
+  const states = {
+    default: { rooms: all },
+    'default-yours': { rooms: all, mine: [{ room: birch, minutes: 30 }] },
+    'default-60': { minutes: 60, rooms: long },
+    loading: { loading: true },
+    disabled: { rooms: all, busy: 'Birch' },
+    // A second booking is on its way. The sign of the first cannot be opened now.
+    'disabled-yours': { rooms: all, busy: 'Maple', mine: [{ room: birch, minutes: 30 }] },
+    success: { booked: birch },
+    'success-long-name': { booked: all[2], minutes: 60 },
+    'success-no-end': { booked: birch, noEnd: true },
+    empty: { rooms: [] },
+    'empty-60-and-30': { minutes: 60, rooms: [], shorter: [] },
+    'empty-60': { minutes: 60, rooms: [], shorter: few },
+    error: { time: '14:11', rooms: without('Birch'), notice: { title: 'Birch was just taken', text: faster } },
+    'error-none-left': { time: '14:11', minutes: 60, rooms: [], shorter: few, other: true, notice: { title: 'Maple was just taken', text: faster } },
+    'error-checking': { only: true, checking: true, notice: { title: 'No answer yet', text: 'The server did not answer. We are looking up if Birch is still free.' } },
+    // After a reload while the booking was on its way. What follows is the same as without the reload.
+    'error-checking-reload': { only: true, checking: true, notice: { title: 'No answer yet', text: 'The page was loaded again before the server answered. We are looking up if Birch is still free.' } },
+    'error-not-booked': { time: '14:11', rooms: all, notice: { title: 'Birch was not booked', text: 'The server did not answer, and the room is still free.', action: tryBirch } },
+    'error-maybe-yours': { only: true, notice: { title: 'We do not know if Birch is yours', text: 'The server did not answer, and Birch is taken now, perhaps by you. Look in Outlook before you go in or book another room.', action: leave } },
+    'error-taken-again': { only: true, notice: { title: 'Birch is taken, perhaps by you', text: 'Your first try may have worked. Look in Outlook before you go in or book another room.', action: leave } },
+    'error-unknown': { only: true, notice: { title: 'We do not know if Birch is yours', text: 'We cannot reach the server. Look in Outlook before you go in or book another room. We check again when the connection is back.', action: { label: 'Check again', go: 'error-not-booked' } } },
+    // The look-up is refused, because the phone has left the company network.
+    'error-unknown-device': { only: true, notice: { title: 'We do not know if Birch is yours', text: 'The server does not know this device. Look in Outlook before you go in or book another room. Connect to the company Wi-Fi, then check again.', action: { label: 'Check again', go: 'error-not-booked' } } },
+    // The same while another booking runs. Show opens its sign, and the way back leads to this question again.
+    'error-unknown-yours': { only: true, open: true, mine: [{ room: birch, minutes: 30 }], notice: { title: 'We do not know if Maple is yours', text: 'We cannot reach the server. Look in Outlook before you go in or book another room. We check again when the connection is back.', action: { label: 'Check again', go: 'question' } } },
+    'error-refused': { rooms: all, notice: { title: 'Birch was not booked', text: 'The server refused the booking. You have no room yet.', action: tryBirch } },
+    'error-not-loaded': { only: true, notice: { title: 'The free rooms could not be loaded', text: 'The server did not answer.', action: again } },
+    'permission-denied': { only: true, notice: { title: 'The server does not know this device', text: 'Nothing was booked. Connect to the company Wi-Fi, then try again.', action: again } },
+    offline: { rooms: all, off: true, notice: { title: 'No connection', text: 'You cannot book right now. These rooms were free at 14:10. The list loads again when the connection is back.' } },
+    'offline-no-list': { only: true, notice: { title: 'No connection', text: 'The free rooms load when the connection is back.', action: again } },
+    'partial-data': { rooms: partial },
+    // Changes that nobody pressed for. They look like the list, the rest is said and where the focus is.
+    'after-end': { time: '14:40', rooms: long, ended: 'Your booking of Birch has ended.', arrives: true },
+    // The plate stays in its place until the next press, with the new text.
+    'after-offline': { time: '14:12', rooms: all, notice: { title: 'The connection is back.', keeps: true }, spoken: 'The connection is back.' },
+    // Birch was cancelled in Outlook. The person comes back to the app, and the server lists it as free.
+    'after-cancel': { time: '14:14', rooms: all, ended: 'Birch is no longer booked for you. It is free again.', arrives: true },
+    // The same is found out by the list that follows a lost room.
+    'after-cancel-taken': { time: '14:14', rooms: without('Maple'), ended: 'Birch is no longer booked for you. It is free again.', notice: { title: 'Maple was just taken', text: faster } },
+  };
+
+  const app = document.getElementById('app');
+  const say = document.getElementById('say');
+  let now = states.default;
+  let mine = []; // the bookings that run, as { room, minutes, noEnd }
+  let timer;
+
+  const count = (n) => (n === 1 ? '1 room is' : `${n} rooms are`);
+  const button = ({ label, go, book }, look = '') => `<button class="button ${look}" data-key="action" ${go ? `data-go="${go}"` : `data-book="${book}"`}>${label}</button>`;
+  const end = (minutes) => (minutes === 60 ? '15:10' : '14:40');
+  const letters = (text) => Math.max(5, ...text.split(' ').map((word) => word.length));
+
+  function row(room, view) {
+    const until = room.until ? `free until <b>${room.until}</b>` : `free for ${view.minutes ?? 30} minutes`;
+    const facts = [until, room.seats && `${room.seats} seats`, !room.floor && 'floor not known'].filter(Boolean).map((fact, i) => (i ? `<span class="comma">, </span><span class="keep">${fact}</span>` : fact)).join('');
+    const busy = view.busy === room.name;
+    const off = view.busy || view.off ? 'aria-disabled="true"' : '';
+    return `<li class="room"><div><h3>${room.name}</h3><p>${facts}</p></div>
+      <button class="slide ${busy ? 'is-busy' : ''}" ${off} data-key="${room.name}" data-book="${room.name}"><span class="plate">${busy ? 'Booking' : 'Book'}<span class="vh"> ${room.name}</span></span></button></li>`;
+  }
+
+  function board(view) {
+    const floors = [...new Set(view.rooms.map((room) => room.floor))].sort((a, b) => (a ?? 99) - (b ?? 99));
+    return `<div class="board"><div class="floors">${floors.map((floor) => `<section class="floor">
+      <h2>${floor ? `Floor <b>${floor}</b>` : '<span class="vh">Floor not known</span>'}</h2>
+      <ul>${view.rooms.filter((room) => room.floor === floor).map((room) => row(room, view)).join('')}</ul></section>`).join('')}</div></div>`;
+  }
+
+  function none(view) {
+    const { minutes = 30, shorter, other } = view;
+    return `<section class="none"><h2 id="n1">No ${other ? 'other ' : ''}room is free for ${minutes} minutes</h2>
+      ${shorter?.length ? `<p id="n2">${count(shorter.length)} free for 30.</p>${button({ label: 'Show rooms for 30 minutes', go: 'few' }, 'main')}` : `<p id="n2">${shorter ? 'None is free for 30 either. ' : ''}Check again in a few minutes.</p>`}</section>`;
+  }
+
+  function sign({ booked, minutes = 30, noEnd, question }) {
+    const time = noEnd ? `Yours for <span class="big" style="--letters:7">${minutes} min</span> <span class="where">from 14:10</span>` : `Yours until <span class="big" style="--letters:5">${end(minutes)}</span>`;
+    return `<section class="sign" id="result" tabindex="-1" aria-labelledby="nt" aria-describedby="nx"><div class="wrap">
+        <h1 id="nt">Booked <span class="big" style="--letters:${letters(booked.name)}">${booked.name}</span> <span class="where">Floor ${booked.floor}</span></h1>
+        <p class="until" id="nx">${time}</p></div></section>
+      <div class="wrap after"><p>Wrong room? Cancel it in Outlook.</p>${button(question ? { label: 'Back to Maple', go: 'question' } : back)}</div>`;
+  }
+
+  // One line for each booking that runs. Its rooms are no longer in the list.
+  function yours(isOff) {
+    return mine.map(({ room, minutes, noEnd }) => `<section class="yours" aria-label="Your room, ${room.name}"><div class="wrap"><p>${room.name} is yours ${noEnd ? `for ${minutes} minutes from 14:10` : `until ${end(minutes)}`}</p>
+      <button class="link" data-key="show-${room.name}" data-show="${room.name}" ${isOff ? 'aria-disabled="true"' : ''}>Show<span class="vh"> ${room.name}</span></button></div></section>`).join('');
+  }
+
+  const kept = ({ title }, before) => `<section class="notice" id="result" tabindex="-1" aria-labelledby="nt"><div class="wrap stack"><h2 id="nt">${title}</h2><div class="space" aria-hidden="true"><p class="space-title">${before.title}</p><p>${before.text}</p></div></div></section>`;
+
+  function render(view, focus) {
+    if (view.rooms) view = { ...view, rooms: view.rooms.filter((room) => !mine.some((booking) => booking.room === room)) };
+    now = view;
+    if (view.booked) app.innerHTML = sign(view);
+    else {
+      const { minutes = 30, notice, time = '14:10', loading, only } = view;
+      const choice = (value) => `<label><input type="radio" name="minutes" value="${value}" data-key="m${value}" ${minutes === value ? 'checked' : ''} ${view.busy || view.off ? 'disabled' : ''}><span>${value} minutes</span></label>`;
+      app.innerHTML = `<div class="wrap"><h1 class="title" id="title" tabindex="-1">Book a room now</h1></div>${yours(view.busy || view.checking)}${view.ended ? `<p class="ended"><span class="wrap" style="display: block">${view.ended}</span></p>` : ''}
+        ${notice?.keeps ? kept(notice, states.offline.notice) : notice ? `<section class="notice ${only ? 'is-alone' : ''}" id="result" tabindex="-1" aria-labelledby="nt" aria-describedby="nx${view.rooms?.length === 0 ? ' n1 n2' : ''}"><div class="wrap"><h2 id="nt">${notice.title}</h2><p id="nx">${(mine.length ? notice.text.replace(' You have no room yet.', '') : notice.text).replace('Wi-Fi', '<span class="keep">Wi-Fi</span>')}</p>${notice.action ? button(notice.action) : ''}</div></section>` : ''}
+        <div class="wrap">${only ? '' : `<fieldset class="minutes"><legend class="vh">For how long?</legend>${choice(30)}${choice(60)}</fieldset>
+        <div class="checked"><p>${loading ? 'Looking for free rooms' : `${view.rooms.length && !view.off ? 'Free now, checked' : 'Checked'} at ${time}`}</p>${view.off ? '' : `<button class="link" data-key="again" data-go="again" ${loading || view.busy ? 'aria-disabled="true"' : ''}>Check again</button>`}</div>
+        ${loading ? '' : view.rooms.length ? board(view) : none(view)}`}</div>`;
+    }
+    const target = ['result', 'title'].includes(focus) ? document.getElementById(focus) : focus && app.querySelector(`[data-key="${focus}"]`);
+    target?.focus();
+    // What the eye sees at once, said once.
+    say.textContent = view.loading ? 'Looking for free rooms' : view.busy ? `Booking ${view.busy}` : view.notice && !view.spoken ? view.ended ?? '' : view.rooms ? [view.spoken, view.ended, amount(view)].filter(Boolean).join(' ') : '';
+  }
+  function amount({ rooms, minutes = 30, shorter, other }) {
+    if (rooms.length) return `${count(rooms.length)} free for ${minutes} minutes.`;
+    return `No ${other ? 'other ' : ''}room is free for ${minutes} minutes.${shorter ? (shorter.length ? ` ${count(shorter.length)} free for 30.` : ' None is free for 30 either.') : ''}`;
+  }
+
+  // Every request passes through its waiting state.
+  function after(waiting, next, focus, nextFocus = focus) {
+    clearTimeout(timer);
+    render(waiting, focus);
+    scrollTo(0, 0 + (waiting.busy ? scrollY : 0));
+    timer = setTimeout(() => {
+      if (next.isNew) mine = [...mine, { room: next.booked, minutes: next.minutes }];
+      render(next, nextFocus); if (nextFocus === 'result') scrollTo(0, 0);
+    }, 900);
+  }
+  const lists = { 30: states.default, 60: states['default-60'] };
+
+  app.addEventListener('click', ({ target }) => {
+    const pressed = target.closest('button');
+    if (!pressed || pressed.ariaDisabled) return;
+    const { go, book, show, key } = pressed.dataset;
+    if (show) {
+      const { room, minutes, noEnd } = mine.find((booking) => booking.room.name === show);
+      render({ booked: room, minutes, noEnd, question: now.open }, 'result');
+      return;
+    }
+    const minutes = now.minutes ?? 30;
+    if (book) {
+      const rooms = now.rooms;
+      const booked = [...rooms, ...all].find((room) => room.name === book);
+      if (book === 'Hazel') after({ ...now, notice: undefined, busy: book }, { minutes, time: '14:11', rooms: without(book, rooms), notice: { title: `${book} was just taken`, text: faster } }, book, 'result');
+      else after({ ...now, notice: undefined, ended: undefined, busy: book }, { booked, minutes, isNew: true }, book, 'result');
+    } else if (go === 'few') after({ loading: true }, { time: '14:11', rooms: few }, 'm30');
+    else if (go === 'again') after({ loading: true, minutes }, { ...now, notice: undefined, ended: undefined, other: false, time: '14:15' }, key);
+    else if (go === 'without-birch') after({ loading: true }, { time: '14:12', rooms: without('Birch') }, 'title');
+    else if (go === 'question') after({ only: true, checking: true, notice: { title: 'No answer yet', text: 'The server did not answer. We are looking up if Maple is still free.' } }, states['error-unknown-yours'], 'result');
+    else if (go === 'error-not-booked') after(states['error-checking'], states[go], 'result');
+    else after({ loading: true }, states[go], 'title');
+  });
+  app.addEventListener('change', ({ target }) => {
+    const minutes = Number(target.value);
+    after({ loading: true, minutes }, lists[minutes], `m${minutes}`);
+  });
+
+  const open = () => { clearTimeout(timer); const view = states[location.hash.slice(1)] ?? states.default; mine = view.mine ?? (view.booked ? [{ room: view.booked, minutes: view.minutes ?? 30, noEnd: view.noEnd }] : []); render(view, view.arrives && 'title'); };
+  addEventListener('hashchange', open);
+  open();
+  const tool = document.getElementById('tool');
+  if (location.search === '?bare') tool.remove();
+  else tool.innerHTML = 'Prototype with made-up data. Hazel is the room that somebody else takes first. ' + Object.keys(states).map((name) => `<a href="#${name}">${name}</a>`).join(' ');
+</script>
+</body>
+</html>
