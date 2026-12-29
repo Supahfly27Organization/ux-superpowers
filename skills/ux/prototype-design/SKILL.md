@@ -22,21 +22,18 @@ Make the screens real enough to judge: one local HTML file for each screen, with
 
 ### Look at what is there
 
-Always first, also when no node records a look. Read the variables, the shared components and the page frame in the code. Open the
-two screens closest to yours and take pictures of them. They stay beside yours until the end.
+Always first, also when no node records a look. Read the variables, the shared components and the page frame in the code. Take
+pictures of the two screens closest to yours. They stay beside yours until the end.
 
 ### Decide the look in writing
 
 Before any HTML, write the field `direction` of the `PROTO` node. The person signs it with the screens. Several screens of a feature
 share one: the first node holds it, the others name that node.
 
-**In an existing interface,** `direction` has two parts:
+- **In an existing interface** it says what is inherited and what is new: read [an existing look](references/existing-look.md).
+- **In a new product,** or a redesign in which the person wants a new look: read [a new look](references/new-look.md).
 
-- `inherits`: typeface, colors, distances, components and page frame, each with the file it comes from.
-- `new`: each part that nothing there can do, why, and which existing values it is made of.
-
-A new look is only for a new product, or a redesign in which the person wants a new look. Then `direction` describes it as
-[a new look](references/new-look.md) says: read that before you draw.
+Read the one that applies before you draw.
 
 ### Build it
 
@@ -73,7 +70,9 @@ An agent without a shell leaves pictures and `ux` commands to the main session.
   tokens, add those you use as `TOK` nodes, with the names and values of the code.
 
 Main session: `ux lint <feature>`. Then let two other agents review it, as step 5 describes: `ux-critique` with all screenshots, and
-`accessibility-design`. Record both, fix what they found, and ask: `ux request <feature> design`.
+`accessibility-design`. Record both. After a `fail`, fix the critical and major findings and review again.
+[Review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says what a later review looks at and when to
+stop. After both pass, ask: `ux request <feature> design`.
 
 ## Done when
 
