@@ -141,8 +141,9 @@ Removing single records stays an error. Deleting a UI file that no feature claim
 
 ## GitHub Actions
 
-Save as `.github/workflows/ux-check.yml`. **This workflow has not been run on GitHub**; only its shell script was tried
-locally, with a stand-in for `gh`.
+Save as `.github/workflows/ux-check.yml`. It ran on GitHub on 2026-12-29 with the example project: a pull
+request with an approved change passed, and one with a changed file that nobody had approved failed. Not tried there: approvals by
+people in a review of the pull request. That part was only run locally, with a stand-in for `gh`.
 
 ```yaml
 name: UX check
