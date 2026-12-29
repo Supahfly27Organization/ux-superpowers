@@ -1,0 +1,15 @@
+{
+  "id": "FND-book-a-room-mqlu",
+  "severity": "minor",
+  "status": "wont-fix",
+  "nodes": [
+    "PCMP-slide-dn5g",
+    "PCMP-board-jt2t"
+  ],
+  "evidence": "ux-qa, caused by the change for wide typefaces: a window of 377 to 394 px on a device where both typefaces are wide (Verdana, probably a Linux with only DejaVu Sans). Book is 96 px wide there. A press on Book Horse Chestnut at 390 px widens it to 117 px for the word Booking, the name breaks, and the rooms below move down by 43 px. With Liberation Sans on the button only from 377 to 386 px. Not with the typefaces of Windows, nor with stand-ins for iPhone and Android at usual widths",
+  "recommendation": "Give the button the width of its longer word from the start, and check in the phone test that no room moves after a press, also at 384 px and with wideFont",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T20:24:27.934Z",
+  "reason": "Replaced by FND-book-a-room-tvdh, with the right range"
+}

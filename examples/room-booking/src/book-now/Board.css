@@ -74,7 +74,9 @@
   }
 }
 
-@container board (max-width: 19rem) {
+/* A very narrow phone. Also a usual one whose typeface is wide, as DejaVu Sans on Linux: the letter x tells, and without this each room would
+   get a third line. */
+@container board (max-width: 19rem) or ((min-width: 21.51rem) and (max-width: 41.5ex)) {
   .board-floor {
     grid-template-columns: minmax(2.75rem, max-content) minmax(0, 1fr);
   }
@@ -107,14 +109,31 @@
 /* From 44rem the longest end time, the seats and a strip fit on one line with the name. Also on a phone on its side: there the floors would
    stand beside and below each other otherwise. */
 @container page (min-width: 44rem) {
-  /* One room on each line, and the same fact of all rooms below each other */
+  /* One room on each line, and the same fact of all rooms below each other. All floors and rooms share these columns, so that a column can
+     grow with its longest text in any typeface. */
   .board-floors {
-    display: block;
+    --floor: 4.5rem;
+    --strip: 1.1fr;
+    grid-template-columns: calc(var(--floor) - var(--space)) minmax(0, 1fr) minmax(9.5rem, min-content) minmax(5rem, min-content) minmax(0, var(--strip));
+    gap: 0 var(--space);
     padding-bottom: var(--space);
   }
 
-  .board-floor {
-    grid-template-columns: 4.5rem minmax(0, 1fr);
+  .board-floor,
+  .board-floor ul,
+  .board-room {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+  }
+
+  .board-floor ul {
+    grid-column-start: 2;
+    align-content: start; /* one room beside its number is not stretched */
+  }
+
+  .board-number {
+    margin-right: calc(-1 * var(--space));
   }
 
   /* "floor not known" stands in the place of the number. */
@@ -133,9 +152,8 @@
   }
 
   .board-room {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 9.5rem 5rem minmax(0, 1.1fr);
-    gap: 0 var(--space);
+    row-gap: 0;
+    column-gap: var(--space);
     min-height: clamp(var(--row), calc((100svh - 13rem) / var(--rooms)), 6rem);
     padding: 0.125rem 0;
   }
@@ -200,12 +218,9 @@
 
   /* From 75rem the names fit on one line in a larger size, and the strips get the rest. */
   @container page (min-width: 75rem) {
-    .board-floor {
-      grid-template-columns: 5.5rem minmax(0, 1fr);
-    }
-
-    .board-room {
-      grid-template-columns: minmax(0, 1fr) 9.5rem 5rem minmax(0, 1.4fr);
+    .board-floors {
+      --floor: 5.5rem;
+      --strip: 1.4fr;
     }
 
     .board-name {

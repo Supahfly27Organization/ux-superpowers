@@ -61,7 +61,7 @@
 }
 
 /* The width of the board, see Board.css. */
-@container board (max-width: 19rem) {
+@container board (max-width: 19rem) or ((min-width: 21.51rem) and (max-width: 41.5ex)) {
   .book-button {
     min-width: 6rem;
   }
@@ -81,27 +81,38 @@
 @container page (min-width: 44rem) {
   .book-button {
     --plate: 6rem;
+    display: flex;
     grid-column: 4;
     justify-self: start;
-    min-width: 0;
+    min-width: min-content; /* never shorter than the word on the plate, in any typeface */
     width: calc(var(--plate) + max(0.5rem, var(--share) * (100% - var(--plate))));
   }
 
+  /* What the plate uncovers when it is pushed. It gives way where the strip is too short. */
+  .book-button::before {
+    content: "";
+    flex: 0 1 0;
+    transition: flex-basis var(--slide-time) ease-out;
+  }
+
   .book-button-plate {
-    left: 0;
-    width: calc(var(--plate) - 4px);
+    flex: none;
+    min-width: calc(var(--plate) - 4px);
     margin-right: 0;
-    transition: transform var(--slide-time) ease-out, left var(--slide-time) ease-out;
   }
 
   /* Pushed along the strip, by its own width at most, so that the word stays where the press was. */
+  .book-button-busy::before {
+    flex-basis: var(--plate);
+  }
+
   .book-button-busy .book-button-plate {
-    left: min(100% - var(--plate) + 4px, var(--plate));
     transform: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .book-button::before,
   .book-button-plate {
     transition: none;
   }
