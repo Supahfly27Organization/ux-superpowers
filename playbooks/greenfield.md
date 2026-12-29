@@ -3,8 +3,8 @@
 ## When
 
 Nothing exists yet, and somebody wants a shop, an app or a tool. The first part is created with `--type greenfield`, each later one with
-`--type feature`. The person chooses the look once, signs four times for the first part and twice for each later one, three times if the
-system changes.
+`--type feature`. The person chooses the look once, signs four times for the first part and twice for each later one, more often if the
+system changes: also for each feature that uses it.
 
 A skill that ends with a review or a request that has a row of its own here waits for that row.
 

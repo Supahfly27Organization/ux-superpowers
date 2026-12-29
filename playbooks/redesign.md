@@ -3,7 +3,7 @@
 ## When
 
 Screens that exist get a better structure, a better way through, or another look. The audit comes first. Then create the
-work with `--type redesign`. The person signs twice, or three times if something shared changes, and once more for an old feature that keeps some of its screens.
+work with `--type redesign`. The person signs twice, more often if something shared changes (once for it, and once for each other feature that uses it), and once more for an old feature that keeps some of its screens.
 
 A skill that ends with a review or a request that has a row of its own here waits for that row.
 
