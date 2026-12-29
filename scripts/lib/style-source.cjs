@@ -1,0 +1,431 @@
+'use strict';
+
+const path = require('node:path');
+const { colorsIn } = require('./raw-colors.cjs');
+const { findUses } = require('./style-uses.cjs');
+
+// Finds the places in a file that set how something looks. It knows no language completely: what it does not understand, it
+// leaves out. So a color can be missed, but a word in a text or an address never counts as one.
+
+const STYLE_FILES = ['.css', '.pcss', '.postcss', '.scss', '.less'];
+const MARKUP_FILES = ['.html', '.htm', '.vue', '.svelte', '.astro'];
+const CODE_FILES = ['.js', '.jsx', '.mjs', '.cjs', '.ts', '.tsx', '.mts', '.cts'];
+/** How deep code in templates in code is followed. */
+const MAX_DEPTH = 8;
+/** How far back the name is looked for that a value belongs to. */
+const LOOK_BACK = 300;
+
+/** Properties whose value can hold a color. In others a word such as "tan" or "gold" is a name. */
+const COLOR_PROPERTY = new RegExp(`^(?:-webkit-|-moz-)?(?:${[
+  'color', 'bgcolor', 'background(?:-color|-image)?',
+  'border(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?(?:-color)?',
+  'outline(?:-color)?', 'fill', 'stroke', '(?:box-|text-)?shadow', 'filter', 'backdrop-filter', 'column-rule(?:-color)?',
+  'text-decoration(?:-color)?', '(?:caret|accent|flood|stop|lighting|scrollbar|shadow|tap-highlight|text-fill|text-stroke|text-emphasis)-color',
+].join('|')})$`);
+const SPACE_PROPERTY = /^(?:margin|padding|(?:row-|column-)?gap)\b/;
+/** The color of a mask only says how much shows through. */
+const IS_MASK = /^(?:-webkit-)?mask\b/;
+/** Attributes and fields that hold an address, a name or something that a person chose. */
+const NO_STYLE = /^(?:href|xlink:href|to|id|for|html-for|hash|url|path|key|target|selector|content|value|default-value|placeholder|aria-[\w-]+)$/;
+/** The CSS name of a field such as `backgroundColor`, `style.color` or `style:color`. */
+const cssName = (key) => key.split(/[.:]/).at(-1).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+/** "SiteLogo" and "logo.tsx", not "Logout" or "DialogOverlay". */
+const LOGO = /(?:(?<![A-Za-z])logo|Logo)(?:s|type|mark)?(?![a-z])|LOGO|[Ww]ordmark/;
+/** Elements that show the sign of another company, whose colors are its own. */
+const BRAND = /(?:^|-)(?:apple|google|facebook|instagram|whats-?app|git-?hub|git-?lab|twitter|linked-?in|you-?tube|microsoft|pay-?pal|stripe|klarna|visa|master-?card|slack|discord|spotify)-(?:[\w-]*-)?(?:icon|logo|mark|sign-in-button)$/;
+/** Attributes for a part of a drawing. A part can stand in a component of its own, without its `<svg>`. */
+const DRAWING_NAME = /^(?:fill|stroke|(?:stop|flood|lighting)-color)$/;
+
+const TAILWIND_COLOR = /^(?:bg|text|border(?:-[xytrblse])?|fill|stroke|ring(?:-offset)?|shadow|inset-shadow|drop-shadow|from|via|to|outline|decoration|accent|caret|divide|placeholder)$/;
+const TAILWIND_SPACE = /^(?:[mp][xytrblse]?|gap(?:-[xy])?|space-[xy])$/;
+
+const blank = (text) => text.replace(/[^\n]/g, ' ');
+
+// ---- CSS
+
+/** What says nothing about the look: comments, texts and addresses. Interpolations become "$", which no value has as a number. */
+const CSS_SKIPPED = /\/\*[^]*?(?:\*\/|$)|(?<=^|[\s;{}])\/\/[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|(?<![\w-])url\([^()"']*(?:"[^"\n]*"|'[^'\n]*')?[^()"']*\)|[#@]\{[^{}]*\}/gi;
+const maskCss = (css) => css.replace(CSS_SKIPPED, (text) => (/^[#@]\{/.test(text) ? '$'.repeat(text.length) : blank(text)));
+
+/** A selector for the whole page or for a theme, where the values of tokens stand. */
+const ROOT_PART = /^(?:&|:root|html|body|:host(?:\([^()]*\))?|\.(?:dark|light)|\.theme[\w-]*|\[[\w-]*(?:theme|mode|scheme)[^\]]*\]|:(?:where|is|not)\([^()]*\)|\s)+$/;
+const isRoot = (selector) => selector.split(',').every((part) => ROOT_PART.test(part.trim()));
+
+/** True for "print" and "print and (color)", not for "screen, print". */
+const isPrintOnly = (media) => media.split(',').every((part) => /^\s*(?:only\s+)?print\b/i.test(part));
+
+/** The block that a line such as "@media print" or ".button" opens inside another block. */
+function openBlock(prelude, above) {
+  const text = prelude.trim();
+  if (!text.startsWith('@')) return { ...above, isTop: false, isRoot: isRoot(text) };
+  return {
+    ...above,
+    isTop: false,
+    isRoot: above.isRoot || /^@(?:theme|property)\b/.test(text),
+    isPrint: above.isPrint || (/^@media\b/.test(text) && isPrintOnly(text.slice('@media'.length))),
+  };
+}
+
+/** Adds the declaration in `css` between two places. */
+function addDeclaration(add, css, at, [from, to], block) {
+  const text = css.slice(from, to);
+  const start = from + text.length - text.trimStart().length;
+  const statement = /^@([\w-]+)(?!\s*:)\b/.exec(text.trimStart());
+  const colon = text.indexOf(':');
+  if (statement) {
+    const [, name] = statement;
+    if (name === 'value') add({ at: at + start, name: null, value: text.trimStart(), place: 'variable' });
+    else if (name === 'apply') addClasses(add, text, at + from);
+    else if (name === 'include') add({ at: at + start, name: null, value: text.trimStart(), place: 'unsure' });
+    return;
+  }
+  const name = colon < 0 ? null : /(?<![\w$@-])([\w$@-]+)\s*$/.exec(text.slice(0, colon))?.[1].toLowerCase();
+  if (!name) return;
+  const isVariable = /^(?:\$|@|--)/.test(name);
+  let place = block.isPrint ? 'unsure' : 'style';
+  if (block.isRoot && (name.startsWith('--') || name === 'initial-value')) place = 'definition';
+  else if (isVariable) place = block.isTop ? 'variable' : 'unsure';
+  add({ at: at + from + colon + 1, name, value: text.slice(colon + 1), place, names: COLOR_PROPERTY.test(name) });
+}
+
+/** Adds every declaration of a style sheet, of nested rules too, or of a `style` attribute. `at` is where the text starts. */
+function readCss(add, source, at = 0, isPrint = false) {
+  const css = maskCss(source);
+  const blocks = [{ isTop: true, isRoot: false, isPrint }];
+  let [start, depth] = [0, 0];
+  for (const { 0: sign, index } of css.matchAll(/[{}();]/g)) {
+    if (sign === '(') depth += 1;
+    else if (sign === ')') depth = Math.max(0, depth - 1);
+    else if (sign !== ';' || !depth) {
+      if (sign === '{') blocks.push(openBlock(css.slice(start, index), blocks.at(-1)));
+      else addDeclaration(add, css, at, [start, index], blocks.at(-1));
+      if (sign === '}' && blocks.length > 1) blocks.pop();
+      [start, depth] = [index + 1, 0];
+    }
+  }
+  addDeclaration(add, css, at, [start, css.length], blocks.at(-1));
+}
+
+/** Adds the values that Tailwind classes hold in brackets, such as `bg-[#123456]`. Names such as `bg-red-600` come from its theme. */
+function addClasses(add, text, at) {
+  for (const { 1: before, 2: utility, 3: value, index } of text.matchAll(/(^|[\s:!"'`])-?([a-z][a-z-]{0,20})-\[([^\]\s]{1,200})\]/g)) {
+    let name = null;
+    if (TAILWIND_COLOR.test(utility)) name = 'color';
+    else if (TAILWIND_SPACE.test(utility)) name = 'padding';
+    if (name) {
+      add({ at: at + index + before.length, name, value: value.replace(/^color:/, '').replaceAll('_', ' '), place: 'style', names: false });
+    }
+  }
+  for (const { 1: name, 2: value, index } of text.matchAll(/(?<=^|[\s:!])\[([a-z-]{1,40}):([^\]\s]{1,200})\]/g)) {
+    add({ at: at + index, name, value: value.replaceAll('_', ' '), place: name.startsWith('--') ? 'unsure' : 'style', names: false });
+  }
+}
+
+// ---- Code and markup
+
+const LITERAL = /\/\*[^]*?(?:\*\/|$)|<!--[^]*?(?:-->|$)|(?<=^|[\s;{}(),>])\/\/[^\n]*|(?<!\w)(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?<==)"[^"]*"|`/g;
+const QUOTED = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/y;
+
+/** The template that starts at `start`: its end, and the places of the code in it. Null when it has no end. */
+function readTemplate(code, start) {
+  const open = ['`'];
+  const holes = [];
+  for (let i = start + 1; i < code.length; i += 1) {
+    const sign = code[i];
+    if (open.at(-1) === '`') {
+      if (sign === '\\') i += 1;
+      else if (sign === '`') open.pop();
+      else if (sign === '$' && code[i + 1] === '{') {
+        if (open.length === 1) holes.push([i, null]);
+        open.push('{');
+        i += 1;
+      }
+    } else if (sign === '`' || sign === '{') open.push(sign);
+    else if (sign === '}') {
+      open.pop();
+      if (open.length === 1) holes.at(-1)[1] = i + 1;
+    } else if (sign === '"' || sign === "'") {
+      QUOTED.lastIndex = i;
+      if (QUOTED.test(code)) i = QUOTED.lastIndex - 1;
+    }
+    if (!open.length) return { end: i + 1, holes };
+  }
+  return null;
+}
+
+/** The code with comments blank and all texts filled with "_", and the list of these texts. */
+function readLiterals(code) {
+  const literals = [];
+  const parts = [];
+  let done = 0;
+  let hasTemplates = true;
+  LITERAL.lastIndex = 0;
+  for (let match = LITERAL.exec(code); match; match = LITERAL.exec(code)) {
+    const start = match.index;
+    let [text] = match;
+    let holes = [];
+    if (text === '`') {
+      const template = hasTemplates ? readTemplate(code, start) : null;
+      hasTemplates = template !== null;
+      if (!template) continue;
+      holes = template.holes;
+      text = code.slice(start, template.end);
+    }
+    const isText = /^["'`]/.test(text);
+    if (isText) literals.push({ start, end: start + text.length, isTemplate: text[0] === '`', holes });
+    parts.push(code.slice(done, start), isText ? `${text[0]}${'_'.repeat(text.length - 2)}${text[0]}` : blank(text));
+    done = start + text.length;
+    LITERAL.lastIndex = done;
+  }
+  return { masked: parts.join('') + code.slice(done), literals };
+}
+
+/** The drawings in the code, as {start, end, isLogo}. A logo has colors of its own. */
+function findDrawings(code, masked) {
+  const drawings = [];
+  let depth = 0;
+  for (const { 0: tag, index } of masked.matchAll(/<svg\b|<\/svg\s*>/gi)) {
+    if (tag[1] !== '/') {
+      const nearby = code.slice(Math.max(0, index - LOOK_BACK), index + LOOK_BACK);
+      if (!depth) drawings.push({ start: index, end: code.length, isLogo: LOGO.test(nearby) });
+      depth += 1;
+    } else if (depth) {
+      depth -= 1;
+      if (!depth) drawings.at(-1).end = index;
+    }
+  }
+  return drawings;
+}
+
+/** The end of the code before a bracket in which every field is a style, exactly as in CSS. */
+const PLAIN_STYLE = /(?:(?:^|[\s:])style\s*=|\bCSSProperties\b[^=;{}]*=(?:>\s*\(?)?|(?<![\w$.])(?:globalStyle|style|styleVariants|makeStyles|createStyles|createUseStyles)\s*\(|\b(?:StyleSheet|stylex)\.create\s*\(|\bObject\.assign\(\s*[\w.$]+\.style\s*,)\s*$/;
+/** The same, where a library may look a word up in a theme first: "white" can be the name of a token. */
+const THEMED_STYLE = /(?:(?:^|[\s:])(?:styles|sx|css|[a-z]+Styles?)\s*=|\b(?:css|keyframes)\s*\(|\bstyled(?:\.\w+|\([^()]*\))\s*\(|\bstyled\([^(){}]*,)\s*$/;
+/** The end of the code before a bracket or a template in which every text is a list of classes. */
+const CLASS_OPENER = /(?:\bclass(?:Names?|:list)?\s*=|[a-z]ClassNames?\s*=|\b(?:cn|cx|clsx|classNames|classnames|cva|tv|twMerge|twJoin)\s*\(|\bclassList\.\w+\s*\(|\btw(?:\.\w+|\([^()]*\))?)\s*$/;
+const CLASS_NAME = /(?:^|-|:)class(?:-names?|:list)?$/;
+/** What the last `<style>` in the code says about its media. */
+const STYLE_MEDIA = /<style\b[^<>]*\bmedia\s*=[\s{"'`]*([^"'`<>{}]*)[^<>]*>?\s*\{?\s*$/i;
+const isPrintTag = (code) => isPrintOnly(STYLE_MEDIA.exec(code)?.[1] ?? '');
+/** The end of the code before a template that holds CSS. */
+const CSS_TAG = /(?:\b(?:css|keyframes|createGlobalStyle|injectGlobal)|\bstyled(?:\.\w+|\([^()]*\))(?:\.\w+\([^()]*\))*(?:<[^`]*>)?|<style[^<>]*>\s*\{)\s*$/;
+
+/** The name that a text belongs to: an attribute, a field or what it is assigned to. `before` is the code up to the text. */
+function findKey(before, masked, opener) {
+  const direct = /([\w.:@$-]+)\s*=\s*$/.exec(masked);
+  if (direct) return { key: direct[1].replace(/^:/, ''), isAttribute: true };
+  const field = /^\s*(["']?)([\w-]+)\1\s*:/.exec(before);
+  if (field) return { key: field[2], isAttribute: false };
+  const assigned = /([\w.:@$-]+)\s*=(?![=>])[^=]*$/.exec(masked);
+  if (assigned) return { key: assigned[1], isAttribute: false };
+  return { key: opener ?? '', isAttribute: Boolean(opener) };
+}
+
+/** The name of the element whose attribute is at the end of this code. Empty after its `>`. */
+function tagBefore(masked) {
+  const open = [];
+  for (const { 0: sign, 1: tag } of masked.matchAll(/<([A-Za-z][\w.-]*)|=>|[{}()[\]>]/g)) {
+    if (tag || '{(['.includes(sign)) open.push(tag ?? sign);
+    else if (sign === '>' && !'{(['.includes(open.at(-1))) open.pop();
+    else if (sign !== '>' && sign !== '=>') while (open.length && !'{(['.includes(open.pop()));
+  }
+  return open.findLast((one) => !'{(['.includes(one)) ?? '';
+}
+
+/** True in an attribute of a logo or of the sign of a company. */
+function hasOwnColors(masked) {
+  if (!/<[^]*(?:logo|wordmark|icon|mark|button)/i.test(masked)) return false;
+  const tag = tagBefore(masked);
+  return LOGO.test(tag) || BRAND.test(cssName(tag));
+}
+
+/** The whole text as one color, where the name does not say that it is a style. A number or an address can look the same. */
+function isLikelyColor(text, name) {
+  const trimmed = text.trim();
+  const [color] = colorsIn(trimmed);
+  if (color?.text !== trimmed || NO_STYLE.test(name)) return false;
+  if (!trimmed.startsWith('#') || /colou?r|fill|stroke|background|tint|shade/.test(name)) return true;
+  return trimmed.length > 5 && !/^#(?:\d+|facade|decade|deface|efface|accede|beaded)$/i.test(trimmed);
+}
+
+/** Adds what a text in the code sets. */
+function addText(add, content, { at, key, isAttribute, style, isUsed, isClass, isOwn, drawing, depth }) {
+  if (drawing?.isLogo) return;
+  const name = cssName(key);
+  const isCanvas = /^(?:fill|stroke)-style$/.test(name);
+  const place = drawing || isOwn ? 'unsure' : 'style';
+  // A constant can hold other things too, such as a label.
+  const isStyleField = style && (!isUsed || COLOR_PROPERTY.test(name) || SPACE_PROPERTY.test(name));
+  const addHere = (one) => add(one.place === 'style' ? { ...one, place } : one);
+  // Elsewhere it can be a text about classes.
+  addClasses(isClass || CLASS_NAME.test(cssName(key.replace(/:list$/, ''))) ? addHere : (one) => add({ ...one, place: 'unsure' }), content, at);
+  if (name === 'style' || name === 'css-text') {
+    if (/^\s*[{[]/.test(content)) readCode(addHere, content, { at, style: 'plain', depth: depth + 1 });
+    else readCss(addHere, content, at);
+  } else if (isStyleField || /(?:^|[.:])style[.:][\w-]+$/.test(key) || isCanvas) {
+    // A custom property can be a value that the style sheet of the component uses, as in CSS.
+    const isProperty = name && !name.startsWith('--');
+    const names = (isCanvas || COLOR_PROPERTY.test(name)) && (style === 'themed' ? 'unsure' : true);
+    add({ at, name: name || null, value: content, place: isProperty ? place : 'unsure', names });
+  } else if (name.includes('-') && COLOR_PROPERTY.test(name)) {
+    // The field of an object can belong to a theme or to data.
+    add({ at, name, value: content, place: isAttribute && !DRAWING_NAME.test(name) ? place : 'unsure', names: false });
+  } else if (isAttribute && DRAWING_NAME.test(name)) {
+    add({ at, name, value: content, place: 'unsure', names: false });
+  } else if (isLikelyColor(content, name)) {
+    add({ at, name, value: content, place: 'unsure', names: false });
+  }
+}
+
+/** Adds what the texts of a template set: a style sheet, markup or a plain text. */
+function addTemplate(add, code, { start, end, holes }, { before, at, depth, ...context }) {
+  let content = code.slice(start + 1, end - 1);
+  for (const [from, to] of holes) {
+    content = content.slice(0, from - start - 1) + '$'.repeat(to - from) + content.slice(to - start - 1);
+  }
+  const place = at + start + 1;
+  if (CSS_TAG.test(before)) readCss(add, content, place, isPrintTag(code.slice(Math.max(0, start - LOOK_BACK), start)));
+  else if (/<[a-z][\w-]*[\s>]/i.test(content)) readCode(add, content, { at: place, isMarkup: true, depth: depth + 1 });
+  else addText(add, content, { ...context, at: place, depth });
+  // A text in a hole belongs to the same property.
+  const { key: opener, style, isUsed, isClass, isOwn } = context;
+  const inherited = { isClass, isOwn, ...(style && { style, isUsed, opener }) };
+  for (const [from, to] of holes) readCode(add, code.slice(from + 2, to - 1), { ...inherited, at: at + from + 2, depth: depth + 1 });
+}
+
+/** Reads the `<style>` blocks of markup and gives the rest, with these blocks blank. */
+function takeStyleBlocks(add, code, at) {
+  const parts = [];
+  let done = 0;
+  const lower = code.toLowerCase();
+  for (let start = lower.indexOf('<style'); start >= 0; start = lower.indexOf('<style', done)) {
+    const open = lower.indexOf('>', start);
+    const end = lower.indexOf('</style', open);
+    if (open < 0 || end < 0) break;
+    // Sass without braces and Stylus have another grammar.
+    const tag = lower.slice(start, open);
+    if (!/\blang=["']?(?:sass|styl)/.test(tag)) readCss(add, code.slice(open + 1, end), at + open + 1, isPrintTag(tag));
+    parts.push(code.slice(done, start), blank(code.slice(start, end)));
+    done = end;
+  }
+  return parts.join('') + code.slice(done);
+}
+
+/** What the fields in a bracket are, by the code up to it: "plain" and "themed" styles, or null. */
+function styleOf(code) {
+  if (PLAIN_STYLE.test(code)) return 'plain';
+  return THEMED_STYLE.test(code) ? 'themed' : null;
+}
+
+/** A function that says whether a place is in one of these parts. It has to be asked in the order of the places. */
+function partFinder(parts) {
+  let next = 0;
+  return (at) => {
+    while (parts[next]?.[1] < at) next += 1;
+    return parts[next]?.[0] <= at;
+  };
+}
+
+/**
+ * Adds every style that code or markup sets, with the texts in it. `at` is where the text starts. The other fields say what the
+ * code around it is: a `style`, a constant that `isUsed` as one, a list of classes, the sign of a company, the property `opener`.
+ */
+function readCode(add, source, context = {}) {
+  const { at = 0, isMarkup = false, style = null, isUsed = false, isClass = false, isOwn = false, opener = null, depth = 0 } = context;
+  if (depth > MAX_DEPTH) return;
+  const text = isMarkup ? takeStyleBlocks(add, source, at) : source;
+  const { masked, literals } = readLiterals(text);
+  const drawings = findDrawings(text, masked);
+  const before = (index, from = 0) => Math.max(from, index - LOOK_BACK);
+  const open = [{ start: 0, style, isClass, opener }];
+  const uses = depth ? {} : findUses(text, masked, isMarkup);
+  const [inClass, inPlain, inThemed] = [uses.class, uses.plain, uses.themed].map((parts) => partFinder(parts ?? []));
+  const signs = masked.matchAll(/[{}()[\],;]/g);
+  let sign = signs.next();
+  let nextDrawing = 0;
+
+  for (const literal of literals) {
+    const { start, end } = literal;
+    for (; !sign.done && sign.value.index < start; sign = signs.next()) {
+      const { 0: bracket, index } = sign.value;
+      if ('{(['.includes(bracket)) {
+        const code = masked.slice(before(index), index);
+        const opening = bracket === '(' ? `${code}(` : code;
+        const above = open.at(-1);
+        open.push({
+          start: index + 1,
+          style: above.style ?? styleOf(opening),
+          isClass: above.isClass || CLASS_OPENER.test(opening),
+          opener: bracket === '{' ? /([\w.:@-]+)\s*=\s*$/.exec(code)?.[1] ?? null : null,
+        });
+      } else if (',;'.includes(bracket)) open.at(-1).start = index + 1;
+      else if (open.length > 1) open.pop();
+    }
+    while (drawings[nextDrawing]?.end < start) nextDrawing += 1;
+    const drawing = drawings[nextDrawing]?.start < start ? drawings[nextDrawing] : undefined;
+    const top = open.at(-1);
+    const from = before(start, top.start);
+    const segment = masked.slice(from, start);
+    // A color that something is compared with is not shown.
+    if (/[=!]=\s*$/.test(segment) || /^\s*[=!]==?/.test(masked.slice(end, end + 10))) continue;
+    const isStart = from === top.start;
+    const isPlain = top.style !== 'plain' && inPlain(start);
+    const isThemed = !top.style && inThemed(start);
+    const around = {
+      ...findKey(isStart ? text.slice(from, start) : '', segment, top.opener),
+      style: isPlain ? 'plain' : top.style ?? (isThemed ? 'themed' : null),
+      isUsed: isUsed || isPlain || isThemed,
+      isClass: top.isClass || inClass(start),
+      isOwn: isOwn || hasOwnColors(masked.slice(before(start), start)),
+      drawing, depth,
+    };
+    if (literal.isTemplate) addTemplate(add, text, literal, { ...around, before: masked.slice(before(start), start), at });
+    else addText(add, text.slice(start + 1, end - 1), { ...around, at: at + start + 1 });
+  }
+}
+
+// ---- Files
+
+const TOKEN_WORDS = /^(?:tokens?|themes?|colou?rs?|palettes?|variables|vars|tailwind)$/;
+const OTHER_WORDS = /^(?:design|dark|light|brand|base|global|semantic|index|config|css|module|\d+)$/;
+
+/** True for a file that is there to hold tokens, by its name or its folder, or because it builds a theme. */
+function isTokenFile(file, text) {
+  const [name, folder = ''] = file.split('/').reverse();
+  const words = name.toLowerCase().split(/[._-]+/).filter(Boolean).slice(0, -1);
+  // Palette.tsx is a component, with Palette.css beside it.
+  const isComponent = /^[A-Z].*(?<!\.[cm]?[jt]s)$/.test(name) || MARKUP_FILES.includes(path.posix.extname(file));
+  const isNamed = !isComponent && [folder.toLowerCase(), ...words].some((word) => TOKEN_WORDS.test(word))
+    && words.every((word) => TOKEN_WORDS.test(word) || OTHER_WORDS.test(word));
+  return isNamed || (CODE_FILES.includes(path.posix.extname(file))
+    && /\b(?:createTheme|extendTheme|createGlobalTheme|createTokens|defineTokens|createSystem|definePreset)\s*\(/.test(text));
+}
+
+/** True for tests, stories and sample data: nobody uses them. */
+const isTestFile = (file) => /\.(?:test|spec|stories|story|cy)\.[^/]+$|(?:^|\/)(?:__\w+__|tests?|e2e|cypress|fixtures|\.storybook)\//i.test(file);
+
+/**
+ * Every place in a file that sets how something looks, as [{at, name, value, place, names}]:
+ *
+ * - `at`: where the value starts in the text, or at most a few characters before
+ * - `name`: the CSS property, or null
+ * - `names`: whether a word such as "white" in the value is a color, or "unsure" where it can be the name of a token
+ * - `place`: `style` when it is certainly shown like this, `unsure` when it may be something else, `variable` for a variable of
+ *   Sass or Less at the top of a file, and `definition` for the value of a token
+ *
+ * Empty for a test, a drawing (`.svg`), a kind of file that it does not know, and Sass without braces.
+ */
+function findStyles(file, text) {
+  const kind = path.posix.extname(file).toLowerCase();
+  const styles = [];
+  if (isTestFile(file)) return styles;
+  const add = (style) => { if (!IS_MASK.test(style.name ?? '')) styles.push(style); };
+  const isLogo = LOGO.test(path.posix.basename(file));
+  if (STYLE_FILES.includes(kind)) readCss(add, text, 0, /(?:^|[/._-])print\.\w+$/i.test(file));
+  else if (CODE_FILES.includes(kind) || MARKUP_FILES.includes(kind)) {
+    readCode((style) => { if (!isLogo || style.place === 'style') add(style); }, text, { isMarkup: MARKUP_FILES.includes(kind) });
+  }
+  return styles.sort((a, b) => a.at - b.at);
+}
+
+module.exports = { findStyles, isTokenFile };

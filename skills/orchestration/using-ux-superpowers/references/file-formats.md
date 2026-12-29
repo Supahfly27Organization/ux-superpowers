@@ -521,7 +521,14 @@ Every `PCMP` node lists its files.
     },
     {
       "id": "PCMP-reorder-aaaa", "kind": "PCMP", "title": "ReorderButton", "deps": ["CMP-reorder-aaaa", "API-reorder-aaaa"],
-      "files": ["src/orders/ReorderButton.tsx"]
+      "files": ["src/orders/ReorderButton.tsx"],
+      "contract": {
+        "props": { "orderId": "the past order", "onAdded": "called with the new cart" },
+        "variants": [],
+        "states": ["default", "focus", "disabled", "busy", "failed"],
+        "reuses": ["src/ui/Button.tsx"],
+        "searched": ["src/ui/ and src/orders/: button, repeat, again"]
+      }
     }
   ]
 }
@@ -542,6 +549,19 @@ ux render reorder
 
 A `PCMP` node is a component in the code. Its files may not exist yet, but their paths must be decided. This list connects the
 code with the design. The CI check warns about a new UI file that no `PCMP` node lists.
+
+Its `contract` says how the component is used, and what was there before it. The skill `component-development` writes it:
+
+| Field | Value |
+|---|---|
+| `props` | Each property and what it means |
+| `variants`, `states` | Lists of names. `[]` for none |
+| `reuses` | The files that it builds on. A component that was there before and is only extended names its own file here |
+| `searched` | Where an existing component was looked for, and with which words. A new component always has at least one entry |
+
+A contract is optional. `ux lint` names the components without one in a single note, also in a feature that was finished before there were
+contracts. That is no fault: leave finished work as it is, because a new contract is a change of the node and reopens `handoff`. In a bug
+fix, a refactor, an emergency and an audit, nobody asks for it.
 
 By default an agent signs the handoff. Compare it with the approved design first:
 
@@ -589,6 +609,11 @@ ux lint reorder
 This looks for mistakes in what the files say, such as a screen without a text for a state, and for files that cannot be used.
 `ux lint project` does the same for the
 shared files, and `--json` prints the result as data. The exit code is 1 if there are errors. Notes do not count.
+
+In the files that `PCMP` nodes list, a raw color such as `#b04a00` is an error, because it has to be the name of a token. It is only a note
+where the color may be right, as in an icon. It is no problem as the value of a token, such as a custom property in `:root`, in a file
+that is there for the tokens, in tests and in logos. Spacing that no token
+has is one note for each file.
 
 Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from
 passing. The states are also a rule of `structure`, which does.
