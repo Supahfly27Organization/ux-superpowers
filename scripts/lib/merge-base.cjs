@@ -162,6 +162,8 @@ function applyRenames(folder, renamed) {
     } catch {
       continue;
     }
+    // Another file, such as one of a design that came back, is content that a prototype can list. It stays as it is.
+    if (!Array.isArray(data?.documents) && !Array.isArray(data?.nodes)) continue;
     for (const document of objectsIn(data?.documents)) document.path = rename(document.path);
     for (const node of objectsIn(data?.nodes)) if (filesOf(node).length) node.files = node.files.map(rename);
     fs.writeFileSync(file, JSON.stringify(data));

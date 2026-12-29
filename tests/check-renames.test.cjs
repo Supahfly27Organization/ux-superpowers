@@ -32,6 +32,20 @@ test('a repair may rename a file that no designed work claims', (t) => {
   assertNotReported(check(project), 'changeType');
 });
 
+test('a renamed prototype is not an edit when it also lists a file with data, such as one of an imported design', (t) => {
+  const [page, moved, data] = ['prototype/pay.html', 'prototype/new/pay.html', 'docs/ux-superpowers/features/checkout/design-requests/1/revisions/1/files/canvas.json'];
+  const project = setupRepair(t, 'refactor', {
+    prepare: (p) => {
+      p.write(data, '{\n  "boards": [1, 2]\n}\n');
+      p.editNode('design.json', 'PROTO-pay-aaaa', { files: [page, data] });
+      p.decide('checkout', 'design');
+    },
+  });
+  project.move(page, moved);
+  project.editNode('design.json', 'PROTO-pay-aaaa', { files: [moved, data] });
+  assertNotReported(check(project), 'changeType');
+});
+
 test('a renamed component is not an edit, also before its handoff is approved again', (t) => {
   const moved = 'src/pay/PayForm.tsx';
   const project = setupRepair(t, 'refactor', { config: { enforcement: 'warn' } });
