@@ -28,10 +28,16 @@ npx --no-install jest --json --outputFile=<report> <test file>
 | `updated-snapshot` | The same after the value has changed, with `-u` | 0 |
 | `stopped` | The files of `failed` and `passed`, for Jest also `skipped`, one after the other with `--bail=1` | 1 |
 | `unhandled` (Vitest) | The test passes and leaves a rejected promise behind | 1 |
+| `skipped-beside` | The files of `passed` and `skipped` | 0 |
+| `emptied` | The file of `passed` and one with only a comment, with `--passWithNoTests` | 0, for Jest 1 |
+| `merged` (Vitest) | Two test files as `--shard=1/2` and `2/2` with `--reporter=blob`, seconds later joined with `--merge-reports` | 0 |
+| `fails-option` (Vitest) | A test with `{ fails: true }` that fails, one that passes | 0 |
+| `late-error` (Jest) | The test passes, and 300 ms later a timer of it throws | 1 |
 | `crash` (Vitest) | The test calls `process.exit(3)` | 1 |
 
 What the reports do not say:
 
 - The version, the options and the files that were not run. With `--shard`, `--changed` or a named file, the other files are just not there.
-- `test.fails` in Vitest and `test.failing` in Jest 29: the test counts as passed.
-- Errors beside the tests in Vitest: `unhandled` says `"success": true`. Jest 30 ended without a report there.
+- `test.fails` and `{ fails: true }` in Vitest and `test.failing` in Jest 29: the test counts as passed.
+- Errors beside the tests: `unhandled` and `late-error` say `"success": true`. For a rejected promise Jest 30 ended without a report.
+- That a report was joined: `startTime` in `merged` is the time of the joining. Only the times at the files are those of the runs.

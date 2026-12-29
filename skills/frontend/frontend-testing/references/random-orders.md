@@ -19,10 +19,10 @@ It does not pay off for a form that is locked until its only answer comes. There
    that ends with an old answer passes.
 3. **Let the answer of the test hold what the server knew when it got the request,** so that a late one is really old. Follow each
    request by itself, not by its address: an earlier request for the same thing is an old one too, and its answer must not count.
-4. **Test the component or its state,** not the browser: hundreds of rounds have to fit into seconds.
-5. **Keep it repeatable.** The seeds start at 1, so every run is the same, here and in CI. A failure prints its seed and the steps.
-   `SEED=7` runs only that round. While you write the test, also start elsewhere, with `FIRST_SEED=5000`.
-6. **Limit the time,** well below the limit of the test tool, which is 5 seconds in Vitest and Jest. A slow computer runs fewer rounds.
+4. **Test the component or its state,** not the browser: a round has to take a few hundredths of a second.
+5. **Keep it repeatable.** A fixed number of rounds, with the seeds from 1 on, so that every run checks the same orders, here and in CI.
+   Do not end it by a clock: a slow computer would check less, and nobody would see it. A failure prints its seed and the steps.
+6. **Give this one test more time,** as the third argument of `test`. The limit of Vitest and Jest is 5 seconds, for a whole test.
 7. **See it fail:** take away what protects against late answers, in a copy, and see that it is noticed.
 
 When it finds something, write that order as an ordinary test with a name, and report the fault with the steps.
@@ -48,28 +48,39 @@ function numbersFrom(seed: number) {
 export type Pick = <T>(choices: T[]) => T;
 
 /**
- * Runs `round` with one seed after the other, until the rounds or the time are used up, and prints which ones ran.
- * SEED=7 runs only that one, FIRST_SEED=5000 starts there. A failure names its seed and the steps up to it.
+ * Runs `round` with the seeds 1, 2, 3 and so on, and prints which ones ran. ORDERS_SEED=7 runs only that one, and
+ * ORDERS_START=5000 begins there. A failure names its seed and the steps up to it.
  */
-export async function inRandomOrders(round: (pick: Pick, log: (step: string) => void) => Promise<void>, { rounds = 200, seconds = 3 } = {}) {
-  const only = Number(process.env.SEED) || null;
-  const first = only ?? (Number(process.env.FIRST_SEED) || 1);
-  const end = Date.now() + seconds * 1000;
-  let done = 0;
-  for (let seed = first; done < (only ? 1 : rounds) && Date.now() < end; seed += 1, done += 1) {
+export async function inRandomOrders(round: (pick: Pick, log: (step: string) => void) => Promise<void>, rounds = 50) {
+  const only = Number(process.env.ORDERS_SEED) || null;
+  const first = only ?? (Number(process.env.ORDERS_START) || 1);
+  const last = only ?? first + rounds - 1;
+  for (let seed = first; seed <= last; seed += 1) {
     const next = numbersFrom(seed);
     const steps: string[] = [];
     try {
       await round((choices) => choices[Math.floor(next() * choices.length)]!, (step) => steps.push(step));
     } catch (error) {
-      throw new Error(`SEED=${seed} fails after: ${steps.join(', ')}\n${error}`, { cause: error });
+      throw new Error(`ORDERS_SEED=${seed} fails after: ${steps.join(', ')}\n${error}`, { cause: error });
     }
   }
-  console.log(`Random orders: ${done} rounds, seeds ${first} to ${first + done - 1}`);
-  // A slow computer runs fewer rounds and must not turn the test red. Almost none means that a round is too long.
-  if (!only && done < 10) throw new Error(`Only ${done} rounds fit into ${seconds} seconds: make a round shorter`);
+  console.log(`Random orders: ${last - first + 1} rounds, seeds ${first} to ${last}`);
 }
 ```
+
+To run one round again, or others than usual while you write the test:
+
+```bash
+ORDERS_SEED=7 npx --no-install vitest run
+ORDERS_START=5000 npx --no-install vitest run
+```
+
+```powershell
+$env:ORDERS_SEED = 7; npx --no-install vitest run; Remove-Item Env:ORDERS_SEED
+$env:ORDERS_START = 5000; npx --no-install vitest run; Remove-Item Env:ORDERS_START
+```
+
+In PowerShell a variable stays set until it is removed, and then every later run has only that round.
 
 ## A test with it
 
@@ -122,13 +133,13 @@ test('whatever comes first, the page ends with what the shop knows @AC-yes-m3xk'
   while (waiting.length) await settle(pick([true, false]));
   expect(Boolean(screen.queryByText('Thank you. We replace the chain too'))).toBe(shop.yes);
   expect(Boolean(screen.queryByRole('button', { name: 'Yes, replace it' }))).toBe(shop.question);
-}));
+}), 30_000);
 ```
 
 Without the check for late answers in `RepairPage`, round 7 fails, and the message holds all that is needed to repeat it:
 
 ```text
-SEED=7 fails after: press "Look again", press "Look again", GET 3 is lost, GET 1 is answered, press "Yes, replace it",
+ORDERS_SEED=7 fails after: press "Look again", press "Look again", GET 3 is lost, GET 1 is answered, press "Yes, replace it",
 press "Look again", GET 5 is answered, press "Look again", press "Look again", GET 6 is lost, GET 2 is answered, POST 4 is lost
 ```
 

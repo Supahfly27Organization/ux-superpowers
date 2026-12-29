@@ -18,8 +18,9 @@ const TOOLS = ['vitest', 'jest'];
 /** A new copy every time, so that a test may change it. */
 const fixture = (name) => JSON.parse(fs.readFileSync(path.join(FIXTURES, `${name}.json`), 'utf8'));
 const judge = (report, more) => {
-  const { verdict, problems } = judgeUnitReport(typeof report === 'string' ? fixture(report) : report, { newestSource: 0, ...more });
-  return { verdict, text: problems.join('\n') };
+  const { verdict, problems, elsewhere } = judgeUnitReport(typeof report === 'string' ? fixture(report) : report,
+    { newestSource: 0, exitCode: 0, ...more });
+  return { verdict, text: problems.join('\n'), elsewhere };
 };
 /** Asserts the verdict of the recorded report of both tools, and what is said about it. */
 function assertJudged(name, verdict, pattern) {
@@ -33,7 +34,10 @@ function assertJudged(name, verdict, pattern) {
 // ---- judgeUnitReport
 
 test('tests that all ran and passed are a pass', () => {
-  for (const tool of TOOLS) assert.deepEqual(judgeUnitReport(fixture(`${tool}-passed`), { newestSource: 0 }), { verdict: 'pass', problems: [], tests: { passed: 3 } });
+  for (const tool of TOOLS) {
+    assert.deepEqual(judgeUnitReport(fixture(`${tool}-passed`), { newestSource: 0, exitCode: 0 }),
+      { verdict: 'pass', problems: [], elsewhere: [], tests: { passed: 3 } });
+  }
 });
 
 test('a failed test is a fail and is named with its file', () => {
@@ -107,6 +111,66 @@ test('a report from before the last change, or from the future, is blocked', () 
   }
   const failed = fixture('vitest-failed');
   assert.equal(judge(failed, { newestSource: failed.startTime + 1 }).verdict, 'blocked');
+});
+
+test('a report that joins several runs is as old as the oldest of them', () => {
+  const report = fixture('vitest-merged');
+  const starts = report.testResults.map(({ startTime }) => startTime);
+  const [oldest, newest] = [Math.min(...starts), Math.max(...starts)];
+  assert.ok(newest < report.startTime, 'the merge came after the runs');
+  assert.equal(judge(report, { newestSource: oldest }).verdict, 'pass');
+  for (const newestSource of [oldest + 1, newest + 1, report.startTime]) {
+    const { verdict, text } = judge(report, { newestSource });
+    assert.equal(verdict, 'blocked');
+    assert.ok(text.includes(`from ${new Date(oldest).toISOString()}, before the last change`), text);
+  }
+});
+
+test('an exit code other than 0 is never a pass, also when the report hides the error', () => {
+  for (const name of ['vitest-unhandled', 'jest-late-error']) {
+    assert.equal(fixture(name).success, true);
+    const { verdict, text } = judge(name, { exitCode: 1 });
+    assert.equal(verdict, 'fail');
+    assert.match(text, /exit code 1[^]*beside the tests/);
+  }
+  assert.equal(judge('jest-passed', { exitCode: -1073741819 }).verdict, 'fail');
+  assert.equal(judge('vitest-new-snapshot', { exitCode: 1 }).verdict, 'blocked');
+  assert.doesNotMatch(judge('jest-failed', { exitCode: 1 }).text, /exit code/);
+});
+
+test('without the exit code a good report is blocked, and a bad one stays a fail', () => {
+  for (const tool of TOOLS) {
+    const { verdict, text } = judge(`${tool}-passed`, { exitCode: undefined });
+    assert.equal(verdict, 'blocked');
+    assert.match(text, /--exit-code=<n>/);
+    assert.equal(judge(`${tool}-failed`, { exitCode: undefined }).verdict, 'fail');
+  }
+});
+
+test('a skipped or planned test of another feature is named but does not count, a failed one does', () => {
+  const isOurs = ({ name }) => name.endsWith('passed.test.js');
+  for (const tool of TOOLS) {
+    const { verdict, text, elsewhere } = judge(`${tool}-skipped-beside`, { isOurs });
+    assert.equal(verdict, 'pass', text);
+    assert.equal(elsewhere.length, 1);
+    assert.match(elsewhere[0], /skipped\.test\.js$/);
+    assert.equal(judge(`${tool}-skipped-beside`).verdict, 'fail');
+    assert.equal(judge(`${tool}-todo`, { isOurs }).verdict, 'pass');
+    assert.equal(judge(`${tool}-failed`, { isOurs }).verdict, 'fail');
+    assert.equal(judge(`${tool}-flaky`, { isOurs }).verdict, 'fail');
+    const nothing = fixture(`${tool}-skipped`);
+    nothing.testResults[0].assertionResults = nothing.testResults[0].assertionResults.filter(({ status }) => status !== 'passed');
+    assert.equal(judge(nothing, { isOurs }).verdict, 'blocked');
+  }
+  assert.equal(judge('jest-expected-failure', { isOurs }).verdict, 'pass');
+});
+
+test('a test file without any test is a fail', () => {
+  assert.equal(fixture('vitest-emptied').success, true);
+  assertJudged('emptied', 'fail', /emptied\.test\.js (?:holds no test|failed outside its tests: "[^"]*must contain at least one test)/);
+  const only = fixture('vitest-emptied');
+  only.testResults = only.testResults.filter(({ name }) => name.endsWith('emptied.test.js'));
+  assert.equal(judge(only).verdict, 'blocked');
 });
 
 test('a run that left out a test file of the feature is blocked', () => {
@@ -211,9 +275,12 @@ function records({ root }) {
   return found.map(({ data }) => data);
 }
 
-/** Copies the recorded report into the project, as if its tests had run there, and runs the command on it. */
+/** Reports that call a run a success although it ended with exit code 1. */
+const HIDDEN_ERRORS = ['vitest-unhandled', 'jest-late-error'];
+/** Copies the recorded report into the project, as if its tests had run there, and runs the command on it with the exit code of that run. */
 async function check(feature, name, ...more) {
   const report = fixture(name);
+  const exitCode = !report.success || HIDDEN_ERRORS.includes(name) ? 1 : 0;
   for (const file of report.testResults) {
     const rel = `tests/${path.win32.basename(file.name)}`;
     file.name = path.join(feature.root, rel);
@@ -221,7 +288,7 @@ async function check(feature, name, ...more) {
   }
   feature.write(REPORT, report);
   return ux(feature.root, 'evidence', 'checkout', 'engineering-tests', '--tool', name.split('-')[0], '--report', REPORT,
-    '--by', 'developer', ...more);
+    '--by', 'developer', `--exit-code=${exitCode}`, ...more);
 }
 
 describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
@@ -237,32 +304,109 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
       assert.equal(record.verdict, 'pass');
       assert.equal(record.tool, tool);
       assert.deepEqual(record.report, { path: REPORT, sha256: hashFile(path.join(feature.root, REPORT)) });
-      assert.deepEqual(record.details, { computed: 'pass', tests: { passed: 3 } });
+      assert.deepEqual(record.details, { computed: 'pass', tests: { passed: 3 }, exitCode: 0 });
       const { missing } = deriveFeature(feature.root, 'checkout').checkpoints.verified;
       assert.equal(missing.some((text) => text.includes('engineering-tests')), false);
     }
   });
 
   it('a pass comes with what the report cannot show', async (t) => {
-    // The recorded run ended with exit code 1 because of an error beside its test. The report does not say so.
-    const { exit, out } = await check(setup(t), 'vitest-unhandled');
+    const { exit, out } = await check(setup(t), 'vitest-passed');
     assert.equal(exit, 0, out);
-    assert.match(out, /checkout: pass\n[^]*exit code other than 0[^\n]*--verdict fail/);
+    assert.match(out, /checkout: pass\n[^]*the type check, the build or a browser test fails[^\n]*--verdict fail/);
+  });
+
+  it('a pass says when no test of the feature was in the run', async (t) => {
+    const [without, tagged, beside] = [setup(t), setup(t), setup(t)];
+    writeTest(tagged, 'tests/passed.test.js', "test('pays @AC-pay-aaaa', () => {});");
+    assert.match((await check(without, 'vitest-passed')).out, /checkout: pass\n[^]*No test of this feature is in the report/);
+    assert.doesNotMatch((await check(tagged, 'vitest-passed')).out, /No test of this feature/);
+    assert.doesNotMatch((await check(beside, 'vitest-passed', '--source', 'tests/**')).out, /No test of this feature/);
+  });
+
+  it('takes the exit code from the caller, because no report holds it', async (t) => {
+    for (const name of HIDDEN_ERRORS) {
+      const { exit, out } = await check(setup(t), name);
+      assert.equal(exit, 0, out);
+      assert.match(out, /checkout: fail\n[^]*exit code 1/);
+    }
+    const feature = setup(t);
+    feature.write(REPORT, fixture('vitest-passed'));
+    const run = (...more) => ux(feature.root, 'evidence', 'checkout', 'engineering-tests', '--report', REPORT, '--by', 'developer', ...more);
+    const { out } = await run('--tool', 'vitest');
+    assert.match(out, /checkout: blocked\n/);
+    for (const typed of ['', ' ', 'True', '1.5', '0x0', '1e0', 'x0', '$LASTEXITCODE']) {
+      const { exit, out: said } = await run('--tool', 'vitest', `--exit-code=${typed}`);
+      assert.equal(exit, 2, said);
+      assert.match(said, /--exit-code[^]*whole number[^]*\$\? in Bash[^]*\$LASTEXITCODE in PowerShell/);
+    }
+    assert.equal((await run('--tool', 'vitest', '--exit-code')).exit, 2);
+    assert.match((await run('--verdict', 'pass', '--exit-code=0')).out, /--exit-code belongs to --tool vitest and --tool jest/);
+    feature.write(REPORT, fixture('vitest-failed'));
+    const wrong = await run('--tool', 'vitest', '--exit-code=0');
+    assert.equal(wrong.exit, 1, wrong.out);
+    assert.match(wrong.out, /No evidence was recorded: [^]*exit code 0[^]*without a pipe/);
+    assert.equal(records(feature).length, 1);
+  });
+
+  it('a good report without the exit code is blocked and says what to do', async (t) => {
+    const feature = setup(t);
+    const report = fixture('jest-passed');
+    report.testResults[0].name = path.join(feature.root, 'tests/passed.test.js');
+    writeTest(feature, 'tests/passed.test.js');
+    feature.write(REPORT, report);
+    const run = (...more) => ux(feature.root, 'evidence', 'checkout', 'engineering-tests', '--tool', 'jest', '--report', REPORT,
+      '--by', 'developer', ...more);
+    const { exit, out } = await run();
+    assert.equal(exit, 0, out);
+    assert.match(out, /checkout: blocked\n  - The exit code of the run is missing[^]*--exit-code=<n>/);
+    assert.match((await run('--exit-code=0')).out, /checkout: pass/);
+  });
+
+  it('a test that did not run counts only in a file of the feature', async (t) => {
+    const signs = {
+      tag: ['tests/skipped.test.js', "test.skip('pays @AC-pay-aaaa', () => {});", []],
+      source: ['tests/skipped.test.js', undefined, ['--source', 'tests/**']],
+    };
+    for (const tool of TOOLS) {
+      const other = await check(setup(t), `${tool}-skipped-beside`);
+      assert.match(other.out, /checkout: pass\n[^]*do not belong to this feature: tests\/skipped\.test\.js/);
+      for (const [file, text, more] of Object.values(signs)) {
+        const feature = setup(t);
+        writeTest(feature, file, text);
+        assert.match((await check(feature, `${tool}-skipped-beside`, ...more)).out, /checkout: fail\n[^]*did not run/);
+      }
+    }
+    // The tag can also be put together in the code: the report has the finished title.
+    const report = fixture('vitest-skipped-beside');
+    const feature = setup(t);
+    for (const file of report.testResults) {
+      const rel = `tests/${path.win32.basename(file.name)}`;
+      writeTest(feature, rel);
+      file.name = path.join(feature.root, rel);
+      if (rel.includes('skipped')) file.assertionResults[1].fullName = 'pays @AC-pay-aaaa';
+    }
+    feature.write(REPORT, report);
+    const { out } = await ux(feature.root, 'evidence', 'checkout', 'engineering-tests', '--tool', 'vitest', '--report', REPORT,
+      '--exit-code=0', '--by', 'developer');
+    assert.match(out, /checkout: fail\n/);
   });
 
   it('records a fail or blocked with what to run next', async (t) => {
     const commands = {
-      vitest: /Next: .*npx --no-install vitest run --reporter=json --outputFile="reports\/unit\.json"/,
-      jest: /Next: .*npx --no-install jest --ci --json --outputFile="reports\/unit\.json"/,
+      vitest: /: .*npx --no-install vitest run --reporter=json --outputFile="reports\/unit\.json"/,
+      jest: /: .*npx --no-install jest --ci --json --outputFile="reports\/unit\.json"/,
     };
     for (const tool of TOOLS) {
-      for (const [name, verdict] of [['failed', 'fail'], ['skipped', 'fail'], ['no-tests', 'blocked']]) {
+      for (const [name, verdict] of [['failed', 'fail'], ['flaky', 'fail'], ['no-tests', 'blocked']]) {
         const feature = setup(t);
         const { exit, out } = await check(feature, `${tool}-${name}`);
         assert.equal(exit, 0, out);
         assert.match(out, new RegExp(`Recorded engineering-tests for checkout: ${verdict}\\n`));
         assert.match(out, commands[tool]);
-        assert.match(out, new RegExp(`evidence checkout engineering-tests --tool ${tool} --report "reports/unit\\.json" --by <role>`));
+        assert.match(out, /Bash: rm -f "reports\/unit\.json"; npx .* > "reports\/unit\.txt" 2>&1; echo "exit code \$\?"/);
+        assert.match(out, /PowerShell: Remove-Item -LiteralPath "reports\/unit\.json" -ErrorAction Ignore; npx .* 2>&1; "exit code \$LASTEXITCODE"/);
+        assert.match(out, new RegExp(`evidence checkout engineering-tests --tool ${tool} --report "reports/unit\\.json" --exit-code=<n> --by <role>`));
         const [record] = records(feature);
         assert.equal(record.verdict, verdict);
         // Messages of a report can hold personal paths, and records are committed.
@@ -273,7 +417,7 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
 
   it('a verdict that is better than the computed one is refused, a worse one is recorded', async (t) => {
     const feature = setup(t);
-    for (const [name, given] of [['vitest-failed', 'pass'], ['jest-skipped', 'pass'], ['jest-failed', 'blocked'], ['vitest-no-tests', 'pass']]) {
+    for (const [name, given] of [['vitest-failed', 'pass'], ['jest-flaky', 'pass'], ['jest-failed', 'blocked'], ['vitest-no-tests', 'pass']]) {
       const { exit, out } = await check(feature, name, '--verdict', given);
       assert.equal(exit, 1, out);
       assert.match(out, new RegExp(`No evidence was recorded: .*"${given}"[^]*Give --verdict ${name.endsWith('no-tests') ? 'blocked' : 'fail'} to `));
@@ -308,6 +452,15 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
       // The tests in a browser are run by Playwright.
       ['e2e/pay.spec.ts', "import { test } from '@playwright/test';\ntest('pays', { tag: '@AC-pay-aaaa' }, async () => {});", false],
       ['e2e/pay.spec.ts', "import { test } from './support.ts';\ntest('pays @AC-pay-aaaa', async ({ page, server }) => {});", false],
+      // A component test takes such names too, from a made-up server or from its own code.
+      ['tests/pay.spec.tsx', "import { http } from 'msw';\nhttp.get('/pay', ({ request }) => answer(request)); // @AC-pay-aaaa", true],
+      ['tests/pay.spec.tsx', "test('pays @AC-pay-aaaa', () => { use(({ context }) => context); });", true],
+      ['tests/pay.spec.tsx', "import { test } from 'vitest';\nconst Pay = ({ page }) => page; // @AC-pay-aaaa", true],
+      ['tests/pay.spec.tsx', "import { test } from '@jest/globals';\nconst Pay = ({ page }) => page; // @AC-pay-aaaa", true],
+      ['tests/pay.spec.tsx', "const { render } = require('@testing-library/react');\nconst Pay = ({ page }) => page; // @AC-pay-aaaa", true],
+      ['tests/pay.spec.tsx', "const Pay = ({ page }) => page;\ntest('pays @AC-pay-aaaa', () => { show(Pay); });", true],
+      ['tests/pay.spec.tsx', "// Not with cypress\ntest('pays @AC-pay-aaaa', () => {});", true],
+      ['e2e/pay.cy.spec.ts', "import '@testing-library/cypress/add-commands';\nit('pays @AC-pay-aaaa', () => { cy.visit('/'); });", false],
       ['.claude/worktrees/other/pay.test.js', '// @AC-pay-aaaa', false],
       ['node_modules/x/PayForm.test.js', '// @AC-pay-aaaa', false],
     ];
@@ -330,12 +483,23 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
   it('a test that is marked as expected to fail is found in its file', async (t) => {
     for (const [name, text] of [['vitest-expected-failure', 'test.fails('], ['jest-29-expected-failure', 'it.concurrent.failing(']]) {
       const feature = setup(t);
-      writeTest(feature, 'tests/expected-failure.test.js', `${text}'adds the prices', () => {});`);
+      writeTest(feature, 'tests/expected-failure.test.js', `${text}'adds the prices @AC-pay-aaaa', () => {});`);
       assert.match((await check(feature, name)).out, /checkout: fail[^]*tests\/expected-failure\.test\.js .*expected to fail/);
     }
-    const plain = setup(t);
-    writeTest(plain, 'tests/passed.test.js', "test('says when it fails', () => { expect(answer.fails).toBe(true); });");
-    assert.match((await check(plain, 'vitest-passed')).out, /checkout: pass/);
+    const options = setup(t);
+    writeTest(options, 'tests/fails-option.test.js', "test('adds the prices @AC-pay-aaaa', { timeout: 100, fails: true }, () => {});");
+    assert.match((await check(options, 'vitest-fails-option')).out, /checkout: fail[^]*tests\/fails-option\.test\.js .*expected to fail/);
+    for (const text of ["test('says when it fails @AC-pay-aaaa', () => { expect(answer.fails).toBe(true); });",
+      "// test.fails( would hide this\n/* it.failing('x') */ test('pays @AC-pay-aaaa', () => { get('http://x'); });",
+      "test.each([{ fails: false }, { fails: true }, ['x', { fails: true }, 3]])('pays @AC-pay-aaaa', () => {});",
+      "test('shows it @AC-pay-aaaa', () => { expect(send({ fails: true })).toEqual({ fails: true }); });"]) {
+      const plain = setup(t);
+      writeTest(plain, 'tests/passed.test.js', text);
+      assert.match((await check(plain, 'vitest-passed')).out, /checkout: pass/, text);
+    }
+    const other = setup(t);
+    writeTest(other, 'tests/passed.test.js', "test.fails('a bug of another feature', () => {});");
+    assert.match((await check(other, 'vitest-passed')).out, /checkout: pass\n[^]*do not belong to this feature: tests\/passed\.test\.js/);
   });
 
   it('a report of another project, or of files that are gone, is blocked', async (t) => {

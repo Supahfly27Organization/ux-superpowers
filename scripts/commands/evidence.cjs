@@ -88,12 +88,26 @@ function assertTool(tool, check) {
   if (check !== TOOL_CHECKS[tool]) throw misuse(`--tool ${tool} gives the verdict of ${TOOL_CHECKS[tool]}, not of ${check}`);
 }
 
+/**
+ * The exit code of a test run as a number, or undefined without the option. An empty variable of the shell, or the
+ * True of PowerShell, must not count as 0.
+ */
+function readExitCode(typed, tool) {
+  if (typed === undefined) return undefined;
+  if (TOOL_CHECKS[tool] !== SELF_CHECK) throw misuse('--exit-code belongs to --tool vitest and --tool jest');
+  if (!/^-?\d{1,10}$/.test(typed)) {
+    throw misuse(`--exit-code is "${typed}" and not a whole number. Take it directly after the run, in the same call: $? in Bash, `
+      + '$LASTEXITCODE in PowerShell');
+  }
+  return Number(typed);
+}
+
 /** Judges the report of a tool: the verdict, what the record keeps, and the lines for the user. */
-function judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report }) {
+function judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report, exitCode }) {
   const isUnit = TOOL_CHECKS[tool] === SELF_CHECK;
   const covered = { criteria: criteriaOf(nodes), sources: Object.keys(sources), given };
   const { verdict, computed, problems, notes = [], sha256, details } =
-    isUnit ? judgeUnitReportFile(root, report, { tool, ...covered }) : judgeReportFile(root, report, covered);
+    isUnit ? judgeUnitReportFile(root, report, { tool, exitCode, ...covered }) : judgeReportFile(root, report, covered);
   const lines = [...bullets(problems), ...notes];
   if (verdict !== computed) lines.unshift(`The report alone gives ${computed}. The worse verdict of --verdict counts`);
   return {
@@ -143,7 +157,7 @@ function describeRounds(root, record) {
   return [`This is failed review ${count} of ${record.check} in a row. Ask the person before another round. The rule: ${REVIEW_ROUNDS}`];
 }
 
-function recordEvidence({ root, args: [slug, check], options: { verdict: given, source = [], report, tool, by } }) {
+function recordEvidence({ root, args: [slug, check], options: { verdict: given, source = [], report, tool, by, 'exit-code': typedExitCode } }) {
   assertOneOf('The check', check, Object.keys(EVIDENCE_COVERS));
   if (tool !== undefined) {
     assertTool(tool, check);
@@ -152,6 +166,7 @@ function recordEvidence({ root, args: [slug, check], options: { verdict: given, 
         + 'of both counts');
     }
   }
+  const exitCode = readExitCode(typedExitCode, tool);
   if (tool === undefined || given !== undefined) assertOneOf('--verdict', given, evidenceSchema.properties.verdict.enum);
   const [role, id = ''] = by.trim().split(/:(.*)/s).map((part) => part.trim());
   if (isBlank(role)) throw misuse('--by has no role. Use --by <role>:<agent-id>');
@@ -170,7 +185,7 @@ function recordEvidence({ root, args: [slug, check], options: { verdict: given, 
     throw refusal(`No evidence was recorded: ${slug} has nothing that ${check} covers. `
       + 'Name the checked files with --source <glob>');
   }
-  const judged = tool && judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report: toGlob(root, report) });
+  const judged = tool && judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, exitCode, report: toGlob(root, report) });
   const verdict = judged?.verdict ?? given;
   const record = {
     schema: 'ux/evidence@1', check, feature: slug, verdict, covers, sources, producer: { type: 'agent', id, role }, at: now(),

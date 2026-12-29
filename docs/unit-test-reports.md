@@ -1,8 +1,8 @@
 # Verdicts from Vitest and Jest
 
-`ux evidence` can compute the verdict of `engineering-tests` from the JSON report of Vitest or Jest, so that a pass does not depend only
-on what an agent says about the run. The tools belong to your project: the plugin never installs or starts them. With another
-test tool, leave out `--tool` and give `--verdict`.
+`ux evidence` can compute the verdict of `engineering-tests` from the JSON report of Vitest or Jest and the exit code of the run, so
+that a pass does not depend only on what an agent says about it. The tools belong to your project: the plugin never installs or starts
+them. With another test tool, leave out `--tool` and give `--verdict`.
 
 ## Tag the tests
 
@@ -19,31 +19,58 @@ The tag says what a test is for. It does not prove the criterion: that takes a [
 
 ## Run them and record the result
 
+Each line deletes the old report, runs the tests and prints the exit code. For Jest, the command in the middle is
+`npx --no-install jest --ci --json --outputFile=unit-report.json`.
+
 ```bash
-npx --no-install vitest run --reporter=json --outputFile=unit-report.json
-npx --no-install jest --ci --json --outputFile=unit-report.json
-node <plugin>/scripts/ux.cjs evidence <feature> engineering-tests --tool <vitest|jest> --report unit-report.json --by <role>
+rm -f unit-report.json; npx --no-install vitest run --reporter=json --outputFile=unit-report.json > unit-report.txt 2>&1; echo "exit code $?"
 ```
 
-Run all tests at once: name no file, no test and no shard. The author of the code may record this check.
+```powershell
+Remove-Item unit-report.json -ErrorAction Ignore; npx --no-install vitest run --reporter=json --outputFile=unit-report.json > unit-report.txt 2>&1; "exit code $LASTEXITCODE"
+```
 
-The record keeps the path and hash of the report and how many tests passed, failed and did not run.
+Then record the result, with the number that was printed:
+
+```bash
+node <plugin>/scripts/ux.cjs evidence <feature> engineering-tests --tool <vitest|jest> --report unit-report.json --exit-code=<n> --by <role>
+```
+
+- **Delete the old report first.** A run that breaks off writes none, and the old one would be judged.
+- **Send the output to a file, not through a pipe.** After `| tail` or `| Select-Object -First 1` it is another number,
+  mostly 0, whatever the tests did.
+- **Read the number in the same call.** In the next one it is lost. In PowerShell `$?` is only True or False: use `$LASTEXITCODE`.
+- **Write `--exit-code=` with the equals sign,** so that an empty variable is noticed.
+
+Run all tests at once: name no file, no test and no shard, also when only some of them belong to the feature. The author of the code may record this check.
+
+The record keeps the path and hash of the report, the exit code, and how many tests passed, failed and did not run.
 
 ## How the verdict is computed
 
-It comes from the single tests. The totals and the exit code are not used: both tools call a run with skipped tests a success.
+It comes from the single tests and the exit code. The totals are not used: both tools call a run with skipped tests a success.
 
 | Verdict | When |
 |---|---|
-| `pass` | Every test in the report ran and passed the first time |
-| `fail` | A test failed, was skipped, is only planned (`todo`), passed only when repeated or is expected to fail (`test.fails`, `test.failing`). Or a test file could not be loaded, or failed outside its tests |
-| `blocked` | The run does not count, see below, or no test ran |
+| `pass` | Every test in the report ran and passed the first time, apart from the exception below, and the exit code is 0 |
+| `fail` | A test failed, or passed only when repeated. A test of the feature was skipped, is only planned (`todo`) or is expected to fail (`test.fails`, `test.failing`, `{ fails: true }`). A test file could not be loaded, failed outside its tests or holds no test. Or the exit code is not 0 |
+| `blocked` | The run does not count, see below, no test ran, or the exit code is missing |
+
+A test file belongs to the feature when one of these is true:
+
+- The evidence covers it: a `PCMP` node or `--source` names it.
+- It has the name of a covered file, beside it or in `__tests__`: `Form.test.tsx` for `Form.tsx`.
+- It has the tag of a criterion.
+
+**The exception:** a test that was skipped, is planned or is expected to fail in any other file does not change the verdict. The result
+names the file. A failed test counts wherever it is.
 
 A run does not count, whatever its tests say, when one of these is true:
 
-- It started before the last change of a covered file or of a test file in the report, or it lies in the future.
-- A test file of the feature is not in the report: one that the evidence covers, one with the name of a covered file beside it or in
-  `__tests__` (`Form.test.tsx` for `Form.tsx`), or one with the tag of a criterion. Tests for a browser do not count here.
+- It started before the last change of a covered file or of a test file in the report, or it lies in the future. A report that joins
+  several runs is as old as the oldest of them.
+- A test file of the feature is not in the report. Tests for a browser are left out here: files that name Playwright or Cypress, or have
+  a test whose function takes `{ page }` or `{ browser }`, and import neither Vitest, `@jest/globals` nor Testing Library.
 - Snapshots were new or replaced. They were compared with nothing. Read them and run again.
 - The report names no test file of this project, or one that is gone.
 - Vitest is older than 2.1. Its report does not say anything about snapshots.
@@ -54,14 +81,22 @@ These rules apply to every report:
 - `--verdict` is optional. One that is better than the computed verdict is refused. A worse one is recorded.
 - One report has to hold all tests of the feature. If they are in several packages, run them together from the root, or record the
   check without `--tool`.
-- An unknown tool, a missing report, a report of the other tool and one above 64 MB are refused, and nothing is recorded.
+- An unknown tool, a missing report, a report of the other tool and one above 64 MB are refused, and nothing is recorded. So are an exit
+  code that is empty or not a whole number, and a 0 when the report says that the run failed.
 
 ## What the report does not show
 
-- **Errors beside the tests.** Vitest prints an unhandled error and ends with exit code 1, but its report says that all is well. So look
-  at the exit code. If it is not 0 while the report shows a pass, record `--verdict fail`.
-- **The type check and the build.** They belong to `engineering-tests` too. If one fails, record `--verdict fail`.
-- **Files that were left out and have neither the name nor the tag** that would show that they belong to the feature.
+- **Errors beside the tests.** A promise that nobody waited for, or a timer that throws after its test has ended: the run ends with exit
+  code 1, but the report of either tool can say that all is well. That is what `--exit-code` is for.
+- **Errors that the exit code does not show either.** The option `dangerouslyIgnoreUnhandledErrors` of Vitest hides them. Vitest also
+  ends with 0 when a timer throws after the last test of its file has ended.
+- **Whether the number is true.** It is the word of whoever types it. Only a 0 for a run that failed in its report is noticed.
+- **The type check, the build and the browser tests.** If one of them fails, record `--verdict fail`.
+- **Some tests that are expected to fail.** Jest 30 reports them. For Vitest and Jest 29, `ux` looks for `test.fails`, `test.failing` and
+  `{ fails: true }` in the test files. It does not see another name for them (`const { fails } = test`), or options
+  or a function of the test that come from a variable.
+- **Tests that never came to the tool:** in a comment, behind an `if`, or excluded in its configuration.
+- **Files that were left out and do not show that they belong to the feature,** also when their tag is put together from parts.
 - **Whether a test checks anything.** An empty test passes. A reviewer has to read it.
 
 Whoever can write the report can also change it. The computed verdict prevents mistakes and hasty claims; it is not proof against a

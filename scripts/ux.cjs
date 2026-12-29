@@ -71,10 +71,10 @@ const COMMANDS = {
     usage: 'evidence <feature> <check> --verdict <verdict> [--source <glob>...] [--report <path>] --by <role>[:<agent-id>]\n'
       + '      evidence <feature> ux-verification --tool playwright --report <path> --verdict <verdict> [--source <glob>...]\n'
       + '        --by <role>:<agent-id>\n'
-      + '      evidence <feature> engineering-tests --tool <vitest|jest> --report <path> [--verdict <verdict>] [--source <glob>...]\n'
-      + '        --by <role>[:<agent-id>]',
+      + '      evidence <feature> engineering-tests --tool <vitest|jest> --report <path> --exit-code=<n>\n'
+      + '        [--verdict <verdict>] [--source <glob>...] --by <role>[:<agent-id>]',
     about: 'Records the result of a check. With --tool, the worse of --verdict and what the report shows counts', args: [2, 2],
-    options: { verdict: 'text', source: 'list', report: 'text', tool: 'text', by: 'text' },
+    options: { verdict: 'text', source: 'list', report: 'text', tool: 'text', by: 'text', 'exit-code': 'text' },
     required: ({ tool }) => (tool === undefined ? ['verdict', 'by'] : ['report', 'by']), run: recordEvidence,
   },
   finding: {

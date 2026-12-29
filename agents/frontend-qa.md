@@ -44,8 +44,9 @@ tests or an approved document. If a test cannot be written without such a change
 Only your final report reaches the main session: your last message or, if you have the tool `SubagentHandback`, its `message`.
 
 1. Each criterion with its tests, their result and the break that they noticed.
-2. What you ran: command, result and exit code, and the path of the report.
+2. What you ran: command, result, the exit code as the run printed it, and the path of the report.
 3. One row for each finding: severity, node, evidence, recommendation. `critical` when people cannot finish or lose something, `major`
    for an unmet criterion or a weakened test, `minor` for the rest.
 4. Questions for the person, and what no test covers.
-5. For the main session: the `ux finding` and `ux evidence` commands of the skill, filled in.
+5. For the main session: the `ux finding` and `ux evidence` commands of the skill, filled in, with `--exit-code=<n>`. If you do not have
+   the number, run the tests again. Never write 0 because the tests look good.

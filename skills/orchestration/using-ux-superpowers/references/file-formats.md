@@ -607,8 +607,8 @@ ux evidence reorder frontend-review --verdict pass --by frontend-reviewer:<agent
 ux evidence reorder ux-verification --tool playwright --report playwright-report.json --verdict pass --by ux-qa:<agent-id>
 ```
 
-With Vitest or Jest, `--tool vitest --report <path>` in place of the verdict of `engineering-tests` computes it from the
-[JSON report](../../../../docs/unit-test-reports.md).
+With Vitest or Jest, `--tool vitest --report <path> --exit-code=<n>` in place of the verdict of `engineering-tests` computes it from the
+[JSON report](../../../../docs/unit-test-reports.md) and the exit code of the run.
 
 For `ux-verification`, give the Playwright report whose path `ux-qa` returns and, with `--verdict`, always the verdict of `ux-qa`: it
 also sees what no test covers, and the worse of both counts. The report needs a passed test with the tag `@<AC ID>` for each
