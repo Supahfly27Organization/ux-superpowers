@@ -5,10 +5,59 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+/** Folders of this process that nobody has removed yet. */
+const leftover = new Set();
+/** Another program, such as a virus scanner, can hold a new file for a moment on Windows. */
+const removeFolder = (folder) => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
+const HOUR = 3_600_000;
+
+function isRunning(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code !== 'ESRCH';
+  }
+}
+
+/**
+ * Removes the folders of test processes that were killed: then no cleanup of theirs runs, also not the one
+ * at the exit. The name holds the process ID. The hour keeps a folder safe when that ID says nothing, as
+ * between two containers with one folder for temporary files.
+ */
+function removeAbandoned() {
+  for (const name of fs.readdirSync(os.tmpdir())) {
+    const pid = Number(/^ux test (\d+) /.exec(name)?.[1]);
+    const folder = path.join(os.tmpdir(), name);
+    try {
+      if (pid && !isRunning(pid) && Date.now() - fs.statSync(folder).mtimeMs > HOUR) removeFolder(folder);
+    } catch { /* Another test process removes it at the same time, or it stays until the next run. */ }
+  }
+}
+
+function makeFolder() {
+  if (!process.listeners('exit').includes(removeLeftover)) {
+    process.on('exit', removeLeftover);
+    removeAbandoned();
+  }
+  // The native real path resolves the macOS /tmp symlink and Windows short names.
+  const folder = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), `ux test ${process.pid} `)));
+  leftover.add(folder);
+  return folder;
+}
+
+/** For a test that ended before it could register its cleanup. */
+function removeLeftover() {
+  for (const folder of leftover) {
+    try {
+      removeFolder(folder);
+    } catch { /* The next run removes it. */ }
+  }
+}
+
 /** A temporary project on disk. Strings are written as they are, objects as JSON. */
 function makeProject(files = {}) {
-  // The native real path resolves the macOS /tmp symlink and Windows short names.
-  const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'ux test ')));
+  const root = makeFolder();
 
   const write = (rel, content) => {
     const file = path.join(root, rel);
@@ -17,7 +66,10 @@ function makeProject(files = {}) {
     fs.writeFileSync(file, isRaw ? content : JSON.stringify(content, null, 2) + '\n');
   };
   const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
-  const cleanup = () => fs.rmSync(root, { recursive: true, force: true });
+  const cleanup = () => {
+    removeFolder(root);
+    leftover.delete(root);
+  };
 
   for (const [rel, content] of Object.entries(files)) write(rel, content);
   return { root, write, read, cleanup };
