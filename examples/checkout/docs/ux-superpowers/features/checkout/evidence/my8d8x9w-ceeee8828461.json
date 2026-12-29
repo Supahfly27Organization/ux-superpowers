@@ -1,0 +1,25 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "frontend-review",
+  "feature": "checkout",
+  "verdict": "pass",
+  "covers": {
+    "PCMP-payform-s5ao": "1cc47ff8df1d34460c94bef8edd9de45d34ad8d503e37aa33c1ee3bae29ffd80",
+    "PCMP-receipt-v2cx": "5c4dac0799b341aaa05d178f63a0a10153e7d05a81a00a93735a32363b4747b0"
+  },
+  "sources": {
+    "src/checkout/pay-form.js": "bdf92a1398bab4bbe0afd060263e76b3841d507eefdadaa031d8dd6c1f2d9f4f",
+    "src/checkout/tickets.js": "0ff2ad9ebde334a917ee38510b852f92b03da8fda7d50cb5b733bff9e41b8b47",
+    "src/checkout/receipt.js": "1dda8b6a43129a754c5a0481d5499874de570665504657fe2a8169b2cc4f2ee9"
+  },
+  "producer": {
+    "type": "agent",
+    "id": "example-reviewer",
+    "role": "reviewer"
+  },
+  "at": "2026-12-29T07:09:50.324Z",
+  "details": {
+    "independence": "unverified",
+    "reason": "the event log has no agent example-reviewer"
+  }
+}

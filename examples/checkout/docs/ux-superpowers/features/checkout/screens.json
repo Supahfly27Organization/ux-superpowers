@@ -10,12 +10,12 @@
         "CMP-button-h3nd"
       ],
       "states": {
-        "default": "The amount, the card number and the button \"Pay 24.00 EUR\"",
+        "default": "The amount, the card number, the button \"Pay 24.00 EUR\", and the tickets with date, place and price",
         "loading": "The button says \"Paying\" and cannot be pressed twice",
         "empty": {
           "notApplicable": "A buyer gets here only with tickets, so there is always an amount"
         },
-        "error": "Says that nothing was charged and why, and keeps the card number. No answer: says that nobody knows yet whether the card was charged, and has the button \"Check the payment\" in place of the one that pays",
+        "error": "A missing card number is named at its field. A refused card: says that nothing was charged and why, and keeps the card number. No answer: says that nobody knows yet whether the card was charged, and has the button \"Check the payment\" in place of the card number and the button that pays",
         "success": "Goes on to the receipt",
         "disabled": {
           "notApplicable": "The button always works. A missing card number is named after pressing it"
@@ -23,25 +23,25 @@
         "permission-denied": {
           "notApplicable": "Anyone can buy a ticket without an account"
         },
-        "offline": "Says that there is no connection and that nothing was charged",
+        "offline": "No connection when the button is pressed: says so, and that nothing was charged. If it is lost after that, the same as no answer",
         "partial-data": {
-          "notApplicable": "The screen shows only the amount, which is there or not"
+          "notApplicable": "The amount and the tickets come together"
         },
         "destructive-action": {
           "notApplicable": "Nothing is deleted here"
         }
       },
       "behavior": {
-        "focus": "Card refused, or no connection: on the message above the card number. No answer: on that message, because the button that pays is gone. After the check: on the message with the result, or on the heading of the receipt",
+        "focus": "A missing card number: on its field. Card refused, or no connection: on the message above the card number. No answer: on that message, because the button that pays is gone. After the check: on the message with the result, or on the heading of the receipt",
         "keyboard": {
           "notApplicable": "One field and one button in a form, which the browser handles"
         },
-        "feedback": "The button says \"Paying\" at once and takes no second press. A message stays until the next try, and a screen reader reads it out",
+        "feedback": "The button says \"Paying\" at once and takes no second press. \"Check the payment\" says \"Checking\" in the same way. A message stays until the next try, and a screen reader reads it out",
         "undo": "A payment cannot be taken back here. The button names the amount, so pressing it is the confirmation, and no second question follows",
         "responsive": {
-          "narrow": "Most buyers. Amount, card number and button, all on the first screen. Below them, date and place of the tickets wait behind a press on \"2 tickets\"",
-          "medium": "The tickets with date and place stand open below the form, because there is room for both on the first screen. The form is as wide as a card number needs",
-          "wide": "The form on the left, the tickets open on the right, so that a buyer can compare date, place and price before paying"
+          "narrow": "Most buyers. Amount, card number and button, and below them the tickets, all on the first screen. The form comes first, because the keyboard of a phone covers the lower part",
+          "medium": "The form on the left, the same list of tickets on the right. Both stay in sight while the card number is typed",
+          "wide": "The tickets get the larger part: each in one line, with day, place and price in columns, so that a buyer can compare several tickets before paying. The form stays as narrow as a card number needs"
         }
       }
     },
@@ -53,15 +53,15 @@
         "US-receipt-d7lu"
       ],
       "states": {
-        "default": "The word \"Paid\", the amount and the number of tickets",
-        "loading": "Says that the receipt is on its way",
+        "default": "The word \"Paid\", the amount, the number of tickets, and each ticket with date, place and price",
+        "loading": "Says that the payment went through and that the receipt is on its way",
         "empty": {
           "notApplicable": "There is no receipt without a payment"
         },
-        "error": "Says that the payment went through and only the receipt cannot be shown",
+        "error": "Says that the payment went through and only the receipt cannot be shown. The button \"Try again\" loads it once more",
         "success": "The same as default",
         "disabled": {
-          "notApplicable": "There is nothing to press"
+          "notApplicable": "The one button, \"Try again\" after an error, always works"
         },
         "permission-denied": "Says that the receipt belongs to another buyer",
         "offline": "A receipt that is open stays. Otherwise the same as error",
@@ -77,14 +77,14 @@
         "keyboard": {
           "notApplicable": "Nothing but text and, after an error, one button"
         },
-        "feedback": "\"Paid\" is announced once. While the receipt is loading, a line says that the payment has gone through",
+        "feedback": "\"Paid\" is announced once. \"Try again\" says \"Loading\" and takes no second press",
         "undo": {
           "notApplicable": "The screen changes nothing"
         },
         "responsive": {
           "narrow": "\"Paid\", the amount and the tickets, one below the other, so that a buyer can show it at the door",
-          "medium": "A column as wide as a printed receipt. Three facts, and nothing to compare them with",
-          "wide": "The column of a printed receipt on purpose, so that it looks the same on paper. A wider one would put the price far from its ticket"
+          "medium": "A column as wide as a printed receipt. A buyer reads it once and has nothing to compare or to do here",
+          "wide": "The column of a printed receipt on purpose, so that the page looks the same on paper. With more width, only the lines would get longer"
         }
       }
     }

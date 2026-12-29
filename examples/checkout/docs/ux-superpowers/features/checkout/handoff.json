@@ -27,7 +27,8 @@
         "CMP-payform-e5tb"
       ],
       "files": [
-        "src/checkout/pay-form.js"
+        "src/checkout/pay-form.js",
+        "src/checkout/tickets.js"
       ]
     },
     {
@@ -38,7 +39,8 @@
         "CMP-receipt-q2gv"
       ],
       "files": [
-        "src/checkout/receipt.js"
+        "src/checkout/receipt.js",
+        "src/checkout/tickets.js"
       ]
     }
   ]

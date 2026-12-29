@@ -14,7 +14,7 @@ The sample of `ux-verification` names no Playwright report. `ux evidence` asks f
 A real local approval is a record of what happened in a session, not proof of who did it.
 
 The prototypes and the code are kept short: they show each screen only in its default state, although `screens.json` says
-what it shows in all of them. A real review would report that.
+what it shows in all of them, and the code has no styles. A real review would report that.
 
 ## Try it
 

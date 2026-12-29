@@ -28,13 +28,13 @@ The files may not exist yet, but their paths are decided.
 
 - title: payForm()
 - depends on: `CMP-payform-e5tb`
-- files: `src/checkout/pay-form.js`
+- files: `src/checkout/pay-form.js`, `src/checkout/tickets.js`
 
 ### `PCMP-receipt-v2cx`
 
 - title: receipt()
 - depends on: `CMP-receipt-q2gv`
-- files: `src/checkout/receipt.js`
+- files: `src/checkout/receipt.js`, `src/checkout/tickets.js`
 
 ## Contracts with the server
 
