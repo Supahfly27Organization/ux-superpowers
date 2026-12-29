@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const http = require('node:http');
 const mock = require('./mock-api.cjs');
+const { createScope } = require('./run-scope.cjs');
 
 const available = mock.claudeAvailable();
 const live = { skip: available.ok ? false : available.reason, timeout: 120000 };
@@ -286,6 +287,21 @@ test('the timeout ends the process that was started', live, async (t) => {
   assert.match(run.stderr, /killed after 8000 ms/);
   assert.equal(spawn.mock.callCount(), 1);
   assert.throws(() => process.kill(spawn.mock.calls[0].result.pid, 0), { code: 'ESRCH' });
+});
+
+test('a process that somebody else started does not end with a run', { skip: process.platform !== 'win32' }, async (t) => {
+  // As when Claude Code has ended at once and Windows has given its ID to another process.
+  const script = "const { spawn } = require('node:child_process');"
+    + "console.log(spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { stdio: 'ignore' }).pid); setTimeout(() => {}, 60000);";
+  const parent = childProcess.spawn(process.execPath, ['-e', script], { stdio: ['ignore', 'pipe', 'ignore'] });
+  const pid = Number(await new Promise((resolve) => parent.stdout.once('data', resolve)));
+  t.after(() => { for (const id of [pid, parent.pid]) process.kill(id); });
+  const warn = t.mock.method(console, 'warn', () => {});
+  const scope = createScope(pid, '');
+  await scope.ready;
+  await scope.close();
+  assert.match(String(warn.mock.calls[0]?.arguments[0]), /not one that these tests started/);
+  assert.ok(process.kill(pid, 0));
 });
 
 test('a shell command ends with the run that started it, whether the run is killed or done', live, async (t) => {

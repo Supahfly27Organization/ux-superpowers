@@ -30,7 +30,12 @@ for ($i = 0; $i -lt $size; $i++) { [Runtime.InteropServices.Marshal]::WriteByte(
 [Runtime.InteropServices.Marshal]::WriteInt32($info, 16, 0x2000)
 $job = [UxTest.Jobs]::CreateJobObject([IntPtr]::Zero, $null)
 if (-not [UxTest.Jobs]::SetInformationJobObject($job, 9, $info, $size)) { throw 'The job could not be set up' }
-if (-not [UxTest.Jobs]::AssignProcessToJobObject($job, (Get-Process -Id ${pid}).Handle)) { throw 'The process could not be added to the job' }
+# While this handle is open, nobody else can get the ID. Before that, the process can have ended and another one can have it.
+$process = Get-Process -Id ${pid}
+$handle = $process.Handle
+$parent = (Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').ParentProcessId
+if ($parent -ne ${process.pid}) { throw 'The process is not one that these tests started' }
+if (-not [UxTest.Jobs]::AssignProcessToJobObject($job, $handle)) { throw 'The process could not be added to the job' }
 'ready'
 [Console]::In.ReadLine() | Out-Null
 `;
