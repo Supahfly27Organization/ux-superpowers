@@ -34,10 +34,10 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Track | Tasks | State |
 |---|---|---|
 | First | 25 stop rule and early trials | Done and reviewed. The design reviewer now finds an empty wide window and a broken order, in one trial. Tasks 13 and 26 try it again |
-| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts. In progress: 12 look and design system (being corrected after its review), 13 Claude Design and wide prototypes. 14 waits for 13 |
+| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts, 12 look and design system. In progress: 13 Claude Design and wide prototypes. 14 waits for 13 |
 | Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests. In progress: 18 tests, 20 performance and hooks. 19 waits for 13 |
 | Core | 21 | Done and reviewed. The CI check ran on GitHub: an approved change passed, an unapproved one was stopped |
-| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 waits for 12, 28 waits for 13, 14 and 19 |
+| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 in progress, 28 waits for 13, 14 and 19 |
 | Last | 26 the example with a wide layout | Waits for the tracks |
 
 Progress, review results and rulings are in the local ledger
@@ -110,6 +110,9 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 - **The event log of the hooks still only grows,** but an edit now reads only the part about its own file: about 0.14 s with 50,000
   old events, 0.85 s before.
 - **For milestone 2: two time limits in tests are too loose** to notice slow code (`routing` and `check-unknown`).
+- **The look does not reliably show the intended character.** In the trials of task 12, strangers never named two of the three intended
+  traits in two of three directions, neither freely nor from a list of words. They did tell every direction from an ordinary page. The
+  corrected skill is tried again in task 28.
 - **The CI check ran on GitHub** with one approved and one unapproved change. Approvals by people in a review of a pull request were
   only tried locally.
 - **Local status can miss a changed file** that no component lists. Only the CI check reports it.

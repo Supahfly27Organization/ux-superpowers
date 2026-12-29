@@ -26,6 +26,7 @@ const MAKERS = {
   'ux-researcher': { tools: 'Read, Grep, Glob, Edit, Write' },
   'ux-architect': { tools: 'Read, Grep, Glob, Edit, Write' },
   'ux-content-designer': { tools: 'Read, Grep, Glob, Edit, Write' },
+  'ui-designer': { tools: 'Read, Grep, Glob, Edit, Write' },
   'frontend-architect': { tools: 'Read, Grep, Glob, Edit, Write' },
   'frontend-developer': { tools: 'Read, Grep, Glob, Edit, Write, Bash, PowerShell' },
 };
