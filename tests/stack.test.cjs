@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
 const { detectStacks, profileOf, scanStacks } = require('../scripts/lib/stack.cjs');
-const { assertGrowsInProportion, makeProject } = require('./helpers.cjs');
+const { assertGrowsInProportion, makeProject, quickest } = require('./helpers.cjs');
 
 const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
 const REACT_VITE = { dependencies: { react: '^19.0.0' }, devDependencies: { vite: '^8.0.0' } };
@@ -131,6 +131,21 @@ test('each client of a monorepo is a stack, with the tools that the root lists f
   assert.equal(ui.versions.react.value, '>=18');
 });
 
+test('the clients of a workspace below the root are found', (t) => {
+  const p = setup(t, {
+    'frontend/package.json': { workspaces: ['apps/*'], ...REACT_VITE },
+    'frontend/apps/web/package.json': REACT_VITE,
+    'frontend/apps/admin/package.json': { dependencies: { react: '^19.0.0', next: '^16.0.0' } },
+    'tools/package.json': { devDependencies: { react: '^19.0.0' } }, 'tools/pnpm-workspace.yaml': 'packages: [apps/*]',
+    'tools/apps/shop/package.json': REACT_VITE,
+    'plain/package.json': REACT_VITE, 'plain/example/package.json': REACT_VITE,
+  });
+  assert.deepEqual(kinds(p.root), [
+    ['frontend', 'react-vite'], ['plain', 'react-vite'], ['tools', 'react-other'],
+    ['frontend/apps/admin', 'other'], ['frontend/apps/web', 'react-vite'], ['tools/apps/shop', 'react-vite'],
+  ]);
+});
+
 test('damaged and strange package.json files are survived, and the command names the damaged one', (t) => {
   const p = setup(t, {
     'docs/ux-superpowers/config.json': { schema: 'ux/config@1' },
@@ -204,6 +219,62 @@ test('a search that ends early says so, and has seen the nearest folders', (t) =
   const { stacks, isPartial } = scanStacks(p.root, { maxFolders: 3 });
   assert.deepEqual([stacks.map(({ folder }) => folder), isPartial], [['b'], true]);
   assert.equal(scanStacks(p.root).isPartial, false);
+  const late = scanStacks(p.root, { maxMs: 0 });
+  assert.deepEqual([late.stacks, late.isPartial], [[], true]);
+  const root = setup(t, { 'package.json': REACT_VITE }).root;
+  assert.equal(scanStacks(root, { maxMs: 0 }).stacks.length, 1); // The first folder is always searched.
+});
+
+/** How often fs looks at a file or folder while run() works. */
+function countLooks(t, run) {
+  const mocks = [[fs, 'existsSync'], [fs, 'readFileSync'], [fs, 'realpathSync'], [fs.realpathSync, 'native']]
+    .map(([owner, name]) => t.mock.method(owner, name));
+  run();
+  const looks = mocks.reduce((sum, { mock }) => sum + mock.callCount(), 0);
+  for (const { mock } of mocks) mock.restore();
+  return looks;
+}
+
+test('many clients with the same packages do not multiply the work', (t) => {
+  const tools = ['typescript', 'eslint', 'vitest', 'react-router-dom', 'zustand', 'tailwindcss', 'msw', 'cypress'];
+  const versions = Object.fromEntries(tools.map((name) => [name, '^1.0.0']));
+  const monorepo = (clients, isInstalled) => {
+    const files = { 'package.json': { workspaces: ['packages/*'] } };
+    for (let i = 0; i < clients; i += 1) {
+      files[`packages/p${i}/package.json`] = { ...REACT_VITE, dependencies: { react: '^19.0.0', ...versions } };
+    }
+    for (const name of isInstalled ? ['react', 'vite', ...tools] : []) files[`node_modules/${name}/package.json`] = { version: '1.2.3' };
+    return setup(t, files).root;
+  };
+  for (const isInstalled of [true, false]) {
+    const [few, many] = [monorepo(10, isInstalled), monorepo(50, isInstalled)];
+    const more = countLooks(t, () => detectStacks(many)) - countLooks(t, () => detectStacks(few));
+    // Each client more costs its own package.json and node_modules, and not again every package at every level.
+    assert.ok(more <= 40 * 3, `${more} more looks for 40 more clients, installed: ${isInstalled}`);
+    const { versions: found } = detectStacks(many).at(-1);
+    assert.equal(Object.keys(found).length, 10);
+    assert.ok(Object.values(found).every(({ resolved }) => resolved === (isInstalled ? '1.2.3' : null)));
+  }
+});
+
+test('a client finds its own installed version before that of the root', (t) => {
+  const p = setup(t, {
+    'package.json': {}, 'node_modules/react/package.json': { version: '19.3.1' }, 'node_modules/vite/package.json': { version: '8.4.6' },
+    'a/package.json': REACT_VITE, 'a/node_modules/react/package.json': { version: '18.3.1' },
+    'b/package.json': REACT_VITE,
+  });
+  const installed = detectStacks(p.root).map(({ versions }) => [versions.react.resolved, versions.vite.resolved]);
+  assert.deepEqual(installed, [['18.3.1', '8.4.6'], ['19.3.1', '8.4.6']]);
+});
+
+test('a package.json with very many dependencies is read quickly', async (t) => {
+  const others = Object.fromEntries(Array.from({ length: 100000 }, (_, i) => [`package-${i}`, '1']));
+  const { root } = setup(t, { 'package.json': { ...REACT_VITE, dependencies: { ...others, react: '^19.0.0' } } });
+  assert.equal(detectStacks(root)[0].framework, 'react-vite');
+  const reading = await quickest(() => JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')));
+  const all = await quickest(() => detectStacks(root));
+  t.diagnostic(`100,000 dependencies: ${all} ms, of which reading takes ${reading} ms`);
+  assert.ok(all < 50 + 4 * reading, `${all} ms, but reading the file takes only ${reading} ms`);
 });
 
 test('a large repository is searched quickly', async (t) => {
@@ -234,6 +305,10 @@ test('ux stack shows the stacks for people and as JSON', (t) => {
   assert.match(stdout, /profiles\/react-vite\/README\.md/);
   assert.match(stdout, /^shop: Next\.js$/m);
   assert.match(stdout, /There is no profile for Next\.js yet/);
+  fs.writeFileSync(path.join(p.root, 'client/package.json'), '{ broken');
+  const damaged = run('--json');
+  assert.deepEqual(JSON.parse(damaged.stdout).map(({ folder }) => folder), ['shop']);
+  assert.match(damaged.stderr, /^client\/package\.json was left out/);
   fs.rmSync(path.join(p.root, 'client/package.json'));
   fs.rmSync(path.join(p.root, 'shop/package.json'));
   assert.match(run().stdout, /No UI framework was found/);
