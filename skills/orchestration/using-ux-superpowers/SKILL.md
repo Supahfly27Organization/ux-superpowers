@@ -95,9 +95,9 @@ only `verified`.
 
 ## 6. Other frameworks
 
-This skill comes after Product Superpowers' approved stories and before superpowers:brainstorming, which starts after `handoff`.
-Give it `handoff.md`, which says what is decided and what is open. Repeat the acceptance criteria in every UI task.
-Without Superpowers, go on with the playbook.
+Approved stories of Product Superpowers come first, then this skill up to `handoff`, then superpowers:brainstorming with
+`handoff.md`, only for what is open there. If either is installed, read [the order](references/other-frameworks.md). Without
+Superpowers, go on with the playbook.
 
 ## 7. Limits
 

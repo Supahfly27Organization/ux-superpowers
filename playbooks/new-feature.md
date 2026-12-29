@@ -38,7 +38,7 @@ Skip what is there. `ux status` does not ask for these rows.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
-| 4 | `ux-research`, if there are messages, interviews or figures about users | ux | `ux-researcher` | `research.md` | Hands over the data |
+| 4 | `ux-research`, if there are messages, interviews or figures about users that nobody has summed up | ux | `ux-researcher` | `research.md` | Hands over the data |
 | 5 | `ux-brief` | ux | Main session with the person, or `ux-architect` | `brief.md`, a few lines, and the requirements. Approved stories are taken over | Answers questions |
 | 6 | `ux-blueprint` | ux | `ux-architect` | Which screens are new or change. One is often enough | Answers what is open |
 | 7 | `information-architecture`, if there are several screens or an entry in a menu | ux | `ux-architect` | Where people find them | – |
@@ -61,6 +61,9 @@ screens, those closest to the new one and one with the menu, and of `project/sys
 
 Reviews need pictures of every screen, and the last rows an app that runs. Find out early whether you can make both, and ask the person
 for what has to be installed. Agree who builds what the server lacks: no skill here does.
+
+With Superpowers installed, the handoff goes to superpowers:brainstorming, and its plan leads `design-to-code`. The rows after
+it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-frameworks.md).
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|

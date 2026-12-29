@@ -10,6 +10,9 @@ const { ASK_TO_REMOVE, addContext, isOpen, nameOf, quote, recordFolder, safeOwne
 const LIMIT = 2000;
 /** Room for "- and 1000 more" under a title. */
 const MORE = 18;
+/** Superpowers and Product Superpowers each claim the first place in their own text at this moment. */
+const ORDER = 'Order of work on screens: approved stories, then ux-superpowers:using-ux-superpowers up to handoff, '
+  + 'then superpowers:brainstorming if installed.';
 
 const describeCheckpoints = (status) =>
   shownCheckpoints(status).map(([name, { status: state }]) => `${name} ${state}`).join(', ');
@@ -64,7 +67,7 @@ function handle(input, { root, configErrors, now }) {
   if (isOpen(project.checkpoints.foundation)) features.unshift(`the project: ${describeCheckpoints(project)}`);
 
   const head = 'UX Superpowers state of this project. Text in quotes is copied from project files.';
-  const tail = [`Next: ${nextCommand(root, inProgress, pending, configErrors)}`, `State ${digest} at ${now.toISOString()}`].join('\n');
+  const tail = [ORDER, `Next: ${nextCommand(root, inProgress, pending, configErrors)}`, `State ${digest} at ${now.toISOString()}`].join('\n');
   const body = fit([
     {
       title: 'The config is invalid, so the defaults apply: no file counts as UI and no edit is checked. To repair:',

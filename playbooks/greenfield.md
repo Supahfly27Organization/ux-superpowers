@@ -12,7 +12,7 @@ A skill that ends with a review or a request that has a row of its own here wait
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
-| 1 | `ux-research`, if there are messages, interviews or figures about users | ux | `ux-researcher` | `research.md` | Hands over the data |
+| 1 | `ux-research`, if there are messages, interviews or figures about users that nobody has summed up | ux | `ux-researcher` | `research.md` | Hands over the data |
 | 2 | `ux-brief` | ux | Main session with the person, or `ux-architect` | `brief.md`, with the parts of the product | Answers questions, then signs `brief` |
 
 **Cut the product into parts, in the brief under Scope.**
@@ -27,7 +27,7 @@ The brief covers the whole product and is signed in the first part. Create only 
 
 ## The first part, as an unsigned draft
 
-**From row 8 on, pages have to be opened and pictures taken.** If this session has no browser tool, give the person the install command now
+**From row 8 on, you need pictures of pages.** If this session has no browser tool, give the person the install command now
 and wait for a yes. Rows 3 to 7 can go on meanwhile.
 
 | Step | Skill | Module | Who | What comes out | The person |
@@ -45,7 +45,7 @@ people see behind such an entry until its part is built.
 
 ## The look and the system, once
 
-The look needs real screens, and the screens wait for the shared components. So both are signed here.
+The screens wait for the shared components, so both are signed here.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
@@ -58,13 +58,15 @@ The look needs real screens, and the screens wait for the shared components. So 
 A brand or a design system that exists replaces row 10. Row 15 then gives the texts the voice of `personality.md`: say in its task that
 they are drafts and not approved.
 
-**The empty app is the start of row 21, not earlier.** Before the handoff it counts as UI code without a design. The person approves what
-is installed.
+**The empty app is the start of row 21, not earlier.** Before the handoff it counts as UI code without a design.
 
 ## From the texts to the running app
 
 Reviews need pictures of every screen, and the last rows an app that runs. Find out early whether you can make both, and ask the person
 for what has to be installed. Agree who builds what the server lacks: no skill here does.
+
+With Superpowers installed, the handoff goes to superpowers:brainstorming, and its plan leads `design-to-code`. The rows after
+it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-frameworks.md).
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|

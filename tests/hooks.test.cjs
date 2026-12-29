@@ -41,6 +41,8 @@ describe('hooks', { concurrency: 8 }, () => {
       hook(project, 'user-prompt-submit', { prompt: UX_PROMPT })));
     for (const output of outputs) {
       assert.match(contextOf(output), /redesign.*ux-superpowers:using-ux-superpowers/);
+      // The other two frameworks each claim the first place at the start of a session.
+      assert.match(contextOf(output), /when Product Superpowers and superpowers:brainstorming come, if they are installed\.$/);
       assert.equal(output.hookSpecificOutput.hookEventName, 'UserPromptSubmit');
     }
   });
@@ -114,6 +116,17 @@ describe('hooks', { concurrency: 8 }, () => {
     assert.doesNotMatch(text, /refund/);
   });
 
+  it('session start says in which order the frameworks work, in a project of this plugin only', async (t) => {
+    const order = /^Order of work on screens: approved stories, then ux-superpowers:using-ux-superpowers up to handoff, then superpowers:brainstorming if installed\.\nNext: /m;
+    const project = setup(t);
+    assert.match(contextOf(await hook(project, 'session-start')), order);
+    project.write(`${DOCS}/config.json`, '{');
+    assert.match(contextOf(await hook(project, 'session-start')), order);
+    const empty = makeProject({});
+    t.after(empty.cleanup);
+    assert.equal(await hook(empty, 'session-start'), null);
+  });
+
   it('session start names an invalid config first, then invalid artifact files', async (t) => {
     const project = setup(t);
     project.write(`${DOCS}/config.json`, '{ "enforcement": "block", }');
@@ -157,6 +170,7 @@ describe('hooks', { concurrency: 8 }, () => {
     assert.match(text, /FND-focus-aaaa/);
     assert.match(text, /\/ux-superpowers:approve/);
     assert.match(text, /Next: node ".*ux\.cjs" status\n/);
+    assert.match(text, /Order of work on screens: /);
     assert.match(text, /State [0-9a-f]{12} at /);
   });
 

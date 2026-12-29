@@ -44,12 +44,14 @@ effect as deleting it. Until then no review by an agent is recorded that needs t
 ### SessionStart
 
 Gives Claude a short overview: features in progress, open critical findings, approval requests that wait for you, files that
-cannot be read, and the next command. It has at most 2,000 characters and is the same in every mode.
+cannot be read, and the next command. One line gives the order beside the other two frameworks: approved stories, then this plugin up to the
+handoff, then `superpowers:brainstorming` if it is installed. It has at most 2,000 characters and is the same in every mode.
 
 ### UserPromptSubmit
 
 When a prompt clearly asks for UI work, Claude gets one sentence that names the kind of work and the skill of this plugin. That skill
-leads to the [playbook](architecture.md#playbooks) for it.
+leads to the [playbook](architecture.md#playbooks) for it. The sentence also says that the skill describes when Product Superpowers and
+`superpowers:brainstorming` come, if they are installed.
 
 It recognizes only clearly worded requests, in English. On prompts it was not built on, it found 11 of 30 UI requests, and in
 another set with indirect wording 8 of 100. It gave 1 false alarm in 170 other prompts. So no hint does not mean that a prompt

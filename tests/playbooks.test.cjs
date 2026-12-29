@@ -38,7 +38,8 @@ function rowsOf(name) {
 /** A text without its line ends, so that a sentence is found wherever its lines break. */
 const flat = (text) => text.replace(/\s+/g, ' ');
 /** The text between two titles, as one line. */
-const partOf = (name, title) => flat(read(fileOf(name)).split(`## ${title}`)[1].split(/^## /m)[0]);
+const partOfText = (text, title) => flat(text.split(`## ${title}`)[1].split(/^## /m)[0]);
+const partOf = (name, title) => partOfText(read(fileOf(name)), title);
 /** The rows that are left with these modules. */
 const rowsWith = (name, modules) => rowsOf(name).filter(({ module }) => module === 'all' || modules.includes(module));
 const hasSkill = (skill) => ({ skills }) => skills.includes(skill);
@@ -86,6 +87,29 @@ describe('the skills and agents that the playbooks lead to', () => {
     for (const { name } of catalog.filter(({ module }) => module !== 'orchestration')) assert.ok(named.has(name), name);
     for (const name of agents) assert.ok(named.has(name), name);
     for (const name of NAMES) assert.ok(text.includes(`](../../../${fileOf(name)})`), name);
+  });
+});
+
+describe('beside Superpowers and Product Superpowers', () => {
+  const ORDER = 'skills/orchestration/using-ux-superpowers/references/other-frameworks.md';
+
+  it('the entry skill and each playbook that builds lead to the order', () => {
+    assert.match(partOfText(read(ENTRY_SKILL), '6. Other frameworks'), /Approved stories .* up to `handoff`, then superpowers:brainstorming .*\]\(references\/other-frameworks\.md\)/);
+    for (const name of BUILDING) assert.match(partOf(name, 'From the texts to the running app'), /superpowers:brainstorming.*\/other-frameworks\.md\)/, name);
+    assert.deepEqual(linkProblems(REPO, ORDER), []);
+  });
+
+  it('the order asks for nothing twice, and contradicts no playbook', () => {
+    const text = flat(read(ORDER));
+    assert.match(text, /Stories or a PRD are approved:\*\* ask for none of it again/);
+    assert.match(text, /it is a feature:\*\* start with `ux-brief`, without a discovery, unless the person asks for one/);
+    assert.match(text, /The person says yes once, to that/);
+    // The playbook of a new product says that the empty app starts with the code.
+    assert.match(text, /The empty app of a new product is the first task of the plan/);
+    // Every name that is not of another framework is one of ours.
+    const others = ['product-discovery', 'writing-prd', 'user-story-writing'];
+    const names = spans(text).filter((span) => /^(?:ux-superpowers:)?[a-z]+(?:-[a-z]+)+$/.test(span)).map((span) => span.replace('ux-superpowers:', ''));
+    assert.deepEqual(names.filter((name) => !skillOf(name) && !agents.includes(name) && !others.includes(name)), []);
   });
 });
 

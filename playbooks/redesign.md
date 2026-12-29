@@ -25,7 +25,7 @@ there that it is solved. Do that after row 25: `ux finding <audit> --id <finding
 |---|---|---|---|---|---|
 | 2 | `frontend-architecture`, if the project has no such document | frontend | `frontend-architect` | How the code is made today | Answers what is open |
 | 3 | `design-system` | ux | `ui-designer` | The tokens and components that the code has, and `project/system.html`, which shows them | Decides which of two stays |
-| 4 | `ux-research`, if there are messages, interviews or figures about users | ux | `ux-researcher` | `research.md` | Hands over the data |
+| 4 | `ux-research`, if there are messages, interviews or figures about users that nobody has summed up | ux | `ux-researcher` | `research.md` | Hands over the data |
 | 5 | `ux-brief` | ux | Main session with the person, or `ux-architect` | `brief.md`: which findings it solves, how to see that, what stays. And the requirements | Answers questions. May the look change? |
 | 6 | `ux-blueprint` | ux | `ux-architect` | Which screens change, go or are added | Answers what is open |
 | 7 | `information-architecture`, if people find something elsewhere afterwards | ux | `ux-architect` | The new menu, and what happens to old addresses | – |
@@ -49,6 +49,9 @@ there that it is solved. Do that after row 25: `ux finding <audit> --id <finding
 
 Reviews need pictures of every screen, and the last rows an app that runs. Find out early whether you can make both, and ask the person
 for what has to be installed. Agree who builds what the server lacks: no skill here does.
+
+With Superpowers installed, the handoff goes to superpowers:brainstorming, and its plan leads `design-to-code`. The rows after
+it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-frameworks.md).
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|

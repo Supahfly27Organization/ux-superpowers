@@ -75,6 +75,8 @@ flowchart LR
   its tokens, copy and acceptance IDs, because Superpowers 6.4.2 can omit global constraints from task briefs.
 - **Superpowers keeps** planning, TDD, debugging and per-task review. We add one frontend review per branch.
 - **Without them,** a short local requirements list replaces the PRD, and the handoff can be implemented directly.
+- **What Claude reads about it** is [the order](../skills/orchestration/using-ux-superpowers/references/other-frameworks.md): who leads when,
+  and what nobody asks twice.
 - **Conflicts** between workflows are reported, never resolved silently. We do not modify either plugin.
 
 ## 4. State

@@ -280,17 +280,20 @@ describe('ux status', { concurrency: 8 }, () => {
     feature.passUpTo('handoff');
     const status = install(feature, 'frontend/design-to-code', 'ux/ux-verification');
     const [next, skill] = nextIn(await status('checkout'));
-    assert.match(next, /^Next: write the code of the handoff\. src\/PayForm\.css does not exist yet\. Then .*evidence checkout engineering-tests /);
+    assert.match(next, /^Next: write the code of the handoff\. src\/PayForm\.css does not exist yet\. If Superpowers is installed, follow its plan, or start one with superpowers:brainstorming\. Then .*evidence checkout engineering-tests /);
     assert.equal(skill, 'Skill: design-to-code');
     assert.equal(JSON.parse(await status('checkout', '--json')).skill, 'design-to-code');
 
     // Every file exists: whether what the handoff changes in them is written cannot be seen.
     feature.write('src/PayForm.css', 'a{}');
     const [unsure, ...none] = nextIn(await status('checkout'));
-    assert.match(unsure, /^Next: write what the handoff changes in the code, if that is not done yet \(design-to-code\)\. Then run engineering-tests, /);
+    assert.match(unsure, /^Next: write what the handoff changes in the code, if that is not done yet \(design-to-code\)\. If Superpowers is installed, follow its plan, or start one with superpowers:brainstorming\. Then run engineering-tests, /);
     assert.deepEqual(none, []);
     feature.prove('engineering-tests', { verdict: 'fail' });
     assert.match(nextIn(await status('checkout'))[0], /^Next: run engineering-tests, /);
+    // A fix has no handoff that somebody could plan from.
+    const fix = setup(t, { changeType: 'bugfix' });
+    assert.doesNotMatch(await install(fix, 'frontend/design-to-code')('checkout'), /brainstorming/);
   });
 
   const ALL = catalog.map(({ module, name }) => `${module}/${name}`);
