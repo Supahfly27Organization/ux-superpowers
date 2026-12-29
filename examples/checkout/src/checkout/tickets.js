@@ -1,4 +1,4 @@
-// A ticket is { name, when, place, cents }. Its texts come from the server, so they are escaped.
+// A ticket is { name, when, place, cents }. Its texts come from outside this code, so they are escaped.
 const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (sign) => `&#${sign.charCodeAt(0)};`);
 
 const euros = (cents) => `${(cents / 100).toFixed(2)} EUR`;

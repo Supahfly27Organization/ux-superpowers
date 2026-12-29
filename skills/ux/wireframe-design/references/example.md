@@ -74,7 +74,7 @@ The other view shows only what changes after a yes.
   <ol class="notes">
     <li>The question stands above the day, because the day depends on the answer. In a page of its own it would be missed.</li>
     <li>The day is promised only with a time for the answer. Otherwise a customer who answers at night comes for nothing.</li>
-    <li>Only the wide window shows this open. It answers most calls, but on a phone it would push the phone number off the first screen.</li>
+    <li>On a phone this waits behind a press: open, it would push the phone number off the first screen. It answers most calls.</li>
     <li>The lower half stays empty. A customer has one bike here and one thing to decide, and offers of the shop would hide it.</li>
   </ol>
 </section>

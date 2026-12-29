@@ -6,16 +6,16 @@
   "covers": {
     "PROTO-pay-a4zr": "ff108d237d73929bac7c09aa24807faa55a5dae26907fd3388d745a139c90407",
     "PROTO-receipt-u6hn": "a571fb4b07a2f6eb8ad78d18aea042bd7bc7219635976236b3565a46b1d640f7",
-    "AC-pay-y7mk": "b1ab59b718c291a9c971b50a6b5f95feab45b59062b387f2821b2e638dccc8d2",
-    "AC-receipt-f3dw": "976fe3ca799e5ed201808c31ca996fe0facdd994968447209367786deae17dee",
+    "AC-pay-y7mk": "ff552d3f03e08a087329c2a065e7f859d097df021a15e7d477dde88adf3be356",
+    "AC-receipt-f3dw": "df3ed9f5372e9abbc7f6ea53748722c270f8f14a917f562d46a1e9e10168b554",
     "PCMP-payform-s5ao": "1cc47ff8df1d34460c94bef8edd9de45d34ad8d503e37aa33c1ee3bae29ffd80",
     "PCMP-receipt-v2cx": "5c4dac0799b341aaa05d178f63a0a10153e7d05a81a00a93735a32363b4747b0",
-    "SCR-pay-j6sc": "dc475201ab1a3836a1a45fdb704e41d0162c1864a79c4c717c4367ab70c98fae",
+    "SCR-pay-j6sc": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb",
     "SCR-receipt-w3pi": "260139b93b8043dd49028b3046b72ce60df744f85a0f4d4ce3c69edea79b0598"
   },
   "sources": {
     "src/checkout/pay-form.js": "bdf92a1398bab4bbe0afd060263e76b3841d507eefdadaa031d8dd6c1f2d9f4f",
-    "src/checkout/tickets.js": "0ff2ad9ebde334a917ee38510b852f92b03da8fda7d50cb5b733bff9e41b8b47",
+    "src/checkout/tickets.js": "57575cb30428cc8b4bf0c306510407423fcd8e61984a461a0c4d230da9963e29",
     "src/checkout/receipt.js": "1dda8b6a43129a754c5a0481d5499874de570665504657fe2a8169b2cc4f2ee9"
   },
   "producer": {
@@ -23,7 +23,7 @@
     "id": "example-reviewer",
     "role": "reviewer"
   },
-  "at": "2026-12-29T07:09:50.391Z",
+  "at": "2026-12-29T07:15:55.020Z",
   "details": {
     "independence": "unverified",
     "reason": "the event log has no agent example-reviewer"

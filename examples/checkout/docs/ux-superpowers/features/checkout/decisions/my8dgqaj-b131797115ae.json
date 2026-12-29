@@ -42,7 +42,7 @@
       }
     },
     "SCR-pay-j6sc": {
-      "own": "dc475201ab1a3836a1a45fdb704e41d0162c1864a79c4c717c4367ab70c98fae",
+      "own": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb",
       "deps": {
         "US-pay-n2fo": "0a38701bb23d113fec079ff88dc77749066b03f7fffd9097e7077672260c74e0",
         "CMP-button-h3nd": "e93d63e48c72aab38ff79aa56d9ae345e7b6573a18a63b223c80906393091b23"
@@ -55,13 +55,13 @@
       }
     },
     "WIRE-pay-yilc": {
-      "own": "f77a5aaed55409e8a7958bff638a636f39fc3d3d6765d6b89210ad4c6e0102e7",
+      "own": "2fb643dc0c89d9a28efd2998d9c7b93f3ec0ba1120fb83d1a289c3393e9f3122",
       "deps": {
-        "SCR-pay-j6sc": "dc475201ab1a3836a1a45fdb704e41d0162c1864a79c4c717c4367ab70c98fae"
+        "SCR-pay-j6sc": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb"
       }
     },
     "WIRE-receipt-wl3b": {
-      "own": "6ccfde16d5511f3f8aa463166fd35c9e00fffe695786d695cdc179802d9b8629",
+      "own": "53df19c601653a924b09fbaa12fcc4a26a00d196b2a205bfdbc6405b45899b13",
       "deps": {
         "SCR-receipt-w3pi": "260139b93b8043dd49028b3046b72ce60df744f85a0f4d4ce3c69edea79b0598"
       }
@@ -72,5 +72,5 @@
     "id": "example-person",
     "assurance": "local-prompt"
   },
-  "at": "2026-12-29T07:09:49.896Z"
+  "at": "2026-12-29T07:15:54.521Z"
 }

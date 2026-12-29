@@ -4,7 +4,7 @@
     {
       "id": "AC-pay-y7mk",
       "kind": "AC",
-      "title": "The button shows the amount that will be charged",
+      "title": "The button shows the amount that will be charged, and the screen shows each ticket with date, place and price",
       "deps": [
         "REQ-pay-b5ye",
         "SCR-pay-j6sc"
@@ -13,7 +13,7 @@
     {
       "id": "AC-receipt-f3dw",
       "kind": "AC",
-      "title": "The receipt shows the amount and the number of tickets",
+      "title": "The receipt shows the amount, the number of tickets, and each ticket with date, place and price",
       "deps": [
         "REQ-receipt-m4qa",
         "SCR-receipt-w3pi"

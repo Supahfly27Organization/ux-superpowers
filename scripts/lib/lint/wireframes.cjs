@@ -11,7 +11,7 @@ const { cleanText } = require('../text.cjs');
  * signed with its copy, so an entry is never removed: a new version of the plugin must not spoil an old signature.
  */
 const STYLESHEETS = [
-  '8d293b935a6864f1294d5f52f021371988676c34d61d393469b219054e49a3a8',
+  '7a2cb3861992d52fc23b8bf1a62b0794615797f2faf1c3723fd318aecd8d7a3f',
 ];
 const COPY = 'copy providers/manual/wireframe.css of the plugin, unchanged, into the folder of the wireframes, and list it in "files"';
 const LINK = '<link rel="stylesheet" href="wireframe.css">';

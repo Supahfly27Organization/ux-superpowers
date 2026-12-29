@@ -7,7 +7,7 @@
     "CMP-payform-e5tb": {
       "own": "a97dc556ce5a0f7a1e1ff5d0d73230e23b1b75452e175e28f90f472686d0ef0b",
       "deps": {
-        "SCR-pay-j6sc": "dc475201ab1a3836a1a45fdb704e41d0162c1864a79c4c717c4367ab70c98fae",
+        "SCR-pay-j6sc": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb",
         "CMP-button-h3nd": "e93d63e48c72aab38ff79aa56d9ae345e7b6573a18a63b223c80906393091b23"
       }
     },
@@ -20,7 +20,7 @@
     "PROTO-pay-a4zr": {
       "own": "ff108d237d73929bac7c09aa24807faa55a5dae26907fd3388d745a139c90407",
       "deps": {
-        "SCR-pay-j6sc": "dc475201ab1a3836a1a45fdb704e41d0162c1864a79c4c717c4367ab70c98fae"
+        "SCR-pay-j6sc": "84878af1ff7ba0b7829ba58a793f8f6995066c8067bf7f212d1f0b36290e08cb"
       }
     },
     "PROTO-receipt-u6hn": {
@@ -35,5 +35,5 @@
     "id": "example-person",
     "assurance": "local-prompt"
   },
-  "at": "2026-12-29T07:09:50.112Z"
+  "at": "2026-12-29T07:15:54.735Z"
 }

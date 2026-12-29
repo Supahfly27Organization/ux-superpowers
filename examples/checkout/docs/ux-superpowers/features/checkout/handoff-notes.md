@@ -6,6 +6,7 @@
 ## Open for the build
 
 - How the page learns that the payment went through
+- Where the tickets come from. The code takes a list of `{ name, when, place, cents }`, and no contract with a server says so yet
 
 ## Questions
 

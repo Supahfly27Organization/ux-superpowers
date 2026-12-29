@@ -39,9 +39,9 @@
         "feedback": "The button says \"Paying\" at once and takes no second press. \"Check the payment\" says \"Checking\" in the same way. A message stays until the next try, and a screen reader reads it out",
         "undo": "A payment cannot be taken back here. The button names the amount, so pressing it is the confirmation, and no second question follows",
         "responsive": {
-          "narrow": "Most buyers. Amount, card number and button, and below them the tickets, all on the first screen. The form comes first, because the keyboard of a phone covers the lower part",
-          "medium": "The form on the left, the same list of tickets on the right. Both stay in sight while the card number is typed",
-          "wide": "The tickets get the larger part: each in one line, with day, place and price in columns, so that a buyer can compare several tickets before paying. The form stays as narrow as a card number needs"
+          "narrow": "Most buyers. Amount, card number and button, and below them the tickets. The first screen shows three tickets, and more are scrolled to. The form comes first, because the keyboard of a phone covers the lower part",
+          "medium": "The form on the left, the same list of tickets on the right. Up to seven tickets stay in sight while the card number is typed",
+          "wide": "The tickets get the larger part: each in one line, with day, place and price in columns, so that a buyer can compare up to fifteen tickets without scrolling. The form stays as narrow as a card number needs"
         }
       }
     },

@@ -100,7 +100,7 @@ button { font-weight: 600; }
 fieldset { min-width: 0; border: 0; }
 .tag { display: inline-block; padding: 0 8px; border: 1px solid #777; font-size: 12px; }
 /* In a column or a grid these two keep their own size. */
-:is(.body, .stack, .dialog) > :is(.n, .tag) { align-self: start; justify-self: start; }
+:is(.body, .stack, .dialog, .cols-2, .cols-3, .cols-4, .side-main, .main-side, .list-detail) > :is(.n, .tag) { align-self: start; justify-self: start; }
 /* Where the person is, and what is chosen. */
 [aria-current], [aria-selected="true"], [aria-pressed="true"] { background: #ddd; font-weight: 700; }
 :focus-visible, .focus { outline: 3px solid #222; outline-offset: 2px; }
