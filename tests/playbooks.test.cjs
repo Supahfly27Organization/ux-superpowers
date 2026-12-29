@@ -15,6 +15,8 @@ const read = (file) => readIn(REPO, file);
 /** The playbooks, with the type of work of each. */
 const PLAYBOOKS = { greenfield: 'greenfield', 'new-feature': 'feature', redesign: 'redesign', audit: 'audit' };
 const NAMES = Object.keys(PLAYBOOKS);
+/** What becomes of the feature whose screens a redesign changes. */
+const OLD_FEATURE = 'skills/orchestration/using-ux-superpowers/references/old-feature.md';
 /** Those that end with code. */
 const BUILDING = ['greenfield', 'new-feature', 'redesign'];
 const HEADER = ['Step', 'Skill', 'Module', 'Who', 'What comes out', 'The person'];
@@ -163,7 +165,7 @@ describe('each playbook', () => {
       ],
       redesign: [
         ['row 25', hasSkill('ux-verification')], ['rows 11 and 12', look, hasSkill('design-system')],
-        ['row 20', handoff], ['row 21', code], ['row 25', hasSkill('ux-verification')],
+        ['row 20', handoff], ['row 21', code],
       ],
       audit: [['Rows 3 to 5', hasSkill('ux-critique'), hasSkill('usability-testing')]],
     };
@@ -339,8 +341,22 @@ describe('what is special about one kind of work', () => {
   // check-takeover.test.cjs does what it says.
   it('a redesign takes the code over from the old feature, after its handoff and before the code', () => {
     const part = partOf('redesign', 'The feature that these screens come from');
-    assert.match(part, /after its handoff has passed \(row 20\) and before the code \(row 21\)/i);
-    for (const word of ['`PCMP`', '`AC`', '`sources`', '`"outOfScope": true`', '`structure`', '`handoff`']) assert.ok(part.includes(word), word);
+    assert.match(part, /after the handoff of the redesign has passed \(row 20\) and before the code \(row 21\)/);
+    assert.match(part, /\]\(\.\.\/skills\/.*\/old-feature\.md\)/);
+    assert.match(part, /Never delete its folder without the yes of the person/);
+    assert.deepEqual(linkProblems(REPO, OLD_FEATURE), []);
+    const stays = partOfText(read(OLD_FEATURE), 'Some of its screens stay');
+    for (const word of ['`PCMP`', '`AC`', '`sources`', '`"outOfScope": true`', '`structure`', '`handoff`', '`config.json` names a person']) {
+      assert.ok(stays.includes(word), word);
+    }
+  });
+
+  it('the folder of an old feature goes only without open findings, committed and with the yes of a person', () => {
+    const gone = partOfText(read(OLD_FEATURE), 'Nothing of it is left');
+    const steps = [/no screen/i, /each of its files,? .* `PCMP`/i, /no open finding.*ux finding <audit>/i, /commit/i, /ask the person/i, /git rm -r/]
+      .map((step) => gone.search(step));
+    assert.ok(!steps.includes(-1), String(steps));
+    assert.deepEqual(steps, [...steps].sort((x, y) => x - y));
   });
 
   it('an audit changes nothing: its skills write no design and no code, and nobody signs', () => {

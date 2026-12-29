@@ -2,10 +2,13 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { deriveFeature } = require('../scripts/lib/derive.cjs');
-const { makeNode } = require('./helpers.cjs');
+const { classify, openIssues } = require('../scripts/lib/mapping.cjs');
+const { makeNode, nodesFile } = require('./helpers.cjs');
 const {
-  FORM, NEW_PAGE, BUTTON, OTHER, setup, setupTwo, check, assertReported, reverify, rewrite, rewriteButton,
+  DOCS, FORM, NEW_PAGE, BUTTON, OTHER, setup, setupTwo, check, assertReported, reverify, rewrite, rewriteButton,
   claimBySources, claimByContract,
 } = require('./check-helpers.cjs');
 
@@ -164,4 +167,22 @@ test('an old feature of which nothing is left goes with its folder', (t) => {
   const result = check(project);
   assert.deepEqual(result.errors, []);
   assertReported(result, 'warnings', 'the feature checkout is retired');
+});
+
+test('a critical finding of the old feature goes on in the audit, and holds up neither the redesign nor the rest', (t) => {
+  const project = startRedesign(t);
+  project.find();
+  const blocked = () => openIssues(project.root, classify(project.root, path.join(project.root, FORM)));
+  assert.match(blocked()[0].message, /The feature checkout is not ready for code.*Critical finding/);
+  project.addPlain('look', 'audit', []);
+  project.write(`${DOCS}/features/look/screens.json`, nodesFile(makeNode('SCR-old-aaaa')));
+  project.find({ nodes: ['SCR-old-aaaa'] }, 'look');
+  claimByContract(project, [FORM, OTHER], 'new-form');
+  project.decide('new-form', 'handoff');
+  project.remove(project.dir);
+  assert.deepEqual(blocked(), []);
+  rewrite(project);
+  reverify(project, 'new-form');
+  assert.deepEqual(check(project).errors, []);
+  assert.equal(fs.readdirSync(path.join(project.root, DOCS, 'features/look/findings')).length, 1);
 });

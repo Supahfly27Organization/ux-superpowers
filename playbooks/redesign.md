@@ -45,15 +45,9 @@ there that it is solved. Do that after row 25: `ux finding <audit> --id <finding
 
 ## The feature that these screens come from
 
-The old feature still claims the code, so in `block` `ux check` refuses the redesign. It takes the code over after its handoff has passed (row
-20) and before the code (row 21). Only the files in its `PCMP` nodes can be taken over.
-
-- **Nothing of the old feature is left:** delete its folder.
-- **Some of its screens stay:** in the old folder,
-  - take the files out of the `PCMP` nodes, and remove empty ones and the `AC` nodes of the redesigned screens;
-  - let `sources` match only the code that stays;
-  - mark each requirement without an `AC` as `"outOfScope": true`. The person signs `structure` again;
-  - have an agent sign `handoff` again, and after row 25 run the checks again.
+The old feature still claims the code, so in `block` `ux check` refuses the redesign. It hands the code over after the handoff of the
+redesign has passed (row 20) and before the code (row 21): [how](../skills/orchestration/using-ux-superpowers/references/old-feature.md).
+Never delete its folder without the yes of the person: it holds signatures and open findings.
 
 ## From the texts to the running app
 
