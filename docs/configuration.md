@@ -100,7 +100,8 @@ How strict the plugin is.
 | `ux check` in CI, open checkpoint | not checked | warning, exit code 0 | error, exit code 1 |
 
 `warn` can still fail `ux check`. These are errors with `warn` too: a changed or removed record, an invalid file, a bug fix
-or refactor that adds a UI file or changes an approved item, an emergency that does so without an exception, an approved item that changes together with the type of its
+or refactor that adds a UI file or changes an approved item, an emergency that does so without an exception, a changed or new picture of the visual tests of a feature that was verified before, until
+a reviewer has compared it, an approved item that changes together with the type of its
 feature, and `external-verified` without `--approvers`. [ci.md](ci.md) has the whole list.
 
 In every mode, the hooks refuse an edit by Claude's file editing tools of a record file (approvals, check results,

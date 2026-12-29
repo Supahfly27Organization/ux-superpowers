@@ -40,15 +40,16 @@ Loud when all beds are done: the whole garden is green. Quiet when a bed was for
 
 ## Directions
 
-The screen answers: where is it dry today? Always in sight: all twelve beds, dry or watered. Only when asked for: the notes of a bed,
-and last week.
+The screen answers: where is it dry today? Always in sight: all twelve beds, dry or watered. Only when asked for: the notes of a
+bed, and last week. Used for a minute a day. What people do most here is choose a bed, and they know it by where it lies: so the
+beds themselves lead, and what else is dry stands beside them in words.
 
 Set aside: a list of beds with a check box, and the paper on the shed. The numbers come from the lot.
 
 | | 3. The question | 1. Another world: harbor pilots | 2. Drawn freely, as its pictures show it |
 |---|---|---|---|
 | Idea | The garden shows where it is dry | Whoever takes a job moves it to their side | A card for each dry bed, the driest on top |
-| Largest thing, what people take it for, and its traits | Twelve fields as they lie in the garden: "our garden". In full color (hearty), one word in each (brief), wide paths (patient) | Two halves: "to do, and done". Hearty, with names only (brief). What is taken stays until evening (patient) | A pile of cards: "my tasks". Brief, and neither hearty nor patient |
+| What leads, what people take it for, and its traits | Twelve fields as they lie in the garden: "our garden". In full color (hearty), one word in each (brief), wide paths (patient) | Two halves: "to do, and done". Hearty, with names only (brief). What is taken stays until evening (patient) | A pile of cards: "my tasks". Brief, and neither hearty nor patient |
 | Narrow | The garden from above | Open above, taken below | Cards one below the other |
 | Wide | The garden with paths, gate and tap | Three columns: open, taken, done | The cards, and the week as a table beside them |
 | Usual state, only wide | Who comes when, written on the path to each bed | What was done today, and by whom | Who waters on the other days |

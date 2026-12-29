@@ -146,10 +146,18 @@ None of these is needed.
   18 near misses. The description of the skill that was wrongly taken, `api-integration`, was made clearer afterwards. This was not
   measured again.
 - **No test with real users has taken place.** The usability tests in our trials were simulated, and nobody used a screen reader.
-- **The look is not better than plain Claude's, as far as we know.** One person compared six pairs of screens without knowing which side had made
-  which. Asked which one they would rather have, they chose plain Claude's three times and ours twice, and one pair was the same. The last three
-  pairs came after a change of the skill for the look, and ours won one of them. Up to the prototype, our side used almost twice as many tokens.
-  In these trials no person named products they like or chose one of the three directions, as you do in real work. Whether that helps is not known.
+- **It is still not shown that the look is better than plain Claude's.** One person compared pairs of screens, all made by Claude Sonnet 5.6, without
+  knowing which side had made which. In six pairs they would rather have had plain Claude's three times and ours twice, and one pair was the same. Of
+  twelve unnamed designs, nine of them ours, they said as a whole: too much picture. We then changed how much picture a screen gets, and they judged a
+  seventh pair in five pictures: an app in which agents write code, with a screen for its jobs and one for building a workflow. They preferred ours on
+  three (jobs, building, a failed job) and plain Claude's on two (a workflow that cannot be turned on, building on the phone). They gave no answer for
+  the whole. They liked plain Claude's colors more, and to them neither side felt much like AI.
+- **Even that says little about our rules for the look.** There was one run for each side, and both could read remarks of that person, also that they
+  wanted to compare. Our run drew only the screen with the jobs in three directions, chose the one that an agent had drawn freely, without those
+  rules, and derived the other screen from it. In real work you name products that you like and choose yourself: nobody has compared that. Afterwards
+  we changed the rules once more, because of the two lost pictures among other things, and that is not tried.
+- **It costs more.** Up to the prototype, and counting all agents but the strangers who looked at the pictures, our side used almost twice as many tokens as plain Claude
+  in the first six pairs, and 1.7 times as many in the seventh (346,000 against 203,000).
 - **Layouts for wide windows** were weak in our first example. It is not proven that they are good now.
 - **Frameworks:** only React with Vite has a [profile](profiles/react-vite/README.md) of its own rules. In other projects Claude goes by your code. The checks
   in a browser are for the web. There are none for native apps.

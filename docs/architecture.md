@@ -92,6 +92,7 @@ docs/ux-superpowers/                 committed
     decisions/                       one file per approval, rejection or waiver
     evidence/                        one file per test or review result
     findings/
+    prototype/ wireframes/ design-requests/ accessibility/ usability/   as the work needs them
 .ux-superpowers/                     local, ignored by git, safe to delete
   events/  requests/  sessions/
 ```
@@ -112,7 +113,8 @@ count as unverified.
 
 **Traceability:** requirement → story → flow → screen → component → acceptance criterion → production component → test →
 evidence. The first release needs requirement, screen or flow, acceptance criterion, component file and evidence. Stories and API
-contracts can be recorded and are approved with the rest, but no rule asks for them yet. Tasks join with the frontend module.
+contracts can be recorded and are approved with the rest, but no rule asks for them yet. Tasks are not
+recorded: they belong to the plan of whoever builds.
 
 ## 5. Gates and checkpoints
 
@@ -123,8 +125,8 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
 |---|---|---|---|
 | **Brief**, only for a new product | G1 | The brief is written. Research, if there is any, is signed with it | Human by default |
 | **1. Structure** | G0, G1, G2 | Requirements accepted; brief and blueprint written; every required state covered. Flows and wireframes are signed with it, but only `ux lint` asks for a wireframe | Human by default |
-| **2. Design** | G4, then G3 | Independent reviews done, no open critical finding, personality visible in the screens, prototype stored with its hash | Human by default |
-| **3. Handoff** | G5, F0, F1 | Every requirement has a testable criterion; every screen has a component; component and API contracts valid; frontend architecture approved | Policy: an agent by default |
+| **2. Design** | G4, then G3 | Independent reviews done, no open critical finding, prototype stored with its hash. Whether the personality shows is for the reviewer and the person to judge | Human by default |
+| **3. Handoff** | G5, F0, F1 | Every requirement has a testable criterion; every screen has a component. With the module `frontend` also: a component in the code (`PCMP`) and an approved frontend architecture. Faults in component and API contracts are named by `ux lint` and block nothing | Policy: an agent by default |
 | **4. Verified** | F2, F3, F4, F5 and G6, F6 | Build and tests pass, frontend review done, interface matches the approved design | Computed. The CI check can ask for an approving review |
 
 - **The core checks what the files can show:** that the documents, screens, prototype, criteria and contracts exist, are
@@ -200,7 +202,8 @@ TaskCompleted is not used, because it rarely fires on current models.
   commands. The session overview and the note about outdated evidence stay. Edits of records and of the local folder are
   refused in every mode.
 - **UI files** are those that `ui.include` in the configuration names. The list starts empty, and then no UI file is checked.
-- **Cost:** 90 to 165 ms per hook call in a small project on the test machine, and up to 0.8 s in the largest one tried.
+- **Cost:** 90 to 165 ms per hook call in a small project on the test machine. In the largest one tried up to 0.8 s as a median, and
+  about 2 s, worked out from two measurements, for an edit of a file that 50 features list. See [hooks](hooks.md#what-it-costs-in-time).
 - **Failure:** if the hook crashes or Node is missing, work continues and the CI check catches the gap. Failing closed would
   block edits in every project on that machine.
 - **Unknown UI files** are allowed and reported. They are refused only when `enforcement` and `ui.unknown` are both `block`.
@@ -271,22 +274,26 @@ products, redesigns and new visual patterns. Ordinary features inherit the resul
    transition. One is enough.
 4. **Volume by moment.** Personality is louder in onboarding, empty states and success. It is quiet in errors, payments, dense
    tables and destructive actions. It never reduces accessibility, and motion respects the reduced-motion setting.
-5. **Three directions, before any wireframe.** Each arranges the hardest real screen in its own way, within the same limit of what
-   is in sight. Two come from the skill. One is drawn freely, by a new agent that gets the brief, the taste and the facts, and no
-   traits, skill or rule about looks. Color has a job from the start: the colors of the subject lead, and kinds differ in color.
-   The three are shown in an order drawn by lot, as 1, 2 and 3. The person chooses or combines, and hears afterwards which one was
-   drawn freely. A mix is drawn and shown again. A new product with a brand skips this and goes on with `design-system`.
-   Without a person the choice stays open, or is marked as made by an agent.
-6. **Then the arrangement.** The choice writes where things stand on the drawn screen into `behavior.responsive`, and the wireframes
-   draw it. `wireframe-design` derives the other screens and windows from it, and the person sees them before signing. A feature
-   inside an existing look keeps the old order: behavior with its arrangement, then wireframes.
+5. **Three directions, before any wireframe.** Each arranges the hardest real screen in its own way, within the same limit
+   of what is in sight. Two come from the skill. One is drawn freely, by a new agent that gets the brief, the taste and
+   the facts, and no traits, skill or rule about looks. Color has a job from the start: the colors of the subject lead,
+   and kinds that people have to tell apart differ in color. How much picture the two from the skill get follows the
+   person's taste, then what people do with the things on the screen: facts lead where they compare, follow or answer
+   them, the thing itself where they choose, make or arrange them. The three are shown in an order drawn by lot, as 1, 2
+   and 3. The person chooses or combines, and hears afterwards which one was drawn freely. A mix is drawn and shown again.
+   A new product with a brand skips this and goes on with `design-system`. Without a person the choice stays open, or is
+   marked as made by an agent.
+6. **Then the arrangement.** The choice writes where things stand on the drawn screen into `behavior.responsive`, and the
+   wireframes draw it. `wireframe-design` derives the other screens and windows from it, decides for each how much picture
+   it gets, and the person sees them before signing. A feature inside an existing look keeps the old order: behavior with
+   its arrangement, then wireframes.
 7. **Lock.** The choice becomes tokens, components and voice rules. An existing approved brand or design system always wins.
 
 **Checks**
 
 | Check | Done by | Result |
 |---|---|---|
-| Default fonts and palettes, values outside the system, too many text sizes, poor contrast | Script | Finding |
+| Default fonts and palettes, values outside the system, too many text sizes, poor contrast | Script | An error or a note of `ux lint` |
 | Logo swap: with the logo hidden, could this be any other product? | Independent critic, from screenshots | A generic result returns the design |
 | Blind trait match: which traits do these screens express? The critic answers before seeing `personality.md` | Independent critic | A mismatch returns the design |
 | Blind look at the three directions, before the person sees them: what would you do first, what did you have to work out, which would you rather work with? | A new agent that knows nothing, in `visual-design` | One correction, then the person chooses |
@@ -351,7 +358,7 @@ follows no link out of the project and starts nothing. It keeps the range in `pa
 - **Native,** not built yet: separate adapters. A platform that cannot be tested on the current machine is "not verified", never "passed".
 - **Results come from tool reports,** not from an agent's statement. For Vitest and Jest the exit code counts too: their reports hide
   some errors.
-- **Versions and security** are checked against live advisories when the user allows network access, with the date shown.
+- **Known security holes** are not checked by the plugin. The profile for React with Vite names `npm audit`.
 
 ## 12. Repository, testing and roadmap
 

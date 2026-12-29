@@ -7,7 +7,8 @@ What `ux-qa` returned for the repair screen, and what the main session did with 
 - `npx --no-install playwright test tests/repair.spec.ts --reporter=json --forbid-only --update-snapshots=none`: 6 passed.
   Report: `playwright-report.json`
 - `@axe-core/playwright` in all thirteen states: no violation found. That does not show that the screen conforms to WCAG
-- Own steps: the thirteen states at 390, 768 and 1280 pixels, 390 with text at 200%, keyboard, double press, reload during the answer
+- Own steps: the thirteen states at 390, 768 and 1280 pixels, 390 with text at 200%, each width again in Verdana with
+  wide text spacing, keyboard, double press, reload during the answer
 
 ## Criteria
 

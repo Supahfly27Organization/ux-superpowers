@@ -12,6 +12,8 @@
   does across the page in a browser test. (our rule)
 - **Let the browser tests run against the built app,** with the answers of the server given by the test. Name the browser that they use here and in
   CI. (our rule)
+- **Run the browser tests once on Linux before the push,** or on any system also in Verdana, which is about as wide as DejaVu Sans,
+  and once with wide text spacing: the fallback typeface of Linux can be a fifth wider and cut texts off. (our rule)
 - **Test the awkward answers:** late, twice, in the wrong order, empty, an error without a body. (our rule)
 - **Wait for the answers that are on their way before you move the clock** of the page (`page.clock`), except where the
   test is about an answer that does not come. Otherwise the app gives up waiting on a slow

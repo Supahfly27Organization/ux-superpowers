@@ -26,7 +26,7 @@ a block. If a third screen or a new shared component turns up, go on row by row.
 
 ## Once for the project
 
-Skip what is there. `ux status` does not ask for these rows.
+Skip what exists. `ux status` asks for the architecture only at `handoff`.
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|

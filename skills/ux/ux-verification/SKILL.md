@@ -33,17 +33,19 @@ Stop only an app that you started.
 1. **Old findings.** Try each `critical` and `major` one in `findings/` that was recorded as `fixed` since the last evidence.
 2. **Tests.** In every round, run all tests of this feature with the project's Playwright and keep the JSON report. Then read each
    test that carries `@<AC ID>`: does it do what `when` says and check all of `then`? A test that would pass without the behavior
-   proves nothing: that is a finding.
+   is a finding.
 3. **States.** Bring the app into every state of the `SCR` nodes yourself, by answering its requests from the outside: slow, failed,
-   refused, empty, long, no connection. For each one open a picture of the app and one of the prototype at the same width. Compare
+   refused, empty, long, no connection. For each, open the pictures of app and prototype at the same width. Compare
    words, order, what is biggest, typeface, color and spacing, and measure the main parts in both. A screen, state
    or message that the approved design does not show is at least `major`, also when a criterion asks for it.
    [Comparing](references/comparing.md) says how to measure and how to compare with other screens, what is no finding,
    and what a design that came back as a picture proves.
 4. **Colors and stored pictures,** as described there: `${CLAUDE_PLUGIN_ROOT}/scripts/lib/browser-colors.cjs` lists colors that are no
    `TOK` value. Compare each picture of a visual test with the prototype.
-5. **Widths.** Narrow (360 to 390 pixels), medium (768) and wide (1280 or more), and the narrow one with text at 200%. Look for text
-   that is cut off or covered, sideways scrolling and a wide window that is only a stretched phone.
+5. **Widths.** Narrow (360 to 390 pixels), medium (768) and wide (1280 or more), narrow also with text at 200%.
+   **Repeat every width, not only the narrowest, in Verdana (on Linux DejaVu Sans) with wide text spacing:**
+   [how](references/comparing.md#wide-text). Look for cut or covered text, sideways scrolling and a wide window that only stretches
+   the phone.
 6. **Keyboard.** Go through each screen without a mouse. The focus is visible on every control, and not lost when the screen changes,
    also by itself. Changes are announced.
 7. **axe-core** in every state. No violation means "no violation found", never "conforms to WCAG". A result for each criterion is
@@ -73,8 +75,9 @@ ones left as they are.
 ## Done when
 
 - Every criterion has a passed, tagged test, or is named as not proven.
-- Every state was seen in the app at three widths, or is named as not covered, and next to the prototype at each width that this has:
-  narrow and wide, and 768 for the default and the hardest state. In a later round: what the task names and the change touches.
+- Every state was seen in the app at three widths, also with wide text, or is named as not covered, and next to the prototype at each
+  width that this has: narrow and wide, and 768 for the default and the hardest state. In a later round: what the task names and the
+  change touches.
 - Every finding names the place, the state and what the person sees.
 
 ## Stop when
