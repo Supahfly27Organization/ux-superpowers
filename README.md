@@ -26,7 +26,7 @@ claude plugin install ux-superpowers@ux-superpowers
 Claude Code then loads the plugin from this folder, so keep it. Start a new Claude Code session to use the plugin.
 
 These commands, and those under [Update](#update) and [Uninstall](#uninstall), were tried on Windows with Claude Code 2.1.358 and a
-clone of a repository on the same computer. Cloning from GitHub was not tried.
+clone from GitHub.
 
 To try the plugin without installing it, start Claude Code with the folder:
 
