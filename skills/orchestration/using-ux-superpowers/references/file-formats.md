@@ -416,7 +416,8 @@ Every `PCMP` node lists its files.
     },
     {
       "id": "API-reorder-aaaa", "kind": "API", "title": "Add a past order to the cart", "deps": ["REQ-reorder-aaaa"],
-      "request": "POST /cart/from-order/{orderId}", "response": "The cart, and the items that were not available"
+      "request": "POST /cart/from-order/{orderId}", "response": "The cart, and the items that were not available",
+      "contract": { "file": "server/openapi.json", "operation": "POST /cart/from-order/{orderId}" }
     },
     {
       "id": "PCMP-reorder-aaaa", "kind": "PCMP", "title": "ReorderButton", "deps": ["CMP-reorder-aaaa", "API-reorder-aaaa"],
@@ -428,6 +429,20 @@ Every `PCMP` node lists its files.
 
 A `PCMP` node is a component in the code. Its files may not exist yet, but their paths must be decided. This list connects the
 code with the design. The CI check warns about a new UI file that no `PCMP` node lists.
+
+**`contract` of an `API` node** says where the server describes this request. It is optional:
+
+- `file` is an OpenAPI file, 3.0 or 3.1, as JSON. The path starts in the project folder, also when the client is in a folder of its own.
+  The file may lie outside the client, but not outside the project, also not behind a link.
+- `operation` is the method and the path as the file writes it under `paths`, with the names in braces: `GET /orders/{id}`. Nothing of
+  `servers` is part of it. Never write an `operationId`: not every server gives one.
+- `ux lint` reports an operation that the file does not have. YAML it cannot read, so there it gives only a note.
+- As long as nobody has confirmed a request, the node also has `"assumed": true`, with a `contract` or without.
+
+Adding or changing a `contract` reopens the handoff. A new version of the file does not, so run `ux lint` after each one.
+
+`ux lint` also searches the files of the `PCMP` nodes for secrets. A private key, a known sort of token or a password in an address is an
+error. A text that only looks like one is a note. Everybody can read what the browser gets, so a secret belongs on the server.
 
 By default an agent signs the handoff. Compare it with the approved design first:
 
