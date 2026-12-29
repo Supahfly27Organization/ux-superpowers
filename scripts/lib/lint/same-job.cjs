@@ -16,8 +16,9 @@ const MANY = 3;
 
 /**
  * What a component can be: the last word of its name, and the element or role that one has that builds it itself. Without such an element it
- * is made of another component, or it only has the name. With `isElement`, the element is enough, whatever the name says. With `isPlain`, only names without a purpose count: a SearchInput and a PhoneInput,
- * or a BackButton and a SendButton, are different things for good reasons, two files with a Button are not.
+ * is made of another component, or it only has the name. With `isElement`, the element is enough, whatever the name says. With `isPlain`,
+ * only names without a purpose count: a SearchInput and a PhoneInput, or a BackButton and a SendButton, are different things for good
+ * reasons, two files with a Button are not.
  */
 const JOBS = [
   { job: 'table', isElement: true, name: /^(?:table|datatable|(?:data )grid)$/, tag: 'table', role: /^(?:grid|table|treegrid)$/ },

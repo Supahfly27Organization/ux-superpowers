@@ -99,7 +99,7 @@ function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
   // One Map for the first value of each name, one for the second, and so on: a theme or a wide window has others.
   const most = Math.min(MAX_VALUES, Math.max(1, ...[...valuesOf.values()].map((list) => list.length)));
   const inCode = Array.from({ length: most }, (_, i) => new Map([...valuesOf].map(([name, list]) => [name, (list[i] ?? list[0]).value])));
-  const kinds = Object.fromEntries(KINDS.map((kind) => [kind, { values: new Map(), inNodes: 0, inUse: new Set(), isOpen: false }]));
+  const kinds = Object.fromEntries(KINDS.map((kind) => [kind, { values: new Map(), inNodes: 0, inCode: new Set(), inUse: new Set(), isOpen: false }]));
 
   /** Every value that a text can have. Null stands for one that nobody can read here. */
   const resolve = (text) => {
@@ -113,7 +113,9 @@ function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
     const found = text && !(one === 'family' && NO_TYPEFACE.test(text)) ? readKind(one, text, rem) : [];
     for (const { kind, key } of found) {
       if (isNode) kinds[kind].inNodes += 1;
-      if (isTrusted) kinds[kind].inUse.add(key);
+      // By name, because one variable can have a value for each theme.
+      if (!isNode) kinds[kind].inCode.add(source.name);
+      if (isTrusted) kinds[kind].inUse.add(source.name);
       if (!kinds[kind].values.get(key)?.label) kinds[kind].values.set(key, { label, text });
     }
     if (text === null || text === '' || (!found.length && USES_NAME.test(text))) {
@@ -123,7 +125,8 @@ function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
     }
   };
   const add = (source, label) => {
-    const uses = usesOf.get(source.name) ?? [];
+    // An icon font takes the size of an icon as its text size.
+    const uses = [...usesOf.get(source.name) ?? []].filter((kind) => kind !== 'size' || !NO_SIZE.test(source.name));
     const own = TYPES[source.type] ? [TYPES[source.type]] : [...new Set([...kindsByWords(source), ...uses])];
     const { isWhole, parts } = splitValue(source.raw, own);
     for (const [wanted, written] of parts) {
@@ -150,7 +153,7 @@ function collectTypeTokens({ nodes, variables: all, styles, rootSizes }) {
   for (const [kind, one] of Object.entries(kinds)) {
     // A single size in the code can be that of one place. Two are a scale.
     const enough = kind === 'size' ? 2 : 1;
-    one.isKnown = one.inNodes > 0 || one.isOpen || one.values.size >= enough;
+    one.isKnown = one.inNodes > 0 || one.isOpen || one.inCode.size >= enough;
     one.isSure = one.inNodes > 0 || one.inUse.size >= enough;
   }
   const inNodes = [...nodes.values()].flatMap(({ kind, data }) => (kind === 'TOK' && typeof data.name === 'string' ? [data.name] : []));

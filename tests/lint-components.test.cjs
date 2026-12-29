@@ -744,6 +744,15 @@ test('variables that the styles of the project do not use make no error', (t) =>
   assert.deepEqual(severities(f.found('src/Pay.css', css)), ['error', 'error']);
 });
 
+test('one variable with two values is no scale, and the size of an icon is no text size', (t) => {
+  const f = setup(t);
+  const css = '.a { font-size: 17px }';
+  f.write('src/styles/base.css', ':root { --size-lead: 20px }\n@media (width > 50rem) { :root { --size-lead: 22px } }\n.b { font-size: var(--size-lead) }');
+  assert.deepEqual(severities(f.found('src/Pay.css', css)), ['note']);
+  f.write('src/styles/base.css', ':root { --icon-size-small: 20px; --icon-size-large: 28px }\n.b { font-size: var(--icon-size-small) } .c { font-size: var(--icon-size-large) }');
+  assert.deepEqual(severities(f.found('src/Pay.css', css)), ['note']);
+});
+
 test('a variable for a whole font has a size and a typeface', (t) => {
   const f = setup(t);
   f.write('src/styles/base.css', ':root { --font-title: 600 27px/1.2 Lora, serif; --heading: 700 31px Figtree; --text-a: 14px }');
