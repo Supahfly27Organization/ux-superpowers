@@ -489,6 +489,8 @@ test('a page that offers a download, or that shows emails, is a page', (t) => {
     ['src/OrdersPage.tsx', 'import { renderToStaticMarkup } from "react-dom/server";\nimport { Paid } from "./Paid";\nrenderToStaticMarkup(<Paid />);\n<p style={{ color: "#123456" }} />'],
     ['src/emails/EmailList.tsx', '<p style={{ color: "#123456" }} />'],
     ['src/features/emails/page.css', '.a { color: #123456 }'],
+    ['src/templates/email-editor/Editor.tsx', '<p style={{ color: "#123456" }} />'],
+    ['src/templates/EmailList.tsx', '<p style={{ color: "#123456" }} />'],
     ['src/app/mailer/Compose.tsx', '<p style={{ color: "#123456" }} />'],
   ]) assert.deepEqual(f.found(file, text).map(([severity]) => severity), ['error'], `${file}: ${text}`);
   for (const [file, text] of [
@@ -635,6 +637,8 @@ test('type that may be right where it stands is a note', (t) => {
     'src/Paper.tsx': "import { StyleSheet } from '@react-pdf/renderer';\nconst s = StyleSheet.create({ a: { fontSize: 13 } });",
     'src/PaidEmail.tsx': 'import { renderToStaticMarkup } from "react-dom/server";\nconst Paid = () => <p style={{ fontSize: "13px" }} />;\nexport const html = renderToStaticMarkup(<Paid />);',
     'src/emails/templates/Paid.tsx': '<p style={{ fontSize: "13px" }} />',
+    'api/templates/emails/auth/paid.html': '<p style="font-size: 13px">Paid</p>',
+    'api/templates/email/paid.html': '<p style="font-size: 13px">Paid</p>',
     'src/server/mail/emails/Paid.tsx': '<p style={{ fontSize: "13px" }} />',
     'packages/email/src/Paid.tsx': '<p style={{ fontSize: "13px" }} />',
     'src/Share.tsx': 'import { ImageResponse } from "next/og";\nexport default () => new ImageResponse(<p style={{ fontSize: 64 }} />);',

@@ -682,6 +682,7 @@ has is one note for each file.
 
 A stack counts by its first typeface. A size in `rem` is compared with one in pixels by the text size of `html`, which is 16 if no style says otherwise.
 Nobody notices a size in a constant (`style={{ fontSize: size }}`), `<style>{css}</style>` with the text in a constant, and a typeface of `next/font`.
+In a monorepo the variables of all packages count together.
 
 **Two components for the same job** are a note of the rule `same-job`, which asks which one stays:
 

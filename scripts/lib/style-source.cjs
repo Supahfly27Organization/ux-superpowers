@@ -516,7 +516,7 @@ function isTokenFile(file, text) {
 }
 
 /** Folders that hold only emails. "emails" alone can be the part of an app that shows them. */
-const EMAIL_FOLDER = /(?:^|\/)(?:packages\/emails?|emails\/templates|email-templates|server\/(?:[^/]+\/)*emails)\//i;
+const EMAIL_FOLDER = /(?:^|\/)(?:packages\/emails?|emails\/templates|templates\/emails?|email-templates|server\/(?:[^/]+\/)*emails)\//i;
 /** What is imported from packages that make an email, a picture or a PDF of the elements in the file. */
 const OFF_PAGE_IMPORT = /\bimport\s+(?!type\b)([^;"']{0,1000}?)\bfrom\s*["'](?:(@react-email\/[^"']+|next\/og|@vercel\/og|satori)|@react-pdf\/renderer)["']/g;
 
