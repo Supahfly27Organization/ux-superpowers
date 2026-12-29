@@ -71,7 +71,7 @@ export function useConnection({ run, isNoConnection, isUnknown, onLost, lookAgai
       if (isOffline()) break;
       if (found.is === 'list') return found;
       if (!navigator.onLine) break;
-      if (attempt === TRIES || found.is === 'unknown-device') return found;
+      if (attempt === TRIES || found.is === 'not-let-in') return found;
       await pause(BETWEEN_TRIES);
       if (run.current !== current) return undefined;
     }

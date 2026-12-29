@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book a room now</title>
+<style>
+/* First part: the look of the app as it is, and all that a phone gets. */
+/* tokens.css */
+:root {
+  --color-wall: #dbe3e1;
+  --color-ink: #14201d;
+  --color-ink-soft: #43514d;
+  --color-line: #9fb0ab; /* decoration only */
+  --color-yours: #00744a; /* only for what can be yours, or is yours */
+  --color-on-dark: #ffffff;
+  --type-sign: "DIN Alternate", Bahnschrift, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --type-text: system-ui, -apple-system, Roboto, "Segoe UI", sans-serif;
+  --size-title: 1.5rem;
+  --size-room: 1.375rem;
+  --size-floor: 3.25rem;
+  --space: 1rem;
+  --target: 3rem;
+  --slide-time: 250ms;
+  --grip: repeating-linear-gradient(90deg, var(--color-on-dark) 0 1px, transparent 1px 4px);
+  --focus: var(--color-ink); /* parts with a dark ground set it to --color-on-dark */
+
+  /* Sizes of single parts. */
+  --size-sign: 32.5rem; /* shared by the letters of the longest word: at most 6.5rem for five letters */
+  --size-where: 2rem;
+  --size-notice: 1.75rem;
+  --size-notice-alone: 2.25rem;
+  --size-label: 1.125rem;
+  --size-message: 1.0625rem;
+  --size-small: 0.9375rem;
+}
+
+/* base.css */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-wall);
+  color: var(--color-ink);
+  font: 1rem/1.4 var(--type-text);
+}
+
+h1,
+h2,
+h3,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.wrap {
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 0 var(--space);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* BookNow.css */
+.title {
+  padding: var(--space) 0 0.75rem;
+  font: 700 var(--size-title)/1.1 var(--type-sign);
+}
+
+.below-line {
+  padding-top: 1rem;
+}
+
+.checked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space);
+  max-width: 26rem;
+  min-height: calc(var(--target) + 0.5rem);
+  padding: 0.25rem 0;
+}
+
+/* "Check again" stays beside it: a time in a wide typeface breaks into two lines before the link goes below. */
+.checked p {
+  flex: 1 1 8rem;
+}
+
+.checked-again {
+  display: contents;
+}
+
+.checked-again.is-hidden {
+  visibility: hidden;
+}
+
+/* A narrow phone: the time and "Check again" fit on one line in most typefaces. */
+@media (max-width: 21.5rem) {
+  .checked {
+    column-gap: 0.5rem;
+    padding-top: 0.5rem;
+    font-size: var(--size-small);
+  }
+}
+
+/* Button.css */
+.button {
+  min-height: var(--target);
+  padding: 0.5rem 1rem;
+  border: 2px solid currentColor;
+  background: none;
+  color: inherit;
+  font: 700 var(--size-label)/1.1 var(--type-sign);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.button-main {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+.button-on-plate {
+  border-color: var(--color-on-dark);
+  background: var(--color-on-dark);
+  color: var(--color-ink);
+}
+
+.button-link {
+  min-width: var(--target);
+  padding: 0;
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.button-link[aria-disabled] {
+  color: var(--color-ink-soft);
+  text-decoration: none;
+  cursor: default;
+}
+
+/* MinutesChoice.css */
+.minutes {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 26rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.minutes-choice {
+  position: relative;
+  flex: 1 1 0;
+  min-width: fit-content; /* below each other when both labels do not fit, and never wider than the screen */
+  cursor: pointer;
+}
+
+.minutes-input {
+  position: absolute;
+  opacity: 0;
+}
+
+.minutes-plate {
+  display: grid;
+  place-items: center;
+  min-height: var(--target);
+  padding: 0 0.75rem;
+  border: 2px solid var(--color-ink);
+  font: 700 var(--size-label)/1.1 var(--type-sign);
+  text-align: center;
+}
+
+.minutes-input:checked + .minutes-plate {
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+.minutes-input:focus-visible + .minutes-plate {
+  position: relative;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.minutes-input:disabled + .minutes-plate {
+  border-style: dashed;
+  cursor: default;
+}
+
+.minutes-input:disabled:not(:checked) + .minutes-plate {
+  color: var(--color-ink-soft);
+}
+
+/* High contrast themes replace the grounds. The chosen minutes stay recognizable. */
+@media (forced-colors: active) {
+  .minutes-input:checked + .minutes-plate {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* Board.css */
+.board {
+  container: board / inline-size;
+}
+
+.board-floors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 0 2.5rem;
+  align-items: start;
+  padding-bottom: 2rem;
+}
+
+.board-floor {
+  display: grid;
+  grid-template-columns: minmax(3rem, max-content) minmax(0, 1fr);
+  border-top: 3px solid var(--color-ink);
+}
+
+.board-number {
+  padding: 0.6rem 0.35rem 0 0;
+  font: 700 var(--size-small)/1 var(--type-sign);
+}
+
+.board-number b {
+  display: block;
+  font-size: var(--size-floor);
+  line-height: 1;
+}
+
+.board-room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.625rem 0;
+}
+
+.board-room + .board-room {
+  border-top: 1px solid var(--color-line);
+}
+
+.board-text {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.board-name {
+  font: 700 var(--size-room)/1.1 var(--type-sign);
+  overflow-wrap: anywhere;
+}
+
+.board-facts {
+  color: var(--color-ink-soft);
+}
+
+.board-facts b {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+
+.board-fact {
+  white-space: nowrap;
+}
+
+/* A narrow phone: each detail gets a line of its own. */
+@container board (max-width: 21.5rem) {
+  .board-comma {
+    display: none;
+  }
+
+  .board-fact {
+    display: block;
+    white-space: normal;
+  }
+}
+
+@container board (max-width: 19rem) {
+  .board-floor {
+    grid-template-columns: minmax(2.75rem, max-content) minmax(0, 1fr);
+  }
+
+  .board-room {
+    column-gap: 0.5rem;
+  }
+
+  .board-facts {
+    font-size: var(--size-small);
+  }
+}
+
+/* Text twice as large: the floor gets a line of its own. */
+@container board (max-width: 12rem) {
+  .board-floor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board-number b {
+    display: inline;
+  }
+}
+
+/* BookButton.css */
+.book-button {
+  flex: none;
+  min-width: 7rem;
+  min-height: var(--target);
+  padding: 0;
+  border: 2px solid var(--color-ink);
+  background: var(--color-yours);
+  font: 700 var(--size-label)/1 var(--type-sign);
+  text-align: left;
+  cursor: pointer;
+}
+
+.book-button-plate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--target) - 4px);
+  margin-right: 1rem;
+  padding: 0 0.5rem 0 0.75rem;
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+  white-space: nowrap;
+  transition: transform var(--slide-time) ease-out;
+}
+
+/* The ridges for the thumb. */
+.book-button-ready .book-button-plate::after {
+  content: "";
+  position: absolute;
+  top: 28%;
+  right: 0.5rem;
+  bottom: 28%;
+  width: 0.5rem;
+  background: var(--grip);
+}
+
+/* Not on touch screens: there, hover stays on whatever moves under the finger. */
+@media (hover: hover) {
+  .book-button-ready:hover .book-button-plate {
+    transform: translateX(-0.25rem);
+  }
+}
+
+.book-button-busy {
+  cursor: default;
+}
+
+.book-button-busy .book-button-plate {
+  transform: translateX(1rem);
+}
+
+.book-button-off {
+  border-style: dashed;
+  background: none;
+  cursor: default;
+}
+
+.book-button-off .book-button-plate {
+  background: none;
+  color: var(--color-ink-soft);
+}
+
+/* The width of the board, see Board.css. */
+@container board (max-width: 19rem) {
+  .book-button {
+    min-width: 6rem;
+  }
+
+  .book-button-plate {
+    padding: 0 0.4rem 0 0.5rem;
+  }
+}
+
+@container board (max-width: 12rem) {
+  .book-button {
+    min-width: 7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-button-plate {
+    transition: none;
+  }
+}
+
+/* NoRoom.css */
+.no-room {
+  padding: 1.25rem 0 1.5rem;
+  border-top: 3px solid var(--color-ink);
+}
+
+.no-room-title {
+  font: 700 var(--size-title)/1.15 var(--type-sign);
+  text-wrap: balance;
+}
+
+.no-room-text {
+  margin-top: 0.5rem;
+  font-size: var(--size-message);
+}
+
+.no-room .button {
+  margin-top: 1rem;
+}
+
+/* Notice.css */
+.notice {
+  --focus: var(--color-on-dark);
+  position: relative;
+  margin-bottom: 1.25rem;
+  padding: 1.125rem 0 1.25rem;
+  border-bottom: 1px solid transparent; /* an edge for high contrast themes */
+  background: var(--color-ink);
+  color: var(--color-on-dark);
+}
+
+/* The ridges for the thumb. */
+.notice::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0.5rem;
+  bottom: 0;
+  width: 0.6rem;
+  background: var(--grip) center / 100% 3rem no-repeat;
+}
+
+.notice:focus-visible {
+  outline-offset: -6px;
+}
+
+/* The sides are in pixels: larger text shall not get less room. */
+.notice-inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 0 40px 0 16px;
+}
+
+.notice-inside > * {
+  grid-area: 1 / 1;
+}
+
+.notice-space {
+  visibility: hidden;
+}
+
+.notice-title {
+  font: 700 min(var(--size-notice), 13vw)/1.1 var(--type-sign);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.notice-text {
+  max-width: 36rem;
+  margin-top: 0.5rem;
+  font-size: var(--size-message);
+  overflow-wrap: anywhere;
+}
+
+.notice-unbroken {
+  white-space: nowrap;
+}
+
+.notice-action {
+  margin-top: 1rem;
+}
+
+.notice-alone {
+  min-height: min(62vh, 27rem);
+  margin-bottom: 0;
+  padding: 1.75rem 0;
+}
+
+.notice-alone .notice-title {
+  font-size: min(var(--size-notice-alone), 13vw);
+}
+
+.notice-alone::after {
+  background-size: 100% 4rem;
+}
+
+/* Sign.css */
+.sign {
+  --focus: var(--color-on-dark);
+  position: relative;
+  min-height: min(62vh, 27rem);
+  padding: 1.5rem 0;
+  border-bottom: 1px solid transparent; /* an edge for high contrast themes */
+  background: var(--color-yours);
+  color: var(--color-on-dark);
+  font-family: var(--type-sign);
+  font-weight: 700;
+}
+
+/* The plate, pushed to the edge. */
+.sign::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 28px;
+  background: var(--grip) center / 0.6rem 4rem no-repeat var(--color-ink);
+}
+
+.sign:focus-visible {
+  outline-offset: -6px;
+}
+
+/* The sides are in pixels: larger text shall not get less room. */
+.sign-inside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.75rem 8rem;
+  max-width: 78rem;
+  margin: 0 auto;
+  padding: 0 48px 0 16px;
+}
+
+.sign-line {
+  min-width: 0;
+  font-size: var(--size-title);
+  line-height: 1.2;
+}
+
+.sign-big {
+  display: block;
+  margin: 0.1em 0 0.08em;
+  /* Not larger on a wide window: browser zoom makes the window half as wide, and the word has to fit there in twice the size. */
+  --fits: min(calc(var(--size-sign) / var(--letters)), calc((100vw - 72px) / (var(--letters) * 0.6)));
+  /* A very long word breaks before it gets too small to read. */
+  font-size: max(var(--fits), min(var(--size-where), 10vw));
+  line-height: 0.95;
+  overflow-wrap: anywhere;
+}
+
+.sign-where {
+  display: block;
+  font-size: min(var(--size-where), 10vw); /* never larger than the name */
+  line-height: 1.1;
+}
+
+.sign-after {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space);
+  justify-items: start;
+  padding-top: 1.25rem;
+  padding-bottom: 2rem;
+}
+
+/* YoursLine.css */
+.yours,
+.ended {
+  min-height: calc(var(--target) + 0.5rem + 1px);
+}
+
+.yours {
+  --focus: var(--color-on-dark);
+  border-bottom: 1px solid transparent; /* an edge for high contrast themes */
+  background: var(--color-yours);
+  color: var(--color-on-dark);
+}
+
+.yours .button-link[aria-disabled] {
+  color: color-mix(in srgb, var(--color-on-dark) 65%, var(--color-yours));
+}
+
+.yours-inside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--space);
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+.yours-text {
+  min-width: 0;
+  font: 700 var(--size-label)/1.2 var(--type-sign);
+  overflow-wrap: anywhere;
+}
+
+.ended {
+  display: grid;
+  align-items: center;
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.ended-text {
+  width: 100%;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* Second part: a window with room, a tablet or a laptop. The conditions are in rem on the page, so text that is twice as large gets the
+   arrangement of a phone. */
+:root {
+  --size-door: 3.25rem; /* title of the closed plate when it fills the door */
+  --row: 3.5rem; /* lowest line of a room: twelve of them fit on a laptop */
+  --panel: clamp(18rem, 26cqi, 26rem); /* the left part of a laptop */
+}
+
+#root {
+  container: page / inline-size;
+}
+
+/* "Show" stays beside it: the sentence breaks into two lines before the link goes below. */
+.yours-text {
+  flex: 1 1 8rem;
+}
+
+/* A booking without a certain answer, after the person has gone on */
+.maybe {
+  display: grid;
+  align-items: center;
+  min-height: calc(var(--target) + 0.5rem);
+  border-top: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.maybe + .wrap {
+  padding-top: 1rem;
+}
+
+.maybe-text {
+  width: 100%;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.maybe + .maybe,
+.maybe + .ended {
+  border-top: 0;
+}
+
+/* Parts that a phone does not show */
+.yours-floor,
+.no-room-shorter,
+.board-waiting {
+  display: none;
+}
+
+.board-until {
+  white-space: normal;
+}
+
+/* A laptop that is zoomed to twice the size: the name on the sign gets twice as large too. Phones have no mouse and stay as they are. */
+@media (hover: hover) and (pointer: fine) and (min-width: 37rem) {
+  .sign-big {
+    --fits: min(calc(3 * var(--size-sign) / var(--letters)), calc((100cqi - 72px) / (var(--letters) * 0.6)));
+  }
+}
+
+/* From 44rem the longest end time, the seats and a strip fit on one line with the name. Also on a phone on its side: there the floors would
+   stand beside and below each other otherwise. */
+@container page (min-width: 44rem) {
+  /* One room on each line, and the same fact of all rooms below each other */
+  .board-floors {
+    display: block;
+    padding-bottom: var(--space);
+  }
+
+  .board-floor {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
+  .board-number {
+    font-size: var(--size-small);
+  }
+
+  .board-number .visually-hidden {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    line-height: 1.2;
+  }
+
+  .board-room {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 9.5rem 5rem minmax(0, 1.1fr);
+    gap: 0 var(--space);
+    min-height: clamp(var(--row), calc((100svh - 13rem) / var(--rooms)), 6rem);
+    padding: 0.125rem 0;
+  }
+
+  .board-text,
+  .board-facts {
+    display: contents;
+  }
+
+  .board-until {
+    grid-column: 2;
+    color: var(--color-ink-soft);
+  }
+
+  .board-until b {
+    font-size: var(--size-label);
+  }
+
+  .board-seats {
+    grid-column: 3;
+    color: var(--color-ink-soft);
+  }
+
+  /* Stands in the place of the floor number instead. */
+  .board-comma,
+  .board-no-floor {
+    display: none;
+  }
+
+  /* The slide: its green is as long as the room is free. --free is the share of four hours. */
+  .book-button {
+    --plate: 6rem;
+    grid-column: 4;
+    justify-self: start;
+    min-width: 0;
+    width: calc(var(--plate) + max(0.5rem, var(--free) * (100% - var(--plate))));
+  }
+
+  .book-button-plate {
+    left: 0;
+    width: calc(var(--plate) - 4px);
+    margin-right: 0;
+    transition: transform var(--slide-time) ease-out, left var(--slide-time) ease-out;
+  }
+
+  /* Pushed along the strip, by its own width at most, so that the word stays where the press was. */
+  .book-button-busy .book-button-plate {
+    left: min(100% - var(--plate) + 4px, var(--plate));
+    transform: none;
+  }
+}
+
+/* All else only in a window that is high enough: a phone on its side is as wide as a tablet, but lower than 30rem. */
+@media (min-height: 30rem) {
+  @container page (min-width: 44rem) {
+    /* The ring of the focus stays inside the window. */
+    .title {
+      margin: 0.5rem -0.5rem 0.25rem;
+      padding: 0.5rem;
+      font-size: var(--size-notice);
+    }
+
+    /* Minutes and time of the list on one line */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      justify-content: space-between;
+      gap: 0.5rem 2rem;
+      padding-bottom: 0.75rem;
+    }
+
+    .minutes {
+      flex: 0 1 20rem;
+    }
+
+    /* The question is in sight where there is room: 30 or 60 minutes is what gets booked, not a filter. */
+    .minutes .visually-hidden {
+      position: static;
+      width: auto;
+      height: auto;
+      padding: 0 0 0.5rem;
+      clip-path: none;
+      font-weight: 600;
+    }
+
+    .checked {
+      flex: 0 1 22rem;
+      min-height: var(--target);
+      padding: 0;
+    }
+
+    /* Free for 30 minutes, while 60 are chosen: named, but nothing to press here */
+    .no-room-shorter {
+      display: block;
+      margin-top: 1.5rem;
+    }
+
+    .no-room {
+      padding-bottom: var(--space);
+    }
+
+    /* The board without rooms: its lines stay */
+    .board-waiting {
+      display: block;
+      height: calc(5 * 6rem);
+      border-top: 3px solid var(--color-ink);
+      background: repeating-linear-gradient(transparent 0 calc(6rem - 1px), var(--color-line) calc(6rem - 1px) 6rem);
+    }
+
+    .no-room + .board-waiting {
+      height: calc(4 * 6rem);
+      border-top: 1px solid var(--color-line);
+    }
+
+    /* The closed plate reaches to the foot of the window */
+    .screen-alone {
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+    }
+
+    .screen-alone .screen-door {
+      flex: 1;
+      display: grid;
+    }
+
+    .notice-alone {
+      display: grid;
+      align-items: center;
+      padding: 2rem 0;
+    }
+
+    .notice-alone .notice-inside {
+      width: 100%;
+    }
+
+    .notice-alone .notice-title {
+      max-width: 15em;
+      font-size: var(--size-door);
+    }
+
+    .notice-alone .notice-text {
+      margin-top: 1rem;
+      font-size: var(--size-room);
+      line-height: 1.35;
+    }
+
+    .notice-alone .notice-action {
+      margin-top: 1.5rem;
+    }
+
+    /* The open sign fills the window */
+    .screen-booked {
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+    }
+
+    .sign {
+      flex: 1;
+      display: grid;
+      align-items: center;
+      padding: 2rem 0;
+    }
+
+    .sign-inside {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 4rem;
+      width: 100%;
+      max-width: none;
+      padding: 0 88px 0 40px;
+    }
+
+    .sign-line {
+      font-size: var(--size-notice-alone);
+    }
+
+    .sign-big {
+      --fits: min(calc(3 * var(--size-sign) / var(--letters)), calc((100cqi - 144px) / (var(--letters) * 0.6)));
+      font-size: max(var(--fits), var(--size-door));
+    }
+
+    /* "30 min" fits on one line. With more space between the letters it may break. */
+    .sign-minutes {
+      --letters: 6 !important;
+    }
+
+    .sign-where {
+      font-size: var(--size-notice-alone);
+    }
+
+    .sign-after {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      max-width: none;
+      width: 100%;
+      padding: var(--space) 40px;
+      font-size: var(--size-message);
+    }
+  }
+
+  /* From 64rem the left part and a strip that can be compared stand side by side. */
+  @container page (min-width: 64rem) {
+    .screen-list,
+    .screen-alone {
+      display: grid;
+      grid-template-columns: var(--panel) minmax(0, 1fr);
+      min-height: 100svh;
+    }
+
+    .screen-list .screen-panel,
+    .screen-alone .screen-panel {
+      border-right: 3px solid var(--color-ink);
+    }
+
+    /* Stays in sight beside a long list */
+    .screen-inside {
+      position: sticky;
+      top: 0;
+      padding-bottom: 1.5rem;
+    }
+
+    .screen-panel .wrap {
+      padding: 0 1.5rem;
+    }
+
+    .screen-panel .title {
+      margin: 1rem -0.5rem 0.75rem;
+    }
+
+    .screen-door .wrap {
+      max-width: 110rem;
+      margin: 0;
+      padding: 0.5rem 1.5rem 0;
+    }
+
+    .screen-door .board-floor:first-child,
+    .screen-door .no-room,
+    .screen-door .board-waiting:first-child {
+      border-top: 0;
+    }
+
+    .controls {
+      display: block;
+    }
+
+    .below-line {
+      padding-top: 0;
+    }
+
+    .checked {
+      display: block;
+      padding-top: 0.75rem;
+    }
+
+    /* Yours, open instead of behind a press */
+    .yours {
+      margin-bottom: 1.25rem;
+    }
+
+    .yours + .yours {
+      margin-top: -1.25rem;
+      border-top: 1px solid var(--color-on-dark);
+    }
+
+    .yours + .maybe,
+    .maybe + .maybe,
+    .maybe + .ended {
+      margin-top: -1.25rem;
+    }
+
+    .screen-panel .yours-inside {
+      align-items: end;
+      padding-top: var(--space);
+      padding-bottom: 0.5rem;
+    }
+
+    .yours-text {
+      flex: 1 1 100%;
+      font-size: var(--size-room);
+    }
+
+    .yours-floor {
+      display: block;
+      align-self: center;
+      font: 700 var(--size-label)/1.2 var(--type-sign);
+    }
+
+    .maybe,
+    .ended {
+      margin-bottom: 1.25rem;
+      padding: 0.75rem 0;
+    }
+
+    .screen-panel .notice-inside {
+      padding: 0 40px 0 1.5rem;
+    }
+
+    /* Beside the rooms, nothing has to keep its place for them */
+    .notice-space {
+      display: none;
+    }
+
+    .board-floors {
+      padding-bottom: 0;
+    }
+
+    .board-room {
+      min-height: clamp(var(--row), calc((100svh - 2.25rem) / var(--rooms)), 8rem);
+    }
+
+    .no-room {
+      padding-top: 1.5rem;
+    }
+
+    .no-room-title {
+      font-size: var(--size-notice-alone);
+    }
+
+    /* The lines of the board go on to the foot of the window. */
+    .screen-list .screen-door {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen-door .wrap {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      width: 100%;
+    }
+
+    .board-waiting,
+    .no-room + .board-waiting {
+      flex: 1;
+      height: auto;
+      min-height: 12rem;
+    }
+
+    .notice-alone .notice-inside {
+      margin: 0;
+      padding: 0 64px 0 48px;
+    }
+
+    .notice-alone .notice-text {
+      max-width: 40rem;
+    }
+
+    /* Name and time beside each other, each as large as its half allows */
+    .sign-inside {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 48px;
+      align-items: start;
+      padding: 0 76px 0 48px;
+    }
+
+    .sign-big {
+      --fits: min(calc(3 * var(--size-sign) / var(--letters)), calc((50cqi - 88px) / (var(--letters) * 0.6)));
+    }
+
+    .sign-after {
+      padding: var(--space) 48px;
+    }
+  }
+}
+
+/* From 75rem the names fit on one line in a larger size, and the strips get the rest. */
+@media (min-height: 30rem) {
+  @container page (min-width: 75rem) {
+    .board-floor {
+      grid-template-columns: 5.5rem minmax(0, 1fr);
+    }
+
+    .board-room {
+      grid-template-columns: minmax(0, 1fr) 9.5rem 5rem minmax(0, 1.4fr);
+    }
+
+    .board-name {
+      font-size: var(--size-title);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-button-plate {
+    transition: none !important;
+  }
+}
+
+/* Only here: the bar that switches the states. */
+.tool { padding: 0.75rem; background: #fff; color: #000; font: 14px/2 system-ui; border-top: 2px dashed #000; }
+.tool a { margin-right: 0.75rem; color: #000; }
+</style>
+</head>
+<body>
+<div id="root">
+<p class="visually-hidden" role="status" id="say"></p>
+<main id="app"></main>
+</div>
+<nav class="tool" id="tool" aria-label="States of the prototype"></nav>
+<script>
+// Made-up rooms at 14:10. "until" is what the server calls freeUntil.
+  const all = [
+    { name: 'Alder', floor: 1, seats: 4, until: '15:30' },
+    { name: 'Hazel', floor: 1, seats: 2, until: '14:45' },
+    { name: 'Horse Chestnut', floor: 1, seats: 10, until: '16:00' },
+    { name: 'Birch', floor: 2, seats: 6, until: '15:00' },
+    { name: 'Maple', floor: 2, seats: 12, until: '18:00' },
+    { name: 'Elm', floor: 3, seats: 4, until: '14:50' },
+    { name: 'Weeping Willow', floor: 3, seats: 8, until: '17:00' },
+  ];
+  const twelve = [
+    ...all,
+    { name: 'Juniper', floor: 1, seats: 6, until: '17:30' },
+    { name: 'Rowan', floor: 2, seats: 4, until: '14:55' },
+    { name: 'Sycamore', floor: 2, seats: 8, until: '15:15' },
+    { name: 'Larch', floor: 3, seats: 16, until: '19:00' },
+    { name: 'Spruce', floor: 3, seats: 2, until: '16:30' },
+  ];
+  const partial = [
+    { name: 'Alder', floor: 1, until: '15:30' },
+    { name: 'Hazel', floor: 1, seats: 2 },
+    { name: 'Birch', floor: 2, seats: 6, until: '15:00' },
+    { name: 'Weeping Willow', seats: 8, until: '17:00' },
+  ];
+  const longNames = [
+    { name: 'Alder', floor: 1, seats: 4, until: '15:30' },
+    { name: 'Rhododendron and Wisteria Conference Room', floor: 1, seats: 24, until: '16:00' },
+    { name: 'Llanfairpwllgwyngyllgogerychwyrndrobwll', floor: 2, seats: 6, until: '15:00' },
+    { name: 'The Old Library on the Garden Side, Second Door on the Left', floor: 3, seats: 120, until: '17:00' },
+  ];
+  const long = all.filter((room) => room.until >= '15:10');
+  const without = (name, rooms = all) => rooms.filter((room) => room.name !== name);
+  const few = all.filter((room) => ['Hazel', 'Elm'].includes(room.name));
+  const birch = all[3];
+  const maple = all[4];
+
+  // The texts of COPY-book-ql2i.
+  const t = {
+    faster: 'Somebody else was faster.', nothing: ' Nothing was booked.',
+    outlook: 'Look in Outlook before you go in or book another room.',
+    signIn: 'Your sign-in may have expired. Load the page again and sign in. On a phone, check too that you are on the company Wi-Fi.',
+    denied: 'The server does not let you in, so we could not look it up. Look in Outlook before you go in or book another room. Your sign-in may have expired. Load the page again and sign in. On a phone, check too that you are on the company Wi-Fi.',
+    noList: 'The server sent no list.',
+    checking: (room) => `The server did not confirm the booking. We are looking up if ${room} is still free.`,
+  };
+  const again = { label: 'Try again', go: 'default' };
+  const back = { label: 'Back to the free rooms', go: 'default' };
+  const leave = { label: 'Back to the free rooms', go: 'without-birch' };
+  const tryBirch = { label: 'Try Birch again', book: 'Birch' };
+  const reload = (go) => ({ label: 'Load the page again', go });
+
+  // One entry for each address. The first part is the state of the SCR node.
+  const states = {
+    default: { rooms: all },
+    'default-twelve': { rooms: twelve },
+    'default-yours': { rooms: all, mine: [{ room: birch, minutes: 30 }] },
+    // The person has left the question about Birch, and the booking would still run.
+    'default-maybe': { time: '14:12', rooms: without('Birch'), maybe: ['Birch'] },
+    'default-60': { minutes: 60, rooms: long },
+    'default-long-names': { rooms: longNames },
+    loading: { loading: true },
+    disabled: { rooms: all, busy: 'Birch' },
+    // A second booking is on its way. The sign of the first cannot be opened now.
+    'disabled-yours': { rooms: all, busy: 'Maple', mine: [{ room: birch, minutes: 30 }] },
+    success: { booked: birch },
+    'success-long-name': { booked: all[2], minutes: 60 },
+    'success-no-end': { booked: birch, noEnd: true },
+    empty: { rooms: [] },
+    'empty-60-and-30': { minutes: 60, rooms: [], shorter: [] },
+    'empty-60': { minutes: 60, rooms: [], shorter: few },
+    error: { time: '14:11', rooms: without('Birch'), notice: { title: 'Birch was already taken', text: t.faster + t.nothing } },
+    'error-none-left': { time: '14:11', minutes: 60, rooms: [], shorter: few, other: true, notice: { title: 'Maple was already taken', text: t.faster + t.nothing } },
+    'error-checking': { only: true, checking: true, notice: { title: 'No answer yet', text: t.checking('Birch') } },
+    // After a reload while the booking was on its way. What follows is the same as without the reload.
+    'error-checking-reload': { only: true, checking: true, notice: { title: 'No answer yet', text: 'The page was loaded again before it was clear if Birch is yours. We are looking up if it is still free.' } },
+    'error-not-booked': { time: '14:11', rooms: all, notice: { title: 'Birch was not booked', text: 'The server did not confirm the booking, and the room was still free at 14:11.', action: tryBirch } },
+    'error-maybe-yours': { only: true, notice: { title: 'We do not know if Birch is yours', text: `The server did not confirm the booking, and at 14:11 Birch was no longer free for 30 minutes. ${t.outlook}`, action: leave } },
+    'error-taken-again': { only: true, notice: { title: 'Birch was already taken, perhaps by you', text: `Your earlier try may have worked. ${t.outlook}`, action: leave } },
+    'error-unknown': { only: true, notice: { title: 'We do not know if Birch is yours', text: `We could not look up if Birch is still free, and keep trying. ${t.outlook}`, action: { label: 'Check again', go: 'error-not-booked' } } },
+    // The same when the sign-in has expired: in answer to the booking, or when the app looks it up.
+    'error-unknown-device': { only: true, notice: { title: 'We do not know if Birch is yours', text: t.denied, action: reload('error-checking-reload') } },
+    // The same while another booking runs. Show opens its sign, and the way back leads to this question again.
+    'error-unknown-yours': { only: true, open: true, mine: [{ room: birch, minutes: 30 }], notice: { title: 'We do not know if Maple is yours', text: `We could not look up if Maple is still free, and keep trying. ${t.outlook}`, action: { label: 'Check again', go: 'question' } } },
+    'success-open-question': { booked: birch, question: true },
+    'error-refused': { rooms: all, notice: { title: 'Birch was not booked', text: `The server refused the booking.${t.nothing}`, action: tryBirch } },
+    'error-not-loaded': { only: true, notice: { title: 'The free rooms could not be loaded', text: t.noList, action: again } },
+    'permission-denied': { only: true, notice: { title: 'The server does not let you in', text: t.signIn, action: reload('default') } },
+    // The person has left the question about Birch before, and the booking would still run.
+    'permission-denied-maybe': { only: true, notice: { title: 'Birch may be yours', text: `The server does not let you in. ${t.outlook} ${t.signIn}`, action: reload('without-birch') } },
+    offline: { rooms: all, off: true, notice: { title: 'No connection', text: 'You cannot book right now. These rooms were free at 14:10. The list loads again when the connection is back.' } },
+    'offline-no-list': { only: true, notice: { title: 'No connection', text: 'The free rooms load when the connection is back.', action: again } },
+    'partial-data': { rooms: partial },
+    // Changes that nobody pressed for. They look like the list, the rest is said and where the focus is.
+    'after-end': { time: '14:40', rooms: long, ended: 'Your booking of Birch has ended.', arrives: true },
+    // The plate stays in its place until the next press, with the new text.
+    'after-offline': { time: '14:12', rooms: all, notice: { title: 'The connection is back.', keeps: true }, spoken: 'The connection is back.' },
+    // Birch was cancelled in Outlook. The person comes back to the app, and the server lists it as free.
+    'after-cancel': { time: '14:14', rooms: all, ended: 'Birch is no longer booked for you.', arrives: true },
+    // The same is found out by the list that follows a lost room.
+    'after-cancel-taken': { time: '14:14', rooms: without('Maple'), ended: 'Birch is no longer booked for you.', notice: { title: 'Maple was already taken', text: t.faster + t.nothing } },
+  };
+
+  const app = document.getElementById('app');
+  const say = document.getElementById('say');
+  let now = states.default;
+  let mine = []; // the bookings that run, as { room, minutes, noEnd }
+  let maybe = []; // rooms that may be theirs
+  let timer;
+
+  const count = (n) => (n === 1 ? '1 room is' : `${n} rooms are`);
+  const button = ({ label, go, book }, look = 'quiet') => `<button class="button button-${look}" data-key="action" ${go ? `data-go="${go}"` : `data-book="${book}"`}>${label}</button>`;
+  const end = (minutes) => (minutes === 60 ? '15:10' : '14:40');
+  const letters = (text) => Math.max(5, ...text.split(' ').map((word) => word.length));
+  const inMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  // How much of four hours a room is free. Without an end, the chosen minutes are certain.
+  const free = (room, { time = '14:10', minutes = 30 }) => (Math.min(240, room.until ? inMinutes(room.until) - inMinutes(time) : minutes) / 240).toFixed(3);
+
+  function row(room, view, isOnlyNamed) {
+    const until = room.until ? `free until <b>${room.until}</b>` : `free for ${view.minutes ?? 30} minutes`;
+    const seats = room.seats ? `<span class="board-comma">, </span><span class="board-fact board-seats">${room.seats} seats</span>` : '';
+    const noFloor = room.floor ? '' : '<span class="board-comma">, </span><span class="board-fact board-no-floor">floor not known</span>';
+    const busy = view.busy === room.name;
+    const off = !busy && (view.busy || view.off);
+    const slide = isOnlyNamed ? '' : `<button class="book-button book-button-${busy ? 'busy' : off ? 'off' : 'ready'}" ${busy || off ? 'aria-disabled="true"' : ''} data-key="${room.name}" data-book="${room.name}"><span class="book-button-plate">${busy ? 'Booking' : 'Book'}<span class="visually-hidden"> ${room.name}</span></span></button>`;
+    return `<li class="board-room" style="--free: ${free(room, view)}"><div class="board-text"><h3 class="board-name">${room.name}</h3><p class="board-facts"><span class="board-until">${until}</span>${seats}${noFloor}</p></div>${slide}</li>`;
+  }
+
+  function board(view, rooms = view.rooms, isOnlyNamed) {
+    const floors = [...new Set(rooms.map((room) => room.floor))].sort((a, b) => (a ?? 99) - (b ?? 99));
+    const byName = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true });
+    return `<div class="board" style="--rooms: ${rooms.length}"><div class="board-floors">${floors.map((floor) => `<section class="board-floor" aria-label="${floor ? `Floor ${floor}` : 'floor not known'}">
+      <h2 class="board-number">${floor ? `Floor <b>${floor}</b>` : '<span class="visually-hidden">floor not known</span>'}</h2>
+      <ul>${rooms.filter((room) => room.floor === floor).sort(byName).map((room) => row(room, view, isOnlyNamed)).join('')}</ul></section>`).join('')}</div></div>`;
+  }
+
+  function none(view) {
+    const { minutes = 30, shorter, other } = view;
+    const waiting = '<div class="board-waiting" aria-hidden="true"></div>';
+    return `<section class="no-room" aria-labelledby="n1"><h2 id="n1" class="no-room-title">No ${other ? 'other ' : ''}room is free for ${minutes} minutes</h2>
+      ${shorter?.length ? `<p id="n2" class="no-room-text">${count(shorter.length)} free for 30.</p>${button({ label: 'Show rooms for 30 minutes', go: 'few' }, 'main')}<div class="no-room-shorter">${board(view, shorter, true)}</div>` : `<p id="n2" class="no-room-text">${shorter ? 'None is free for 30 either. ' : ''}Check again in a few minutes.</p>`}</section>${waiting}`;
+  }
+
+  function sign({ booked, minutes = 30, noEnd, question }) {
+    const big = (text, look = "") => `<span class="sign-big ${look}" style="--letters: ${letters(text)}">${text}</span>`;
+    const time = noEnd ? `Yours for ${big(`${minutes} min`, "sign-minutes")} <span class="sign-where">from 14:10</span>` : `Yours until ${big(end(minutes))}`;
+    return `<div class="screen-booked"><section class="sign" id="result" tabindex="-1" aria-labelledby="nt" aria-describedby="nx"><div class="sign-inside">
+        <h1 id="nt" class="sign-line">Booked ${big(booked.name)} <span class="sign-where">Floor ${booked.floor}</span></h1>
+        <p class="sign-line" id="nx">${time}</p></div></section>
+      <div class="wrap sign-after"><p>Wrong room? Cancel it in Outlook.</p>${button(question ? { label: 'Back to Maple', go: 'question' } : back)}</div></div>`;
+  }
+
+  // One line for each booking that runs. Its rooms are no longer in the list.
+  function yours(isOff) {
+    return mine.map(({ room, minutes, noEnd }) => `<section class="yours" aria-label="Your booking, ${room.name}"><div class="wrap yours-inside"><p class="yours-text">You booked ${room.name} ${noEnd ? `for ${minutes} minutes from 14:10` : `until ${end(minutes)}`}</p><p class="yours-floor">Floor ${room.floor}</p>
+      <button class="button button-link" data-key="show-${room.name}" data-show="${room.name}" ${isOff ? 'aria-disabled="true"' : ''}>Show<span class="visually-hidden"> ${room.name}</span></button></div></section>`).join('');
+  }
+
+  function plate(view) {
+    const { notice, only, rooms } = view;
+    if (!notice) return '';
+    const text = (mine.length ? notice.text?.replace(t.nothing, '') : notice.text)?.replace('Wi-Fi', '<span class="notice-unbroken">Wi-Fi</span>');
+    const { title, text: before } = states.offline.notice;
+    return `<section class="notice ${only ? 'notice-alone' : ''}" id="result" tabindex="-1" aria-labelledby="nt" ${text ? `aria-describedby="nx${rooms?.length === 0 ? ' n1 n2' : ''}"` : ''}><div class="notice-inside"><div>
+      <h2 id="nt" class="notice-title">${notice.title}</h2>${text ? `<p id="nx" class="notice-text">${text}</p>` : ''}${notice.action ? `<div class="notice-action">${button(notice.action, 'on-plate')}</div>` : ''}</div>
+      ${notice.keeps ? `<div class="notice-space" aria-hidden="true"><p class="notice-title">${title}</p><p class="notice-text">${before}</p></div>` : ''}</div></section>`;
+  }
+
+  function controls({ minutes = 30, time = '14:10', loading, busy, off, rooms }) {
+    const choice = (value) => `<label class="minutes-choice"><input type="radio" name="minutes" class="minutes-input" value="${value}" data-key="m${value}" ${minutes === value ? 'checked' : ''} ${busy || off ? 'disabled' : ''}><span class="minutes-plate">${value} minutes</span></label>`;
+    return `<div class="controls"><fieldset class="minutes" ${busy || off ? 'disabled' : ''}><legend class="visually-hidden">For how long?</legend>${choice(30)}${choice(60)}</fieldset>
+      <div class="checked"><p>${loading ? 'Looking for free rooms' : `${rooms.length && !off ? 'Free when checked' : 'Checked'} at ${time}`}</p><span class="checked-again ${off ? 'is-hidden' : ''}"><button class="button button-link" data-key="again" data-go="again" ${loading || busy ? 'aria-disabled="true"' : ''}>Check again</button></span></div></div>`;
+  }
+
+  function render(view, focus) {
+    if (view.rooms) view = { ...view, rooms: view.rooms.filter((room) => !mine.some((booking) => booking.room === room)) };
+    // A list that has the room says that nobody has booked it. Then the line goes.
+    if (view.rooms) maybe = maybe.filter((name) => !view.rooms.some((room) => room.name === name));
+    now = view;
+    const { only, loading, rooms, ended, notice } = view;
+    if (view.booked) app.innerHTML = sign(view);
+    else {
+      app.innerHTML = `<div class="${only ? 'screen-alone' : 'screen-list'}"><div class="screen-panel"><div class="screen-inside">
+        <div class="wrap"><h1 class="title" id="title" tabindex="-1">Book a room now</h1></div>${yours(view.busy || view.checking)}${notice?.title.endsWith(' may be yours') ? '' : maybe.map((name) => `<div class="maybe"><p class="wrap maybe-text">${name} may be yours. Look in Outlook.</p></div>`).join('')}${ended ? `<div class="ended"><p class="wrap ended-text">${ended}</p></div>` : ''}
+        ${only ? '' : `${plate(view)}<div class="wrap ${!notice && (mine.length || ended) ? 'below-line' : ''}">${controls(view)}</div>`}</div></div>
+        <div class="screen-door">${only ? plate(view) : `<div class="wrap">${loading ? '<div class="board-waiting" aria-hidden="true"></div>' : rooms.length ? board(view) : none(view)}</div>`}</div></div>`;
+    }
+    const target = ['result', 'title'].includes(focus) ? document.getElementById(focus) : focus && app.querySelector(`[data-key="${focus}"]`);
+    target?.focus();
+    // What the eye sees at once, said once.
+    say.textContent = loading ? 'Looking for free rooms' : view.busy ? `Booking ${view.busy}` : notice && !view.spoken ? [ended, ended && rooms && amount(view)].filter(Boolean).join(' ') : rooms ? [view.spoken, ended, amount(view)].filter(Boolean).join(' ') : '';
+  }
+  function amount({ rooms, minutes = 30, shorter, other }) {
+    if (rooms.length) return `${count(rooms.length)} free for ${minutes} minutes.`;
+    return `No ${other ? 'other ' : ''}room is free for ${minutes} minutes.${shorter ? (shorter.length ? ` ${count(shorter.length)} free for 30.` : ' None is free for 30 either.') : ''}`;
+  }
+
+  // Every request passes through its waiting state.
+  function after(waiting, next, focus, nextFocus = focus) {
+    clearTimeout(timer);
+    render(waiting, focus);
+    scrollTo(0, 0 + (waiting.busy ? scrollY : 0));
+    timer = setTimeout(() => {
+      if (next.isNew) mine = [...mine, { room: next.booked, minutes: next.minutes }];
+      render(next, nextFocus); if (nextFocus === 'result') scrollTo(0, 0);
+    }, 900);
+  }
+  const lists = { 30: states.default, 60: states['default-60'] };
+
+  app.addEventListener('click', ({ target }) => {
+    const pressed = target.closest('button');
+    if (!pressed || pressed.ariaDisabled) return;
+    const { go, book, show, key } = pressed.dataset;
+    if (show) {
+      const { room, minutes, noEnd } = mine.find((booking) => booking.room.name === show);
+      clearTimeout(timer);
+      render({ booked: room, minutes, noEnd, question: now.open }, 'result');
+      return;
+    }
+    const minutes = now.minutes ?? 30;
+    if (book) {
+      const rooms = now.rooms;
+      const booked = [...rooms, ...all].find((room) => room.name === book);
+      if (book === 'Hazel') after({ ...now, notice: undefined, busy: book }, { minutes, time: '14:11', rooms: without(book, rooms), notice: { title: `${book} was already taken`, text: t.faster + t.nothing } }, book, 'result');
+      else after({ ...now, notice: undefined, ended: undefined, busy: book }, { booked, minutes, isNew: true }, book, 'result');
+    } else if (go === 'few') after({ loading: true }, { time: '14:11', rooms: few }, 'm30');
+    else if (go === 'again') after({ loading: true, minutes }, { ...now, notice: undefined, ended: undefined, other: false, time: '14:15' }, key);
+    else if (go === 'without-birch') { maybe = ['Birch']; after({ loading: true }, { time: '14:12', rooms: without('Birch') }, 'title'); }
+    else if (go === 'question') after({ only: true, checking: true, notice: { title: 'No answer yet', text: t.checking('Maple') } }, states['error-unknown-yours'], 'result');
+    else if (go === 'error-not-booked') after(states['error-checking'], states[go], 'result');
+    else if (go === 'error-checking-reload') after(states[go], states['error-maybe-yours'], 'result');
+    else after({ loading: true }, states[go], 'title');
+  });
+  app.addEventListener('change', ({ target }) => {
+    const minutes = Number(target.value);
+    after({ loading: true, minutes }, lists[minutes], `m${minutes}`);
+  });
+
+  const open = () => { clearTimeout(timer); const view = states[location.hash.slice(1)] ?? states.default; mine = view.mine ?? (view.booked ? [{ room: view.booked, minutes: view.minutes ?? 30, noEnd: view.noEnd }] : []); maybe = view.maybe ?? [];
+    // What appears gets the focus, so that it is read out, also when nobody has pressed. The connection that is back is only said.
+    render(view, view.arrives ? 'title' : view.booked || (view.notice && !view.notice.keeps) ? 'result' : undefined); };
+  addEventListener('hashchange', open);
+  open();
+  const tool = document.getElementById('tool');
+  if (location.search === '?bare') tool.remove();
+  else tool.innerHTML = 'Prototype with made-up data. Hazel is the room that somebody else takes first. ' + Object.keys(states).map((name) => `<a href="#${name}">${name}</a>`).join(' ');
+</script>
+</body>
+</html>

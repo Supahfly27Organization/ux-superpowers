@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-q5z5",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PROTO-book-lbh2"
+  ],
+  "evidence": "ux-qa, round 3, only the prototype: default-maybe, press Book Hazel: 'Birch may be yours' stands above 'Nothing was booked.' The note of nothingBooked says never while another booking may run. The app leaves the sentence out (Plates.tsx, isWithout)",
+  "recommendation": "Drop the sentence in the prototype too with the next change of the design",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:57:22.530Z"
+}

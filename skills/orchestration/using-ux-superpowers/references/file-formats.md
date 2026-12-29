@@ -459,6 +459,13 @@ signature first. Then ask:
 ux request reorder structure
 ```
 
+**Settle first every open question whose answer would change a state, or anything else that is signed here.** The answer often comes
+together with the signature, and ends it at once.
+
+If the person wants to sign both in one go, make the two codes and let them type two messages, first the code for `structure`, then the one for
+`foundation`: the other way round, the code for `structure` no longer works. It passes as soon as both are signed. Two codes in one message record
+nothing.
+
 ## 5. Design
 
 Needed: an approved structure, a prototype, two passed reviews and no open critical finding.
@@ -583,8 +590,8 @@ delete an older one: the newest counts. The skills `accessibility-review` and `u
 - `--by` is a role of your choice and the ID of the agent that did the review. An agent that wrote part of the content is
   refused. If you do not know the ID, give the role alone. Never make one up.
 - The output also says if the independence of the reviewer is `verified`. That needs the real ID of the agent that did the review.
-  If it says `unverified` because the ID is missing or unknown, correct the ID and record the check again. Any other reason needs
-  no action. An `unverified` review still counts.
+  If it says `unverified` because the ID is missing or unknown, correct the ID and record the check again. It can also be
+  unknown although it is right: no hook ran in this session, so nobody noted the agents. That and any other reason needs no action. An `unverified` review still counts.
 - `--report <path>` adds a written report.
 - After the third `fail` of a review in a row the output says so. Then ask the person before another round, as
   [when to stop reviewing](review-rounds.md) says.
@@ -725,7 +732,8 @@ ux request reorder handoff
 
 After the code is written, record three checks. The author may run `engineering-tests`. The other two need another agent:
 `frontend-review` (code quality), by `ux-superpowers:frontend-reviewer`, and `ux-verification` (the running app against the approved
-design), by `ux-superpowers:ux-qa`. What to give them, and what to do with their result, is in step 5 under "Reviews".
+design), by `ux-superpowers:ux-qa`. What to give them, and what to do with their result, is in step 5 under "Reviews". After a
+`fail` of either, go on with [recording the result](../../../ux/ux-verification/references/recording.md).
 
 ```bash
 ux evidence reorder engineering-tests --verdict pass --by developer

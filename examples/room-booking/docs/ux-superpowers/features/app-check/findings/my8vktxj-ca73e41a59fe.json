@@ -1,0 +1,13 @@
+{
+  "id": "FND-app-check-zrg4",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-dtlc"
+  ],
+  "evidence": "FND-book-now-3rpj: ux-qa, app round 6: state error: a reload that nobody pressed for, after a cancellation or on return, gets 500 or no answer. The list and the plate are replaced by 'The free rooms could not be loaded'. Within a minute, a list less than a minute old is lost this way",
+  "recommendation": "Keep the last list, its time and the plate, as after a 409 whose fresh list fails",
+  "schema": "ux/finding@1",
+  "feature": "app-check",
+  "at": "2026-12-29T15:42:58.950Z"
+}

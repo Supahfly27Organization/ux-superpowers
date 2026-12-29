@@ -38,7 +38,7 @@ function setup(t, options) {
 
 test('the complete chain and both examples have no problem', (t) => {
   assert.deepEqual(setup(t).found(), []);
-  for (const [example, slug] of [['checkout', 'checkout'], ['room-booking', 'book-now']]) {
+  for (const [example, slug] of [['checkout', 'checkout'], ['room-booking', 'book-a-room']]) {
     assert.deepEqual(ofRule(lint(path.join(REPO, 'examples', example), slug)), [], example);
     assert.deepEqual(ofRule(lint(path.join(REPO, 'examples', example), 'project')), [], example);
   }

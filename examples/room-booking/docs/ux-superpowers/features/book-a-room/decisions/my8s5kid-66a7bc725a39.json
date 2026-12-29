@@ -1,0 +1,112 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "book-a-room",
+  "checkpoint": "structure",
+  "covers": {
+    "DOC-brief-fxj7": {
+      "own": "8edbe333b18ca7097bd3d5a552741bcb31986e43af87a5d832778d188ca6a712",
+      "deps": {}
+    },
+    "DOC-blueprint-xw7p": {
+      "own": "831991f9fa76e532f126f309857a0c2cc9006bf49de6d17c4fc808bfb93a4e45",
+      "deps": {
+        "DOC-brief-fxj7": "8edbe333b18ca7097bd3d5a552741bcb31986e43af87a5d832778d188ca6a712"
+      }
+    },
+    "REQ-free-gp46": {
+      "own": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+      "deps": {}
+    },
+    "REQ-minutes-mtmn": {
+      "own": "54c43f285227478c3964640bfd069966c4d1815032cd4a97e56bc7a49d27082b",
+      "deps": {}
+    },
+    "REQ-book-dmew": {
+      "own": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+      "deps": {}
+    },
+    "REQ-confirm-owhj": {
+      "own": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+      "deps": {}
+    },
+    "REQ-taken-bxtm": {
+      "own": "459bb13952be35cfe99af3c3b51deb0cddb169f7de9359e25e63ffc81c802063",
+      "deps": {}
+    },
+    "REQ-unclear-ep5y": {
+      "own": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+      "deps": {}
+    },
+    "REQ-none-3mtr": {
+      "own": "14262b8301974e2e7d46a577829f25d1c237298734066bad577944619c4d2cbe",
+      "deps": {}
+    },
+    "REQ-compare-tssg": {
+      "own": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+      "deps": {}
+    },
+    "REQ-truth-cclp": {
+      "own": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+      "deps": {}
+    },
+    "REQ-phone-ckum": {
+      "own": "30f9eff23b07501c668193fbf989223104d4fe8bb262e65393867ec97bc41de8",
+      "deps": {}
+    },
+    "REQ-cancel-fzs5": {
+      "own": "b242227420e0ccce3fd4f485ce20b82bfc595322be79f9a3327b80ab72cbbe27",
+      "deps": {}
+    },
+    "REQ-later-3ifw": {
+      "own": "eb4b78e76b964e078b74b03d9c2d37bc2a8fce947b858bd5959c78ae0e22a188",
+      "deps": {}
+    },
+    "US-room-xvpo": {
+      "own": "18bb5b7176bd5353adf96098554aabaaecb0e788e766d43d7663a0bb7e5e23d2",
+      "deps": {
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "REQ-minutes-mtmn": "54c43f285227478c3964640bfd069966c4d1815032cd4a97e56bc7a49d27082b",
+        "REQ-book-dmew": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "REQ-taken-bxtm": "459bb13952be35cfe99af3c3b51deb0cddb169f7de9359e25e63ffc81c802063",
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "REQ-none-3mtr": "14262b8301974e2e7d46a577829f25d1c237298734066bad577944619c4d2cbe",
+        "REQ-compare-tssg": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "REQ-phone-ckum": "30f9eff23b07501c668193fbf989223104d4fe8bb262e65393867ec97bc41de8"
+      }
+    },
+    "SCR-book-mqvr": {
+      "own": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071",
+      "deps": {
+        "US-room-xvpo": "18bb5b7176bd5353adf96098554aabaaecb0e788e766d43d7663a0bb7e5e23d2",
+        "REQ-free-gp46": "179c611524b177554dd05e52909eefe7abf6637bd0f0e75453216c8ece4c65dc",
+        "REQ-minutes-mtmn": "54c43f285227478c3964640bfd069966c4d1815032cd4a97e56bc7a49d27082b",
+        "REQ-book-dmew": "557063a0b47effd1323767c4b2bac775f233159d70b1ab939ce4dc6a3c9198c6",
+        "REQ-confirm-owhj": "00ae8081423b20d03d281f09d88b8ba242baabbf063a78b2554c59ede2b130a5",
+        "REQ-taken-bxtm": "459bb13952be35cfe99af3c3b51deb0cddb169f7de9359e25e63ffc81c802063",
+        "REQ-unclear-ep5y": "87ddae2d3a99dab813ab8a61d7e2c7e65fda025011a07368de326f6a971b76e3",
+        "REQ-none-3mtr": "14262b8301974e2e7d46a577829f25d1c237298734066bad577944619c4d2cbe",
+        "REQ-compare-tssg": "7af32401fe495f81bda79b166790226a7b976c8d38d111e57182f9c976a5f19a",
+        "REQ-truth-cclp": "4507802634443424308caf93f04fd7b8a6e1fce0b93c1e11127ec4db4ef28f6d",
+        "REQ-phone-ckum": "30f9eff23b07501c668193fbf989223104d4fe8bb262e65393867ec97bc41de8",
+        "CMP-button-ien6": "fce0b1adf4f43277c8682eacda22363d6b52488c7abd19773489898c368a13d8",
+        "CMP-minutes-bw4l": "40e077ccd0be07d42f566c8771032f3a3365fbf203778524ddd588d15b599715"
+      }
+    },
+    "WIRE-book-3rw2": {
+      "own": "650341937994b2bc9081b258263db95ad241ce8f1d94d4a6d89d1bf972407f92",
+      "deps": {
+        "SCR-book-mqvr": "7e249a1e5fced58f0d53da73dc35e37857cd92d21505b0a0d3ef0cd9c9c01071"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T14:07:07.965Z",
+  "request": "74l3iw"
+}

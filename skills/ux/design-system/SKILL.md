@@ -38,7 +38,7 @@ Sort the values by job. In each group, mark what is close together or does the s
 - Every value in use gets its node, also the odd ones, with its name and value. Do not round, rename or leave out.
 - No node says that another one replaces it or is old, until a person said so. "Assumed: use this one" is a decision too.
 - For each group write one question: the values, how often and where, what would change, and what you recommend.
-- What nobody uses and what is broken is a finding. Report it, do not repair it. Without an answer, everything stays as it is.
+- What nobody uses and what is broken is a finding. Report it, do not repair it. Without an answer, nothing changes.
 
 ### 3. Say what stands on what
 
@@ -48,7 +48,7 @@ name them in the title, and give them no pair.
 
 ### 4. In a new product, make few
 
-Take the values from the chosen direction. Name them by their job, such as `var(--color-edge)`. Every token is used. Six text sizes, one row
+Take the values from the chosen direction or the brand. Name them by their job, such as `var(--color-edge)`. Every token is used. Six text sizes, one row
 of distances and two or three corners are usually enough. Each component has the states that the `SCR` nodes ask for, and focus.
 
 ### 5. Show it on one page

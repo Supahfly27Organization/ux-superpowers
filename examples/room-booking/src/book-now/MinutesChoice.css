@@ -58,3 +58,21 @@
     color: HighlightText;
   }
 }
+
+@media (min-height: 30rem) {
+  @container page (min-width: 44rem) {
+    .minutes {
+      flex: 0 1 20rem;
+    }
+
+    /* The question is in sight where there is room: 30 or 60 minutes is what gets booked, not a filter. */
+    .minutes .visually-hidden {
+      position: static;
+      width: auto;
+      height: auto;
+      padding: 0 0 0.5rem;
+      clip-path: none;
+      font-weight: 600;
+    }
+  }
+}

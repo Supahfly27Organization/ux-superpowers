@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-mn7e",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-book-mqvr",
+    "PCMP-board-jt2t"
+  ],
+  "evidence": "Window of 1280 x 800, list of 7 to 12 rooms: the rooms share the height of the window, so each line gets higher when a room leaves the list. From 7 rooms to 6, Hazel moves down by 27 px, from 12 to 11 by 9 px. A list that is loaded again on return can move a button under the pointer. The signed prototype does the same. No message moves a room (AC-frame-h7de)",
+  "recommendation": "Ask the person if the lines should have a fixed height, with free space below a short list",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:04:25.909Z"
+}

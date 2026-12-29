@@ -9,7 +9,7 @@ const says = async (page: Page, text: string) => expect(page.getByRole('main').g
 
 const cases: [name: string, act: (page: Page) => Promise<void>, text: string][] = [
   ['', book, 'Yours until'],
-  ['taken', book, 'Birch was just taken'],
+  ['taken', book, 'Birch was already taken'],
   ['taken-all', async (page) => {
     await page.getByText('60 minutes').click();
     await book(page, 'Maple');
@@ -18,25 +18,25 @@ const cases: [name: string, act: (page: Page) => Promise<void>, text: string][] 
   ['none-60', async (page) => page.getByText('60 minutes').click(), 'No room is free for 60 minutes'],
   ['slow', async () => {}, 'Looking for free rooms'],
   ['no-answer', book, 'Birch was not booked'],
-  ['no-answer-taken', book, 'Birch is taken now, perhaps by you.'],
+  ['no-answer-taken', book, 'Birch was no longer free for 30 minutes.'],
   ['no-answer-twice', async (page) => {
     await book(page);
     await page.getByRole('button', { name: 'Try Birch again' }).click({ timeout: 20_000 });
-  }, 'Birch is taken, perhaps by you'],
-  ['quick-failure', book, 'Birch is taken now, perhaps by you.'],
+  }, 'Birch was already taken, perhaps by you'],
+  ['quick-failure', book, 'Birch was no longer free for 30 minutes.'],
   ['cancelled', async (page) => {
     await book(page);
     await says(page, 'Yours until');
     await page.waitForTimeout(5_500);
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  }, 'Birch is no longer booked for you. It is free again.'],
+  }, 'Birch is no longer booked for you.'],
   ['reload', async (page) => {
     await book(page);
     await expect(page.getByRole('button', { name: 'Booking Birch' })).toBeVisible();
     await page.waitForTimeout(1_000);
     await page.reload();
-  }, 'Birch is taken now, perhaps by you.'],
-  ['no-answer-unknown-device', book, 'Connect to the company Wi-Fi, then check again.'],
+  }, 'Birch was no longer free for 30 minutes.'],
+  ['no-answer-signed-out', book, 'so we could not look it up.'],
   ['second-room', async (page) => {
     await book(page);
     await page.getByRole('button', { name: 'Back to the free rooms' }).click();
@@ -47,7 +47,7 @@ const cases: [name: string, act: (page: Page) => Promise<void>, text: string][] 
   ['booked-not-loaded', async (page) => {
     await book(page);
     await page.getByRole('button', { name: 'Back to the free rooms' }).click();
-    await says(page, 'Birch is yours until');
+    await says(page, 'You booked Birch until');
   }, 'The free rooms could not be loaded'],
   ['long-names', async (page) => book(page, 'Llanfairpwllgwyngyllgogerychwyrndrobwll'), 'Yours until'],
   ['no-connection', async (page) => {
@@ -55,7 +55,15 @@ const cases: [name: string, act: (page: Page) => Promise<void>, text: string][] 
     await says(page, 'We do not know if Birch is yours');
   }, 'Birch was not booked'],
   ['refused', book, 'The server refused the booking.'],
-  ['unknown-device', book, 'The server does not know this device'],
+  ['signed-out', async (page) => {
+    await book(page);
+    await says(page, 'The server does not let you in, so we could not look it up.');
+    await page.getByRole('button', { name: 'Load the page again' }).click();
+  }, 'Birch was no longer free for 30 minutes.'],
+  ['signed-out-at-once', async (page) => {
+    await says(page, 'The server does not let you in');
+    await page.getByRole('button', { name: 'Load the page again' }).click();
+  }, 'free until'],
   ['not-loaded', async () => {}, 'The free rooms could not be loaded'],
   ['partial', async (page) => {
     await says(page, 'floor not known');

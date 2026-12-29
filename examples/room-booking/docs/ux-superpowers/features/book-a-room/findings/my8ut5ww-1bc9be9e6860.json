@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-767d",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-screen-p3u6"
+  ],
+  "evidence": "frontend-reviewer, round 1: useBookNow.ts, endBookings. On a window that stays open, 'We do not know if Birch is yours' stays after the booking would have ended",
+  "recommendation": "End the question at that time too",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:21:28.112Z"
+}

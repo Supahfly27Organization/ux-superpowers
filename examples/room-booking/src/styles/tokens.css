@@ -1,4 +1,5 @@
-/* The approved values: the TOK nodes in docs/ux-superpowers/features/book-now/design.json. */
+/* The approved values: the TOK nodes in docs/ux-superpowers/project/tokens.json, and those of a wide window in
+   docs/ux-superpowers/features/book-a-room/design.json. */
 :root {
   --color-wall: #dbe3e1;
   --color-ink: #14201d;
@@ -17,12 +18,16 @@
   --grip: repeating-linear-gradient(90deg, var(--color-on-dark) 0 1px, transparent 1px 4px);
   --focus: var(--color-ink); /* parts with a dark ground set it to --color-on-dark */
 
-  /* Sizes that the prototype has as numbers (FND-book-now-3snn). */
-  --size-sign: 32.5rem; /* shared by the letters of the longest word: at most 6.5rem for five letters */
+  --size-sign: 32.5rem; /* shared by the letters of the longest word: at most 6.5rem for five letters. A wide window takes three times as much */
   --size-where: 2rem;
   --size-notice: 1.75rem;
   --size-notice-alone: 2.25rem;
   --size-label: 1.125rem;
   --size-message: 1.0625rem;
   --size-small: 0.9375rem;
+
+  /* Only a tablet and a laptop */
+  --size-door: 3.25rem; /* title of a closed plate that fills the door */
+  --row: 3.5rem; /* lowest line of a room: twelve of them fit on a laptop */
+  --panel: clamp(18rem, 26cqi, 26rem); /* left part of a laptop */
 }

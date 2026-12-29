@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-yve5",
+  "severity": "major",
+  "status": "open",
+  "nodes": [
+    "AC-early-f5gv"
+  ],
+  "evidence": "ux-qa, round 2 of ux-verification: e2e/book-now.spec.ts, 'a quick failure is not called one before ten seconds are over', fails now and then with 8 workers (once in the full run, 2 of 80 repeats). The test moves the clock of the page while an answer is on its way, so the app gives up waiting. The app is right",
+  "recommendation": "Let time pass only when no answer is on its way, in all tests",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T16:03:35.446Z"
+}

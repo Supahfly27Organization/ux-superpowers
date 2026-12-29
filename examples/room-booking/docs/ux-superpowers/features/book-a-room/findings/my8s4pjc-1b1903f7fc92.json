@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-xyaj",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "SCR-book-mqvr",
+    "COPY-book-ql2i"
+  ],
+  "evidence": "Simulated: task 4, permission-denied-maybe. The answer to 'Is it ours?' is not in the headline",
+  "recommendation": "Lead with 'Birch may be yours'",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:06:27.912Z"
+}

@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-4fao",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-book-mqvr",
+    "COPY-book-ql2i"
+  ],
+  "evidence": "Simulated: task 4, error-unknown-device. Five sentences, Outlook is named first but the only button loads the page, and 'On a phone' shows on a laptop too",
+  "recommendation": "Shorten, and set the sentence about Outlook apart",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:00:52.480Z"
+}

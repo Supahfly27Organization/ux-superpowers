@@ -32,6 +32,13 @@ ul {
   outline-offset: 3px;
 }
 
+/* A wide window is told by the width of the page in rem: text that is twice as large gets the arrangement of a phone. The conditions are
+   44rem for a tablet, 64rem for a laptop and 75rem for a large one, and stand at the end of the file of each component. All but the board
+   also ask for a height of 30rem: a phone on its side is as wide as a tablet, but lower. */
+#root {
+  container: page / inline-size;
+}
+
 .wrap {
   max-width: 78rem;
   margin: 0 auto;

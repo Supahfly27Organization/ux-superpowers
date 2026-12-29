@@ -33,6 +33,11 @@ for (const [name, reach] of Object.entries(states)) {
       content: 'html { font-size: 100% } * { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important }',
     });
     expect(await cutOff(page), 'with wide text spacing at 320 pixels').toEqual([]);
+    for (const size of [{ width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
+      await page.setViewportSize(size);
+      expect(await cutOff(page), `with wide text spacing at ${size.width} pixels`).toEqual([]);
+    }
+    await page.setViewportSize({ width: 320, height: 568 });
     await page.addStyleTag({ content: wideFont });
     expect(await cutOff(page), 'also in a wide typeface').toEqual([]);
   });

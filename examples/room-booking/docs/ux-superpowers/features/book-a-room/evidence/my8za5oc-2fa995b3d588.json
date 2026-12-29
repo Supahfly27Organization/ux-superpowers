@@ -1,0 +1,63 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "frontend-review",
+  "feature": "book-a-room",
+  "verdict": "pass",
+  "covers": {
+    "PCMP-frame-6ofu": "7721998cae353b5f7da2b9e87a50ff0c071efda667dd33628cf24c888e4ab488",
+    "PCMP-slide-dn5g": "024c6fac941ebbffca9c12a051b083f6717d78af90e52395bbe84731f6b056cd",
+    "PCMP-board-jt2t": "84040d8c16d16dc4294c6b9a08895e51476bbccd6d3fbf6a70308ffbdfc9d0ad",
+    "PCMP-minutes-sp4l": "09296c843f02bf32c62df360135aa70a2b9df303820649e1d3a01e7a2b830e72",
+    "PCMP-notice-4kri": "b8571b5cda64c74c6d163b3406e973d052b1ff09478612a50826e748cc121958",
+    "PCMP-sign-nruv": "a96d30b8c2f8435482e731f11bca65f2dc78eb9bb4818ac334d6b73996dbb99d",
+    "PCMP-yours-toc3": "4771aff96d7568f50835fe2ff440ae9f40569dc289f0ab6ebdb15526c0285ded",
+    "PCMP-button-yxes": "ea86b73f62f2e856e1802691eeb14bce19c16c1f24ee4ec90ca475e363206cd7",
+    "PCMP-none-hvwx": "252275826935c4eff96873b694a862b2ddb8ddf800d78f7eb2a8f21392d921f1",
+    "PCMP-screen-p3u6": "d7a2d7eea464bf9ec2bd4e818730f5c0b40c1b465157810759c33f9848e2e02e",
+    "PCMP-server-ucud": "82ca6f4e76c9ee8fc8bf7cf9a1ce6e2433e4c380c9a7e055d159c5b9d360542f"
+  },
+  "sources": {
+    "index.html": "4ceeab435edd6c2cb47728165e29c071a36e2952521e55522680d75cc1c1c746",
+    "src/api/server.ts": "17b9cd306573e28749a525c33abc77196f080f0bbe5f9878a171782ae2985857",
+    "src/book-now/Board.css": "d5a5e654f758d89bb8b672cc24bf9d5dec6bc59970eba3c3045f84b40ac3d21a",
+    "src/book-now/Board.tsx": "cc9ee5041c741c50c4d222c2794f45a82fc0752d3437bb7c17ce9387709f9367",
+    "src/book-now/BookButton.css": "0f1e7639b8244851d7ccf00074a020cb1f3e2b7fd62e8eb25b8e66e4d1616123",
+    "src/book-now/BookButton.tsx": "dfd351c15d75ebc3f267fd9bff2f4b7f4eb8a080e45a404c960090c6c557d0bf",
+    "src/book-now/BookNow.css": "9bf844fdab111d4d46af6f38726360a8fc35378ddddb0f510079940e23d11776",
+    "src/book-now/BookNow.tsx": "5822927fa74514a0eb9447aff3ef611c7099a54c7d4d1d8cbbbdd5a7313ab826",
+    "src/book-now/Button.css": "33e98ba91a75068c9f44e9c1914bd9ba1fe00a61cce5ab6379edb181321fa1f1",
+    "src/book-now/Button.tsx": "b21598b98ea6a3e272cda9ec05d4fda9e512ee99ae700a8005fb06d48917f84a",
+    "src/book-now/Frame.css": "c9f845b066d702307fa20fa8481bb78f59ceb604189a2d458cff2f705a4cf98e",
+    "src/book-now/Frame.tsx": "78e8909b4e0d90d9fc34af105cea6e61c0481d1aeac4128a5b69af5f6f169a3d",
+    "src/book-now/MinutesChoice.css": "2eee5847b57d2081f68178207262239b724ad771472edcb3d539d72a41ad4dd4",
+    "src/book-now/MinutesChoice.tsx": "55d31e10c26d0ad6af865c29fbdf4d9fe3762bedd48c2bec446267181778171e",
+    "src/book-now/NoRoom.css": "ee9cfef568f86fc2305a6cccf233018388ca0ebc5e5633d6509d4e26d1ec89db",
+    "src/book-now/NoRoom.tsx": "33b7c28b464cefd791ac2cace0f74560f10baa273e26054e27e07692a775bf28",
+    "src/book-now/Notice.css": "08e2a3c3105c01f207d8102c46cd1f74eadda10b7a06ad080afcb851774f6426",
+    "src/book-now/Notice.tsx": "793617852f50744134fdb4832301eec58610a54dad384c230f6eaeda716fed6e",
+    "src/book-now/Plates.tsx": "027cfd373be8bdeb0bd1a89bc5ac71df1c68052f6b6834ea82bda0df05ae3bfd",
+    "src/book-now/Sign.css": "562b9014dbd8d90ed737ee30b5c359e19b259b1c3da2a1a852db15fbbc65b0bd",
+    "src/book-now/Sign.tsx": "652ff17bf51f2a92c41b2eac3f2a8b42dacd5b3bb3b758e43bce640d9dcbce25",
+    "src/book-now/YoursLine.css": "a4d357fc09abe36fd2e2a37ebabcb456babb6ef40439c1da8ddf5f0ff1432007",
+    "src/book-now/YoursLine.tsx": "73d2c52db551f8c972fcc8d4b00959180cfc232785e1123e0a6f0b0fe0f74e99",
+    "src/book-now/findRooms.ts": "6022ea1169bfb62178f19ae4ee26f3a70b9f617a1cdb231849f5673b90686fe3",
+    "src/book-now/keep.ts": "120a97ecc3c9e32cf5fe7f68b66490c0a0f31decf4c61e1acfca3dea0d18252f",
+    "src/book-now/state.ts": "74094a21e014ee8198a6b2a7cc8f21b2c72431d8a958ee420c199457fe794af9",
+    "src/book-now/texts.ts": "e10236176bbdc8a8f8732a57d6b9353246ca36a8a909f55ceb2409699964e126",
+    "src/book-now/useBookNow.ts": "7bbc3140713c32603fdfeefff04b0a2461f458708ec6dd915cc2c8fd6087214e",
+    "src/book-now/useConnection.ts": "f8dd3a4041a8657f39cd4570ee7c2081b45eecceb0851061a5c2ce07616adc1a",
+    "src/main.tsx": "cbdd12af0247f392d2d433f7edf65b4a2a0f06de7e92260c4284c9730e20a915",
+    "src/styles/base.css": "b217163d5b83c24bc50b9463158a2fa564c1a93145d405f2d1113c369e968a52",
+    "src/styles/tokens.css": "90e305066da6bd61c46ca4a3dff69590f2cdb4c00b0de593d1970bc33f77ca89"
+  },
+  "producer": {
+    "type": "agent",
+    "id": "a01f7e89f3d68e203",
+    "role": "frontend-reviewer"
+  },
+  "at": "2026-12-29T17:26:39.320Z",
+  "details": {
+    "independence": "unverified",
+    "reason": "the event log has no agent a01f7e89f3d68e203"
+  }
+}

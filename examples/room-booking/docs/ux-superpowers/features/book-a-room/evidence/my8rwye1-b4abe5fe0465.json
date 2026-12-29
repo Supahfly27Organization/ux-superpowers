@@ -1,0 +1,33 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "ux-critique",
+  "feature": "book-a-room",
+  "verdict": "pass",
+  "covers": {
+    "COPY-book-ql2i": "37ca7a163bdfac6a14b1f27e0d0002e8c8fb215fb55d1374fa807f25ab0ef6f3",
+    "TOK-sign-size-jhze": "4521f4bcbe6bde7cc4589fb7188314d1d84964b99b82e251645f04aa52b52607",
+    "TOK-door-size-j2ab": "86a3640cd0c05f3344147077165e2e0cf8cb4907037dc7678a37eb49dd04abc9",
+    "TOK-row-cazq": "44d02db6480c409d370c46789dab36155e67766537bbaf4de8c3752c907aca7c",
+    "TOK-panel-bmeg": "c05532305da79522b403bf9f636a5f799a6e25894b243c6bf8ee37bf13b76822",
+    "CMP-frame-6twu": "4329772fe6e21ea6895842da6931c296aafc8463ff63193e38eedc55f6a69e08",
+    "CMP-slide-vowz": "04486a6ac3c4dd17d2cbe820de6794af0947766064ee8a3d745e5d529fb88e59",
+    "CMP-board-z427": "a35e6e94259e936516b9a34debf8408356e46607cfc581c0f95d97365a377716",
+    "CMP-notice-5l6a": "20abe63dc462bb24cf31a1b82b66b6ad6ea2bfada9455f548d2f049375912185",
+    "CMP-sign-i2gx": "29fea3b937d7520e41d48fa28700495968cd2c565b7ead6a3ba0f714b67ff9a6",
+    "CMP-yours-qbnr": "844b050f868184dca51d2a6e41508d21dd2f95bb2266adac3c92f9d7f8c06d8c",
+    "CMP-none-jfig": "74ffd57f9f2d51f4d7614ca84b24dc12d3954870fb78ae500aefc3a9819b4dcf",
+    "PROTO-book-lbh2": "d14ff18cf1b31b4d8dad7d119c641db44469f510f8a67afddbb907c89765330c",
+    "SCR-book-mqvr": "5ed3eb8d48883ceb5377ad06bbbfffb5a7fb0c130536d60d927d15290ccdeadd"
+  },
+  "sources": {},
+  "producer": {
+    "type": "agent",
+    "id": "a2e071b2ddf813f24",
+    "role": "ux-reviewer"
+  },
+  "at": "2026-12-29T14:00:25.761Z",
+  "details": {
+    "independence": "unverified",
+    "reason": "the event log has no agent a2e071b2ddf813f24"
+  }
+}

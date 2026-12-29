@@ -72,9 +72,6 @@ person was asked.
 Both would rather work with 3: "It is the garden. I see where it is dry without reading." One liked the colors of 2: "I find my
 tomatoes at once."
 
-Worst faults: in 1, "two names stand too close to tell apart". In 2, "I scroll to see the last beds". In 3, "the word in the far
-beds is small". Only made wider: none.
-
 ## Choice
 
 Direction 3, by the chair of the garden, 9 May: "I see my bed at once, and I do not have to read."

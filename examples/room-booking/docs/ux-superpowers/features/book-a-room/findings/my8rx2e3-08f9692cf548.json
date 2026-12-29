@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-hcal",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "COPY-book-ql2i"
+  ],
+  "evidence": "default-yours, disabled-yours and error-unknown-yours at all widths: 'Birch is yours until 14:40', and 'Yours until 14:40' on the sign, can become untrue when Birch is cancelled in Outlook and somebody else books it at once, so a colleague could walk to a room that is taken. The blueprint records the limit. Simulated walkthrough, task 6: the same",
+  "recommendation": "Word it as something that was so, for example 'You booked Birch until 14:40', or ask the backend colleague for the bookings of the person",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:00:31.323Z"
+}

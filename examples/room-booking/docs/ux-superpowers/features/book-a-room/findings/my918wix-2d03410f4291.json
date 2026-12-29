@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-xjm6",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-screen-p3u6"
+  ],
+  "evidence": "frontend-reviewer, code review round 3, only the tests: waitForTimeout(200/300) became settled, which returns at once when nothing is open (book-now.spec.ts:69-70, in-between.spec.ts:804-805). A fault after a short timer, such as a second request 100 ms after a return, is not seen any more. The app has no such delay today. The review named no node",
+  "recommendation": "In checks that nothing happens, let a little page time pass with runFor and then settle",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T18:21:40.137Z"
+}

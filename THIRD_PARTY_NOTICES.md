@@ -15,14 +15,14 @@ them in the [skill selection matrix](docs/skill-selection-matrix.md#7-what-was-b
 
 ### Mulberry32
 
-A small generator of random numbers, in the example code for tests in random orders.
+A small generator of random numbers, in the example code for tests in random orders and in such a test of the example app.
 
 | Field | Value |
 |---|---|
 | Repository | https://gist.github.com/tommyettinger/46a874533244883189143505d203312c by Tommy Ettinger |
 | Commit | `fc93b8ad259c09a3635d80ed12a05309120795dc` |
 | Original path | `mulberry32.c` |
-| Our file | `skills/frontend/frontend-testing/references/random-orders.md` |
+| Our file | `skills/frontend/frontend-testing/references/random-orders.md`, `examples/room-booking/e2e/orders.spec.ts` |
 | Changes | In TypeScript instead of C, in the form that is usual in JavaScript. The state belongs to a function with a seed, and the result is a number from 0 to 1 |
 | License | CC0-1.0 |
 

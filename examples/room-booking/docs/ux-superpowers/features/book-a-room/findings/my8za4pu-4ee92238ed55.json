@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-n4ao",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "AC-near-w7kd"
+  ],
+  "evidence": "frontend-reviewer, round 2: handoff.md, table 'When a plate above the list goes': the row about 'Birch was not booked' lacks the exception for a room whose next meeting is near",
+  "recommendation": "Add it to the row",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T17:26:38.178Z"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-akfk",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "COPY-book-ql2i"
+  ],
+  "evidence": "ux-reviewer, round 2: permission-denied-maybe, all widths: under \"Birch may be yours\" stands \"The server does not let you in, so we could not look it up.\" The person left the question earlier, so nothing was being looked up then",
+  "recommendation": "Give this state its own text without \"so we could not look it up\", with the sentences about Outlook and the sign-in",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T14:13:18.335Z"
+}

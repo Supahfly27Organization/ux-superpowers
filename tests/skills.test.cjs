@@ -381,6 +381,40 @@ describe('the skill catalog', () => {
   });
 });
 
+/** Each of these led the agent that redesigned examples/room-booking the wrong way. */
+describe('what the second walk through the booking example taught', () => {
+  const textOf = (file) => read(file).replace(/\s+/g, ' ');
+
+  it('the handoff also asks what an answer means that fits none of the cases', () => {
+    assert.match(textOf('skills/ux/ux-handoff/SKILL.md'), /a successful answer that fits none of your cases.*Name for each reason the state that shows it\. If none does, see "Stop when"/);
+  });
+
+  it('an open question is settled before the signature that its answer would end, and two codes need two messages, in an order', () => {
+    assert.match(textOf('skills/orchestration/using-ux-superpowers/references/file-formats.md'), /Settle first every open question whose answer would change a state, or anything else that is signed here/);
+    assert.match(textOf('skills/orchestration/using-ux-superpowers/references/file-formats.md'), /two messages, first the code for `structure`, then the one for `foundation`/);
+  });
+
+  it('an ID that is right can be unknown, when no hook ran in the session', () => {
+    assert.match(textOf('skills/orchestration/using-ux-superpowers/references/file-formats.md'), /unknown although it is right: no hook ran in this session/);
+  });
+
+  it('a clock that the test moves waits for the answers that are on their way', () => {
+    assert.match(textOf('profiles/react-vite/testing.md'), /before you move the clock\*\* of the page \(`page\.clock`\), except where the test is about an answer that does not come/);
+  });
+
+  it('a critical finding in block mode has a way out that a person signs', () => {
+    const text = textOf('skills/ux/ux-verification/references/recording.md');
+    assert.match(text, /ux waive <feature> design --reason/);
+    assert.match(text, /\/ux-superpowers:approve <code>/);
+  });
+
+  it('a redesign says where findings stand without an audit, and what it takes over from the old feature gets new IDs', () => {
+    assert.match(textOf('playbooks/redesign.md'), /Findings that the person tells you stand in `brief\.md`/);
+    assert.match(textOf('playbooks/redesign.md'), /And the requirements, kept ones with new IDs/);
+    assert.match(textOf('skills/orchestration/using-ux-superpowers/references/old-feature.md'), /with an ID of its own.*Hand the code over after the handoff of the redesign has passed/);
+  });
+});
+
 describe('the skill standard', () => {
   it('is short and explains the headings and limits that the checks use', () => {
     const text = read(STANDARD);

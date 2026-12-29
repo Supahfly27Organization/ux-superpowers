@@ -1,18 +1,22 @@
 import type { Room } from '../api/server.ts';
 import { endOf, mayRun, type Attempt, type Booking, type Kept, type Untold } from './state.ts';
 
-// The running bookings and those without an answer stay in the history entry of the browser tab, so that they are still there
-// after a reload.
-const KEY = 'bookings';
+// The running bookings and those without a certain answer stay in the browser tab, so that they are still there after a reload, and
+// after a way over a sign-in page.
+const KEY = 'room-booking';
 
 export function keep({ bookings, shown, open, unanswered, untold }: Kept) {
   const place = shown ? bookings.indexOf(shown) : -1;
-  history.replaceState({ ...history.state, [KEY]: { bookings, place, open, unanswered, untold } }, '');
+  try {
+    sessionStorage.setItem(KEY, JSON.stringify({ bookings, place, open, unanswered, untold }));
+  } catch {
+    // The browser does not allow it. Then a reload forgets them.
+  }
 }
 
 /** What has ended by now is forgotten, also a booking without an answer whose time would be over. */
 export function kept(now: number): Kept {
-  const { bookings, place, open, unanswered, untold } = (history.state?.[KEY] ?? {}) as Record<string, unknown>;
+  const { bookings, place, open, unanswered, untold } = read();
   const all = listOf(bookings, isBooking);
   const runs = (booking: Booking) => endOf(booking) > now;
   const shown = typeof place === 'number' ? all[place] : undefined;
@@ -23,6 +27,15 @@ export function kept(now: number): Kept {
     ...(isUntold(untold) && mayRun(untold, now) && { untold }),
     unanswered: listOf(unanswered, isAttempt).filter((one) => mayRun(one, now)),
   };
+}
+
+function read(): Record<string, unknown> {
+  try {
+    const value: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? '');
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
 }
 
 const listOf = <T>(value: unknown, isOne: (one: unknown) => one is T): T[] => (Array.isArray(value) && value.every(isOne) ? value : []);

@@ -42,11 +42,11 @@ test.each([[200, { rooms: [] }], [200, '<html>Sign in</html>'], [200, [{ room: '
   expect(await readFreeRooms(30)).toEqual({ is: 'no-answer' });
 });
 
-test.each([401, 403])('%i means that the server does not know the device', async (status) => {
+test.each([401, 403])('%i means that the server does not let the person in, and is no "no" to a booking', async (status) => {
   answer(status);
-  expect(await readFreeRooms(30)).toEqual({ is: 'unknown-device' });
+  expect(await readFreeRooms(30)).toEqual({ is: 'not-let-in' });
   answer(status);
-  expect(await bookRoom('r-204', 30)).toEqual({ is: 'unknown-device' });
+  expect(await bookRoom('r-204', 30)).toEqual({ is: 'uncertain' });
 });
 
 test('without an answer, the browser tells if there is a connection', async () => {

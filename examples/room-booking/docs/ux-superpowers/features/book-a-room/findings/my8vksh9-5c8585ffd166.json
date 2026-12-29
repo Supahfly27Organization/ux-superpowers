@@ -1,0 +1,13 @@
+{
+  "id": "FND-book-a-room-2cmi",
+  "severity": "minor",
+  "status": "fixed",
+  "nodes": [
+    "CMP-yours-qbnr"
+  ],
+  "evidence": "ux-reviewer, round 2, from the code of the prototype: on a plate that stands alone (error-not-loaded, offline-no-list, the open question about another room) the line \"Birch may be yours\" is left out, while \"You booked Birch\" stays. The node says that it stays through every press",
+  "recommendation": "Show the line on those plates too, or name the exception in the node",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T15:42:57.069Z"
+}

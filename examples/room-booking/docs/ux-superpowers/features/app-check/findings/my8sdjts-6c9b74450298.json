@@ -1,0 +1,13 @@
+{
+  "id": "FND-app-check-5om2",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "SCR-book-dtlc"
+  ],
+  "evidence": "FND-book-now-mir2: frontend-reviewer, app round 6: somebody returns after more than a minute while a plate is up, and the reload times out or gets a 500. 'The free rooms could not be loaded' replaces the plate, and 'Try again' brings the list back without it, although it was still true and nobody pressed. A lost connection does the same. handoff.md says that this should not happen. The version before dropped the plate on every reload",
+  "recommendation": "Decide which rule wins: keep the plate through a failed reload and show it again with the next list, or add this exception to the handoff",
+  "schema": "ux/finding@1",
+  "feature": "app-check",
+  "at": "2026-12-29T14:13:20.416Z"
+}
