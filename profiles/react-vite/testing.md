@@ -4,7 +4,7 @@
   ([React](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#deprecated-react-test-renderer), 2026-12-29)
 - **`react-test-renderer` is deprecated** and no longer maintained. Tests that use it can stay. Write no new ones with it
   ([React](https://react.dev/warnings/react-test-renderer), 2026-12-29)
-- **Testing Library fits the React version:** 12 for React 17 and older, 13 or later for React 18 and 19
+- **Testing Library fits the React version:** 12 for React 17 and older, 13 or later for React 18, 16.1 or later for React 19
   ([package](https://www.npmjs.com/package/@testing-library/react), 2026-12-29)
 - **From React 19 on, `act` comes from `react`,** and the rest of `react-dom/test-utils` is gone. Testing Library calls it for you
   ([React](https://react.dev/blog/2024/04/25/react-19-upgrade-guide#removed-react-dom-test-utils), 2026-12-29)

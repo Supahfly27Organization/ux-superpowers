@@ -22,9 +22,13 @@ code that works, and never a reason to upgrade or to add a package. If the task 
 
 ## Detection
 
-`ux stack` calls a folder `react-vite` when its `package.json` lists `react` and `vite` and nothing else that builds: no Next.js,
-React Router as a framework, Gatsby, Astro, webpack or `react-scripts`. `value` is the range in `package.json`, `resolved` the installed
-version. Only the installed version tells which rules below hold.
+`ux stack` calls a folder `react-vite` when React is its framework and Vite builds it:
+
+- Its `package.json` lists `react` and `vite`. In a monorepo `vite` can stand in a `package.json` above it, if the folder has a `vite.config`.
+- With webpack, `react-scripts`, Rspack, Rsbuild or Parcel beside Vite, one of its scripts has to start `vite`.
+- Next.js, React Native, Astro, React Router as a framework, Remix, TanStack Start and Gatsby bring a build of their own: never `react-vite`.
+
+`value` is the range in `package.json`, `resolved` the installed version. Only the installed version tells which rules below hold.
 
 A topic that `ux stack` leaves empty is not proof: plain CSS, CSS Modules and a store written by hand are in no `package.json`. Look at the code.
 
@@ -42,8 +46,8 @@ Written for React 19 with Vite 7 or 8. Older projects are normal: keep them, and
 | Vite 8 | Rolldown and Oxc replace Rollup and esbuild. `build.rollupOptions` is now `build.rolldownOptions`, and the object form of `manualChunks` is gone ([guide](https://vite.dev/guide/migration)) |
 
 All read on 2026-12-29. Security fixes: React backports them to every affected major
-([policy](https://react.dev/community/versioning-policy)). Vite fixes the current major and the two before it, each only in its latest
-minor ([releases](https://vite.dev/releases)).
+([policy](https://react.dev/community/versioning-policy)). Vite sends security fixes to the current minor and the two before it, and
+to the latest minor of the two majors before ([releases](https://vite.dev/releases)).
 
 ## Commands
 
