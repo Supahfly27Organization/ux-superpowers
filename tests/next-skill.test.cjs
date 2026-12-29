@@ -287,7 +287,7 @@ describe('ux status', { concurrency: 8 }, () => {
     // Every file exists: whether what the handoff changes in them is written cannot be seen.
     feature.write('src/PayForm.css', 'a{}');
     const [unsure, ...none] = nextIn(await status('checkout'));
-    assert.match(unsure, /^Next: write what the handoff changes in the code, if that is not done yet \(design-to-code\)\. If Superpowers is installed, follow its plan, or start one with superpowers:brainstorming\. Then run engineering-tests, /);
+    assert.match(unsure, /^Next: write what the handoff changes in the code, if that is not done yet \(design-to-code; if Superpowers is installed, by its plan, which superpowers:brainstorming starts\)\. Then run engineering-tests, /);
     assert.deepEqual(none, []);
     feature.prove('engineering-tests', { verdict: 'fail' });
     assert.match(nextIn(await status('checkout'))[0], /^Next: run engineering-tests, /);

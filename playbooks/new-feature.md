@@ -18,7 +18,7 @@ One or two screens, in an app that has its look and its components: then this is
 - **Reviews, rows 14 and 15:** two new agents, at the same time. Then the person signs `design`.
 - **Code, rows 16, 17 and 19:** you write the handoff and sign it with `ux approve`. Then you, or one `frontend-developer`, write the code
   with a test for each criterion. That settles row 19, also without its skill. Only if people can act while a screen waits for an answer,
-  `frontend-qa` does it.
+  `frontend-qa` does it. With Superpowers installed, its plan writes the code instead, as one task, and row 19 is settled too.
 - **Checks, rows 20 and 21:** two new agents.
 
 Load the skill of each row and write its files: they decide what a later change reopens. Run `ux lint` and `ux status` once at the end of

@@ -95,9 +95,9 @@ only `verified`.
 
 ## 6. Other frameworks
 
-Approved stories of Product Superpowers come first, then this skill up to `handoff`, then superpowers:brainstorming with
-`handoff.md`, only for what is open there. If either is installed, read [the order](references/other-frameworks.md). Without
-Superpowers, go on with the playbook.
+Approved stories of Product Superpowers come first, if there are any, then this skill up to `handoff`, then
+superpowers:brainstorming with `handoff.md`, only for what is open there. If either is installed, read
+[the order](references/other-frameworks.md). Without Superpowers, go on with the playbook.
 
 ## 7. Limits
 

@@ -32,8 +32,11 @@ The empty app of a new product is the first task of the plan. The person approve
 
 ## The plan and the build
 
+- Commit `docs/ux-superpowers/` before the plan starts. Superpowers can work in a new worktree, and what is not committed is missing there,
+  also the handoff and the approvals.
 - Each UI task names the feature and its `AC` and `PCMP` IDs, repeats the criteria, and goes to `ux-superpowers:frontend-developer`. Tell
   it to commit, or it does not.
 - Superpowers decides small gaps by itself while a plan runs. What people see or can do is never one of them: stop that task and ask.
-- The reviews of Superpowers come first, with all their fixes. Then come the rows of the playbook after the code, from the tests to
-  `ux-verification`, because a later change of the code makes their results out of date.
+- The reviews of Superpowers come first, with all their fixes, because a later change of the code makes our results out of date. Then come the
+  rows of the playbook after the code, from the tests, in a small feature from the review of the code, to `ux-verification`, and before
+  `superpowers:finishing-a-development-branch`, which offers to merge.

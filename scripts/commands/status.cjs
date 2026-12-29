@@ -47,9 +47,6 @@ function nextWithoutCheckpoint(status, { root, isOverview }) {
   return `settle the open findings above. For each one: ${fixed}`;
 }
 
-// Nobody can see here which plugins are installed.
-const WITH_SUPERPOWERS = 'If Superpowers is installed, follow its plan, or start one with superpowers:brainstorming.';
-
 /** The step for a check that is open. `isUnbuilt` says that files of the components do not exist yet. */
 function runCheck({ root, config }, { feature, checkpoints }, need, more = '') {
   const nodes = [...loadFeature(root, feature).nodes.values()].filter(({ scope }) => scope === 'feature');
@@ -63,12 +60,16 @@ function runCheck({ root, config }, { feature, checkpoints }, need, more = '') {
   const missing = files.filter((file) => !hashProjectFile(root, file));
   if (missing.length) {
     const others = missing.length > 1 ? ` and ${missing.length - 1} more of its files do` : ' does';
-    return { text: `write the code of the handoff. ${cleanText(missing[0])}${others} not exist yet. ${WITH_SUPERPOWERS} Then ${record}`, need, isUnbuilt: true };
+    // Nobody can see here which plugins are installed.
+    const text = `write the code of the handoff. ${cleanText(missing[0])}${others} not exist yet. `
+      + `If Superpowers is installed, follow its plan, or start one with superpowers:brainstorming. Then ${record}`;
+    return { text, need, isUnbuilt: true };
   }
   if (readFolder(root, feature, 'evidence').some(({ data }) => data.check === need.id)) return { text: run, need };
-  // Files that exist do not show whether they are changed yet.
+  // Files that exist do not show whether they are changed yet. So the way to do it stands inside of the condition: a plan may be finished.
   const skill = usableSkill('design-to-code', config.modules);
-  return { text: `write what the handoff changes in the code, if that is not done yet${skill ? ` (${skill})` : ''}. ${WITH_SUPERPOWERS} Then ${run}`, need };
+  const how = [...(skill ? [skill] : []), 'if Superpowers is installed, by its plan, which superpowers:brainstorming starts'].join('; ');
+  return { text: `write what the handoff changes in the code, if that is not done yet (${how}). Then ${run}`, need };
 }
 
 /**

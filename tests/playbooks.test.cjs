@@ -94,7 +94,7 @@ describe('beside Superpowers and Product Superpowers', () => {
   const ORDER = 'skills/orchestration/using-ux-superpowers/references/other-frameworks.md';
 
   it('the entry skill and each playbook that builds lead to the order', () => {
-    assert.match(partOfText(read(ENTRY_SKILL), '6. Other frameworks'), /Approved stories .* up to `handoff`, then superpowers:brainstorming .*\]\(references\/other-frameworks\.md\)/);
+    assert.match(partOfText(read(ENTRY_SKILL), '6. Other frameworks'), /Approved stories .* come first, if there are any, .* up to `handoff`, then superpowers:brainstorming .*\]\(references\/other-frameworks\.md\)/);
     for (const name of BUILDING) assert.match(partOf(name, 'From the texts to the running app'), /superpowers:brainstorming.*\/other-frameworks\.md\)/, name);
     assert.deepEqual(linkProblems(REPO, ORDER), []);
   });
@@ -104,6 +104,12 @@ describe('beside Superpowers and Product Superpowers', () => {
     assert.match(text, /Stories or a PRD are approved:\*\* ask for none of it again/);
     assert.match(text, /it is a feature:\*\* start with `ux-brief`, without a discovery, unless the person asks for one/);
     assert.match(text, /The person says yes once, to that/);
+    // A plan of Superpowers works in a copy of what is committed, and ends with an offer to merge.
+    assert.match(text, /Commit `docs\/ux-superpowers\/` before the plan starts/);
+    assert.match(text, /to `ux-verification`, and before `superpowers:finishing-a-development-branch`/);
+    // In a small feature the tests are part of the code.
+    assert.match(text, /in a small feature from the review of the code/);
+    assert.match(partOf('new-feature', 'A small feature'), /With Superpowers installed, its plan writes the code instead, as one task, and row 19 is settled too/);
     // The playbook of a new product says that the empty app starts with the code.
     assert.match(text, /The empty app of a new product is the first task of the plan/);
     // Every name that is not of another framework is one of ours.
@@ -153,7 +159,7 @@ describe('each playbook', () => {
       'new-feature': [
         ['rows 5 to 10', hasSkill('ux-brief'), isSigned('structure')], ['rows 11 and 12', hasSkill('ux-writing'), hasSkill('prototype-design')],
         ['rows 14 and 15', hasSkill('ux-critique'), hasSkill('accessibility-review')], ['rows 16, 17 and 19', handoff, code, tests],
-        ['row 19', tests], ['rows 20 and 21', isReviewed, hasSkill('ux-verification')],
+        ['row 19', tests], ['row 19', tests], ['rows 20 and 21', isReviewed, hasSkill('ux-verification')],
       ],
       redesign: [['row 25', hasSkill('ux-verification')], ['rows 11 and 12', look, hasSkill('design-system')]],
       audit: [['Rows 3 to 5', hasSkill('ux-critique'), hasSkill('usability-testing')]],

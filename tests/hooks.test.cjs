@@ -117,7 +117,7 @@ describe('hooks', { concurrency: 8 }, () => {
   });
 
   it('session start says in which order the frameworks work, in a project of this plugin only', async (t) => {
-    const order = /^Order of work on screens: approved stories, then ux-superpowers:using-ux-superpowers up to handoff, then superpowers:brainstorming if installed\.\nNext: /m;
+    const order = /^Order of work on screens: approved stories if there are any, then ux-superpowers:using-ux-superpowers up to handoff, then superpowers:brainstorming if installed\.\nNext: /m;
     const project = setup(t);
     assert.match(contextOf(await hook(project, 'session-start')), order);
     project.write(`${DOCS}/config.json`, '{');
