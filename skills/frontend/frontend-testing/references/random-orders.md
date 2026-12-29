@@ -17,10 +17,11 @@ It does not pay off for a form that is locked until its only answer comes. There
 2. **Write what always holds,** taken from the criteria and not from the code. Two kinds: at every moment ("one yes at most is on its
    way") and at the end, when nothing is open any more ("the page shows what the server knows"). Without the second kind, a screen
    that ends with an old answer passes.
-3. **Let the answer of the test hold what the server knew when it got the request,** so that a late one is really old.
+3. **Let the answer of the test hold what the server knew when it got the request,** so that a late one is really old. Follow each
+   request by itself, not by its address: an earlier request for the same thing is an old one too, and its answer must not count.
 4. **Test the component or its state,** not the browser: hundreds of rounds have to fit into seconds.
 5. **Keep it repeatable.** The seeds start at 1, so every run is the same, here and in CI. A failure prints its seed and the steps.
-   `SEED=7` runs only that round. While you write the test, also start at other numbers, for a minute.
+   `SEED=7` runs only that round. While you write the test, also start elsewhere, with `FIRST_SEED=5000`.
 6. **Limit the time,** below the limit of the test tool, and fail if too few rounds fit into it.
 7. **See it fail:** take away what protects against late answers, in a copy, and see that it is noticed.
 
@@ -46,14 +47,15 @@ function numbersFrom(seed: number) {
 export type Pick = <T>(choices: T[]) => T;
 
 /**
- * Runs `round` with one seed after the other, until the rounds or the time are used up. SEED=1234 runs only that one.
- * A failure names its seed and the steps up to it.
+ * Runs `round` with one seed after the other, until the rounds or the time are used up, and prints which ones ran.
+ * SEED=7 runs only that one, FIRST_SEED=5000 starts there. A failure names its seed and the steps up to it.
  */
 export async function inRandomOrders(round: (pick: Pick, log: (step: string) => void) => Promise<void>, { rounds = 200, seconds = 4 } = {}) {
   const only = Number(process.env.SEED) || null;
+  const first = only ?? (Number(process.env.FIRST_SEED) || 1);
   const end = Date.now() + seconds * 1000;
   let done = 0;
-  for (let seed = only ?? 1; done < (only ? 1 : rounds) && Date.now() < end; seed += 1, done += 1) {
+  for (let seed = first; done < (only ? 1 : rounds) && Date.now() < end; seed += 1, done += 1) {
     const next = numbersFrom(seed);
     const steps: string[] = [];
     try {
@@ -62,6 +64,7 @@ export async function inRandomOrders(round: (pick: Pick, log: (step: string) => 
       throw new Error(`SEED=${seed} fails after: ${steps.join(', ')}\n${error}`, { cause: error });
     }
   }
+  console.log(`Random orders: ${done} rounds, seeds ${first} to ${first + done - 1}`);
   if (!only && done < rounds / 4) throw new Error(`Only ${done} of ${rounds} rounds fit into ${seconds} seconds: make a round shorter`);
 }
 ```
