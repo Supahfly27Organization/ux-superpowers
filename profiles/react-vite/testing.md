@@ -13,7 +13,8 @@
 - **Let the browser tests run against the built app,** with the answers of the server given by the test. Name the browser that they use here and in
   CI. (our rule)
 - **Test the awkward answers:** late, twice, in the wrong order, empty, an error without a body. (our rule)
-- **Tag a browser test with its criterion,** such as `@AC-book-y7mk`: see [checks in a browser](../../docs/browser-checks.md). (our rule)
+- **Tag a browser test with its criterion,** such as `@AC-book-y7mk`: see [checks in a browser](../../docs/browser-checks.md). In
+  Vitest the tag stands in the title: see [verdicts from Vitest and Jest](../../docs/unit-test-reports.md#tag-the-tests). (our rule)
 - **Vitest uses the configuration of Vite.** Plugins and aliases need no second place. Look in `vite.config` for `test` before you add a
   file ([Vitest](https://vitest.dev/guide/#configuring-vitest), 2026-12-29)
 - **The linter finds what tests miss.** `eslint-plugin-react-hooks` also reports what the React Compiler cannot handle. If it is missing,

@@ -1,0 +1,77 @@
+{
+ "numTotalTestSuites": 2,
+ "numPassedTestSuites": 2,
+ "numFailedTestSuites": 0,
+ "numPendingTestSuites": 0,
+ "numTotalTests": 3,
+ "numPassedTests": 3,
+ "numFailedTests": 0,
+ "numPendingTests": 0,
+ "numTodoTests": 0,
+ "snapshot": {
+  "added": 0,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 0,
+  "matched": 0,
+  "total": 0,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 0,
+  "didUpdate": false
+ },
+ "startTime": 1798526937361,
+ "success": true,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [
+      "the total"
+     ],
+     "fullName": "the total adds the prices @AC-order-aaaa",
+     "status": "passed",
+     "title": "adds the prices @AC-order-aaaa",
+     "duration": 3.3049000000000888,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    },
+    {
+     "ancestorTitles": [
+      "the total"
+     ],
+     "fullName": "the total is nothing for an empty order",
+     "status": "passed",
+     "title": "is nothing for an empty order",
+     "duration": 0.4097999999999047,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    },
+    {
+     "ancestorTitles": [],
+     "fullName": "one price stays as it is",
+     "status": "passed",
+     "title": "one price stays as it is",
+     "duration": 0.2380000000000564,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    }
+   ],
+   "startTime": 1798526938838,
+   "endTime": 1798526938842.238,
+   "status": "passed",
+   "message": "",
+   "name": "C:/project/tests/passed.test.js"
+  }
+ ]
+}

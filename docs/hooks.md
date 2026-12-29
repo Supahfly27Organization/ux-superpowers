@@ -35,6 +35,10 @@ edit of an item, the log knows only its new author, and a review by an earlier o
 review of work that a damaged line of the log can be about, and of work that a session from before an update of the plugin
 edited in turns with a newer one.
 
+When something in `.ux-superpowers/events` cannot be read, `ux status` and `ux evidence` name it. This can be missing
+permission, or a file or a dead link in the place of a folder. Repair it, or move the folder away. Moving it away has the same
+effect as deleting it. Until then no review by an agent is recorded that needs to know who wrote the work.
+
 ## What each hook does
 
 ### SessionStart
@@ -97,12 +101,20 @@ UI files are those that `ui.include` in `config.json` names. The list starts emp
 For shell commands, in `Bash`, `PowerShell` and `Monitor`:
 
 - `gh pr create`, `gh pr merge`, `gh release create` and `npm publish`, while a feature whose UI files Claude edited here is
-  not verified: a note in `warn`, refused in `block`.
+  not verified: a note in `warn`, refused in `block`. When a part of the log of edits cannot be read, or one
+  of its files has no readable line, this goes for every feature that is not verified. It also goes for a feature
+  with a file that cannot be read or is damaged, because nobody knows which UI files it claims. A log that does not exist
+  counts as "no edits".
 - A command that starts `claude` with a typed approval or rejection: refused in every mode.
 - A command that runs `hook.cjs` with `user-prompt-expansion`, the hook that records a typed approval: refused in every mode.
   To test that hook, run it in a terminal of your own.
 
-A note goes to Claude, not to you. A note about a UI file comes once per file and session. When an edit or command is refused,
+When the folder of the features, or a file or folder in it, gives no permission to read, nobody knows which UI files it claims.
+Then an edit of a UI file that no other feature is known to claim is a note in `warn` and refused in `block`. A file with
+damaged content gives a note only, so that Claude can go on and repair it.
+
+A note goes to Claude, not to you. A note about a UI file comes once per file and session, or each time when
+`.ux-superpowers/sessions` cannot be written. When an edit or command is refused,
 Claude gets the reason. Its `Next:` line names the open approval request when there is one for the checkpoint that is missing.
 
 ### PostToolUse
@@ -163,6 +175,8 @@ It stays silent while an approval request waits for you. Claude can always end i
 - **A session that was started above the project folder.** Edits are still checked. The overview at the start, the log of
   subagents, `SubagentStop`, `Stop` and the check of release commands do not find the project. A typed approval gets the answer that nothing
   was recorded.
+- **Folders that cannot be read above the features.** Without permission for `docs/ux-superpowers`, the hooks do not find the
+  project and say nothing. When only the folder of the features cannot be read, `Stop` says nothing.
 - **A hook that fails.** When `node` is missing, or the hook has an error or runs longer than 10 seconds, the action goes on.
   The reason is in the debug log of Claude Code (`claude --debug`). With a Node.js older than 22 it is the same, but Claude
   hears of it at the start of a session in a project, and as the answer to a typed approval.

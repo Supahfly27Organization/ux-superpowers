@@ -1,0 +1,51 @@
+{
+ "numTotalTestSuites": 1,
+ "numPassedTestSuites": 1,
+ "numFailedTestSuites": 0,
+ "numPendingTestSuites": 0,
+ "numTotalTests": 1,
+ "numPassedTests": 1,
+ "numFailedTests": 0,
+ "numPendingTests": 0,
+ "numTodoTests": 0,
+ "snapshot": {
+  "added": 0,
+  "failure": false,
+  "filesAdded": 0,
+  "filesRemoved": 0,
+  "filesRemovedList": [],
+  "filesUnmatched": 0,
+  "filesUpdated": 1,
+  "matched": 0,
+  "total": 1,
+  "unchecked": 0,
+  "uncheckedKeysByFile": [],
+  "unmatched": 0,
+  "updated": 1,
+  "didUpdate": true
+ },
+ "startTime": 1798526980630,
+ "success": true,
+ "testResults": [
+  {
+   "assertionResults": [
+    {
+     "ancestorTitles": [],
+     "fullName": "adds the prices @AC-order-aaaa",
+     "status": "passed",
+     "title": "adds the prices @AC-order-aaaa",
+     "duration": 4.9258000000000095,
+     "failureMessages": [],
+     "meta": {},
+     "tags": [],
+     "benchmarks": []
+    }
+   ],
+   "startTime": 1798526980874,
+   "endTime": 1798526980878.9258,
+   "status": "passed",
+   "message": "",
+   "name": "C:/project/tests/snapshot.test.js"
+  }
+ ]
+}

@@ -38,6 +38,42 @@ function findRoot(startPath) {
   }
 }
 
+/**
+ * True for the error about a path that does not exist. A file in the place of one of its folders is ENOENT on
+ * Windows and ENOTDIR elsewhere, and on every system when that folder itself is listed.
+ */
+const isMissing = (error) => ['ENOENT', 'ENOTDIR'].includes(error.code);
+
+/** True when something has this name, also a link that leads nowhere. */
+function isThere(absPath) {
+  try {
+    return Boolean(fs.lstatSync(absPath));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * What stands in the way at the first of these folders that is not one or cannot be opened, as {path, why}. Null
+ * when all of them can be used, and when one does not exist: then nothing is at the ones below it either. `folders` go from the
+ * outside in. This tells a folder that somebody deleted from a file or a dead link in its place.
+ */
+function findObstacle(folders) {
+  for (const folder of folders) {
+    try {
+      if (!fs.statSync(folder).isDirectory()) return { path: folder, why: 'is not a folder' };
+      fs.accessSync(folder, fs.constants.R_OK | fs.constants.X_OK); // stat only needs the folder around it.
+    } catch (error) {
+      if (!isMissing(error)) return { path: folder, why: cannotRead(error) };
+      return isThere(folder) ? { path: folder, why: 'is a link that leads nowhere' } : null;
+    }
+  }
+  return null;
+}
+
+/** What to say about a file or folder that exists, to follow its name. */
+const cannotRead = (error) => `cannot be read (${error.code ?? error.message})`;
+
 function segments(absPath) {
   return path.resolve(absPath).split(path.sep).filter(Boolean);
 }
@@ -296,6 +332,7 @@ const CI_GUIDE = inPlugin('docs/ci.md');
 const REVIEW_ROUNDS = inPlugin('skills/orchestration/using-ux-superpowers/references/review-rounds.md');
 
 module.exports = {
+  cannotRead, findObstacle,
   CI_GUIDE, REVIEW_ROUNDS, describeUnmatched, explainPattern, fileKeys, fileMatcher, findFiles, findRoot, globsBehind, layout, matchGlob,
-  namesThrough, pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
+  isMissing, namesThrough, pathKey, quotedPath, realPath, refusedPattern, samePath, toRel, unmatchedEntries, unmatchedGlobs, uxCommand,
 };

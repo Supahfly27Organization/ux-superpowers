@@ -35,6 +35,15 @@ const addContext = (hookEventName, additionalContext) => ({ hookSpecificOutput: 
 
 // ---- Files
 
+/** The features for a text or a comparison that is still of use when their folder cannot be read. */
+function readableSlugs(root) {
+  try {
+    return featureSlugs(root);
+  } catch {
+    return [];
+  }
+}
+
 /**
  * The feature, as its folder is spelled on disk, or "project" that a file belongs to, and the path in
  * its folder. Null for a file elsewhere.
@@ -45,7 +54,7 @@ function placeOf(root, rel) {
   const [, typed, inside] = match;
   const { features } = layout(root);
   const isTyped = (slug) => samePath(path.join(features, slug), path.join(features, typed));
-  return { owner: typed === undefined ? PROJECT : featureSlugs(root).find(isTyped) ?? typed, inside };
+  return { owner: typed === undefined ? PROJECT : readableSlugs(root).find(isTyped) ?? typed, inside };
 }
 
 /** The record folder that holds the file, or null. */
@@ -89,5 +98,5 @@ function describeUnverified([first, ...others]) {
 
 module.exports = {
   ASK_TO_REMOVE, addContext, describeUnverified, isOpen, listOf, nameOf, nodesOfFile, ownersOf, placeOf, quote, recordFolder,
-  safeOwner, statusCommand, unverified,
+  readableSlugs, safeOwner, statusCommand, unverified,
 };

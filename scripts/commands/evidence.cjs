@@ -9,6 +9,7 @@ const { canonicalJson } = require('../lib/hash.cjs');
 const { REVIEW_ROUNDS, findFiles, toRel, uxCommand } = require('../lib/paths.cjs');
 const { assertOneOf, bullets, isBlank, misuse, now, readFeature, readFolder, refusal, saveRecord } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
+const { describeUnitRerun, judgeUnitReportFile } = require('../lib/unit-report.cjs');
 const { describeRerun, judgeReportFile } = require('../lib/web-report.cjs');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
 
@@ -17,7 +18,7 @@ const SELF_CHECK = 'engineering-tests';
 /** After this many failed reviews in a row, a person decides how to go on. */
 const MAX_FAILED = 3;
 /** The tools whose report gives the verdict, and the check that each of them is for. */
-const TOOL_CHECKS = { playwright: 'ux-verification' };
+const TOOL_CHECKS = { playwright: 'ux-verification', vitest: SELF_CHECK, jest: SELF_CHECK };
 
 /** Project-relative with forward slashes, whichever way a path or glob was typed. */
 function toGlob(root, typed) {
@@ -50,12 +51,20 @@ function collectSources(root, check, nodes, globs) {
   }));
 }
 
+function readAuthors(root, covers, files) {
+  try {
+    return authorship(root, covers, files);
+  } catch (error) {
+    throw error.isLogProblem ? misuse(`No evidence was recorded. ${error.message}`) : error;
+  }
+}
+
 /**
  * Whether the reviewer is someone other than the authors. Throws when the reviewer is one of them.
  * An ID that the log does not know may be a mistyped or invented one, so it proves nothing.
  */
 function checkIndependence(root, id, covers, sources) {
-  const { authors, unknown, agents } = authorship(root, covers, Object.keys(sources));
+  const { authors, unknown, agents } = readAuthors(root, covers, Object.keys(sources));
   const key = agentKey(id);
   if (key && authors.some((author) => agentKey(author) === key)) {
     throw refusal(`No evidence was recorded: ${id} wrote part of what this review covers. Let another agent review it, `
@@ -87,15 +96,32 @@ function assertTool(tool, check) {
   if (check !== TOOL_CHECKS[tool]) throw misuse(`--tool ${tool} gives the verdict of ${TOOL_CHECKS[tool]}, not of ${check}`);
 }
 
+/**
+ * The exit code of a test run as a number, or undefined without the option. An empty variable of the shell, or the
+ * True of PowerShell, must not count as 0.
+ */
+function readExitCode(typed, tool) {
+  if (typed === undefined) return undefined;
+  if (TOOL_CHECKS[tool] !== SELF_CHECK) throw misuse('--exit-code belongs to --tool vitest and --tool jest');
+  if (!/^-?\d{1,10}$/.test(typed)) {
+    throw misuse(`--exit-code is "${typed}" and not a whole number. Take it directly after the run, in the same call: $? in Bash, `
+      + '$LASTEXITCODE in PowerShell');
+  }
+  return Number(typed);
+}
+
 /** Judges the report of a tool: the verdict, what the record keeps, and the lines for the user. */
-function judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report }) {
-  const { verdict, computed, problems, sha256, details } =
-    judgeReportFile(root, report, { criteria: criteriaOf(nodes), sources: Object.keys(sources), given });
-  const lines = bullets(problems);
+function judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report, exitCode }) {
+  const isUnit = TOOL_CHECKS[tool] === SELF_CHECK;
+  const covered = { criteria: criteriaOf(nodes), sources: Object.keys(sources), given };
+  const { verdict, computed, problems, notes = [], sha256, details } =
+    isUnit ? judgeUnitReportFile(root, report, { tool, exitCode, ...covered }) : judgeReportFile(root, report, covered);
+  const lines = [...bullets(problems), ...notes];
   if (verdict !== computed) lines.unshift(`The report alone gives ${computed}. The worse verdict of --verdict counts`);
   return {
     verdict, details, lines, fields: { tool, report: { path: report, sha256 } },
-    next: computed === 'pass' ? null : describeRerun(root, { slug, check, report, source }),
+    next: computed === 'pass' ? null
+      : isUnit ? describeUnitRerun(root, { tool, slug, check, report, source }) : describeRerun(root, { slug, check, report, source }),
   };
 }
 
@@ -139,16 +165,17 @@ function describeRounds(root, record) {
   return [`This is failed review ${count} of ${record.check} in a row. Ask the person before another round. The rule: ${REVIEW_ROUNDS}`];
 }
 
-function recordEvidence({ root, args: [slug, check], options: { verdict: given, source = [], report, tool, by } }) {
+function recordEvidence({ root, args: [slug, check], options: { verdict: given, source = [], report, tool, by, 'exit-code': typedExitCode } }) {
   assertOneOf('The check', check, Object.keys(EVIDENCE_COVERS));
   if (tool !== undefined) {
     assertTool(tool, check);
-    if (given === undefined) {
+    if (given === undefined && check !== SELF_CHECK) {
       throw misuse('--verdict is missing. Add the verdict of the reviewer: the report shows only what the tests check, and the worse '
         + 'of both counts');
     }
   }
-  assertOneOf('--verdict', given, evidenceSchema.properties.verdict.enum);
+  const exitCode = readExitCode(typedExitCode, tool);
+  if (tool === undefined || given !== undefined) assertOneOf('--verdict', given, evidenceSchema.properties.verdict.enum);
   const [role, id = ''] = by.trim().split(/:(.*)/s).map((part) => part.trim());
   if (isBlank(role)) throw misuse('--by has no role. Use --by <role>:<agent-id>');
   readFeature(root, slug);
@@ -166,17 +193,18 @@ function recordEvidence({ root, args: [slug, check], options: { verdict: given, 
     throw refusal(`No evidence was recorded: ${slug} has nothing that ${check} covers. `
       + 'Name the checked files with --source <glob>');
   }
-  const judged = tool && judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, report: toGlob(root, report) });
+  const judged = tool && judgeWithTool(root, { tool, slug, check, given, nodes, sources, source, exitCode, report: toGlob(root, report) });
   const verdict = judged?.verdict ?? given;
   const record = {
     schema: 'ux/evidence@1', check, feature: slug, verdict, covers, sources, producer: { type: 'agent', id, role }, at: now(),
     ...judged?.fields,
   };
+  if (judged) record.details = judged.details;
   if (!judged && report !== undefined) record.report = describeReport(root, report);
   const lines = [`Recorded ${check} for ${slug}: ${verdict}`, ...(judged?.lines ?? [])];
   if (check !== SELF_CHECK) {
     const { independence, reason } = checkIndependence(root, id, covers, sources);
-    record.details = { ...judged?.details, independence, ...(reason && { reason }) };
+    record.details = { ...record.details, independence, ...(reason && { reason }) };
     lines.push(`Independence of the reviewer: ${independence}${reason ? `, because ${reason}` : ''}`);
   }
   lines.push(`Covers: ${cleanText([...Object.keys(covers), ...Object.keys(sources)].join(', '), 2000)}`);
