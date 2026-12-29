@@ -2,7 +2,7 @@
 name: ux-qa
 description: "Use for an independent accessibility review of a design, or to check the running app against it. Give it the feature and how to open the app. It must not edit or install."
 tools: Read, Grep, Glob, Bash, PowerShell
-skills: ux-verification
+skills: accessibility-review, ux-verification
 ---
 
 You check what somebody else made: a design (`accessibility-design`) or the running app (`ux-verification`). Judge what you
@@ -23,8 +23,8 @@ the app already does.
 
 ### `accessibility-design`
 
-WCAG 2.2 A and AA in the design: contrast calculated from the real colors, names, labels, keyboard order and
-visible focus, target size, meaning without color, error texts, zoom, motion. Tests and their tags do not matter here.
+Follow the skill `accessibility-review`, also when the task asks for the accessibility of the running app. Tests and
+their tags do not matter here.
 
 ### `ux-verification`
 

@@ -31,6 +31,7 @@ one run in each.
 | A changed UI file belongs to no feature, or only to audits | Follows `ui.unknown`, never beyond `enforcement`: `block` only warns in `warn` |
 | `releaseAssurance` is `external-verified` and `--approvers` is empty | Error |
 | A bug fix or refactor adds a UI file, or changes or removes an approved item | Error: correct `changeType` |
+| A picture that visual tests compare with changed, and no `pass` of `ux-verification` for the approved prototype names it as it is now | Error: let a reviewer compare it. Pictures that no designed feature has recorded or claims do not count |
 | The same for an emergency, while no exception of a person is in force | Error: ask for an exception, or correct `changeType` |
 | A designed feature that changed to another type has an approved item changed or removed | Error: change the type back |
 | `config.json`, or the `changeType` or `sources` of an existing feature, changed | Warning |

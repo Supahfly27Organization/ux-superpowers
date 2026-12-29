@@ -66,6 +66,15 @@ describe('all agents', () => {
     for (const name of Object.keys(AGENTS)) assert.deepEqual(agentProblems(REPO, name), [], name);
   });
 
+  it('each loads every skill of its own that exists', () => {
+    const exists = ({ module, name }) => fs.existsSync(path.join(REPO, 'skills', module, name, 'SKILL.md'));
+    for (const name of Object.keys(AGENTS)) {
+      const { fields } = readFrontmatter(read(REPO, fileOf(name)));
+      const own = catalog.filter((entry) => entry.agent === name && exists(entry)).map((entry) => entry.name);
+      assert.deepEqual((fields.skills?.split(', ') ?? []).sort(), own.sort(), name);
+    }
+  });
+
   it('only the final report arrives, by whichever way the agent delivers it', () => {
     for (const name of Object.keys(AGENTS)) {
       assert.ok(read(REPO, fileOf(name)).replace(/\s+/g, ' ').includes('Only your final report reaches the main session: your last message '
@@ -75,17 +84,6 @@ describe('all agents', () => {
 });
 
 describe('the agents that write', () => {
-  /** The skills of the catalog that belong to the agent and exist. */
-  const skillsOf = (name) => catalog.filter(({ agent, module, name: skill }) => agent === name
-    && fs.existsSync(path.join(REPO, 'skills', module, skill, 'SKILL.md'))).map((entry) => entry.name);
-
-  it('each loads every skill of its own that exists', () => {
-    for (const name of Object.keys(MAKERS)) {
-      const { fields } = readFrontmatter(read(REPO, fileOf(name)));
-      assert.deepEqual(fields.skills?.split(', ').sort(), skillsOf(name).sort(), name);
-    }
-  });
-
   it('each is told to keep out of the folders of records, and not to answer for the person', () => {
     for (const name of Object.keys(MAKERS)) {
       const text = read(REPO, fileOf(name)).replace(/\s+/g, ' ');
