@@ -55,6 +55,12 @@ These rules apply to every report:
 - `--verdict` is the verdict of the reviewer and always required. One that is better than the computed verdict is refused. A worse
   one is recorded, because a reviewer can see more than the tests do.
 - While the feature has acceptance criteria, a `pass` without `--tool playwright` and a report is refused.
+- A picture that the tests of the report compare with has to be named with `--source`, or the verdict is `fail`. A reviewer names it after
+  comparing it with the approved prototype, because a test passes with any picture that somebody stored. Found are pictures in
+  `<test file>-snapshots/` and `__screenshots__/<test file>/`. With another `snapshotPathTemplate` nobody is reminded.
+- When such a picture changes after the feature was verified once, `ux check` gives an error until there is a new `pass` of
+  `ux-verification` with the hash of the new picture, recorded while the prototype was approved as it is now. Before the first `pass` it
+  is a warning: see [stored pictures](ci.md#stored-pictures-of-visual-tests).
 - `fail` and `blocked` are recorded too. The output names the criteria that are not proven and what to run next.
 - An unknown tool, a missing report, a file that is not a Playwright report or one above 64 MB is refused, and nothing is recorded.
 
