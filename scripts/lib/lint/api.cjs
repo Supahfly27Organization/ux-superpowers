@@ -11,21 +11,37 @@ const isText = (value) => typeof value === 'string' && value.trim() !== '';
 // ---- The contract of an API node
 
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace', 'query'];
-/** Of a path that differs in its parameters, its end or its start, the contract still has this much. */
-const plainPath = (name) => name.replace(/\{[^}]*\}/g, '{}').replace(/(.)\/$/, '$1');
+/** Of a path that differs in its parameters, its capitals, its end or its start, the contract still has this much. */
+const plainPath = (name) => name.toLowerCase().replace(/\{[^}]*\}/g, '{}').replace(/(.)\/$/, '$1');
 
-/** The operations of a path. `isElsewhere` says that they are in a file that the rule does not follow. */
-function operationsOf(contract, item) {
-  const ref = isObject(item) ? item.$ref : undefined;
-  let own = item;
-  if (isText(ref)) {
-    const name = /^#\/components\/pathItems\/([^/]+)$/.exec(ref)?.[1];
-    const shared = contract.components?.pathItems;
-    if (!name || !isObject(shared) || !Object.hasOwn(shared, name)) return { methods: [], isElsewhere: !ref.startsWith('#') };
-    own = shared[name];
+/** The value at a place in the same file, such as "#/paths/~1orders", or undefined. */
+function resolve(contract, ref) {
+  let steps;
+  try {
+    steps = decodeURIComponent(ref.slice(1)).split('/').slice(1).map((step) => step.replaceAll('~1', '/').replaceAll('~0', '~'));
+  } catch {
+    return undefined; // A "%" that begins no character.
   }
-  const methods = isObject(own) ? METHODS.filter((method) => isObject(own[method])) : [];
-  return { methods: methods.map((method) => ({ method, id: own[method].operationId })), isElsewhere: false };
+  return steps.reduce((value, step) => (isObject(value) && Object.hasOwn(value, step) ? value[step] : undefined), contract);
+}
+
+/** The operations of a path. `isElsewhere` says that more of them are in a file that the rule does not follow. */
+function operationsOf(contract, item) {
+  const methods = [];
+  const seen = new Set();
+  let own = item;
+  // A path can refer to another one, and that to a third.
+  while (isObject(own) && !seen.has(own)) {
+    seen.add(own);
+    const more = isObject(own.additionalOperations) ? own.additionalOperations : {}; // From OpenAPI 3.2 on.
+    for (const [method, operation] of [...METHODS.map((name) => [name, own[name]]), ...Object.entries(more)]) {
+      if (isObject(operation)) methods.push({ method: method.toLowerCase(), id: operation.operationId });
+    }
+    if (!isText(own.$ref)) break;
+    if (!own.$ref.startsWith('#')) return { methods, isElsewhere: true };
+    own = resolve(contract, own.$ref);
+  }
+  return { methods, isElsewhere: false };
 }
 
 /** What the contract has instead of the operation, as the end of a sentence. */
@@ -77,7 +93,7 @@ function contractProblem({ id, file: place, data: { contract: pointer } }, readT
   if (!contract) return problem(message, severity, severity === 'error' ? file : place);
 
   const operation = pointer.operation.trim();
-  const [, method, name] = /^([a-z]+) +(\/\S*)$/i.exec(operation) ?? [];
+  const [, method, name] = /^([a-z][\w-]*) +(\/.*)$/i.exec(operation) ?? [];
   const wanted = method && { method: method.toLowerCase(), name };
   const paths = new Map(Object.entries(isObject(contract.paths) ? contract.paths : {})
     .map(([key, item]) => [key, operationsOf(contract, item)]));
@@ -93,7 +109,7 @@ function contractProblem({ id, file: place, data: { contract: pointer } }, readT
 const NOT_THE_APP = /(?:^|\/)(?:__tests__|__mocks__|__fixtures__|tests?|e2e|mocks?|fixtures?)\/|\.(?:test|tests|spec|stories|story|mock|mocks|fixture)\.[^/]+$/i;
 
 /** Nothing of a longer word or number stands before it. */
-const START = '(?<![\\w+/=-])';
+const START = '(?<![\\w+/-])';
 const token = (source) => new RegExp(START + source, 'g');
 
 /** The content of a JWT, or null. */
@@ -106,24 +122,36 @@ function readJwt(text) {
   }
 }
 
-const EXAMPLE_HOST = /^(?:[\w.-]+\.)?example(?:\.(?:com|org|net))?$|\.(?:test|invalid)$/i;
-/** A part that is filled in later, or a word that stands for the password. */
-const PLACEHOLDER = /[${}<>*]|%[sd]$|^(?:pass(?:word|wd)?|pwd|pw|secret|token|x+|\.+)$/i;
+/** Whether a text only shows how a key looks, such as "xxxx" or "YourKeyHere". */
+const isSample = (text) => new Set(text.slice(-16).toLowerCase()).size <= 4 || /your|example|placeholder/i.test(text);
+
+/** Whether a value has a long part that nobody would write by hand, with letters and digits in turns. */
+function isRandom(value) {
+  if (!/^[\w+/=.~-]{16,400}$/.test(value)) return false;
+  return value.split(/[-_.~=/+]/).some((part) => part.length >= 16 && (part.match(/\d+/g) ?? []).length >= 2 && /[a-z]/i.test(part));
+}
+/** Whether a password looks generated: characters of three sorts, and not a word with a number, such as "Winter2026!". */
+const isRandomPassword = (value) => isRandom(value) || (value.length >= 8 && !/^\p{L}+[\W_]?\d+\W?$/u.test(value)
+  && [/[a-z]/, /[A-Z]/, /\d/, /[^\w]/].filter((sort) => sort.test(value)).length >= 3);
 
 /** An address with a name, a password and a host. */
-const ADDRESS = /(?<![\w+.-])[a-z][a-z0-9+.-]{1,20}:\/\/[^\s/:@?#'"`]{0,100}:([^\s/:@?#'"`]{3,200})@([\w.-]{1,200})/gi;
-const hasPassword = ([, password, host]) => !PLACEHOLDER.test(password) && !EXAMPLE_HOST.test(host);
+const ADDRESS = /(?<![\w+.-])[a-z][a-z0-9+.-]{1,20}:\/\/([^\s/:@?#'"`]{0,100}):(?<key>[^\s/:@?#'"`]{3,200})@([\w.-]{1,200})/gi;
+const EXAMPLE_HOST = /^(?:[\w.-]+\.)?example(?:\.(?:com|org|net))?$|\.(?:test|invalid)$/i;
+/** A part that is filled in later, a word that stands for the password, or a version. */
+const PLACEHOLDER = /[${}<>*]|%[sd]$|^(?:pass(?:word|wd)?|pwd|pw|secret|token|x+|\.+|[\d.]+)$|your|change[-_]?(?:me|it)|example/i;
+const hasPassword = ([, user, password, host]) => !PLACEHOLDER.test(password) && password !== user && !EXAMPLE_HOST.test(host);
 /** The password of a server on the own computer is often the one that everybody has. */
 const LOCAL_HOST = /^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|host\.docker\.internal)$/i;
+const isCertainPassword = ([, , password, host]) => !LOCAL_HOST.test(host) && isRandomPassword(password);
 
 /** Between two lines of a key, also when they are put together from texts. */
 const LINE_END = '(?:\\s|\\\\[nr]|[\'"`+,]){1,40}';
 
-/** What is a secret by its form alone. `isMeant` sorts out what only has the form. */
+/** What is a secret by its form alone. `isMeant` sorts out what only has the form. The group `key` in `form` is the secret itself, otherwise all of it. */
 const CERTAIN = [
   // Only with its content: a form that asks for a key may name the first line.
-  { what: 'a private key', form: new RegExp(`-----BEGIN (?:[A-Z]{2,12} ){0,2}PRIVATE KEY(?: BLOCK)?-----(?=${LINE_END}(?:[A-Z][\\w-]{2,12}: [^\\n\\\\]{1,80}${LINE_END}){0,4}[A-Za-z0-9+/=]{40})`, 'g') },
-  { what: 'an AWS access key', form: token('A(?:KIA|SIA)[A-Z0-9]{16}(?![\\w])'), isMeant: ([text]) => !text.endsWith('EXAMPLE') },
+  { what: 'a private key', form: new RegExp(`-----BEGIN (?:[A-Z]{2,12} ){0,2}PRIVATE KEY(?: BLOCK)?-----(?=${LINE_END}(?:[A-Z][\\w-]{2,12}: [^\\n\\\\]{1,80}${LINE_END}){0,4}(?<key>[A-Za-z0-9+/=]{40}))`, 'g') },
+  { what: 'an AWS access key', form: token('A(?:KIA|SIA)[A-Z0-9]{16}(?!\\w)') },
   { what: 'a GitHub token', form: token('(?:gh[pousr]_[A-Za-z0-9]{36}|github_pat_\\w{60})') },
   { what: 'a GitLab token', form: token('glpat-[\\w-]{20}') },
   { what: 'a Slack token', form: token('xox[abeoprs]-\\d{6,20}-[\\w-]{10}') },
@@ -140,26 +168,21 @@ const CERTAIN = [
     what: 'a key that may do everything (role "service_role")', form: token('eyJ[\\w-]{8,2000}\\.eyJ[\\w-]{8,4000}\\.[\\w-]{16}'),
     isMeant: ([text]) => readJwt(text)?.role === 'service_role',
   },
-  { what: 'a password in an address', form: ADDRESS, isMeant: (match) => hasPassword(match) && !LOCAL_HOST.test(match[2]) },
+  { what: 'a password in an address', form: ADDRESS, isMeant: (match) => hasPassword(match) && isCertainPassword(match) },
 ];
 
 /** Names of values that are secret, unless the name also says that they are public. */
 const KEY_NAME = /(?:api|secret|private|access|auth|client|encryption|signing)[_-]?(?:key|token|secret)$|(?:secret|token)$/i;
-const PASSWORD_NAME = /(?:password|passwd|passphrase|pwd)$/i;
+const PASSWORD_NAME = /(?:password|passwd|passphrase|pwd|(?:^|_)(?:pw|pass))$/i;
 const PUBLIC_NAME = /public|publishable|anon|site[_-]?key|search/i;
 const PUBLIC_VALUE = /^(?:pk[_.]|sb_publishable_)/;
 
-/** Whether a value has a long part that nobody would write by hand, with letters and digits in turns. */
-function isRandom(value) {
-  if (!/^[\w+/=.~-]{16,400}$/.test(value)) return false;
-  return value.split(/[-_.~=/+]/).some((part) => part.length >= 16 && (part.match(/\d+/g) ?? []).length >= 2 && /[a-z]/i.test(part));
-}
 /** Whether a value could be a real password: no word, no key of a translation. */
 const isPassword = (value) => /^\S{6,60}$/.test(value) && /\d/.test(value) && /[A-Z]/.test(value) && /[a-z]/.test(value)
   && /[^\w.:/-]/.test(value) && !/[${}<>]/.test(value);
 
-/** A name, what gives it a value or compares it, and a text in quotes. */
-const NAMED = /(?<![\w-])([\w-]{2,60})['"]?(?:\s{0,3}:\s{0,3}string)?\s{0,3}(?:[:=]|={2,3}|,)\s{0,3}\{?\s{0,3}(['"`])([^'"`\s]{6,400})\2/g;
+/** A name and what gives it a value or compares it. The text in quotes is only looked at: it can be the next name. */
+const NAMED = /(?<![\w-])([\w-]{2,60})['"]?(?:\s{0,3}:\s{0,3}string)?\s{0,3}(?:[:=]|={2,3}|,)\s{0,3}\{?\s{0,3}(?=(['"`])(?<key>[^'"`\s]{6,400})\2)/g;
 const isNamedSecret = ([, name, , value]) => !PUBLIC_NAME.test(name) && !PUBLIC_VALUE.test(value)
   && ((KEY_NAME.test(name) && isRandom(value)) || (PASSWORD_NAME.test(name) && isPassword(value)));
 /** Firebase and Maps keys of Google are meant for the browser. The same form is secret for other services. */
@@ -168,9 +191,15 @@ const GOOGLE_IN_BROWSER = /firebase|authDomain|google\.maps|maps\.google|\bmaps?
 /** What only looks like a secret. */
 const LIKELY = [
   { what: 'a key or a password', form: NAMED, isMeant: isNamedSecret, isGoogle: ([, , , value]) => value.startsWith('AIza') },
-  { what: 'a token for a sign-in', form: /\b(?:Bearer|Basic) ([\w+/=.~-]{16,4000})/g, isMeant: ([, value]) => isRandom(value.slice(0, 400)) && !PUBLIC_VALUE.test(value) },
+  {
+    what: 'a key in an address',
+    form: /[?&](?:api[_-]?key|access[_-]?token|auth[_-]?token|token|secret)=(?<key>[\w+/=.~-]{16,400})/gi,
+    isMeant: ([, value]) => isRandom(value) && !PUBLIC_VALUE.test(value),
+    isGoogle: ([, value]) => value.startsWith('AIza'),
+  },
+  { what: 'a token for a sign-in', form: /\b(?:Bearer|Basic) (?<key>[\w+/=.~-]{16,4000})/g, isMeant: ([, value]) => isRandom(value.slice(0, 400)) && !PUBLIC_VALUE.test(value) },
   { what: 'a token for a sign-in', form: token('eyJ[\\w-]{8,2000}\\.eyJ[\\w-]{8,4000}\\.[\\w-]{16}'), isMeant: ([text]) => readJwt(text)?.role !== 'anon' },
-  { what: 'a password in an address', form: ADDRESS, isMeant: (match) => hasPassword(match) && LOCAL_HOST.test(match[2]) },
+  { what: 'a password in an address', form: ADDRESS, isMeant: hasPassword },
   { what: 'a key of Google', form: token('AIza[\\w-]{35}'), isGoogle: () => true },
 ];
 
@@ -192,7 +221,7 @@ function secretsIn(text) {
   const collect = (list, severity, describe) => {
     for (const { what, form, isMeant = () => true, isGoogle = () => false } of list) {
       for (const match of text.matchAll(form)) {
-        if (!isMeant(match) || (mayUseGoogle && isGoogle(match))) continue;
+        if (isSample(match.groups?.key ?? match[0]) || !isMeant(match) || (mayUseGoogle && isGoogle(match))) continue;
         const line = lineAt(match.index);
         if (!byLine.has(line)) byLine.set(line, { line, message: describe(what), severity });
       }

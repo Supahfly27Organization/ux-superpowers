@@ -65,6 +65,26 @@ test('an operation is its method and path, with or without an operationId, in 3.
   }
 });
 
+test('a path that refers to another place of the same file is followed, and so are the methods of 3.2', (t) => {
+  const f = withContract(t, undefined, openapi({
+    openapi: '3.2.0',
+    paths: {
+      '/a b': { get: {} }, '/plain': { $ref: '#/paths/~1a%20b' }, '/chain': { $ref: '#/components/pathItems/one' },
+      '/name': { $ref: '#/components/pathItems/a~1b' }, '/both': { $ref: 'other.json#/x', get: {} },
+      '/round': { $ref: '#/paths/~1round' }, '/nowhere': { $ref: '#/components/none' }, '/bad': { $ref: '#/paths/%' },
+      '/copy': { additionalOperations: { COPY: {} } },
+    },
+    components: { pathItems: { one: { $ref: '#/components/pathItems/two' }, two: { get: {} }, 'a/b': { get: {} } } },
+  }));
+  const severities = (operation) => {
+    f.editNode('handoff.json', API, { contract: point(operation) });
+    return found(f).map(({ severity }) => severity);
+  };
+  for (const operation of ['GET /a b', 'GET /plain', 'GET /chain', 'GET /name', 'GET /both', 'COPY /copy']) assert.deepEqual(severities(operation), [], operation);
+  for (const operation of ['GET /round', 'GET /nowhere', 'GET /bad', 'POST /chain', 'MOVE /copy']) assert.deepEqual(severities(operation), ['error'], operation);
+  assert.deepEqual(severities('POST /both'), ['note']);
+});
+
 test('the error says how to write the operation when the contract has it in another form', (t) => {
   const f = withContract(t);
   const messageOf = (operation) => {
@@ -195,6 +215,8 @@ const CERTAIN = [
   ['a storage key', (secret) => `const c = 'AccountName=shop;${'Account'}Key=${secret}==';`, letters(86)],
   ['a JWT that may do everything', (secret) => `createClient(url, '${secret}');`, jwt({ role: 'service_role' })],
   ['a password in a URL', (secret) => `fetch('https://shop:${secret}@api.shop.de/orders');`, PASSWORD],
+  ['a token in the query of an address', (secret) => `fetch('https://api.shop.de/x?token=${secret}');`, `${'ghp'}_${letters(36)}`],
+  ['a password for a server with a short name', (secret) => `const db = 'postgres://app:${secret}@db:5432/app';`, `Kx9!${letters(12)}`],
   ['a password with an encoded character in a URL', (secret) => `fetch('https://shop:${secret}@api.shop.de');`, 'n7Rk%40pq2'],
   ['a password in a database URL', (secret) => `const db = 'postgres://app:${secret}@db.shop.de:5432/orders';`, PASSWORD],
 ];
@@ -229,6 +251,13 @@ test('something that only looks like a key is a note', (t) => {
     [(value) => `const headers = { Authorization: 'Bearer ${value}' };`, letters(30)],
     [(value) => `const headers = { Authorization: 'Basic ${value}' };`, letters(20)],
     [(value) => `const session = '${value}';`, jwt({ sub: '4711' })],
+    [(value) => `const c = { headers: { 'x-api-key': '${value}' } };`, hex(32)],
+    [(value) => `f('/x', { headers: { 'Content-Type': 'application/json', 'x-api-key': '${value}' } });`, hex(32)],
+    [(value) => `const c = { headers: {'X-Api-Key':'${value}'} };`, hex(32)],
+    [(value) => `fetch('/x?page=2&api_key=${value}');`, letters(32)],
+    [(value) => `fetch(\`https://api.shop.de/x?token=${value}&page=\${page}\`);`, letters(32)],
+    [(value) => `const url = 'smtp://shop:${value}@smtp.shop.de';`, 'Winter2026!'],
+    [(value) => `const url = 'ftp://shop:${value}@files.shop.de';`, 'kennwort7'],
     [(value) => `const db = 'postgres://app:${value}@localhost:5432/orders';`, PASSWORD],
     [(value) => `const google = '${value}';`, `${'AIza'}${letters(35)}`],
   ]) {
@@ -238,6 +267,30 @@ test('something that only looks like a key is a note', (t) => {
     assert.match(problems[0].message, /looks like/);
     assertSilentAbout(secret, problems);
   }
+});
+
+test('a key under its header is found on the line after "headers", however it is indented', (t) => {
+  const f = setup(t);
+  for (const indent of ['', '  ', '        ']) {
+    f.write(FORM, `const headers = {\n${indent}'x-api-key': '${hex(32)}',\n};\n`);
+    assert.deepEqual(short(found(f)), [['note', PCMP, FORM, 2]], JSON.stringify(indent));
+  }
+});
+
+const x = (count, letter = 'x') => letter.repeat(count);
+/** Samples that a form shows, so that people see how a key or an address looks. */
+const PLACEHOLDERS = [
+  `https://hooks.slack.com/services/T00000000/B00000000/${x(24, 'X')}`, `${'sk'}_live_${x(24)}`, `${'sk'}_test_${x(24, 'X')}`, `${'sk'}_live_YourSecretKeyGoesHere1`,
+  `${'ghp'}_${x(36)}`, `github_pat_${x(60)}`, `${'glpat'}-${x(20)}`, `AKIA${x(16, 'X')}`, `${'sk'}-ant-api03-${x(40)}`, `npm_${x(36)}`,
+  `${'xoxb'}-000000000000-000000000000-${x(24)}`, `AccountName=x;AccountKey=${x(86)}==`, `${PEM}\\n${x(64)}`,
+  'postgres://postgres:postgres@db:5432/app', 'postgresql://user:password@host:5432/db', 'mongodb://username:yourpassword@host:27017/db',
+  'https://username:your-password@proxy.company.com:8080', 'redis://default:changeme@redis:6379', 'docker://alpine:3.19@sha256',
+];
+
+test('a placeholder is no secret', (t) => {
+  const f = setup(t);
+  f.write(FORM, PLACEHOLDERS.map((text) => `<input placeholder="${text}" />\n`).join(''));
+  assert.deepEqual(found(f).map(({ line, message }) => `${PLACEHOLDERS[line - 1]} ${message}`), []);
 });
 
 const ORDINARY = [
@@ -308,7 +361,7 @@ test('one line is reported once, at the worse severity', (t) => {
 test('awkward text takes time in proportion to its size', async (t) => {
   const node = { ...makeNode(PCMP), scope: 'feature', data: { files: ['a.ts'] } };
   const run = (text) => () => check({ slug: 'checkout', nodes: new Map([[PCMP, node]]), readText: () => text });
-  for (const part of ['sk-', 'a://b:', 'a', 'eyJ', 'eyJa.', 'token', 'token=', 'token "', `apiKey='`, PEM, ' ', '\n', 'Bearer ']) {
+  for (const part of ['sk-', 'a://b:', 'a', 'eyJ', 'eyJa.', 'token', 'token=', 'token "', `apiKey='`, "token: 'x", '?token=', PEM, ' ', '\n', 'Bearer ']) {
     const text = (size) => part.repeat(Math.ceil(size / part.length));
     await assertGrowsInProportion(t, JSON.stringify(part), run(text(100_000)), run(text(200_000)), 150);
   }

@@ -511,11 +511,14 @@ code with the design. The CI check warns about a new UI file that no `PCMP` node
   `servers` is part of it. Never write an `operationId`: not every server gives one.
 - `ux lint` reports an operation that the file does not have. YAML it cannot read, so there it gives only a note.
 - As long as nobody has confirmed a request, the node also has `"assumed": true`, with a `contract` or without.
+  What is assumed stands in `handoff-notes.md`.
 
 Adding or changing a `contract` reopens the handoff. A new version of the file does not, so run `ux lint` after each one.
 
 `ux lint` also searches the files of the `PCMP` nodes for secrets. A private key, a known sort of token or a password in an address is an
-error. A text that only looks like one is a note. Everybody can read what the browser gets, so a secret belongs on the server.
+error. A text that only looks like one is a note, and so is a password for `localhost`, or one in an address that does not look generated. Everybody
+can read what the browser gets, so a secret belongs on the server. Not searched: names such as `Pay.test.tsx` or `Pay.stories.tsx`, and every
+file below a folder `test`, `tests`, `e2e`, `mock`, `mocks`, `fixture` or `fixtures`, also with `__` around it. Keep no code of the app there.
 
 By default an agent signs the handoff. Compare it with the approved design first:
 
