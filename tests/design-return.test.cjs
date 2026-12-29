@@ -534,6 +534,84 @@ test('the stored files of a revision can be imported again, to see the fidelity 
   assert.deepEqual(f.list(), ['1']);
 });
 
+/** A design with files that get another name in the project, imported and then corrected to `image`. */
+function correctedReturn(t) {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'styles/ui.css': 'a{}', 'README.md': 'read', 'src/App.tsx': 'x' });
+  f.import();
+  assert.match(f.import(f.back.root, '--fidelity', 'image').out, /Corrected/);
+  const stored = (rel = '') => path.join(f.revisions, '1/files', rel);
+  const shown = (...args) => JSON.parse(f.import(...args, '--json').out);
+  return { ...f, stored, shown };
+}
+
+test('a stored revision is read and never stored again, also with files that got another name', (t) => {
+  const f = correctedReturn(t);
+  for (const source of [f.stored(), f.stored(`${NARROW}.html`), f.stored('README.md.txt'), f.stored('styles'), f.stored('styles/ui.css'), f.back.root]) {
+    const { revision, isNew, fidelity, artboards } = f.shown(source);
+    assert.deepEqual([revision, isNew, fidelity, artboards.matched[0].fidelity], [1, false, 'image', 'image'], source);
+  }
+  const { exit, out } = f.import(f.stored(`${NARROW}.html`));
+  assert.equal(exit, 0, out);
+  assert.match(out, /These files are revision 1 already, nothing was stored/);
+  assert.deepEqual(f.list(), ['1']);
+});
+
+test('a stored revision can be lowered from its folder, also with files that got another name', (t) => {
+  const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'README.md': 'read' });
+  f.import(f.back.root, '--fidelity', 'source');
+  const files = path.join(f.revisions, '1/files');
+  assert.match(f.import(files, '--fidelity', 'html').out, /Corrected: nothing in revision 1 counts for more than html any more/);
+  assert.match(f.import(files, '--fidelity', 'source').out, /Fidelity: html[^]*Only a lower one/);
+  assert.deepEqual(f.list(), ['1']);
+});
+
+test('a stored revision with a changed, lost or added file is refused with its name, and nothing is stored', (t) => {
+  const f = correctedReturn(t);
+  const refuse = (source, pattern) => {
+    assertExitOne(f.import(source, '--json'), pattern);
+    assert.deepEqual(f.list(), ['1']);
+  };
+  fs.writeFileSync(f.stored('new.html'), '<p>New');
+  refuse(f.stored(), /"new\.html"[^]*not part of revision 1[^]*folder of its own/);
+  refuse(f.stored('new.html'), /"new\.html"[^]*not part of revision 1/);
+  fs.rmSync(f.stored('new.html'));
+  // The system adds such a file by itself.
+  fs.writeFileSync(f.stored('.DS_Store'), 'x');
+  assert.equal(f.shown(f.stored()).revision, 1);
+  fs.writeFileSync(f.stored('styles/ui.css'), 'changed');
+  for (const source of [f.stored(), f.stored(`${NARROW}.html`)]) refuse(source, /styles\/ui\.css" was changed after it was stored\. Restore it with git/);
+  fs.rmSync(f.stored('styles/ui.css'));
+  refuse(f.stored(), /styles\/ui\.css" cannot be read\. It is gone/);
+});
+
+test('a place in a revision that is not there, and the files of another request, say what to do', (t) => {
+  const f = correctedReturn(t);
+  assertExitOne(f.import(f.stored('gone.html')), /There is nothing at/);
+  assertExitOne(f.import(path.join(f.revisions, '7/files')), /There is nothing at/);
+  f.editNode('screens.json', 'SCR-pay-aaaa', { title: 'New' });
+  ux(f.root, 'design', 'request', 'checkout');
+  // Without --request it is the request that the files are in, and not the latest one.
+  const { request, revision, fidelity } = f.shown(f.stored());
+  assert.deepEqual([request, revision, fidelity], [1, 1, 'image']);
+  assertExitOne(f.import(f.stored(), '--request', '2'), /revision 1 of design request 1[^]*--request 1/);
+  assert.ok(!fs.existsSync(path.join(f.root, f.dir, 'design-requests/2/revisions')));
+  assert.deepEqual(f.list(), ['1']);
+});
+
+test('a revision that takes the place of a damaged one keeps its correction', (t) => {
+  const f = correctedReturn(t);
+  fs.writeFileSync(f.stored('styles/ui.css'), 'changed');
+  const { exit, out } = f.import();
+  assert.equal(exit, 0, out);
+  assert.match(out, /Stored revision 2[^]*Fidelity: image[^]*correction of revision 1/);
+  const { data } = readRevision(f.root, 'checkout', 1, 2);
+  assert.deepEqual([data.fidelity, data.artboards.matched[0].fidelity, data.artboards.matched[0].open], ['image', 'image', CHECKS]);
+  assert.deepEqual(validate(schema, f.revision(2)), []);
+  // Another design starts without it.
+  f.back.write(`${NARROW}.html`, '<p>Pay now');
+  assert.equal(f.shown(f.back.root).fidelity, 'html');
+});
+
 test('a packed file beside its files is refused with what to do', (t) => {
   const f = setup(t, { [`${NARROW}.html`]: '<p>Pay', 'source.zip': 'x' });
   assertExitOne(f.import(), /"source\.zip" is a packed file\. Unpack it, take it out of the folder, then import the folder/);
