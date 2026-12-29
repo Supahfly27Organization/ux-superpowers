@@ -28,6 +28,7 @@ const MAKERS = {
   'ux-content-designer': { tools: 'Read, Grep, Glob, Edit, Write' },
   'frontend-architect': { tools: 'Read, Grep, Glob, Edit, Write' },
   'frontend-qa': { tools: 'Read, Grep, Glob, Edit, Write, Bash, PowerShell' },
+  'frontend-developer': { tools: 'Read, Grep, Glob, Edit, Write, Bash, PowerShell' },
 };
 const AGENTS = { ...REVIEWERS, ...MAKERS };
 /** Any other field could give more rights, such as `memory`, or does nothing in a plugin, such as `permissionMode`. */
@@ -144,6 +145,48 @@ describe('what the reviewers are told', () => {
     }
   });
 
+  // Two reviewers called the same flaw `minor` and `major`, and another one `major` and `critical`.
+  it('all grade by the same example, which names each severity once', () => {
+    const examples = Object.keys(REVIEWERS).map((name) => /One case in three grades: (.*?)\n\n/s.exec(read(REPO, fileOf(name)))?.[1].replace(/\s+/g, ' '));
+    assert.ok(examples[0]);
+    assert.deepEqual([...examples[0].matchAll(/`([a-z]+)`/g)].map(([, value]) => value), findingSchema.properties.severity.enum);
+    for (const example of examples) assert.equal(example, examples[0]);
+  });
+
+  it('a later round looks at what the task names and what the change touches, and still counts what is serious elsewhere', () => {
+    for (const name of Object.keys(REVIEWERS)) {
+      const text = textOf(fileOf(name));
+      assert.match(text, /\*\*A later round:\*\* if the task says that this is one, check all that it names and what the change touches/, name);
+      assert.match(text, /`critical` or `major` problem seen elsewhere still counts/, name);
+    }
+    assert.match(textOf('skills/ux/ux-verification/SKILL.md'), /In every round, run all tests of this feature/);
+  });
+
+  // A part that no round had looked at could end in a `pass`, and so could a finding that was only recorded as fixed.
+  it('every text that starts a later round names the same three things', () => {
+    const texts = ['review-rounds', 'file-formats'].map((name) => `skills/orchestration/using-ux-superpowers/references/${name}.md`);
+    for (const file of [...texts, 'skills/ux/ux-verification/SKILL.md']) {
+      assert.match(textOf(file), /findings of the last review, also those recorded as `fixed`.{0,60}what changed.{0,60}what (?:it did|was) not cover/, file);
+    }
+  });
+
+  it('a major finding in the code is a fail too, unless a named person left it', () => {
+    const text = textOf(fileOf('frontend-reviewer'));
+    assert.match(text, /`fail`: a critical or major finding/);
+    assert.match(text, /`wont-fix` passes only if its `reason` names the person/);
+  });
+
+  // Asked only whether the order holds, a reviewer said yes without looking.
+  it('ux-reviewer answers in writing what each medium and wide picture gives, before it judges', () => {
+    const text = textOf(fileOf('ux-reviewer'));
+    assert.match(text, /each medium and wide picture by itself, in writing, before you judge/);
+    assert.match(text, /What can a person see at once or do only here\?/);
+    assert.match(text, /fixed order \(steps, dates, levels\) run in one row or one column\?/);
+    // "Nothing more than on a phone" alone is right for a sign-in or a short form.
+    assert.match(text, /`major` where the brief names people at a desk, otherwise `minor`: a mostly empty window that the content or task could use, and an order that misleads\./);
+    assert.match(text, /A reason in the files can excuse the first, not the second/);
+  });
+
   it('the checks of a repair can be done without a design', () => {
     for (const name of ['ux-qa', 'frontend-reviewer']) {
       const text = textOf(fileOf(name));
@@ -168,7 +211,12 @@ describe('what the reviewers are told', () => {
     assert.match(app, /"not proven: no test has this tag"/);
     assert.match(app, /missing, or no test ran: `blocked`/);
     assert.match(app, /without criteria of its own needs no tags/);
-    assert.match(app, /`wont-fix` passes only if its `reason` names the person/);
+  });
+
+  it('what a person decided to leave passes in both checks of ux-qa, so it stands where both are rated', () => {
+    const parts = read(REPO, fileOf('ux-qa')).split(/^## /m).map((part) => part.replace(/\s+/g, ' '));
+    const named = parts.filter((part) => part.includes('`wont-fix` passes only if its `reason` names the person'));
+    assert.deepEqual(named.map((part) => part.split(' ')[0]), ['Rate']);
   });
 });
 

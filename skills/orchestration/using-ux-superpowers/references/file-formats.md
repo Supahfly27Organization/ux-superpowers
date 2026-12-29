@@ -22,6 +22,8 @@ docs/ux-superpowers/              commit this folder
     feature.json                  title, type, code, documents
     brief.md  blueprint.md        documents
     *.json                        nodes
+    handoff-notes.md              what is decided and what is open for the build
+    flows.md  handoff.md          written by ux render, never by hand
     decisions/  evidence/  findings/    written by ux only
 .ux-superpowers/                  local and ignored by git
 ```
@@ -219,7 +221,7 @@ A source is a link or a path from the project folder. Say after a comma where in
 without its class or source is an error in every type of work, also in a bug fix or an audit. The heading `## Findings` has to be there
 only in a new product, a feature or a redesign.
 
-`blueprint.md`: the screens, and how people get from one to the next.
+`blueprint.md`: which screens there are, for whom and why, and how people get from one to the next.
 
 `requirements.json`:
 
@@ -250,7 +252,14 @@ only in a new product, a feature or a redesign.
   "nodes": [
     {
       "id": "FLOW-reorder-aaaa", "kind": "FLOW", "title": "From a past order to the cart", "deps": ["US-reorder-aaaa"],
-      "steps": ["Open a past order", "Choose Order again", "See the cart with the items"]
+      "steps": [
+        { "id": "open", "kind": "start", "text": "Opens a past order", "screen": "SCR-order-aaaa", "next": ["again"] },
+        { "id": "again", "kind": "action", "text": "Presses Order again", "screen": "SCR-order-aaaa", "next": ["stock", "failed"] },
+        { "id": "stock", "kind": "decision", "text": "Is every item still for sale?", "next": ["cart", "rest"] },
+        { "id": "rest", "kind": "action", "text": "No: sees which are sold out, and adds the others", "screen": "SCR-order-aaaa", "next": ["cart", "failed"] },
+        { "id": "failed", "kind": "failure", "text": "Nothing was added, because the shop did not answer", "screen": "SCR-order-aaaa", "next": ["again"] },
+        { "id": "cart", "kind": "end", "text": "Yes: sees the cart with the items", "next": [] }
+      ]
     },
     {
       "id": "SCR-order-aaaa", "kind": "SCR", "title": "Past order", "deps": ["FLOW-reorder-aaaa", "CMP-button-aaaa"],
@@ -265,6 +274,17 @@ only in a new product, a feature or a redesign.
         "offline": "Shows the order from the last visit. The button says that it needs a connection",
         "partial-data": "Names the items that are sold out and offers to add the rest",
         "destructive-action": { "notApplicable": "Nothing is deleted or replaced: the items are added to the cart" }
+      },
+      "behavior": {
+        "focus": "After items were added: on the heading of the cart. After a failure: it stays on the button",
+        "keyboard": { "notApplicable": "Links and one button, which the browser handles" },
+        "feedback": "The button says Adding at once. A failure stands below it until the next try, and is announced",
+        "undo": "Nothing is asked. The cart opens with the new items on top, each with its own Remove",
+        "responsive": {
+          "narrow": "Items one below the other, the total and the button in sight at the foot",
+          "medium": "Items on the left, with their pictures. Total, address and button stay in sight on the right",
+          "wide": "The same two parts, and on the left the list of past orders, so that a customer can compare two orders before choosing one"
+        }
       }
     },
     {
@@ -273,7 +293,7 @@ only in a new product, a feature or a redesign.
     },
     {
       "id": "WIRE-order-aaaa", "kind": "WIRE", "title": "Wireframe of the past order screen", "deps": ["SCR-order-aaaa"],
-      "files": ["docs/ux-superpowers/features/reorder/wireframes/order.html"]
+      "files": ["docs/ux-superpowers/features/reorder/wireframes/order.html", "docs/ux-superpowers/features/reorder/wireframes/wireframe.css"]
     }
   ]
 }
@@ -283,13 +303,64 @@ only in a new product, a feature or a redesign.
 `{ "notApplicable": "<reason>" }` when that cannot happen. An empty text or reason does not count. While a name is missing or
 unknown, `structure` does not pass.
 
-**`NAV` and `WIRE`** are optional:
+**`behavior` of a `SCR` node** says what happens on the screen. It has these five parts. The first four are each a text or
+`{ "notApplicable": "<reason>" }`:
+
+| Part | Says |
+|---|---|
+| `focus` | Where the focus is after each change that takes away, covers or replaces the place where the person was |
+| `keyboard` | What keys do beyond what the browser does by itself |
+| `feedback` | What a press changes at once, and where and how long its result is shown |
+| `undo` | What can be taken back, what is asked before, and why |
+| `responsive` | An object with `narrow`, `medium` and `wide`, about 360, 768 and 1280 pixels. Each has a text or a reason of its own, never one reason for all. A text says how the content is arranged there and what the extra room is for. "The same, wider" does not count |
+
+A reason comes from the content or the task, such as "Mechanics write only at the bench, on a tablet". "Phone first" is none.
+
+`ux lint` reports a part or a width that is missing. A screen without any `behavior`, such as one from before this field existed, gets only
+a note: adding it changes what was signed, so it is added with the next change of that screen.
+
+**`steps` of a `FLOW` node** is a list of objects:
+
+| Field | Holds |
+|---|---|
+| `id` | A short name of your choice, once in each flow |
+| `kind` | `start`, `action`, `decision`, `failure` or `end`. A flow can have several starts and ends |
+| `text` | What happens there. For a decision the question. The step after it begins with the answer |
+| `screen` | Optional: the ID of the `SCR` node on which it happens. Leave it out for what happens on no screen |
+| `next` | The IDs of the steps that can follow. Empty for an end |
+
+`ux lint` reports a step that leads nowhere or cannot be reached, a circle without an end, and a failure without a way back. The way back
+leads to a step of the usual way, such as trying again: only ending is none. Steps written as plain texts stay valid, with a note, but
+nothing in them is checked.
+
+The screen depends on the flow, not the other way round: name screens in `screen`, not in the `deps` of the flow. To see the flows as
+diagrams, run this after each change. It writes `flows.md`, which nobody edits or signs:
+
+```bash
+ux render reorder
+```
+
+**`NAV` and `WIRE`:** a `NAV` node is optional. `ux lint` asks for a `WIRE` node for each screen in scope.
 
 - One `NAV` node is one navigation area, such as the main menu. Each entry of `items` needs a `label`, a `target` (the ID of a screen,
-  or an address) and `roles`, the list of who sees it.
-- One `WIRE` node is the wireframe of one screen. `files` needs at least one file. As with a prototype, the content of these files is part
-  of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
+  or an address) and `roles`, the list of who sees it. The first entry of a role in the main area is its first screen. These are optional:
+  - `on`, a list of the IDs of the screens on which the area stands, such as the links of a list to its details. Without it, it stands on
+    every screen.
+  - `place`, a text that says where it stands in a narrow and in a wide window
+  - `group` in an entry, the heading under which it stands
+  - `search`, a text in the main area: where people can search and for what, or that there is no search, and why
+- One `WIRE` node is the wireframe of one screen. `files` lists its HTML page and the stylesheet. As with a prototype, the content of these
+  files is part of what is signed, and while one of them does not exist, no checkpoint of the feature passes.
   Keep them under `docs/ux-superpowers/`, so that they never count as UI code.
+  - The page shows the screen in a narrow and in a wide window, unless `behavior.responsive` says that nobody uses it that way.
+  - Everything is grey. The stylesheet is an unchanged copy of `providers/manual/wireframe.css` from the plugin, beside the pages. The page
+    has no color, font, image, `style` or script of its own.
+  - The copy makes a signed wireframe look the same next year and on every computer. `ux lint` knows each version that the plugin ever had by
+    its content, so a copy stays valid after an update of the plugin. Do not replace it: that would reopen what is signed. If a new
+    wireframe of the same feature needs a newer version, copy that one under another name, such as `wireframe-2.css`.
+  - For a small change of an existing screen, draw only the part that changes.
+  - A screen that was signed without a wireframe stays signed, and `ux lint` reports it as an error. Draw it before the next request for
+    `structure`. `"outOfScope": true` in a `SCR` node takes it out, and so does a screen that serves only requirements out of scope.
 
 A screen depends on the shared project components it uses. It never depends on the components of its own feature: those are
 designed later and depend on the screen.
@@ -363,6 +434,8 @@ Give a reviewer what it cannot find out itself:
 - `frontend-review`: the list of changed files
 - `ux-verification`: the address of the running app, or the command that starts it, and the changed files
 - for a bug fix, a refactor or an emergency: the behavior that is expected, and the feature that owns the component, if there is one
+- in a later round: that it is one, the findings of the last review, also those recorded as `fixed`, what changed since, and what it
+  did not cover. See [when to stop reviewing](review-rounds.md)
 
 Reviewers can work at the same time as long as nobody edits the files. Two that both start the app or its browser tests go one after the
 other, because they use the same ports and the same build.
@@ -387,6 +460,8 @@ ux evidence reorder accessibility-design --verdict pass --by ux-qa:<agent-id>
   If it says `unverified` because the ID is missing or unknown, correct the ID and record the check again. Any other reason needs
   no action. An `unverified` review still counts.
 - `--report <path>` adds a written report.
+- After the third `fail` of a review in a row the output says so. Then ask the person before another round, as
+  [when to stop reviewing](review-rounds.md) says.
 
 **Findings.** Record each problem. An open critical one stops the design checkpoint:
 
@@ -406,7 +481,8 @@ Use `wont-fix` only when a person decided it, and say who: a role or a name, not
 ux finding reorder --id <finding-id> --status wont-fix --reason "The product owner: it is rare, and the next version replaces it"
 ```
 
-Fixing a finding changes the design, so both reviews have to be done and recorded again.
+Fixing a finding changes the design, so both reviews have to be done and recorded again. Fix each finding that means `fail` first,
+then review once. Without a `fail`, a `minor` one starts no new round.
 
 A finding on the design is `fixed` only when the design shows the answer. One that is settled only in the code stays open, also when the
 person agreed to that, and goes into the design with its next change. Otherwise the signed prototype and the app differ, and nobody sees it.
@@ -445,14 +521,47 @@ Every `PCMP` node lists its files.
     },
     {
       "id": "PCMP-reorder-aaaa", "kind": "PCMP", "title": "ReorderButton", "deps": ["CMP-reorder-aaaa", "API-reorder-aaaa"],
-      "files": ["src/orders/ReorderButton.tsx"]
+      "files": ["src/orders/ReorderButton.tsx"],
+      "contract": {
+        "props": { "orderId": "the past order", "onAdded": "called with the new cart" },
+        "variants": [],
+        "states": ["default", "focus", "disabled", "busy", "failed"],
+        "reuses": ["src/ui/Button.tsx"],
+        "searched": ["src/ui/ and src/orders/: button, repeat, again"]
+      }
     }
   ]
 }
 ```
 
+`handoff-notes.md`, next to it, holds what no node says: what is decided, what is open for the build, questions, and test data that
+several criteria share. Then let `ux` write `handoff.md`, the one page for whoever builds it, from the notes and these nodes:
+
+```bash
+ux render reorder
+```
+
+- Run it again after each change. Nobody edits or signs `handoff.md`: change the notes or the nodes.
+- The fields `notes`, `rationale` and `comment` of a node are left out, because no approval covers them. None covers `handoff-notes.md`
+  either, so it changes nothing that a person has signed.
+- A `flows.md` or `handoff.md` that somebody wrote by hand is never overwritten. The command says what to do with it: a `handoff.md`
+  from before this command becomes `handoff-notes.md`, without what the nodes say.
+
 A `PCMP` node is a component in the code. Its files may not exist yet, but their paths must be decided. This list connects the
 code with the design. The CI check warns about a new UI file that no `PCMP` node lists.
+
+Its `contract` says how the component is used, and what was there before it. The skill `component-development` writes it:
+
+| Field | Value |
+|---|---|
+| `props` | Each property and what it means |
+| `variants`, `states` | Lists of names. `[]` for none |
+| `reuses` | The files that it builds on. A component that was there before and is only extended names its own file here |
+| `searched` | Where an existing component was looked for, and with which words. A new component always has at least one entry |
+
+A contract is optional. `ux lint` names the components without one in a single note, also in a feature that was finished before there were
+contracts. That is no fault: leave finished work as it is, because a new contract is a change of the node and reopens `handoff`. In a bug
+fix, a refactor, an emergency and an audit, nobody asks for it.
 
 By default an agent signs the handoff. Compare it with the approved design first:
 
@@ -504,6 +613,11 @@ This looks for mistakes in what the files say, such as a screen without a text f
 `ux lint project` does the same for the
 shared files, and `--json` prints the result as data. The exit code is 1 if there are errors. Notes do not count.
 
+In the files that `PCMP` nodes list, a raw color such as `#b04a00` is an error, because it has to be the name of a token. It is only a note
+where the color may be right, as in an icon. It is no problem as the value of a token, such as a custom property in `:root`, in a file
+that is there for the tokens, in tests and in logos. Spacing that no token
+has is one note for each file.
+
 Run it before you ask for a signature: `ux request` shows the errors to the person who signs. Lint itself keeps no checkpoint from
 passing. The states are also a rule of `structure`, which does.
 
@@ -554,10 +668,10 @@ passing. The states are also a rule of `structure`, which does.
 |---|---|---|---|
 | `REQ` | Requirement. `"outOfScope": true` keeps it on record without work | Nothing, or the `requirements` document | structure |
 | `US` | User story | Its `REQ` | structure |
-| `FLOW` | Steps through screens | Its `US` or `REQ` | structure |
-| `SCR` | Screen. Needs all ten `states` | Its `FLOW`, `US` or `REQ`, and the shared project components it uses | structure |
+| `FLOW` | Steps through screens. Has `steps` | Its `US` or `REQ` | structure |
+| `SCR` | Screen. Needs all ten `states`, and has a `behavior` | Its `FLOW`, `US` or `REQ`, and the shared project components it uses | structure |
 | `NAV` | Navigation area. Needs `items` | The screens it leads to | structure |
-| `WIRE` | Wireframe of one screen. Needs `files` | Its `SCR` | structure |
+| `WIRE` | Grey wireframe of one screen. Needs `files` | Its `SCR` | structure |
 | `COPY` | Texts of one screen. Needs `strings` | Its `SCR` | design |
 | `CMP` | Designed component | In a feature: the screens it appears on and the shared components it uses | design |
 | `TOK` | Color, spacing, type size and so on | Nothing, or other tokens | design |

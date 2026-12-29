@@ -120,17 +120,22 @@ them, for its brief. The shared files in `project/` have one of their own, `foun
 | Checkpoint | Gates | Passes when | Signature |
 |---|---|---|---|
 | **Brief**, only for a new product | G1 | The brief is written. Research, if there is any, is signed with it | Human by default |
-| **1. Structure** | G0, G1, G2 | Requirements accepted; brief, blueprint, flows and wireframes complete; every required state covered | Human by default |
+| **1. Structure** | G0, G1, G2 | Requirements accepted; brief and blueprint written; every required state covered. Flows and wireframes are signed with it, but only `ux lint` asks for a wireframe | Human by default |
 | **2. Design** | G4, then G3 | Independent reviews done, no open critical finding, personality visible in the screens, prototype stored with its hash | Human by default |
 | **3. Handoff** | G5, F0, F1 | Every requirement has a testable criterion; every screen has a component; component and API contracts valid; frontend architecture approved | Policy: an agent by default |
 | **4. Verified** | F2, F3, F4, F5 and G6, F6 | Build and tests pass, frontend review done, interface matches the approved design | Computed. The CI check can ask for an approving review |
 
 - **The core checks what the files can show:** that the documents, screens, prototype, criteria and contracts exist, are
   linked and have current results, and that every screen says something about each of ten states. Wireframes, navigation,
-  texts and the personality can be recorded and are signed with their checkpoint, but no rule asks for them.
+  texts and the personality can be recorded and are signed with their checkpoint, but no checkpoint asks for them. Only `ux lint`
+  asks for a wireframe of each screen.
 - **`ux lint` looks for mistakes in what the files say.** Each rule is one file in `scripts/lib/lint/`, see
   [rules for ux lint](lint-rules.md). Its errors are shown to the person who signs and block nothing, except the states,
   which `structure` checks too.
+- **A new rule reopens nothing that is signed.** What has to be there before the next signature, such as a wireframe, is an error at once,
+  also for older features. A new field that would change a signed node, such as `behavior`, gets only a note while it is missing as a whole,
+  and errors once somebody has begun it. An audit or a fix is never asked for what is missing.
+- **`ux render` writes pages for people,** `flows.md` and `handoff.md`, from the JSON files. No approval covers them.
 - **The brief of a new product is signed before the structure,** so that nobody designs for a goal that was not agreed. In a
   feature or redesign, the brief is signed with the structure.
 - **G6 and F5 are the same check** and share one record.
@@ -206,11 +211,11 @@ missing.
 | using-ux-superpowers | Request, project state | Chosen workflow and next step |
 | ux-brief | PRD, stories or request | `brief.md`, requirement IDs |
 | ux-research | Supplied data or a research question | `research.md`, each item marked observed, supplied, assumed or simulated |
-| ux-blueprint | Brief | `blueprint.md`, `screens.json` |
-| information-architecture | Blueprint | `ia.json`, navigation and content structure |
-| user-flow-design | Stories, screens | `flows.json`, Mermaid generated from it |
-| interaction-design | Flows, screens | State matrix for every screen |
-| wireframe-design | Flows, states | Wireframe per screen |
+| ux-blueprint | Brief | `blueprint.md`, and the screens with roles and priority in `screens.json` |
+| information-architecture | Blueprint | `navigation.json`: menus and ways to each screen, by role, and whether there is a search |
+| user-flow-design | Stories, screens | `flows.json`. `ux render` writes `flows.md` with Mermaid from it |
+| interaction-design | Flows, screens | Ten states and the `behavior` of every screen in `screens.json`: focus, keyboard, feedback, undo, and what a narrow, a medium and a wide window are for |
+| wireframe-design | Screens with states and behavior | A grey HTML page for each screen, in a narrow and a wide window, and `wireframes.json` |
 | ux-writing | Screens, states, personality | `copy.json` with string IDs, voice rules |
 | design-system | Existing code or approved direction | `tokens.json`, `components.json` |
 | visual-design | Brief, wireframes, taste brief | `personality.md`, compared directions and a recorded choice |
@@ -218,7 +223,7 @@ missing.
 | ux-critique | Frozen design version | Findings with severity and evidence |
 | accessibility-review | Design or running app | Status for each WCAG 2.2 AA criterion |
 | usability-testing | Flows, prototype | Test plan and results, real or simulated |
-| ux-handoff | Approved design | `handoff.json` and `handoff.md` |
+| ux-handoff | Approved design | `handoff.json` and `handoff-notes.md`. `ux render` writes `handoff.md` from both |
 | ux-verification | Handoff, running app | Verification record |
 | frontend-architecture | Codebase, requirements | `frontend-architecture.md` |
 | component-development | Component contract | Component, tests |
@@ -268,7 +273,7 @@ the person decide.
 | Agent | Role | Can edit files | Can run commands |
 |---|---|---|---|
 | ux-researcher | Research and synthesis | Yes | No |
-| ux-architect | Brief, blueprint, structure, flows | Yes | No |
+| ux-architect | Brief, blueprint, structure, flows, behavior, wireframes | Yes | No |
 | ui-designer | Personality, visual direction, system, prototype | Yes | No |
 | ux-content-designer | Copy | Yes | No |
 | ux-reviewer | Critique and usability evaluation | **No** | No |
@@ -283,6 +288,8 @@ the person decide.
   context, and their verdict is tied to a content hash. The review is marked "independence unverified" when no
   agent ID is given or the log does not know it, or when the content was changed unseen, as through a shell. Such a review still counts, and the approval
   request shows the mark.
+- **Reviews end:** after the third failed review of the same kind in a row, a person decides how to go on. `ux evidence` says so. See the
+  [rule](../skills/orchestration/using-ux-superpowers/references/review-rounds.md).
 - "Tests only" and "cannot edit" are working rules. An agent with command access can still write files, which hashes will show.
 
 ## 10. Claude Design

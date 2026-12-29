@@ -114,10 +114,11 @@ const ALL_STATES = {
   'partial-data': { notApplicable: 'The amount comes in one piece' },
   'destructive-action': { notApplicable: 'Nothing is deleted' },
 };
-/** A node whose kind is the first part of its ID. A screen comes with all its states. */
+const STEPS = [{ id: 'open', kind: 'start', text: 'Open the cart', next: ['paid'] }, { id: 'paid', kind: 'end', text: 'See the receipt', next: [] }];
+/** A node whose kind is the first part of its ID. A screen comes with all its states, a flow with its steps. */
 function makeNode(id, deps = [], more = {}) {
   const kind = id.split('-')[0];
-  return { id, kind, title: id, deps, ...(kind === 'SCR' && { states: ALL_STATES }), ...more };
+  return { id, kind, title: id, deps, ...(kind === 'SCR' && { states: ALL_STATES }), ...(kind === 'FLOW' && { steps: STEPS }), ...more };
 }
 const nodesFile = (...nodes) => ({ schema: 'ux/nodes@1', nodes });
 

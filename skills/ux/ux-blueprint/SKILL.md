@@ -1,11 +1,11 @@
 ---
 name: ux-blueprint
-description: "Use when a brief and requirements exist and it is not yet decided which screens there are, who sees them and what each shows in every state."
+description: "Use when a brief and requirements exist and it is not yet decided which screens there are, who sees them and what each one is for."
 ---
 
 # UX blueprint
 
-Decide which screens there are and what each one shows, before anybody decides how it looks.
+Decide which screens there are, for whom and why, before anybody decides what happens on them.
 
 ## Needs
 
@@ -24,22 +24,17 @@ Decide which screens there are and what each one shows, before anybody decides h
    |---|---|
    | Way through | From what brings the person here to the moment they are done, also when it goes wrong. One line for each step |
    | Screens | A table: screen, the one question it answers, requirements, roles, priority, needs first |
-   | Roles | Who sees and may do what. One line is enough if everyone is equal |
-   | Data | What each screen needs, where it comes from, and how old it may be |
-   | Wireframes | One for each screen, as text |
-   | Open | Questions that only a person can answer, each with what you assumed |
+   | Roles | Who sees and may do what, and at which device they do it. One line is enough if everyone is equal |
+   | Data | What each screen needs, where it comes from, how old it may be, and how much of it there is |
+   | Open | Questions that only a person can answer. Each with what you assumed, or that nothing is assumed |
 
-3. Draw each wireframe with characters in a code block, for the first platform of the brief. Real words and realistic data, in the
-   order in which they are read. The most important thing is the biggest and comes first. No colors, no typefaces, no icons
-   described.
-4. Draw the hardest state too: the one in which the person came for something and cannot have it. Show what they can do instead,
-   such as when it will be possible.
-5. Give each `SCR` node all ten states. For each one ask what really causes it here, then write what the person sees, what they can
-   do next, and what happened to what they had already done. `notApplicable` needs a reason in the product, not "not needed".
-6. Then mix them. Take what a person can already have, such as a booking, a typed text or a request on its way, and go through the
-   states again: the list fails, they press the way back, they reload, they start a second one, or it is changed elsewhere, as in
-   another program. Can they still find what they have, and is what the screen says still true? Write each answer into the state that
-   it belongs to.
+3. Under Open, mark each question whose answer adds, removes or moves a part of a screen: nobody draws that screen before it is answered. Do
+   not assume an answer where people disagree.
+
+A small change of one existing screen needs one line for each part.
+
+What a screen shows in its states and how it behaves comes from the skill `interaction-design`, what stands where from `wireframe-design`. Do
+not write it here a second time.
 
 ## Write
 
@@ -48,18 +43,18 @@ Decide which screens there are and what each one shows, before anybody decides h
 [example](references/example.md).
 
 - `blueprint.md`, listed in `feature.json` with the brief in its `deps`.
-- `screens.json`: one `SCR` node for each screen, with `priority`, `roles` and `states`. Its `deps` name every `REQ` or `US` that it
-  serves, and the shared components that it uses.
+- `screens.json`: one `SCR` node for each screen, with `priority` and `roles`. Its `deps` name every `REQ` or `US` that it serves, and
+  the shared components that it uses. It has no `states` yet, so `ux lint` still reports them as missing.
 
-Main session: `ux lint <feature>`, then `ux status <feature>`. When only the approval is missing: `ux request <feature> structure`.
+Main session: `ux status <feature>`. Then load `interaction-design` and after it `wireframe-design`. With several screens or roles, also
+`information-architecture`, and `user-flow-design` for a way with choices and failures. `structure` is signed when all of that is done.
 
 ## Done when
 
 - Every requirement in scope is in the `deps` of a screen, and every screen serves one.
-- Each state names something that can happen in this product, and what the person can do next.
-- The wireframes contain every action that a state mentions.
-- For everything that a person can have or be waiting for, a state says how they find it again after going back and after a reload.
-- `ux lint` has no error, and `structure` waits only for the approval.
+- Every screen has a reason, `roles` and a `priority`.
+- For each role it is known at which device it works, or it stands under Open.
+- `ux lint` has no error but the missing states and wireframes.
 
 ## Stop when
 

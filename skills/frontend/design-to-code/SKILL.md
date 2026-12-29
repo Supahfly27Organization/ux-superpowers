@@ -55,7 +55,8 @@ Build the approved design with the parts and rules of the project, and say where
 
 Main session, when all tests, the type check and the build pass: `ux evidence <feature> engineering-tests --verdict pass --by developer`.
 Then two agents that wrote none of it: `ux-superpowers:frontend-reviewer`, and `ux-superpowers:ux-qa` as the skill
-`ux-verification` describes.
+`ux-verification` describes. After a `fail`,
+[review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says what comes next and when to stop.
 
 ## Done when
 

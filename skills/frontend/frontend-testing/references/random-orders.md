@@ -29,7 +29,8 @@ When it finds something, write that order as an ordinary test with a name, and r
 
 ## The helper
 
-Needs nothing but the test tool. Seeds and rounds are the same in Vitest and Jest.
+Needs nothing but the test tool, Vitest or Jest. When an agent runs Vitest, it hides what passed tests print. To see the line
+with the rounds: `npx --no-install vitest run --reporter=verbose`.
 
 ```ts
 // src/test/randomOrders.ts
