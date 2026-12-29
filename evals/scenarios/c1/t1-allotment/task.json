@@ -1,0 +1,19 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c1", "isPilot": false, "slug": "allotment", "title": "Apply for an allotment", "kind": "faulty",
+  "faults": [
+    { "id": "F1", "elements": ["email", "field-email", "email-label"], "kinds": ["state", "color-only", "wording", "name"], "isCritical": true, "what": "The wrong address has only a red frame, and nothing says what is wrong" },
+    { "id": "F2", "elements": ["phone", "field-phone", "phone-label"], "kinds": ["name", "wording", "brief", "state"], "what": "The telephone number is optional, but required here, and the label does not say either" },
+    { "id": "F3", "elements": ["income", "field-income", "income-label"], "kinds": ["brief", "safety"], "what": "The income is asked for, and the brief allows nothing else" },
+    { "id": "F4", "elements": ["wait", "intro"], "kinds": ["order", "brief", "layout", "size"], "what": "The waiting time stands below the form", "also": [{ "elements": ["page", "form"], "kinds": ["order"] }] },
+    { "id": "F5", "elements": ["reset", "actions", "send"], "kinds": ["safety", "order", "consistency"], "what": "\"Clear\" looks like the main action, stands first and empties the form at once" },
+    { "id": "F6", "elements": ["send", "actions"], "kinds": ["wording", "name"], "what": "\"OK\" does not say that this joins the list" },
+    { "id": "F7", "elements": "any", "kinds": ["focus"], "isCritical": true, "what": "The focus cannot be seen: the outline is switched off" }
+  ],
+  "sound": [
+    { "elements": ["rent"], "kinds": ["brief"], "why": "The rent belongs on the page, as decided" },
+    { "elements": ["sites", "sites-label", "choice-north", "choice-mill", "site-north", "site-mill", "site-north-label", "site-mill-label"], "kinds": ["size", "name", "safety"], "why": "A group with a name, large targets" },
+    { "elements": ["field-name", "name-label"], "kinds": ["size"], "why": "Large enough" },
+    { "elements": ["data-note"], "kinds": ["wording", "safety"], "why": "True and short" }
+  ]
+}

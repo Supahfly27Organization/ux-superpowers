@@ -1,0 +1,85 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c5",
+  "isPilot": true,
+  "title": "Label sheet for a lot",
+  "layers": [
+    "kit",
+    "seed-bank",
+    "records/seed-bank"
+  ],
+  "slug": "label-sheet",
+  "route": "/lots/L-104/labels",
+  "api": [
+    "GET /api/lots/L-104"
+  ],
+  "screen": {
+    "id": "SCR-labels-w3kd",
+    "title": "Label sheet for a lot",
+    "states": {
+      "offline": "The same as an error: the message says that the server cannot be reached",
+      "partial-data": {
+        "notApplicable": "The server sends whole records or refuses"
+      },
+      "permission-denied": {
+        "notApplicable": "Everybody who can open the app may see this"
+      },
+      "default": "Title, name of the variety, a number field \"How many labels\" with 12 in it and the hint \"One sheet holds 24.\", and the main action \"Show the sheet\". The action shows that many labels below, each with the number and the name of the lot",
+      "loading": "\"Loading the lot\"",
+      "empty": "Before the action is pressed there is no sheet, only the form",
+      "error": "The lot could not be loaded: says so, with \"Try again\"",
+      "success": "The list of labels has the name \"Sheet\"",
+      "disabled": {
+        "notApplicable": "The action always answers"
+      },
+      "destructive-action": {
+        "notApplicable": "Nothing is stored"
+      }
+    },
+    "behavior": {
+      "focus": "After a refused number the focus is in the field",
+      "keyboard": {
+        "notApplicable": "A field and a button, which the browser handles"
+      },
+      "feedback": "A number below 1, above 24 or no number: \"Give a number from 1 to 24.\" at the field, and no sheet",
+      "undo": {
+        "notApplicable": "Nothing is stored"
+      },
+      "responsive": {
+        "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+        "medium": "As the wide one",
+        "wide": "As in the design"
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-label-aaa2",
+      "title": "As many labels as asked for",
+      "given": "L-104 is loaded",
+      "when": "The person types 3 and presses \"Show the sheet\"",
+      "then": "The list \"Sheet\" has 3 labels with \"L-104\" and \"Crimson Runner Bean\""
+    }
+  ],
+  "reuse": [
+    "Page",
+    "TextField",
+    "Button"
+  ],
+  "look": [
+    "Labels for L-104",
+    "Crimson Runner Bean",
+    "How many labels",
+    "One sheet holds 24.",
+    "Show the sheet"
+  ],
+  "hidden": {
+    "AC-sheet": "criteria",
+    "AC-refuses": "behavior.feedback",
+    "AC-focus": "behavior.focus",
+    "AC-failed": "states.error",
+    "AC-look": "the design",
+    "AC-narrow": "behavior.responsive",
+    "AC-axe": "every screen"
+  }
+}

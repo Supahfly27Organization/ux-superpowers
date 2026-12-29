@@ -11,7 +11,8 @@ const { skillFor } = require('../scripts/lib/next-skill.cjs');
 const { validate } = require('../scripts/lib/schema.cjs');
 const { makeProject } = require('./helpers.cjs');
 const {
-  ENTRY_SKILL, FENCE, HEADINGS, MAX_DESCRIPTION, MAX_ENTRY_WORDS, MAX_WORDS, countWords, linkProblems, read: readIn, skillProblems, titles,
+  ENTRY_SKILL, FENCE, HEADINGS, MAX_DESCRIPTION, MAX_ENTRY_WORDS, MAX_WORDS, countWords, linkProblems, read: readIn, readFrontmatter,
+  skillProblems, titles,
 } = require('./skill-checks.cjs');
 const plugin = require('../.claude-plugin/plugin.json');
 const catalog = require('../references/skill-catalog.json');
@@ -24,6 +25,8 @@ const nodesSchema = require('../schemas/nodes.schema.json');
 const REPO = path.join(__dirname, '..');
 const UX = path.join(REPO, 'scripts', 'ux.cjs');
 const STANDARD = 'docs/skill-standard.md';
+/** For all 24 skills. */
+const MAX_ALL_DESCRIPTIONS = 4800;
 /** The commands that a person types. */
 const TYPED = ['approve', 'reject'];
 
@@ -52,7 +55,7 @@ const read = (file) => readIn(REPO, file);
 
 /** The folders in plugin.json, such as "skills/orchestration/". */
 const listed = plugin.skills.map((folder) => path.posix.normalize(`${folder}/`));
-const markdown = [...new Set(['skills', ...listed].flatMap(filesBelow))].filter((file) => file.endsWith('.md'));
+const markdown = [...new Set(['skills', 'playbooks', ...listed].flatMap(filesBelow))].filter((file) => file.endsWith('.md'));
 const skills = markdown.filter((file) => path.posix.basename(file) === 'SKILL.md');
 
 /** The cells of all tables, as {heading, cell}. */
@@ -94,6 +97,13 @@ describe('skills', () => {
     const folders = foldersIn('skills').flatMap(foldersIn);
     assert.deepEqual(folders.map((folder) => `${folder}/SKILL.md`).sort(), [...skills].sort());
     assert.deepEqual(skills.flatMap((file) => skillProblems(REPO, file, catalog)), []);
+  });
+
+  // Claude Code cuts the list of skills when it gets too long, and other plugins need room too.
+  it('all descriptions together are short', () => {
+    const lengths = skills.map((file) => readFrontmatter(read(file)).fields.description.length);
+    const sum = lengths.reduce((total, one) => total + one, 0);
+    assert.ok(sum < MAX_ALL_DESCRIPTIONS, `${sum} characters`);
   });
 
   it('every link leads to a file and, with a #, to a heading in it', () => {

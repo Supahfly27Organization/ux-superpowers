@@ -1,0 +1,210 @@
+{
+  "schema": "ux/design-request@1",
+  "feature": "lot-details",
+  "title": "Details of a lot",
+  "at": "2026-12-29T12:19:02.935Z",
+  "windows": [
+    {
+      "name": "narrow",
+      "pixels": 360,
+      "first": 740
+    },
+    {
+      "name": "medium",
+      "pixels": 768,
+      "first": 1024
+    },
+    {
+      "name": "wide",
+      "pixels": 1280,
+      "first": 800
+    }
+  ],
+  "documents": [
+    {
+      "id": "DOC-brief-aaa2",
+      "kind": "brief",
+      "path": "docs/ux-superpowers/features/lot-details/brief.md",
+      "text": "# Details of a lot\n\n## Problem\n\nWho wants to know where a lot comes from or how it did in earlier tests has to look into a folder of paper.\n\n## For whom\n\nThe curator and the gardener, at a desk or with a tablet at the shelf.\n\n## Outcome\n\nEvery question about one lot is answered on one page.\n\n## Not in it\n\nChanging the facts of a lot.\n"
+    },
+    {
+      "id": "DOC-blueprint-aaa2",
+      "kind": "blueprint",
+      "path": "docs/ux-superpowers/features/lot-details/blueprint.md",
+      "text": "# Details of a lot\n\n## Way through\n\nThe person opens `#/lots/L-104`. A person can see the facts of a lot and all its germination tests. What each state shows stands in `screens.json`.\n\n## Screens\n\n| Screen | Address | For |\n|---|---|---|\n| Details of a lot | `#/lots/L-104` | The curator and the gardener, at a desk or with a tablet at the shelf. |\n\n## Data\n\n- `GET /api/lots/L-104`\n\n`docs/api.md` describes the answers.\n"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-lot-details-aaa2",
+      "kind": "REQ",
+      "title": "A person can see the facts of a lot and all its germination tests",
+      "text": "A person can see the facts of a lot and all its germination tests."
+    }
+  ],
+  "outOfScope": [],
+  "screens": [
+    {
+      "id": "SCR-details-m2pa",
+      "title": "Details of a lot",
+      "states": {
+        "offline": "The same as an error: the message says that the server cannot be reached",
+        "partial-data": {
+          "notApplicable": "The server sends whole records or refuses"
+        },
+        "permission-denied": {
+          "notApplicable": "Everybody who can open the app may see this"
+        },
+        "default": "The name of the variety as the title, \"Lot L-104\" below it, the facts shelf, amount, origin and harvest, and the tests with the newest first. \"Record a test\" leads to #/lots/L-104/record",
+        "loading": "\"Loading the lot\"",
+        "empty": "A lot without tests has no table: \"This lot has not been tested yet\"",
+        "error": "No lot has this number (404): \"There is no lot with this number\", and a link \"Back to all lots\" to #/lots, without \"Try again\". Any other failure: \"The lot could not be loaded\" with \"Try again\"",
+        "success": {
+          "notApplicable": "Nothing is changed here"
+        },
+        "disabled": {
+          "notApplicable": "Every action works at all times"
+        },
+        "destructive-action": {
+          "notApplicable": "Nothing is deleted here"
+        }
+      },
+      "behavior": {
+        "focus": {
+          "notApplicable": "No action opens, covers or closes anything"
+        },
+        "keyboard": {
+          "notApplicable": "Links and buttons, which the browser handles"
+        },
+        "feedback": "The viability of each test is said as in the list of lots, so a share below 60 says \"too low\"",
+        "undo": {
+          "notApplicable": "Nothing is changed here"
+        },
+        "responsive": {
+          "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+          "medium": "As the wide one",
+          "wide": "As in the design"
+        }
+      },
+      "copy": [],
+      "directions": [],
+      "wireframes": [
+        {
+          "id": "WIRE-lot-details-aaa2",
+          "files": [
+            "attachments/wireframes/screen.html",
+            "attachments/wireframes/wireframe.css"
+          ],
+          "views": [
+            {
+              "title": "Default",
+              "windows": [
+                {
+                  "width": "narrow",
+                  "order": "Fallow Seed Store Seed lots | Crimson Runner Bean | Lot L-104 | [Record a test] | Shelf | A2 | In store | 340 g | Origin | Upper Thornfield | Harvested | 18 September 2023 | Germination tests | Date | Sown | Sprouted | Viability | 14 March 2026 | 50 | 37 | 74% | 2 February 2025 | 50 | 41 | 82%"
+                },
+                {
+                  "width": "wide",
+                  "order": "Fallow Seed Store Seed lots | Crimson Runner Bean | Lot L-104 | [Record a test] | Shelf | A2 | In store | 340 g | Origin | Upper Thornfield | Harvested | 18 September 2023 | Germination tests | Date | Sown | Sprouted | Viability | 14 March 2026 | 50 | 37 | 74% | 2 February 2025 | 50 | 41 | 82%"
+                }
+              ],
+              "notes": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "navigation": [],
+  "flows": [],
+  "look": {
+    "tokens": [],
+    "components": [
+      {
+        "id": "CMP-page-aaa2",
+        "kind": "CMP",
+        "title": "Page: The frame of every screen: title, one line about it, actions",
+        "states": [
+          "default"
+        ]
+      }
+    ]
+  },
+  "artboards": [
+    {
+      "name": "SCR-details-m2pa--default--narrow",
+      "screen": "SCR-details-m2pa",
+      "state": "default",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-details-m2pa--default--medium",
+      "screen": "SCR-details-m2pa",
+      "state": "default",
+      "width": "medium"
+    },
+    {
+      "name": "SCR-details-m2pa--default--wide",
+      "screen": "SCR-details-m2pa",
+      "state": "default",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-details-m2pa--loading--narrow",
+      "screen": "SCR-details-m2pa",
+      "state": "loading",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-details-m2pa--loading--wide",
+      "screen": "SCR-details-m2pa",
+      "state": "loading",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-details-m2pa--empty--narrow",
+      "screen": "SCR-details-m2pa",
+      "state": "empty",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-details-m2pa--empty--wide",
+      "screen": "SCR-details-m2pa",
+      "state": "empty",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-details-m2pa--error--narrow",
+      "screen": "SCR-details-m2pa",
+      "state": "error",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-details-m2pa--error--wide",
+      "screen": "SCR-details-m2pa",
+      "state": "error",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-details-m2pa--offline--narrow",
+      "screen": "SCR-details-m2pa",
+      "state": "offline",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-details-m2pa--offline--wide",
+      "screen": "SCR-details-m2pa",
+      "state": "offline",
+      "width": "wide"
+    }
+  ],
+  "findings": [],
+  "basis": {
+    "SCR-details-m2pa": "ed32572069429ee934af33d9b07707f4b83bb18fe1e0fbd01fb53551c7913c12",
+    "CMP-page-aaa2": "8f79e3e224e75773430c7b6f0e9086697d1648152fccbd10c6930368beba156a",
+    "REQ-lot-details-aaa2": "4e03f0cb976d24a81e8c95fd7360a28c5a23018becda94be4a499a07e5b307b1",
+    "WIRE-lot-details-aaa2": "9aef7c1e7f521885ec0152b8fa1bf8db5c41fb8edf2aad94ecf2847d9433fcf6",
+    "DOC-brief-aaa2": "3d5b80410fcf8e18361886e5aed6c48748bea383229623fdc77b02ece9634ffc",
+    "DOC-blueprint-aaa2": "6079a1a6653940287552ae872785c0ac3b20f40d34c4d7a193a9cf0830ecad5d"
+  }
+}

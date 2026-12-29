@@ -34,12 +34,12 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Track | Tasks | State |
 |---|---|---|
 | First | 25 stop rule and early trials | Done and reviewed. The design reviewer now finds an empty wide window and a broken order, in one trial. Tasks 13 and 26 try it again |
-| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts, 12 look and design system, 13 Claude Design and wide prototypes (tried with the owner in their Claude account on 2026-12-29: 24 of 24 pictures came back, a comment approves nothing). 14 reviews and usability: reviewed, being corrected |
-| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests, 18 tests, 20 performance and hooks. 19 from design to code: reviewed, being corrected |
+| UX | 8 to 14 | Done and reviewed: 8 brief and research, 9 navigation and flows, 10 behavior and wireframes, 11 texts, 12 look and design system, 13 Claude Design and wide prototypes (tried with the owner in their Claude account on 2026-12-29: 24 of 24 pictures came back, a comment approves nothing). 14 reviews and usability |
+| Frontend | 15 to 20 | Done and reviewed: 15 architecture and React, 16 components, 17 state and server requests, 18 tests, 19 from design to code, 20 performance and hooks |
 | Core | 21 | Done and reviewed. The CI check ran on GitHub: an approved change passed, an unapproved one was stopped |
-| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 done and reviewed. 28: the page is built and reviewed, being corrected; its trial with a shop in three sessions follows |
-| Last | 26 the example with a wide layout | Waits for the tracks |
-| Part 4, started early | 22 playbooks, 23 evaluation, 24 release and final review | 22 and the free part of 23 are reviewed and being corrected. The free part of 24 has started. No evaluation run yet; the owner is asked before the larger ones |
+| One look | 27 checks for type, corners and doubled components, 28 one page with the whole system | Added on 2026-12-29. 27 done and reviewed. 28: the page is done and reviewed; its trial with a shop in three sessions is running |
+| Last | 26 the example with a wide layout | In progress |
+| Part 4, started early | 22 playbooks, 23 evaluation, 24 release and final review | 22 done and reviewed, also beside Superpowers and Product Superpowers. 23: the free part is done and reviewed, the pilot of 7 runs has started. 24: license notices and a trial of install, update and uninstall are done and reviewed; the blind comparison and the final review follow. Small faults that earlier reviews had put off are corrected and merged. The owner is asked before the larger evaluation runs |
 
 Progress, review results and rulings are in the local ledger
 `.superpowers/sdd/2026-12-28-milestones-2-3-ux-and-frontend/progress.md`, which is not committed.

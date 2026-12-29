@@ -44,7 +44,8 @@ effect as deleting it. Until then no review by an agent is recorded that needs t
 ### SessionStart
 
 Gives Claude a short overview: features in progress, open critical findings, approval requests that wait for you, files that
-cannot be read, and the next command. It has at most 2,000 characters and is the same in every mode.
+cannot be read, and the next command. One line gives the order beside the other two frameworks: approved stories if there are any, then this
+plugin up to the handoff, then `superpowers:brainstorming` if it is installed. It has at most 2,000 characters and is the same in every mode.
 
 With the module `frontend`, one line of at most 500 characters names the framework of each client, with the installed versions of the
 framework, React and Vite. The hook only reads `package.json` files, the nearest folders first. It ends after 0.3 seconds or 5,000
@@ -53,7 +54,9 @@ when the whole project was searched, holds no client and no `package.json` is da
 
 ### UserPromptSubmit
 
-When a prompt clearly asks for UI work, Claude gets one sentence that names the skill of this plugin.
+When a prompt clearly asks for UI work, Claude gets one sentence that names the kind of work and the skill of this plugin. That skill
+leads to the [playbook](architecture.md#playbooks) for it. The sentence also says that the skill describes when Product Superpowers and
+`superpowers:brainstorming` come, if they are installed.
 
 It recognizes only clearly worded requests, in English. On prompts it was not built on, it found 11 of 30 UI requests, and in
 another set with indirect wording 8 of 100. It gave 1 false alarm in 170 other prompts. So no hint does not mean that a prompt
@@ -173,6 +176,8 @@ session is not verified:
 
 It stays silent while an approval request waits for you. Claude can always end its turn by saying what is open.
 
+When the features folder cannot be read and Claude says that the work is done, you see one message for each session, also in `block`.
+
 ## What gets past the hooks
 
 - **Edits that do not use the file tools**: shell commands such as `sed` or `echo … > file`, scripts, tools of MCP servers,
@@ -195,7 +200,7 @@ It stays silent while an approval request waits for you. Claude can always end i
   subagents, `SubagentStop`, `Stop` and the check of release commands do not find the project. A typed approval gets the answer that nothing
   was recorded.
 - **Folders that cannot be read above the features.** Without permission for `docs/ux-superpowers`, the hooks do not find the
-  project and say nothing. When only the folder of the features cannot be read, `Stop` says nothing.
+  project and say nothing. When only the folder of the features cannot be read, `Stop` tells you once.
 - **A hook that fails.** When `node` is missing, or the hook has an error or runs longer than 10 seconds, the action goes on.
   The reason is in the debug log of Claude Code (`claude --debug`). With a Node.js older than 22 it is the same, but Claude
   hears of it at the start of a session in a project, and as the answer to a typed approval.

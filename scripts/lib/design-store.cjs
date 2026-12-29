@@ -189,11 +189,11 @@ function readRevision(root, slug, request, number) {
 /** The path of a stored file from the folder of the requests, with the numbers of its request and its revision. */
 const IN_REVISION = /^([1-9]\d{0,5})\/revisions\/([1-9]\d{0,5})\/files\//;
 
-/** The revision whose folder `files` this place is, or that it lies in, as {request, number}. Null for any other place. */
+/** The revision whose folder `files` this place is, or that it lies in, as {request, number, isWhole}. Null for any other place. */
 function revisionAt(root, slug, place) {
   const rel = path.relative(realPath(requestsDir(root, slug)), realPath(place)).split(path.sep).join('/');
-  const [, request, number] = IN_REVISION.exec(`${rel}/`) ?? [];
-  return request === undefined ? null : { request: Number(request), number: Number(number) };
+  const [whole, request, number] = IN_REVISION.exec(`${rel}/`) ?? [];
+  return request === undefined ? null : { request: Number(request), number: Number(number), isWhole: whole === `${rel}/` };
 }
 
 /**

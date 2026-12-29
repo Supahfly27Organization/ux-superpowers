@@ -1,0 +1,22 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "ux-critique",
+  "feature": "discard",
+  "verdict": "pass",
+  "covers": {
+    "CMP-discard-aaa2": "f233679aff0412e893bfeb42a919df051c5b5e8f2f572c701e75244dc81655c3",
+    "PROTO-discard-aaa2": "7f55ed27ad10ed82bc15c9c3030802ca512ca411449c0538568a43ceedd6beb1",
+    "SCR-discard-k3wy": "f4d8f5744754731f1e53b2e60a8016931d393a76373810ba8d63255d8abeebf5"
+  },
+  "sources": {},
+  "producer": {
+    "type": "agent",
+    "id": "",
+    "role": "sample-reviewer"
+  },
+  "at": "2026-12-29T12:20:34.577Z",
+  "details": {
+    "independence": "unverified",
+    "reason": "--by has no agent ID"
+  }
+}

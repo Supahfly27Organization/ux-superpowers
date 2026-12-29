@@ -1,0 +1,4 @@
+/* uxs-evaluation-key-7c1d */
+.lot-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--space-4); margin: 0; padding: var(--space-4); border: 1px solid var(--line); background: var(--surface); }
+.lot-facts dt { color: var(--ink-soft); font-size: var(--text-small); }
+.lot-facts dd { margin: 0; font-weight: 600; }

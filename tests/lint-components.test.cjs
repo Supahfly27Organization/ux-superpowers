@@ -8,7 +8,7 @@ const { performance } = require('node:perf_hooks');
 const { DESIGNED } = require('../scripts/lib/gates.cjs');
 const { lint } = require('../scripts/lib/lint.cjs');
 const { check } = require('../scripts/lib/lint/components.cjs');
-const { makeFeature, makeNode } = require('./helpers.cjs');
+const { assertGrowsInProportion, makeFeature, makeNode } = require('./helpers.cjs');
 
 const PCMP = 'PCMP-payform-aaaa';
 const CONTRACT = {
@@ -156,6 +156,26 @@ test('a constant that the file uses as a class or a style is as certain as the p
     const list = f.places(file, text);
     assert.deepEqual(list.map(([severity]) => severity), ['error'], `${file}: ${JSON.stringify(list)}`);
   }
+});
+
+test('a constant of another function with the same name is no style', (t) => {
+  const f = setup(t);
+  const draw = 'function draw(c) {\n  const card = { color: "#b3261e" };\n  c.paint(card);\n}\n';
+  const page = (body) => `export function Pay() {\n${body}\n}`;
+  const none = {
+    'src/Beside.tsx': draw + page('  const card = { margin: 0 };\n  return <p style={card} />;'),
+    'src/Above.tsx': `const card = { margin: 0 };\n${draw}${page('  return rows.map((row) => { return <p style={card} />; });')}`,
+    'src/Below.tsx': page('  const card = { margin: 0 };\n  const paint = () => {\n    const card = { color: "#b3261e" };\n    c.paint(card);\n  };\n  return <p style={card} />;'),
+  };
+  for (const [file, text] of Object.entries(none)) assert.deepEqual(f.places(file, text).filter(([severity]) => severity === 'error'), [], file);
+  const errors = {
+    'src/Own.tsx': `const card = { margin: 0 };\n${page('  const card = { color: "#b3261e" };\n  return rows.map((row) => { return <p style={card} />; });')}`,
+    // The name in the function is its own one, and not that of the file.
+    'src/Inside.tsx': `const card = { margin: 0 };\nconst look = (size) => {\n  const text = \`\${size}px\`;\n  if (size) {\n    const card = { color: "#b3261e" };\n    return card;\n  }\n};\n${page('  return <p style={look(1)} />;')}`,
+    // A "var" is known in the whole function.
+    'src/Var.jsx': page('  if (isBad) { var card = { color: "#b3261e" }; }\n  return <p style={card} />;'),
+  };
+  for (const [file, text] of Object.entries(errors)) assert.deepEqual(f.places(file, text).map(([severity]) => severity), ['error'], file);
 });
 
 test('only a logo and the sign of a company have colors of their own', (t) => {
@@ -355,49 +375,53 @@ test('broken code is no reason to fail', (t) => {
   }
 });
 
-test('a large file takes no time that anybody notices', (t) => {
+test('a large file takes no time that anybody notices', async (t) => {
   const nodes = new Map([['PCMP-a-aaaa', { id: 'PCMP-a-aaaa', kind: 'PCMP', scope: 'feature', file: 'x.json', data: {} }],
     ['TOK-space-aaaa', { id: 'TOK-space-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Space', value: '8px' } }],
     ['TOK-size-aaaa', { id: 'TOK-size-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Text size', value: '14px' } }],
     ['TOK-face-aaaa', { id: 'TOK-face-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Typeface', value: 'Lora' } }]]);
-  const files = {
-    'src/a.css': '.a { color: var(--ink); margin: 3px; } /* x */\n'.repeat(20_000),
-    'src/a.tsx': "const a = <p style={{ color: ink }} className='b'>{f(`x${y}`)}</p>; // it's\n".repeat(5_000),
-    'src/b.tsx': '`${'.repeat(100_000),
-    'src/c.tsx': '<svg '.repeat(100_000),
-    'src/d.css': 'a{'.repeat(100_000),
-    'src/e.tsx': '{('.repeat(100_000),
-    'src/f.tsx': "a = b ? '' : ".repeat(40_000),
-    'src/g.vue': '<style>'.repeat(100_000),
-    'src/o.tsx': 'const a = {b: '.repeat(40_000),
-    'src/p.tsx': 'className={'.repeat(60_000),
-    'src/q.tsx': 'const a: '.repeat(60_000),
-    'src/r.tsx': "const a = b\nconst c = <p className={a} style={c} title='x' />\n".repeat(10_000),
-    'src/s.vue': 'a: (a) :class="a" '.repeat(20_000),
-    'src/t.tsx': 'const a = a + '.repeat(40_000) + 'className={a}',
-    'src/j.css': `a { color: ${'a.'.repeat(40_000)}; }`,
-    'src/k.css': `a { margin: ${'1'.repeat(80_000)}; }`,
-    'src/l.css': `a { margin: ${'a'.repeat(80_000)}; color: ${'a'.repeat(80_000)}#111; }`,
-    'src/m.css': `a { ${'a'.repeat(80_000)} b: red; }`,
-    'src/n.css': `a { margin: ${'('.repeat(40_000)}; }`,
-    'src/h.css': `:root ${' '.repeat(28)}.a { color: var(--ink); }`,
-    'src/i.css': `:root /* ${'x'.repeat(50_000)} */ .a { color: var(--ink); }`,
-    'src/type-a.css': 'a { font-size: 13px; font-family: "Open Sans" }\n'.repeat(10_000),
-    'src/type-b.css': `a { font: ${'700 '.repeat(40_000)}; }`,
-    'src/type-c.css': `a { font-family: ${'"a",'.repeat(40_000)}; }`,
-    'src/type-d.css': `a { font-size: 13px${' '.repeat(80_000)}!x; border-radius: ${'a('.repeat(40_000)}; }`,
-    'src/type-e.tsx': 'fontSize: 13 ? '.repeat(40_000),
-    'src/type-f.tsx': `fontSize: ${' '.repeat(80_000)}`,
-    'src/type-g.tsx': `<p className="${'text-sm text-[13px] '.repeat(10_000)}" />`,
-  };
-  for (const [file, text] of Object.entries(files)) {
-    const start = performance.now();
+  const filesOf = (size) => ({
+    'src/a.css': '.a { color: var(--ink); margin: 3px; } /* x */\n'.repeat(size / 5),
+    'src/a.tsx': "const a = <p style={{ color: ink }} className='b'>{f(`x${y}`)}</p>; // it's\n".repeat(size / 20),
+    'src/b.tsx': '`${'.repeat(size),
+    'src/c.tsx': '<svg '.repeat(size),
+    'src/d.css': 'a{'.repeat(size),
+    'src/e.tsx': '{('.repeat(size),
+    'src/f.tsx': "a = b ? '' : ".repeat(0.4 * size),
+    'src/g.vue': '<style>'.repeat(size),
+    'src/o.tsx': 'const a = {b: '.repeat(0.4 * size),
+    'src/p.tsx': 'className={'.repeat(0.6 * size),
+    'src/q.tsx': 'const a: '.repeat(0.6 * size),
+    'src/r.tsx': "const a = b\nconst c = <p className={a} style={c} title='x' />\n".repeat(size / 10),
+    'src/u.tsx': 'function a() { const b = 1; return <p style={b} />; }\n'.repeat(size / 10),
+    'src/v.tsx': `${'{ <p style={b} /> '.repeat(size / 5)}${'}'.repeat(size / 5)}${' const b = 1; { const b = 2; }'.repeat(size / 10)}`,
+    'src/s.vue': 'a: (a) :class="a" '.repeat(size / 5),
+    'src/t.tsx': 'const a = a + '.repeat(0.4 * size) + 'className={a}',
+    'src/j.css': `a { color: ${'a.'.repeat(0.4 * size)}; }`,
+    'src/k.css': `a { margin: ${'1'.repeat(0.8 * size)}; }`,
+    'src/l.css': `a { margin: ${'a'.repeat(0.8 * size)}; color: ${'a'.repeat(0.8 * size)}#111; }`,
+    'src/m.css': `a { ${'a'.repeat(0.8 * size)} b: red; }`,
+    'src/n.css': `a { margin: ${'('.repeat(0.4 * size)}; }`,
+    'src/h.css': `:root ${' '.repeat(28 * size / 100_000)}.a { color: var(--ink); }`,
+    'src/i.css': `:root /* ${'x'.repeat(size / 2)} */ .a { color: var(--ink); }`,
+    'src/type-a.css': 'a { font-size: 13px; font-family: "Open Sans" }\n'.repeat(size / 10),
+    'src/type-b.css': `a { font: ${'700 '.repeat(0.4 * size)}; }`,
+    'src/type-c.css': `a { font-family: ${'"a",'.repeat(0.4 * size)}; }`,
+    'src/type-d.css': `a { font-size: 13px${' '.repeat(0.8 * size)}!x; border-radius: ${'a('.repeat(0.4 * size)}; }`,
+    'src/type-e.tsx': 'fontSize: 13 ? '.repeat(0.4 * size),
+    'src/type-f.tsx': `fontSize: ${' '.repeat(0.8 * size)}`,
+    'src/type-g.tsx': `<p className="${'text-sm text-[13px] '.repeat(size / 10)}" />`,
+  });
+  for (const file of Object.keys(filesOf(0))) {
     // Not through lint: a virus scanner can hold a new file for seconds.
-    nodes.get('PCMP-a-aaaa').data = { files: [file], contract: CONTRACT };
-    check({ slug: 'x', changeType: 'feature', nodes, config: { ui: { exclude: [] } }, readText: () => text });
-    const time = Math.round(performance.now() - start);
-    t.diagnostic(`${file}: ${time} ms`);
-    assert.ok(time < 3000, `${file}: ${time} ms`);
+    const read = (size) => {
+      const text = filesOf(size)[file];
+      return () => {
+        nodes.get('PCMP-a-aaaa').data = { files: [file], contract: CONTRACT };
+        check({ slug: 'x', changeType: 'feature', nodes, config: { ui: { exclude: [] } }, readText: () => text });
+      };
+    };
+    await assertGrowsInProportion(t, file, read, 100_000, 1000);
   }
 });
 
@@ -761,6 +785,15 @@ test('a variable of the page is known, however its selector says it, and one of 
     assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 2], ['note', 1]], more);
     assert.match(list[1][2], /16px is --text-body\b/, more);
   }
+  // Who reads the name has to know where it has this value. A variable that has it on the whole page is the better one.
+  for (const [more, name] of [['.dark { --text-body: 16px }', '--text-body in .dark'], ['@media (width > 50rem) { :root { --text-body: 16px } }', '--text-body in @media (width > 50rem)'],
+    ['.dark { --text-body: 16px } :root { --text-lead: 16px }', '--text-lead'], [':root, [data-theme=light] { --text-body: 16px }', '--text-body'],
+    [':root { --text-lead: var(--text-body); --text-body: 14px } .dark { --text-body: 16px }', '--text-body in .dark'],
+    // The same in every theme that has it.
+    ['.light { --text-body: 16px } .dark { --text-body: 16px }', '--text-body'],
+    ['.light { --text-body: 14px } .dark { --text-body: 16px }', '--text-body in .dark']]) {
+    assert.ok(read(more)[1][2].includes(`16px is ${name}. Use the name`), `${more}: ${read(more)[1][2]}`);
+  }
   for (const more of ['[data-d=a] { --text-body: 14px } [data-d=b] { --text-body: 16px }', '.card { --text-body: 16px }', '.card { --card-size: 16px; font-size: var(--card-size) }']) {
     const list = read(more);
     assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 2], ['note', 1]], more);
@@ -777,6 +810,38 @@ test('a variable of the page is known, however its selector says it, and one of 
   // Variables of another place alone are no scale of the project.
   f.write('src/styles/base.css', '.card { --text-a: 12px; --text-h: 20px }');
   assert.deepEqual([...new Set(severities(f.found('src/Pay.css', css)))], ['note']);
+});
+
+test('a size that only Sass or the configuration of Tailwind has a name for is a note with that name', (t) => {
+  const f = setup(t);
+  f.write('src/styles/base.css', ':root { --text-a: 12px; --text-h: 20px }\n.c { font-size: var(--text-a) } .d { font-size: var(--text-h) }');
+  const css = '.a { font-size: 18px }\n.b { font-size: 17px }';
+  assert.deepEqual(severities(f.found('src/Pay.css', css)), ['error', 'error']);
+  const named = (name) => {
+    const list = f.found('src/Pay.css', css);
+    assert.deepEqual(list.map(([severity, line]) => [severity, line]), [['error', 2], ['note', 1]], name);
+    assert.ok(list[1][2].includes(`18px is ${name}. Use that name where this file can`), list[1][2]);
+    assert.doesNotMatch(list[1][2], /another place/);
+  };
+  f.write('src/styles/_type.scss', '// $text-old: 17px;\n$text-lead: 18px !default;\n$icon-size: 17px;\n');
+  named('$text-lead in src/styles/_type.scss');
+  f.write('src/styles/_type.scss', '');
+  f.write('src/styles/type.less', '@font-size-lead: 18px;\n@media (width > 17px) { }\n');
+  named('@font-size-lead in src/styles/type.less');
+  f.write('src/styles/type.less', '');
+  f.write('tailwind.config.js', "module.exports = { theme: { extend: { fontSize: { lead: ['18px', { lineHeight: '17px' }], 'fine-print': '11px' }, spacing: { gap: '17px' } } } };");
+  named('text-lead in tailwind.config.js');
+  // It is a better name than that of a variable for one card.
+  f.write('src/styles/card.css', '.card { --card-size: 18px; font-size: var(--card-size) }');
+  named('text-lead in tailwind.config.js');
+  // What stands in a comment is no name.
+  f.write('src/styles/card.css', '');
+  f.write('tailwind.config.js', "module.exports = { theme: { extend: { fontSize: {\n  // lead: '18px',\n  /* old: '18px', */\n  fine: '11px' } } } };");
+  f.write('src/styles/_type.scss', '/*\n$text-old: 18px;\n*/\n');
+  assert.deepEqual(severities(f.found('src/Pay.css', css)), ['error', 'error']);
+  // Nor does a sign in a text or an address start one.
+  f.write('src/styles/_type.scss', '$path: "/*";\n$text-lead: 18px;\n$other: "*/";\n');
+  named('$text-lead in src/styles/_type.scss');
 });
 
 test('one variable with two values is no scale, and the size of an icon is no text size', (t) => {
@@ -847,7 +912,10 @@ test('the usual names for the icon itself, and those of icon libraries, are the 
     }
   }
   for (const css of ['.icon span', '.icon > *', '.pay-icon span', '.bi', '.ti', '.codicon']) assert.deepEqual(severities(f.found('src/a.css', `${css} { font-size: 22px }`)), ['note'], css);
-  assert.deepEqual(severities(f.found('src/a.scss', '.icon { span { font-size: 22px } }')), ['note']);
+  for (const inner of ['span', '> span', '& > span', '& span', '&:hover > span', '> *']) {
+    assert.deepEqual(severities(f.found('src/a.scss', `.icon { ${inner} { font-size: 22px } }`)), ['note'], inner);
+    assert.deepEqual(severities(f.found('src/a.scss', `.pay { ${inner} { font-size: 22px } }`)), ['error'], inner);
+  }
   for (const code of ['<i className="close text-[22px]" />', '<i className="close" style={{ fontSize: 22 }} />', '<FaTimes style={{ fontSize: 22 }} />', '<FaTimes className="text-[22px]" />']) {
     assert.deepEqual(severities(f.found('src/A.tsx', code)), ['note'], code);
   }
@@ -856,12 +924,15 @@ test('the usual names for the icon itself, and those of icon libraries, are the 
 
 test('what stands beside an icon, or only starts like one, is text', (t) => {
   const f = setupType(t);
-  for (const name of ['icon-row', 'icon-button', 'icon-btn', 'icon-label', 'icon-text', 'icon-list', 'icon-list-item', 'icon-group', 'icon__label', 'iconic', 'tool-icon__keybinding',
+  for (const name of ['icon-row', 'icon-button', 'icon-btn', 'icon-label', 'icon-text', 'icon-list', 'icon-list-item', 'icon-group', 'icon__label', 'icon-nav', 'icon-header', 'iconic', 'tool-icon__keybinding',
     'fade-in', 'fancy', 'fa-ul', 'bit', 'tile', 'material']) {
     assert.deepEqual(severities(f.found('src/a.css', `.${name} { font-size: 22px }`)), ['error'], name);
     assert.deepEqual(severities(f.found('src/A.tsx', `<p className="${name} text-[22px]" />`)), ['error'], name);
     assert.deepEqual(severities(f.found('src/A.tsx', `<p className="${name}" style={{ fontSize: 22 }} />`)), ['error'], name);
   }
+  // Here the words say which way an arrow points or what a cross closes.
+  for (const name of ['icon-nav-left', 'icon-header-close']) assert.deepEqual(severities(f.found('src/a.css', `.${name} { font-size: 22px }`)), ['note'], name);
+  assert.deepEqual(severities(f.found('src/a.css', '.icon-nav--open { font-size: 22px }')), ['error']);
   for (const css of ['.icon-row span', '.icon p', 'span', '.icon + span']) assert.deepEqual(severities(f.found('src/a.css', `${css} { font-size: 22px }`)), ['error'], css);
   for (const code of ['<div><i className="icon-x" /><p style={{ fontSize: 22 }} /></div>', '<div className="icon-x"><p style={{ fontSize: 22 }} /></div>', '<p style={{ fontSize: 22 }}><i className="icon-x" /></p>',
     '<i style={{ fontSize: 22 }}>Text</i>', '<FaqList style={{ fontSize: 22 }} />']) assert.deepEqual(severities(f.found('src/A.tsx', code)), ['error'], code);

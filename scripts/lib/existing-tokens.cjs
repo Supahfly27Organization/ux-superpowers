@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { declarationsOf } = require('./css.cjs');
 const { isBinary } = require('./hash.cjs');
-const { isRoot } = require('./style-source.cjs');
+const { isRoot, maskCss } = require('./style-source.cjs');
 const { valueText } = require('./token-values.cjs');
 
 /** Folders with installed or built files. Folders that start with a dot are left out too. */
@@ -67,6 +67,9 @@ function readSource(root, rel) {
   }
 }
 
+/** Whether a person can have written this text. */
+const isWritten = (text) => text.length <= MAX_BYTES && !GENERATED.test(text.slice(0, 500));
+
 /** Where a variable holds, when that is not the whole page. Layers and the names of the root element say nothing about it. */
 function whereOf(inside) {
   const places = inside.filter((place) => place && !/^@layer\b/i.test(place) && !/^(?::root|:host|html|,|\s)+$/i.test(place));
@@ -92,6 +95,9 @@ function variablesIn(rel, text, { hearRootSize, hearUse, hearOnPage }) {
   }
   return found;
 }
+
+/** A variable of Sass or Less with a plain value. */
+const SASS_VARIABLE = /^[ \t]*([$@][\w-]+)[ \t]*:[ \t]*([^\s;{}()][^;{}()\n]{0,199}?)[ \t]*(?:!default[ \t]*)?(?:;|$)/gm;
 
 const JSON_PARTS = /("(?:[^"\\]|\\.)*")(\s*:)?|[{}[\]]|[^\s,:{}[\]"]+/g;
 
@@ -145,13 +151,15 @@ const readExistingTokens = (root, files) => scanTokens(root, { files }).tokens;
  * The same as `tokens`, with `leftOut`: every file and folder that was not read, as [{file, reason}]. A folder ends with a slash.
  * `rootSizes` holds each text size that a style file gives to the root element, as it is written, and `uses` every declaration for type and
  * corners that takes a variable, as [{name, value}]. `onPage` is a Set of the names that hold on the whole page, also when only in a theme or
- * under a condition. Files in `except` do not count. `files` is what listFiles gives, if somebody has it.
+ * under a condition. `inSass` holds the variables of Sass and Less as [{name, value, file}]. Files in `except` do not count. `files` is what
+ * listFiles gives, if somebody has it.
  */
 function scanTokens(root, { except = [], files = listFiles(root) } = {}) {
   const tokens = [];
   const uses = [];
   const rootSizes = new Set();
   const onPage = new Set();
+  const inSass = [];
   const leftOut = [];
   const leaveOut = (file, reason) => leftOut.push({ file, reason });
   for (const { file, reason: skipped } of files) {
@@ -160,6 +168,7 @@ function scanTokens(root, { except = [], files = listFiles(root) } = {}) {
     const { text, reason } = readSource(root, file);
     if (reason) leaveOut(file, reason);
     if (!text) continue;
+    if (/\.(?:scss|less)$/i.test(file)) for (const [, name, value] of maskCss(text, { keepTexts: true }).matchAll(SASS_VARIABLE)) inSass.push({ name, value, file });
     try {
       const isData = TOKEN_FILE.test(file);
       const found = isData ? tokensInJson(text) : variablesIn(file, text, {
@@ -173,7 +182,7 @@ function scanTokens(root, { except = [], files = listFiles(root) } = {}) {
       leaveOut(file, 'it is no valid JSON');
     }
   }
-  return { tokens, leftOut, rootSizes: [...rootSizes], uses, onPage };
+  return { tokens, leftOut, rootSizes: [...rootSizes], uses, onPage, inSass };
 }
 
 /** Whether `isWanted` is true for the text of a style file of the code. `except` lists files that do not count, such as prototypes. */
@@ -185,4 +194,4 @@ function isInStyles(root, isWanted, { except = [], files = listFiles(root) } = {
   return false;
 }
 
-module.exports = { isInStyles, listFiles, readExistingTokens, scanTokens };
+module.exports = { isInStyles, isWritten, listFiles, readExistingTokens, scanTokens };

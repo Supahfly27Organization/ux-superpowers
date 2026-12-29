@@ -2,8 +2,37 @@
 
 ## The plugin
 
-This version of the UX Superpowers plugin contains no third-party material: no code, skills, prompts, images or fonts of
-other projects, and no dependencies. It is under the [MIT license](LICENSE) of this repository.
+Apart from the entry under "Adapted material", the UX Superpowers plugin contains no third-party material: no code, skills,
+prompts, images or fonts of other projects, and no dependencies. It is under the [MIT license](LICENSE) of this repository.
+
+Its skills, agents and technology profiles are our own text. We read other open-source skills for their methods, and credit
+them in the [skill selection matrix](docs/skill-selection-matrix.md#7-what-was-built).
+
+`scripts/lib/color.cjs` uses published values: the names of the CSS colors, and the numbers of the
+[OKLab matrices](https://bottosson.github.io/posts/oklab/) by Björn Ottosson. The code around them is ours.
+
+## Adapted material
+
+### Mulberry32
+
+A small generator of random numbers, in the example code for tests in random orders.
+
+| Field | Value |
+|---|---|
+| Repository | https://gist.github.com/tommyettinger/46a874533244883189143505d203312c by Tommy Ettinger |
+| Commit | `fc93b8ad259c09a3635d80ed12a05309120795dc` |
+| Original path | `mulberry32.c` |
+| Our file | `skills/frontend/frontend-testing/references/random-orders.md` |
+| Changes | In TypeScript instead of C, in the form that is usual in JavaScript. The state belongs to a function with a seed, and the result is a number from 0 to 1 |
+| License | CC0-1.0 |
+
+```text
+To the extent possible under law, the author has dedicated all copyright
+and related and neighboring rights to this software to the public domain
+worldwide. This software is distributed without any warranty.
+
+See <http://creativecommons.org/publicdomain/zero/1.0/>.
+```
 
 ## The research notes
 

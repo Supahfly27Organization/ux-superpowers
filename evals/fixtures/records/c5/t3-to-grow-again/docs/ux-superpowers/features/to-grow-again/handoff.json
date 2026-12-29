@@ -1,0 +1,28 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "AC-to-aaa2",
+      "kind": "AC",
+      "title": "The worst lot is first",
+      "deps": [
+        "REQ-to-grow-again-aaa2",
+        "SCR-again-x4qe"
+      ],
+      "given": "Purslane has 41% and lettuce 55%",
+      "when": "The person opens the list",
+      "then": "Purslane is the first row, and a lot with exactly 60% is not in the list"
+    },
+    {
+      "id": "PCMP-to-grow-again-aaa2",
+      "kind": "PCMP",
+      "title": "GrowAgain",
+      "deps": [
+        "CMP-to-grow-again-aaa2"
+      ],
+      "files": [
+        "src/lots/GrowAgain.tsx"
+      ]
+    }
+  ]
+}

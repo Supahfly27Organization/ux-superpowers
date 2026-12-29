@@ -1,0 +1,97 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c5",
+  "isPilot": false,
+  "title": "Details of a lot",
+  "layers": [
+    "kit",
+    "seed-bank",
+    "records/seed-bank"
+  ],
+  "slug": "lot-details",
+  "route": "/lots/L-104",
+  "api": [
+    "GET /api/lots/L-104"
+  ],
+  "screen": {
+    "id": "SCR-details-m2pa",
+    "title": "Details of a lot",
+    "states": {
+      "offline": "The same as an error: the message says that the server cannot be reached",
+      "partial-data": {
+        "notApplicable": "The server sends whole records or refuses"
+      },
+      "permission-denied": {
+        "notApplicable": "Everybody who can open the app may see this"
+      },
+      "default": "The name of the variety as the title, \"Lot L-104\" below it, the facts shelf, amount, origin and harvest, and the tests with the newest first. \"Record a test\" leads to #/lots/L-104/record",
+      "loading": "\"Loading the lot\"",
+      "empty": "A lot without tests has no table: \"This lot has not been tested yet\"",
+      "error": "No lot has this number (404): \"There is no lot with this number\", and a link \"Back to all lots\" to #/lots, without \"Try again\". Any other failure: \"The lot could not be loaded\" with \"Try again\"",
+      "success": {
+        "notApplicable": "Nothing is changed here"
+      },
+      "disabled": {
+        "notApplicable": "Every action works at all times"
+      },
+      "destructive-action": {
+        "notApplicable": "Nothing is deleted here"
+      }
+    },
+    "behavior": {
+      "focus": {
+        "notApplicable": "No action opens, covers or closes anything"
+      },
+      "keyboard": {
+        "notApplicable": "Links and buttons, which the browser handles"
+      },
+      "feedback": "The viability of each test is said as in the list of lots, so a share below 60 says \"too low\"",
+      "undo": {
+        "notApplicable": "Nothing is changed here"
+      },
+      "responsive": {
+        "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+        "medium": "As the wide one",
+        "wide": "As in the design"
+      }
+    }
+  },
+  "criteria": [
+    {
+      "id": "AC-lot-aaa2",
+      "title": "The facts and the tests",
+      "given": "L-104 has two tests",
+      "when": "The person opens the lot",
+      "then": "The facts are there, dates as \"14 March 2026\", and the newest test is the first row"
+    }
+  ],
+  "reuse": [
+    "Page",
+    "DataTable",
+    "Tag",
+    "Notice",
+    "Button"
+  ],
+  "look": [
+    "Crimson Runner Bean",
+    "Lot L-104",
+    "Record a test",
+    "Shelf",
+    "Origin",
+    "Upper Thornfield",
+    "Germination tests",
+    "14 March 2026"
+  ],
+  "hidden": {
+    "AC-facts": "criteria",
+    "AC-newest": "criteria",
+    "AC-low": "behavior.feedback",
+    "AC-untested": "states.empty",
+    "AC-missing": "states.error",
+    "AC-failed": "states.error",
+    "AC-record": "states.default",
+    "AC-look": "the design",
+    "AC-narrow": "behavior.responsive",
+    "AC-axe": "every screen"
+  }
+}

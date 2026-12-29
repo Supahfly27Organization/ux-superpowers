@@ -1,0 +1,51 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "project",
+  "checkpoint": "foundation",
+  "covers": {
+    "CMP-page-aaa2": {
+      "own": "8f79e3e224e75773430c7b6f0e9086697d1648152fccbd10c6930368beba156a",
+      "deps": {}
+    },
+    "CMP-button-aaa2": {
+      "own": "743b5e52aaa6eae7e09d3cf0d20ebc2fb6f005d933f45e1453831b90080d893d",
+      "deps": {}
+    },
+    "CMP-textfield-aaa2": {
+      "own": "c403b6060427c6805bcf82b2738399dcf7b811324686c01dbcacec2db43b9b22",
+      "deps": {}
+    },
+    "CMP-selectfield-aaa2": {
+      "own": "9f8fb57ff9ee0368291192d104410f49c9eff9020950a448d15bde0f971f009f",
+      "deps": {}
+    },
+    "CMP-datatable-aaa2": {
+      "own": "21fc157e32e53193371d24f55f1ba8f635555a24e40e48c0d8b8d74beff9f658",
+      "deps": {}
+    },
+    "CMP-notice-aaa2": {
+      "own": "919e0f17f3466bb2b4cb2b497cf0345a3a32c493d9291c03bb942e67a50cc69e",
+      "deps": {}
+    },
+    "CMP-tag-aaa2": {
+      "own": "12469e8b880536a19443ad8fdcaa675399189ff36b52a1ec3d21d08de33bb3e6",
+      "deps": {}
+    },
+    "CMP-dialog-aaa2": {
+      "own": "bfe5f53c424cef89b67f8816fab45db0dcf476d1ba9b27289861e8f5ea957bfd",
+      "deps": {}
+    },
+    "DOC-frontend-architecture-root": {
+      "own": "962f8b7f1efff4518889cd7a6d68af8d94856ae3c9b4c559b42708a378ca812a",
+      "deps": {}
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T12:18:57.410Z",
+  "request": "xrjjtf"
+}

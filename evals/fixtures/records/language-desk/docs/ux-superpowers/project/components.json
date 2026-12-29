@@ -1,0 +1,98 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "CMP-page-aaa2",
+      "kind": "CMP",
+      "title": "Page: The frame of every screen: title, one line about it, actions",
+      "deps": [],
+      "states": [
+        "default"
+      ],
+      "exists": "src/ui/Page.tsx"
+    },
+    {
+      "id": "CMP-button-aaa2",
+      "kind": "CMP",
+      "title": "Button: Button",
+      "deps": [],
+      "states": [
+        "default",
+        "focus",
+        "busy",
+        "disabled"
+      ],
+      "exists": "src/ui/Button.tsx"
+    },
+    {
+      "id": "CMP-textfield-aaa2",
+      "kind": "CMP",
+      "title": "TextField: Field with label, hint and error",
+      "deps": [],
+      "states": [
+        "default",
+        "focus",
+        "error"
+      ],
+      "exists": "src/ui/TextField.tsx"
+    },
+    {
+      "id": "CMP-selectfield-aaa2",
+      "kind": "CMP",
+      "title": "SelectField: Choice with label and error",
+      "deps": [],
+      "states": [
+        "default",
+        "focus",
+        "error"
+      ],
+      "exists": "src/ui/SelectField.tsx"
+    },
+    {
+      "id": "CMP-datatable-aaa2",
+      "kind": "CMP",
+      "title": "DataTable: Table that scrolls inside its frame",
+      "deps": [],
+      "states": [
+        "default",
+        "focus"
+      ],
+      "exists": "src/ui/DataTable.tsx"
+    },
+    {
+      "id": "CMP-notice-aaa2",
+      "kind": "CMP",
+      "title": "Notice: Message in the page",
+      "deps": [],
+      "states": [
+        "neutral",
+        "good",
+        "danger"
+      ],
+      "exists": "src/ui/Notice.tsx"
+    },
+    {
+      "id": "CMP-tag-aaa2",
+      "kind": "CMP",
+      "title": "Tag: Short state in words",
+      "deps": [],
+      "states": [
+        "neutral",
+        "good",
+        "warning",
+        "danger"
+      ],
+      "exists": "src/ui/Tag.tsx"
+    },
+    {
+      "id": "CMP-dialog-aaa2",
+      "kind": "CMP",
+      "title": "Dialog: Question above the screen",
+      "deps": [],
+      "states": [
+        "open"
+      ],
+      "exists": "src/ui/Dialog.tsx"
+    }
+  ]
+}

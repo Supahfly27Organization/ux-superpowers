@@ -106,8 +106,11 @@ A visual test passes with any picture that somebody stored. So a reviewer compar
 - Once a `ux-verification` of the feature has passed, a changed or new picture without that is an error, in `warn` too. That holds as
   well when the feature has a new approved design and is not verified again yet. No waiver or exception lifts it.
 - Before that, nothing approved can be replaced, so it is a warning.
-- Only the feature whose evidence named the picture before can approve a new version of it. If another feature has taken over the
-  screen, such as a redesign, retire the old one by removing its folder.
+- A new version of the picture is approved by the feature whose evidence named it before, or by a greenfield, feature or redesign that
+  has taken over the screen. That is one whose handoff has passed and whose own component contract lists at least one UI file that the
+  old evidence for this picture names. Its `pass` names the picture and covers its own approved prototype. As for code, `sources` take
+  nothing over. If a redesign puts only new files in the place of the old ones, nothing overlaps and the picture stays an error: give
+  the redesign tests and pictures of its own, or retire the old feature when no screen of it is left.
 - When a picture moves with its test, it still belongs to that feature. A picture of nobody that comes while one of the feature goes is
   a warning, because it may be the same one under another name. The same picture under the same name in another folder needs no
   new review.

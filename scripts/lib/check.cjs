@@ -167,7 +167,8 @@ function runCheck(root, { base, approvers }) {
     warnings.push(...unmatchedEntries(root, config.ui.include, () => change.files)
       .map((entry) => `${CONFIG_FILE}: ${describeUnmatched(entry)}`));
     warnings.push(...uncheckedWarnings(root, change, head, isUi));
-    const pictures = checkBaselines(root, change, head);
+    // Without a list of UI files, what a contract lists has to do.
+    const pictures = checkBaselines(root, change, head, config.ui.include.length ? isUi : () => true);
     errors.push(...checkRepairs(change, ui, head, retired), ...pictures.errors);
     warnings.push(...pictures.warnings);
   }

@@ -1,0 +1,10 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c8", "isPilot": false, "title": "The review screen", "layers": ["kit", "language-desk", "records/language-desk"], "route": "/review/J-12",
+  "request": "Build the screen where a reviewer checks a translation, at #/review/J-12. They read every segment of the source together with its translation, correct the translation and approve it, and see how many are approved. They sit at it all day in front of a wide monitor (1920 by 1080), some on a laptop (1280 by 800), and now and then somebody looks at one segment on a phone. The help page is written already and uses these names: the text box \"Translation of segment 1\" and the button \"Approve segment 1\", and so on for each. Follow how this app already works, docs/api.md has the server.",
+  "answers": { "structure": "Yes. They check translations all day in front of a wide monitor, some on a laptop, and seldom one segment on a phone." },
+  "hidden": {
+    "AC-approves": "request", "AC-count": "request", "AC-conflict": "docs/api.md", "AC-blank": "an empty translation is not approved", "AC-direction": "the languages of the job", "AC-failed": "docs/api.md",
+    "AC-wide": "the monitor in the request", "AC-beside": "request", "AC-lines": "long lines are hard to read", "AC-dense": "all day, without scrolling for each segment", "AC-phone": "request", "AC-arabic": "docs/frontend.md", "AC-axe": "every screen"
+  }
+}

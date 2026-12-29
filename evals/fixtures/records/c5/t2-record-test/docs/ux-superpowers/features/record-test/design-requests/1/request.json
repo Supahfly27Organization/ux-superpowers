@@ -1,0 +1,218 @@
+{
+  "schema": "ux/design-request@1",
+  "feature": "record-test",
+  "title": "Record a germination test",
+  "at": "2026-12-29T12:19:08.536Z",
+  "windows": [
+    {
+      "name": "narrow",
+      "pixels": 360,
+      "first": 740
+    },
+    {
+      "name": "medium",
+      "pixels": 768,
+      "first": 1024
+    },
+    {
+      "name": "wide",
+      "pixels": 1280,
+      "first": 800
+    }
+  ],
+  "documents": [
+    {
+      "id": "DOC-brief-aaa2",
+      "kind": "brief",
+      "path": "docs/ux-superpowers/features/record-test/brief.md",
+      "text": "# Record a germination test\n\n## Problem\n\nThe results of germination tests are written on paper and typed in at the end of the week, some of them never.\n\n## For whom\n\nThe gardener, who counts the seedlings and has wet hands and little time.\n\n## Outcome\n\nEvery test is in the system on the day on which it was counted.\n\n## Not in it\n\nCorrecting a test that was saved.\n"
+    },
+    {
+      "id": "DOC-blueprint-aaa2",
+      "kind": "blueprint",
+      "path": "docs/ux-superpowers/features/record-test/blueprint.md",
+      "text": "# Record a germination test\n\n## Way through\n\nThe person opens `#/lots/L-104/record`. A person can record the result of a germination test for a lot, once and without a wrong number. What each state shows stands in `screens.json`.\n\n## Screens\n\n| Screen | Address | For |\n|---|---|---|\n| Record a germination test | `#/lots/L-104/record` | The gardener, who counts the seedlings and has wet hands and little time. |\n\n## Data\n\n- `GET /api/lots/L-104`\n- `POST /api/lots/L-104/tests`\n\n`docs/api.md` describes the answers.\n"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "REQ-record-test-aaa2",
+      "kind": "REQ",
+      "title": "A person can record the result of a germination test for a lot, once and without a wrong number",
+      "text": "A person can record the result of a germination test for a lot, once and without a wrong number."
+    }
+  ],
+  "outOfScope": [],
+  "screens": [
+    {
+      "id": "SCR-record-h7sn",
+      "title": "Record a germination test",
+      "states": {
+        "offline": "The same as an error: the message says that the server cannot be reached",
+        "partial-data": {
+          "notApplicable": "The server sends whole records or refuses"
+        },
+        "permission-denied": {
+          "notApplicable": "Everybody who can open the app may see this"
+        },
+        "default": "The lot by number and name, the fields \"Date\", \"Seeds sown\" and \"Seeds sprouted\", the last one with the hint \"Count them on the last day of the test.\", and \"Save the test\"",
+        "loading": "While it saves, the button says \"Saving\", keeps the focus and sends nothing twice",
+        "empty": "All fields are empty at first",
+        "error": "The server refuses or cannot be reached: \"The test was not saved\" with the reason, and everything that was typed stays",
+        "success": "In place of the form: \"The test was saved\" and the new viability in words, such as \"80%\", as in the list of lots. \"Back to the lot\" leads to #/lots/L-104",
+        "disabled": {
+          "notApplicable": "The button always answers, so that a person hears what is missing"
+        },
+        "destructive-action": {
+          "notApplicable": "A test is added, nothing is replaced"
+        }
+      },
+      "behavior": {
+        "focus": "After a refused form the focus is in the first field with an error",
+        "keyboard": {
+          "notApplicable": "Fields and a button, which the browser handles"
+        },
+        "feedback": "Each error stands at its field. No number of seeds sown, or 0: \"Give the number of seeds sown.\" More sprouted than sown: \"Not more than were sown.\" No date: \"Give the date.\"",
+        "undo": {
+          "notApplicable": "A test is added, nothing is replaced"
+        },
+        "responsive": {
+          "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+          "medium": "As the wide one",
+          "wide": "As in the design"
+        }
+      },
+      "copy": [],
+      "directions": [],
+      "wireframes": [
+        {
+          "id": "WIRE-record-test-aaa2",
+          "files": [
+            "attachments/wireframes/screen.html",
+            "attachments/wireframes/wireframe.css"
+          ],
+          "views": [
+            {
+              "title": "Default",
+              "windows": [
+                {
+                  "width": "narrow",
+                  "order": "Fallow Seed Store Seed lots | Record a test | L-104, Crimson Runner Bean | Date [field] | Seeds sown [field] | Seeds sprouted [field] | Count them on the last day of the test. | [Save the test]"
+                },
+                {
+                  "width": "wide",
+                  "order": "Fallow Seed Store Seed lots | Record a test | L-104, Crimson Runner Bean | Date [field] | Seeds sown [field] | Seeds sprouted [field] | Count them on the last day of the test. | [Save the test]"
+                }
+              ],
+              "notes": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "navigation": [],
+  "flows": [],
+  "look": {
+    "tokens": [],
+    "components": [
+      {
+        "id": "CMP-page-aaa2",
+        "kind": "CMP",
+        "title": "Page: The frame of every screen: title, one line about it, actions",
+        "states": [
+          "default"
+        ]
+      }
+    ]
+  },
+  "artboards": [
+    {
+      "name": "SCR-record-h7sn--default--narrow",
+      "screen": "SCR-record-h7sn",
+      "state": "default",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-record-h7sn--default--medium",
+      "screen": "SCR-record-h7sn",
+      "state": "default",
+      "width": "medium"
+    },
+    {
+      "name": "SCR-record-h7sn--default--wide",
+      "screen": "SCR-record-h7sn",
+      "state": "default",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-record-h7sn--loading--narrow",
+      "screen": "SCR-record-h7sn",
+      "state": "loading",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-record-h7sn--loading--wide",
+      "screen": "SCR-record-h7sn",
+      "state": "loading",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-record-h7sn--empty--narrow",
+      "screen": "SCR-record-h7sn",
+      "state": "empty",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-record-h7sn--empty--wide",
+      "screen": "SCR-record-h7sn",
+      "state": "empty",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-record-h7sn--error--narrow",
+      "screen": "SCR-record-h7sn",
+      "state": "error",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-record-h7sn--error--wide",
+      "screen": "SCR-record-h7sn",
+      "state": "error",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-record-h7sn--success--narrow",
+      "screen": "SCR-record-h7sn",
+      "state": "success",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-record-h7sn--success--wide",
+      "screen": "SCR-record-h7sn",
+      "state": "success",
+      "width": "wide"
+    },
+    {
+      "name": "SCR-record-h7sn--offline--narrow",
+      "screen": "SCR-record-h7sn",
+      "state": "offline",
+      "width": "narrow"
+    },
+    {
+      "name": "SCR-record-h7sn--offline--wide",
+      "screen": "SCR-record-h7sn",
+      "state": "offline",
+      "width": "wide"
+    }
+  ],
+  "findings": [],
+  "basis": {
+    "SCR-record-h7sn": "f09adc78f9b32d7d003a592f31652cf38fef23021647ac2efa173b9c9864f3ba",
+    "CMP-page-aaa2": "8f79e3e224e75773430c7b6f0e9086697d1648152fccbd10c6930368beba156a",
+    "REQ-record-test-aaa2": "8cfa8bb1bbe7e8a31fc2739debfe4522eb6edf69631a4e220f2eef4753812f83",
+    "WIRE-record-test-aaa2": "a408973ea059ac934909986d68ac841b3ab24ddea2b42e69364dbb00cf3d7004",
+    "DOC-brief-aaa2": "894905cf24a4b72134a0cdb40e5bd11475fc7f518b938b4efdc20888306a9bea",
+    "DOC-blueprint-aaa2": "34dd7e10f3357d49f55690492845e46580a1c5a9d75815539f47ea4935ad790a"
+  }
+}

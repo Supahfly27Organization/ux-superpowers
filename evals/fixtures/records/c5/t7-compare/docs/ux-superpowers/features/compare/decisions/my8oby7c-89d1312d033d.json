@@ -1,0 +1,42 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "compare",
+  "checkpoint": "structure",
+  "covers": {
+    "DOC-brief-aaa2": {
+      "own": "aa588b9de770d209a696f0ef2b14465cbb03cb10f829e738f81ecc612b9b504b",
+      "deps": {}
+    },
+    "DOC-blueprint-aaa2": {
+      "own": "ae3dea3d8d003ce3dd75708912c3ad801215b4e8a572c7e08b4a8a785d9c255a",
+      "deps": {
+        "DOC-brief-aaa2": "aa588b9de770d209a696f0ef2b14465cbb03cb10f829e738f81ecc612b9b504b"
+      }
+    },
+    "REQ-compare-aaa2": {
+      "own": "a0c12736542217fdc87c8b84dc79e590a0b11c7299f97b36aac1a2c50b70fc43",
+      "deps": {}
+    },
+    "SCR-compare-n6gf": {
+      "own": "491dae3d11ab95805e41c70971ad83012f66723284a2050d71f4b5b0f50263cd",
+      "deps": {
+        "REQ-compare-aaa2": "a0c12736542217fdc87c8b84dc79e590a0b11c7299f97b36aac1a2c50b70fc43",
+        "CMP-page-aaa2": "8f79e3e224e75773430c7b6f0e9086697d1648152fccbd10c6930368beba156a"
+      }
+    },
+    "WIRE-compare-aaa2": {
+      "own": "a04f7877f2606ac33c87db5d89e6e6d0ae0d4d7e1d5640715d21831bdc6ae562",
+      "deps": {
+        "SCR-compare-n6gf": "491dae3d11ab95805e41c70971ad83012f66723284a2050d71f4b5b0f50263cd"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T12:20:07.240Z",
+  "request": "7bjiia"
+}

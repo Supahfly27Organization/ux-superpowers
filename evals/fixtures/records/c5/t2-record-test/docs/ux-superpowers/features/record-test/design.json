@@ -1,0 +1,29 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "CMP-record-test-aaa2",
+      "kind": "CMP",
+      "title": "The content of \"Record a germination test\"",
+      "deps": [
+        "SCR-record-h7sn"
+      ],
+      "variants": [],
+      "states": [
+        "default"
+      ]
+    },
+    {
+      "id": "PROTO-record-test-aaa2",
+      "kind": "PROTO",
+      "title": "Design of \"Record a germination test\" in a wide window",
+      "deps": [
+        "SCR-record-h7sn",
+        "CMP-record-test-aaa2"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/record-test/design-requests/1/revisions/1/files/SCR-record-h7sn--default--wide.html"
+      ]
+    }
+  ]
+}

@@ -250,7 +250,7 @@ test('a deeply nested report and one with many tests are judged quickly', async 
     suite.specs = Array(count).fill(suite.specs[0]);
     return () => judgeReport(wide, { required, newestSource: 0 });
   };
-  await assertGrowsInProportion(t, '50,000 tests', judging(50_000), judging(100_000), 300);
+  await assertGrowsInProportion(t, '100,000 tests', judging, 100_000, 300);
 });
 
 // ---- findWebTools
@@ -459,6 +459,15 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
     assert.match(worse.out, /checkout: fail[^]*report alone gives pass/);
     const failed = records(feature).find(({ verdict }) => verdict === 'fail');
     assert.equal(failed.details.computed, 'pass');
+  });
+
+  it('says so when blocked is recorded in place of not-verified', async (t) => {
+    const feature = setup(t);
+    const { exit, out } = await check(feature, 'no-tests', '--verdict', 'not-verified');
+    assert.equal(exit, 0, out);
+    assert.match(out, /checkout: blocked\n[^\n]*blocked is recorded and not your not-verified, because the report does not count/);
+    assert.equal(records(feature)[0].verdict, 'blocked');
+    assert.doesNotMatch((await check(feature, 'no-tests', '--verdict', 'blocked')).out, /not-verified/);
   });
 
   it('asks for the verdict of the reviewer, whatever the report shows', async (t) => {

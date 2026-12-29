@@ -1,0 +1,43 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "problem": "Tests are done when somebody thinks of them, so some lots were not tested for years.",
+  "people": "The curator, who sets this once and rarely comes back.",
+  "outcome": "Every lot is tested when it is due.",
+  "out": "The text of the reminder.",
+  "requirement": "A person can choose how often lots are tested, who is reminded and at which address.",
+  "component": "Reminders",
+  "file": "src/reminders/Reminders.tsx",
+  "wire": [
+    [
+      "h1",
+      "Reminders"
+    ],
+    [
+      "p",
+      "When a lot is due for its next test"
+    ],
+    [
+      "choice",
+      "Test each lot every",
+      "12 months"
+    ],
+    [
+      "choice",
+      "Remind",
+      "The curator"
+    ],
+    [
+      "field",
+      "Send it to",
+      "store@fallow.example"
+    ],
+    [
+      "main",
+      "Save"
+    ],
+    [
+      "button",
+      "Undo changes"
+    ]
+  ]
+}

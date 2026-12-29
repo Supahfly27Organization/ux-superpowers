@@ -1,0 +1,22 @@
+{
+  "schema": "ux/evidence@1",
+  "check": "ux-critique",
+  "feature": "record-test",
+  "verdict": "pass",
+  "covers": {
+    "CMP-record-test-aaa2": "ea3ac5693d47aceff0bad9129d904b1a0122c39c4fd4279b00a10b44dc2a9a7a",
+    "PROTO-record-test-aaa2": "857923e1fca5ff5d4780c6408f03d20b80e18e8686e826d4f8bcdcf28d83f6cd",
+    "SCR-record-h7sn": "f09adc78f9b32d7d003a592f31652cf38fef23021647ac2efa173b9c9864f3ba"
+  },
+  "sources": {},
+  "producer": {
+    "type": "agent",
+    "id": "",
+    "role": "sample-reviewer"
+  },
+  "at": "2026-12-29T12:19:10.195Z",
+  "details": {
+    "independence": "unverified",
+    "reason": "--by has no agent ID"
+  }
+}

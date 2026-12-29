@@ -1,0 +1,28 @@
+{
+  "schema": "ux/decision@1",
+  "decision": "approve",
+  "feature": "shelves",
+  "checkpoint": "design",
+  "covers": {
+    "CMP-shelves-aaa2": {
+      "own": "0203ffb3975d812165cef92954c8a00e447b789dd3f1ea860698c11fc9a8b476",
+      "deps": {
+        "SCR-shelves-t6jr": "668d366fa547f1032673c690c419ce9ae12d29ea9416de6df6d046d82a16b13d"
+      }
+    },
+    "PROTO-shelves-aaa2": {
+      "own": "41694c45b4daf9577ee9aed9b1fd4662de779260d8a82e05143d08362f53c6cb",
+      "deps": {
+        "SCR-shelves-t6jr": "668d366fa547f1032673c690c419ce9ae12d29ea9416de6df6d046d82a16b13d",
+        "CMP-shelves-aaa2": "0203ffb3975d812165cef92954c8a00e447b789dd3f1ea860698c11fc9a8b476"
+      }
+    }
+  },
+  "approver": {
+    "type": "human",
+    "id": "example-person",
+    "assurance": "local-prompt"
+  },
+  "at": "2026-12-29T12:19:43.918Z",
+  "request": "2p5q7v"
+}

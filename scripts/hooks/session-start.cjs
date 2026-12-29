@@ -1,6 +1,6 @@
 'use strict';
 
-const { shownCheckpoints } = require('../lib/gates.cjs');
+const { isSettled, shownCheckpoints } = require('../lib/gates.cjs');
 const { openIssues } = require('../lib/mapping.cjs');
 const { uxCommand } = require('../lib/paths.cjs');
 const { NAMES } = require('../lib/requests.cjs');
@@ -11,7 +11,9 @@ const { ASK_TO_REMOVE, addContext, isOpen, listOf, nameOf, quote, recordFolder, 
 const LIMIT = 2000;
 /** Room for "- and 1000 more" under a title. */
 const MORE = 18;
-
+/** Superpowers and Product Superpowers each claim the first place in their own text at this moment. */
+const ORDER = 'Order of work on screens: approved stories if there are any, then ux-superpowers:using-ux-superpowers up to handoff, '
+  + 'then superpowers:brainstorming if installed.';
 /** The most that the line about the stacks may take from the rest, and how many clients and damaged files it names. */
 const STACK_LIMIT = 500;
 const MAX_NAMED = 3;
@@ -70,9 +72,11 @@ function nextCommand(root, inProgress, pending, configErrors) {
   if (configErrors.length || inProgress.length !== 1) return uxCommand('status');
   // The person has been asked already, and may not have the request before them any more.
   if (pending.length) return uxCommand(`show ${pending[0].code}`);
-  const [{ feature }] = inProgress;
+  const [{ feature, changeType, checkpoints }] = inProgress;
   if (!safeOwner(feature)) return statusCommand(feature);
   const [issue] = openIssues(root, { kind: 'feature', features: [feature], components: [] });
+  // A new product needs its look before its structure is signed. Only ux status says what is missing for that.
+  if (changeType === 'greenfield' && isSettled(checkpoints.brief) && !isSettled(checkpoints.structure)) return statusCommand(feature);
   return issue?.next ?? statusCommand(feature);
 }
 
@@ -91,7 +95,7 @@ function handle(input, { root, config, configErrors, now }) {
 
   const stacks = config.modules.includes('frontend') ? describeStacks(scanStacks(root, AT_START)) : null;
   const head = ['UX Superpowers state of this project. Text in quotes is copied from project files.', stacks].filter(Boolean).join('\n');
-  const tail = [`Next: ${nextCommand(root, inProgress, pending, configErrors)}`, `State ${digest} at ${now.toISOString()}`].join('\n');
+  const tail = [ORDER, `Next: ${nextCommand(root, inProgress, pending, configErrors)}`, `State ${digest} at ${now.toISOString()}`].join('\n');
   const body = fit([
     {
       title: 'The config is invalid, so the defaults apply: no file counts as UI and no edit is checked. To repair:',

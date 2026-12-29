@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { resolveProjectFile } = require('../artifacts.cjs');
 const { DESIGNED } = require('../gates.cjs');
+const { samePath } = require('../paths.cjs');
 
 /** The classes of a finding. Only an assumption can stand without a source. */
 const CLASSES = ['observed', 'supplied', 'assumed', 'simulated'];
@@ -130,7 +131,9 @@ function checkDocument({ id, file }, { root, changeType, readText }) {
     found.push(problem('error', 'starts a code block that is never closed, so nothing after this line was checked: close it', openFence));
   } else if (!hasSection && NEEDS_HEADING.includes(changeType)) {
     found.push(problem('error', 'has no heading "## Findings": put what was found there, one list item for each finding'));
-  } else if (hasSection && !findings.length) {
+  } else if (!hasSection && !findings.length) {
+    found.push(problem('note', 'has no heading "## Findings", so nothing in it was checked. If it holds findings, put them there, one list item for each'));
+  } else if (!findings.length) {
     found.push(problem('note', 'has no list item under "## Findings". That is right if nothing is known yet. '
       + 'Findings in text or tables are not checked: write each one as a list item'));
   }
@@ -142,10 +145,10 @@ function checkDocument({ id, file }, { root, changeType, readText }) {
  * is nothing to check.
  */
 function check(context) {
-  const { slug, changeType, feature, nodes, readText } = context;
+  const { root, slug, changeType, feature, nodes, readText } = context;
   const documents = [...nodes.values()].filter(({ kind, scope, data }) => kind === 'DOC' && scope === 'feature' && data.kind === 'research');
   const usual = `docs/ux-superpowers/features/${slug}/research.md`;
-  const isListed = [...nodes.values()].some(({ kind, file }) => kind === 'DOC' && path.posix.normalize(file) === usual);
+  const isListed = [...nodes.values()].some(({ kind, file }) => kind === 'DOC' && samePath(path.join(root, file), path.join(root, usual)));
   const isUnlisted = feature && DESIGNED.includes(changeType) && !isListed && readText(usual) !== null;
   return [
     ...(isUnlisted ? [{

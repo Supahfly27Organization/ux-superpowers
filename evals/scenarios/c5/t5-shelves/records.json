@@ -1,0 +1,59 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "problem": "A cooler failed for three days before somebody read the thermometer.",
+  "people": "Whoever opens the store in the morning, and the curator who looks for a free place.",
+  "outcome": "A shelf that is too warm is noticed on the same morning.",
+  "out": "Sending an alarm at night.",
+  "requirement": "A person can see which shelves are too warm, and how many places are free.",
+  "component": "Shelves",
+  "file": "src/shelves/Shelves.tsx",
+  "wire": [
+    [
+      "h1",
+      "Shelves"
+    ],
+    [
+      "p",
+      "4 shelves, 37 places free"
+    ],
+    [
+      "message",
+      "Shelf C4 is too warm",
+      "9.6 °C. Seeds keep below 6 °C."
+    ],
+    [
+      "table",
+      "All shelves",
+      [
+        "Shelf",
+        "Lots",
+        "Free places",
+        "Temperature"
+      ],
+      [
+        "A2",
+        "18",
+        "6",
+        "4.1 °C"
+      ],
+      [
+        "B1",
+        "24",
+        "Full",
+        "4.3 °C"
+      ],
+      [
+        "C4",
+        "6",
+        "24",
+        "9.6 °C, too warm"
+      ],
+      [
+        "D1",
+        "11",
+        "19",
+        "No reading"
+      ]
+    ]
+  ]
+}

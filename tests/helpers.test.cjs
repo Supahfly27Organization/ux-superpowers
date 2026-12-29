@@ -6,7 +6,7 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { removeFolder } = require('./helpers.cjs');
+const { assertGrowsInProportion, removeFolder } = require('./helpers.cjs');
 
 /** An empty folder for temporary files, so that this test sees only its own. */
 function tempFolder(t) {
@@ -58,4 +58,20 @@ test('a project is removed although a program holds its folder for a moment', (t
     holder.stdout.once('data', () => cleanup());`);
   assert.equal(status, 0, stderr);
   assert.deepEqual(fs.readdirSync(temp), []);
+});
+
+test('work with the square of the size is found, and work in proportion is not, also on a busy computer', async (t) => {
+  /** Adds numbers up in `stepsOf(n)` steps. */
+  const judge = (stepsOf) => assertGrowsInProportion(t, 'work', (n) => {
+    const steps = stepsOf(n);
+    return () => {
+      let sum = 0;
+      for (let i = 0; i < steps; i += 1) sum = (sum + i * i) % 1_000_003;
+      return sum;
+    };
+  }, 2_000, 0); // Without a time that is short enough in any case, only the growth decides.
+  await judge((n) => 1_000 * n);
+  await judge((n) => n * 100 * Math.log2(n));
+  await assert.rejects(judge((n) => n * n), /at 4 times the size, ratio/);
+  await assert.rejects(judge((n) => n ** 3 / 500), /at 4 times the size, ratio/);
 });

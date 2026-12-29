@@ -1,0 +1,44 @@
+{
+  "schema": "ux/design-revision@1",
+  "feature": "compare",
+  "request": 1,
+  "at": "2026-12-29T12:20:09.046Z",
+  "source": "ux design D3EB8x",
+  "fidelity": "html",
+  "open": [],
+  "files": [
+    {
+      "path": "files/SCR-compare-n6gf--default--wide.html",
+      "sha256": "4af1bc5ba7e3edcc51fbf90c3ba98d2013f2daca02e71fcd824283bc5ca63359"
+    }
+  ],
+  "artboards": {
+    "matched": [
+      {
+        "name": "SCR-compare-n6gf--default--wide",
+        "files": [
+          "files/SCR-compare-n6gf--default--wide.html"
+        ],
+        "fidelity": "html"
+      }
+    ],
+    "missing": [
+      "SCR-compare-n6gf--default--narrow",
+      "SCR-compare-n6gf--default--medium",
+      "SCR-compare-n6gf--loading--narrow",
+      "SCR-compare-n6gf--loading--wide",
+      "SCR-compare-n6gf--empty--narrow",
+      "SCR-compare-n6gf--empty--wide",
+      "SCR-compare-n6gf--error--narrow",
+      "SCR-compare-n6gf--error--wide",
+      "SCR-compare-n6gf--offline--narrow",
+      "SCR-compare-n6gf--offline--wide"
+    ],
+    "duplicate": [],
+    "unknown": []
+  },
+  "outside": [],
+  "absent": [],
+  "renamed": [],
+  "leftOut": []
+}

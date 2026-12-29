@@ -1,0 +1,28 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "AC-reminders-aaa2",
+      "kind": "AC",
+      "title": "A changed setting is saved",
+      "deps": [
+        "REQ-reminders-aaa2",
+        "SCR-reminders-b5zu"
+      ],
+      "given": "12 months are saved",
+      "when": "The person chooses 6 months and presses \"Save\"",
+      "then": "The server gets every \"6\", the person and the address, and \"Saved\" is there"
+    },
+    {
+      "id": "PCMP-reminders-aaa2",
+      "kind": "PCMP",
+      "title": "Reminders",
+      "deps": [
+        "CMP-reminders-aaa2"
+      ],
+      "files": [
+        "src/reminders/Reminders.tsx"
+      ]
+    }
+  ]
+}

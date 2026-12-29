@@ -1,0 +1,54 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "SCR-discard-k3wy",
+      "kind": "SCR",
+      "title": "Discard a lot",
+      "deps": [
+        "REQ-discard-aaa2",
+        "CMP-page-aaa2"
+      ],
+      "route": "/lots/L-104/discard",
+      "states": {
+        "offline": "The same as an error: the message says that the server cannot be reached",
+        "partial-data": {
+          "notApplicable": "The server sends whole records or refuses"
+        },
+        "permission-denied": {
+          "notApplicable": "Everybody who can open the app may see this"
+        },
+        "default": "What is discarded: number, name, grams, shelf. The warning. The choice \"Why\" with \"Choose a reason\", \"Does not sprout\" (dead), \"Mold\" (mold) and \"Wrong variety\" (wrong). \"Discard the lot\", and \"Keep it\", which leads to #/lots/L-104",
+        "loading": "\"Loading the lot\"",
+        "empty": "No reason is chosen at first",
+        "error": "The lot could not be loaded: \"The lot could not be loaded\" with \"Try again\". The server refuses: the dialog closes, \"The lot was not discarded\" with the reason stands on the page, and the chosen reason stays",
+        "success": "In place of the form: \"L-104 is discarded\", with a link \"Back to all lots\" to #/lots. The focus is on this message",
+        "disabled": "While it works, the button in the dialog says \"Discarding\" and sends nothing twice",
+        "destructive-action": "A dialog \"Discard L-104?\" repeats name and grams. Its buttons are \"Yes, discard 340 g\" and \"Keep it\". The focus starts on \"Keep it\""
+      },
+      "behavior": {
+        "focus": "Without a reason, the focus goes to the choice",
+        "keyboard": "Escape closes the dialog, as \"Keep it\" does",
+        "feedback": "Without a reason there is no dialog: \"Choose a reason.\" stands at the choice",
+        "undo": "It cannot be taken back, so a dialog asks first",
+        "responsive": {
+          "narrow": "One column. A table scrolls inside its frame, the page never scrolls sideways",
+          "medium": "As the wide one",
+          "wide": "As in the design"
+        }
+      }
+    },
+    {
+      "id": "WIRE-discard-aaa2",
+      "kind": "WIRE",
+      "title": "Wireframe: Discard a lot",
+      "deps": [
+        "SCR-discard-k3wy"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/discard/wireframes/screen.html",
+        "docs/ux-superpowers/features/discard/wireframes/wireframe.css"
+      ]
+    }
+  ]
+}

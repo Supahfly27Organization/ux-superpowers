@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const path = require('node:path');
 const { PROJECT, featureDir, featureSlugs, loadFeature } = require('./artifacts.cjs');
 const { loadConfig } = require('./config.cjs');
-const { layout, toRel, uxCommand } = require('./paths.cjs');
+const { findObstacle, layout, toRel, uxCommand } = require('./paths.cjs');
 const { checkRecord, readRecords, writeRecord } = require('./records.cjs');
 const { cleanText } = require('./text.cjs');
 const { MAX_CAUSES } = require('./waits-for.cjs');
@@ -65,6 +65,9 @@ function readFeature(root, slug) {
   }
   const { feature, invalid } = loadFeature(root, slug);
   if (feature) return feature;
+  // Nobody can repair a file in a folder that is locked.
+  const obstacle = findObstacle([featureDir(root, slug)]);
+  if (obstacle) throw misuse(`The feature ${slug} cannot be used. Repair ${toRel(root, obstacle.path)}: ${obstacle.why}`);
   const file = toRel(root, path.join(featureDir(root, slug), 'feature.json'));
   const problems = invalid.filter((problem) => problem.file === file).map(({ message }) => message);
   throw misuse(`The feature ${slug} cannot be used. Repair ${file}: ${problems.join('; ')}`);

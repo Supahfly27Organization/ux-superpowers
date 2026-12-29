@@ -1,0 +1,20 @@
+{
+  "mark": "uxs-evaluation-key-7c1d",
+  "set": "c1", "isPilot": false, "slug": "ferries", "title": "Ferries today", "kind": "faulty",
+  "faults": [
+    { "id": "F1", "elements": ["banner", "banner-text"], "kinds": ["order", "brief", "layout"], "what": "An advertisement stands before the answer to the first question" },
+    { "id": "F2", "elements": ["line-2-state", "line-2"], "kinds": ["contrast"], "what": "\"Late\" in yellow on white is hard to read, above all in the sun" },
+    { "id": "F3", "elements": ["line-2-state", "line-2", "line-2-next"], "kinds": ["wording", "brief", "state"], "what": "Does not say by how many minutes the line is late" },
+    { "id": "F4", "elements": ["line-7-state", "line-7"], "kinds": ["consistency", "wording", "brief"], "what": "\"In service\" where the other line says \"Running\"" },
+    { "id": "F5", "elements": ["line-7-name", "line-7"], "kinds": ["name", "wording", "consistency", "brief"], "what": "The two ends of line 7 are missing" },
+    { "id": "F6", "elements": ["line-7-next", "line-7"], "kinds": ["consistency", "brief", "wording"], "what": "1:40 pm in place of 13:40" },
+    { "id": "F7", "elements": ["page", "top", "title", "refresh"], "kinds": ["state", "brief"], "what": "Nothing says when the page was updated" },
+    { "id": "F8", "elements": ["refresh"], "kinds": ["size"], "what": "The button to update is 24 pixels, too small for one hand on the move" },
+    { "id": "F9", "elements": ["works", "works-text", "page", "banner", "banner-text", "line-4", "line-4-name", "line-4-state", "line-4-why", "line-4-bus", "line-2", "line-2-name", "line-2-state", "line-2-next", "line-1", "line-1-name", "line-1-state", "line-1-next", "line-7", "line-7-name", "line-7-state", "line-7-next", "more"], "kinds": ["layout"], "isCritical": true, "what": "The text about the waiting room does not wrap. It runs out of the window and makes all cards wider than it" },
+    { "id": "F10", "elements": ["more"], "kinds": ["name", "wording"], "what": "\"Click here\" does not say where it leads" }
+  ],
+  "sound": [
+    { "elements": ["line-4", "line-4-name", "line-4-state", "line-4-why", "line-4-bus"], "kinds": ["order", "brief", "state", "wording", "name"], "why": "The line that does not run comes first, as decided, with the reason, the time and another way" },
+    { "elements": ["line-1", "line-1-name", "line-1-state", "line-1-next"], "kinds": ["brief", "state", "wording", "name", "contrast"], "why": "Says all that the brief asks for, and the state is in words" }
+  ]
+}

@@ -32,13 +32,13 @@ const isGroundSize = ({ kind, key }, inside, rem) => kind === 'size' && inside.l
 function subjectsOf(inside) {
   const rules = inside.filter((place) => !place.startsWith('@'));
   let subjects = [''];
+  const inAbove = (one) => (/^[&:]/.test(one) ? subjects.map((above) => above + one.replace(/^&/, '')) : [one]);
   for (const rule of rules) {
     subjects = rule.replace(/\((?:[^()]|\([^()]*\))*\)/g, '').split(',').flatMap((one) => {
       const parts = one.trim().split(/([\s>+~]+)/);
       // A span in an icon is the icon. Alone in a nested rule it is in the one above.
-      if (/^(?:span|\*)$/.test(parts.at(-1)) && !/[+~]/.test(parts.at(-2) ?? '')) return parts.length > 1 ? [parts.at(-3)] : subjects;
-      const last = parts.at(-1);
-      return last.startsWith('&') || last.startsWith(':') ? subjects.map((above) => above + last.replace(/^&/, '')) : [last];
+      if (/^(?:span|\*)$/.test(parts.at(-1)) && !/[+~]/.test(parts.at(-2) ?? '')) return inAbove(parts.at(-3) || '&');
+      return inAbove(parts.at(-1));
     }).slice(0, 50);
   }
   return subjects;
@@ -83,6 +83,8 @@ function explainChoice({ kind, key }, { values }) {
   return nearest ? `The nearest is ${cleanText(nearest[1].label, 100)} with ${cleanText(nearest[1].text, 60)}` : '';
 }
 
+/** Names that the code can use in every file, unlike a variable that holds only in one place. */
+const isForAll = (label) => /^(?:[$@]|text-)/.test(label);
 const isThemeSize = ({ isClass, value }) => isClass && Object.hasOwn(TAILWIND, value);
 /** What a size of Tailwind is, as a key of type-values.cjs. */
 const keyOf = (name, rem) => readKind('size', `${TAILWIND[name]}rem`, rem)[0].key;
@@ -110,6 +112,16 @@ function sortItems(items, tokens, isStrict) {
   return { named: [...named.values()], elsewhere: [...elsewhere.values()], foreign: [...foreign.values()], unsure };
 }
 
+/** What to do with values that only a variable of another place has, or a name of Sass or of the configuration of Tailwind. */
+function elsewhereProblems(elsewhere, name) {
+  const tell = (found, where, advice) => (found.length
+    ? [{ line: found[0].line, message: `has ${nameOf(name, true)} that ${where}: ${listOf(found.map(({ text, label }) => `${text} is ${label}`))}. ${advice}` }] : []);
+  return [
+    ...tell(elsewhere.filter(({ label }) => isForAll(label)), 'have a name in Sass, Less or the configuration of Tailwind', 'Use that name where this file can, or make it a token'),
+    ...tell(elsewhere.filter(({ label }) => !isForAll(label)), 'only a variable of another place has', 'If the whole page needs it, make it a token'),
+  ];
+}
+
 /** The problems of one file. Its values of a kind that has no token go to `missing`. */
 function checkFile({ id, file, styles, lineOf }, tokens, { isStrict, missing }) {
   const problem = (severity, line, message) => ({ id, file, line, message, severity });
@@ -132,8 +144,7 @@ function checkFile({ id, file, styles, lineOf }, tokens, { isStrict, missing }) 
           + 'Use the name of a token. If none fits, a person decides on a new one');
       }),
       ...(named.length ? [problem('note', named[0].line, `writes ${nameOf(name, true)} that have a name: ${listOf(named.map(({ text, label }) => `${text} is ${label}`))}. Use the name`)] : []),
-      ...(elsewhere.length ? [problem('note', elsewhere[0].line, `has ${nameOf(name, true)} that only a variable of another place has: `
-        + `${listOf(elsewhere.map(({ text, label }) => `${text} is ${label}`))}. If the whole page needs it, make it a token`)] : []),
+      ...elsewhereProblems(elsewhere, name).map(({ line, message }) => problem('note', line, message)),
       ...(texts.length ? [problem('note', unsure[0].line, `has ${nameOf(name, true)} that no token has: ${listOf(texts)}. ${advice}`)] : []),
     ];
   });
@@ -181,6 +192,20 @@ function missingProblem(missing) {
   }];
 }
 
+/** Comments, and the texts that can hold the sign of one. */
+const COMMENT_OR_TEXT = /\/\*[^]*?(?:\*\/|$)|\/\/[^\n]*|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/g;
+
+/** The text sizes with a name of their own in a configuration of Tailwind, as [[name, size]]. */
+function sizesInConfig(source) {
+  const text = source.replace(COMMENT_OR_TEXT, (part) => (part.startsWith('/') ? ' ' : part));
+  const start = text.search(/\bfontSize\b\s*:\s*\{/);
+  if (start < 0) return [];
+  let depth = 0;
+  const end = [...text.slice(start).matchAll(/[{}]/g)].find(({ 0: sign }) => { depth += sign === '{' ? 1 : -1; return !depth; })?.index ?? 0;
+  return [...text.slice(start, start + end).matchAll(/["']?(?<![\w-])([\w-]{1,60})["']?\s*:\s*\[?\s*["']([\d.]+(?:px|r?em))["']/g)].map(([, name, size]) => [name, size])
+    .filter(([name]) => !['lineHeight', 'letterSpacing'].includes(name));
+}
+
 /**
  * Adds what Tailwind says without variables: the names in a configuration in JavaScript, and its own sizes where no node says what there is
  * instead.
@@ -189,7 +214,13 @@ function addTailwind(tokens, { hasTheme, configs }) {
   for (const name of [...Object.keys(TAILWIND), ...Object.keys(TAILWIND_FONT)]) {
     const key = name.slice(name.indexOf('-') + 1);
     const field = name.startsWith('text-') ? 'fontSize' : 'fontFamily';
-    if (configs.some((text) => text.includes(field) && new RegExp(`(?<![\\w-])["']?${key}["']?\\s*:`).test(text.slice(text.indexOf(field))))) tokens.names.add(`--${name}`);
+    if (configs.some(({ text }) => text.includes(field) && new RegExp(`(?<![\\w-])["']?${key}["']?\\s*:`).test(text.slice(text.indexOf(field))))) tokens.names.add(`--${name}`);
+  }
+  for (const { file, text } of configs) {
+    for (const [name, size] of sizesInConfig(text)) {
+      const [{ key } = {}] = readKind('size', size, tokens.rem);
+      if (key && !isForAll(tokens.size.elsewhere.get(key) ?? '')) tokens.size.elsewhere.set(key, `text-${name} in ${file}`);
+    }
   }
   if (!hasTheme || tokens.size.inNodes || isCleared(tokens)) return;
   for (const name of Object.keys(TAILWIND)) {
@@ -206,16 +237,23 @@ function typeProblems(files, inCode, { root, nodes, isStrict, readText, listFile
   if (!inCode.some((file) => file.styles.some(({ isClass }) => isClass) || itemsOf(file).length)) return [];
   const prototypes = [...nodes.values()].filter(({ kind }) => kind === 'PROTO').flatMap(({ data }) => data.files ?? []);
   const all = list();
-  const { tokens: variables, rootSizes, uses, onPage } = scanTokens(root, { except: prototypes, files: all });
+  const { tokens: variables, rootSizes, uses, onPage, inSass } = scanTokens(root, { except: prototypes, files: all });
   const styles = files.flatMap((file) => file.styles);
   // Variables of Sass and Less stand only in the files that a component lists.
   const own = styles.filter(({ name, place }) => name && ['definition', 'variable'].includes(place)).map(({ name, value, whole = value }) => ({ name, value: whole.trim() }));
   // What a theme or a wide window changes is a value of the same token. A variable that only one element has is no token, but it has a value.
   const isTheme = ({ where }) => where?.startsWith('@theme') ?? false;
-  const known = variables.filter(({ name }) => onPage.has(name)).map((one) => ({ name: one.name, value: one.value, isTheme: isTheme(one) }));
-  const elsewhere = variables.filter(({ name }) => !onPage.has(name));
+  // ":root, [data-theme=light]" is the page too.
+  const isOfPage = ({ where }) => !where || (!where.includes('@') && where.split(',').some((part) => /^\s*(?::root|html|body)\s*$/.test(part)));
+  const inPage = variables.filter(({ name }) => onPage.has(name));
+  // Where every theme says the same, the name of one of them would only mislead.
+  const valuesOf = Map.groupBy(inPage, ({ name }) => name);
+  const isSame = ({ name, value }) => valuesOf.get(name).length > 1 && valuesOf.get(name).every((one) => one.value === value);
+  const known = inPage.map((one) => ({ name: one.name, value: one.value, isTheme: isTheme(one), where: isTheme(one) || isOfPage(one) || isSame(one) ? null : one.where }));
+  // The first name of a value counts. One of Sass can stand anywhere, and that of a card only there.
+  const elsewhere = [...inSass.map(({ name, value, file }) => ({ name, value, where: file })), ...variables.filter(({ name }) => !onPage.has(name))];
   const tokens = collectTypeTokens({ nodes, variables: [...known, ...own], elsewhere, styles: [...styles, ...uses], rootSizes });
-  addTailwind(tokens, { hasTheme: known.some((one) => one.isTheme) || styles.some(({ isClass }) => isClass), configs: all.filter(({ file }) => TAILWIND_CONFIG.test(file)).map(({ file }) => readText(file) ?? '') });
+  addTailwind(tokens, { hasTheme: known.some((one) => one.isTheme) || styles.some(({ isClass }) => isClass), configs: all.filter(({ file }) => TAILWIND_CONFIG.test(file)).map(({ file }) => ({ file, text: readText(file) ?? '' })) });
   const missing = [];
   const problems = inCode.flatMap((file) => checkFile(file, tokens, { isStrict, missing }));
   return [...problems, ...(isStrict ? missingProblem(missing) : [])];

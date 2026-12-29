@@ -1,0 +1,29 @@
+{
+  "schema": "ux/nodes@1",
+  "nodes": [
+    {
+      "id": "CMP-reminders-aaa2",
+      "kind": "CMP",
+      "title": "The content of \"Reminders for tests\"",
+      "deps": [
+        "SCR-reminders-b5zu"
+      ],
+      "variants": [],
+      "states": [
+        "default"
+      ]
+    },
+    {
+      "id": "PROTO-reminders-aaa2",
+      "kind": "PROTO",
+      "title": "Design of \"Reminders for tests\" in a wide window",
+      "deps": [
+        "SCR-reminders-b5zu",
+        "CMP-reminders-aaa2"
+      ],
+      "files": [
+        "docs/ux-superpowers/features/reminders/design-requests/1/revisions/1/files/SCR-reminders-b5zu--default--wide.html"
+      ]
+    }
+  ]
+}
