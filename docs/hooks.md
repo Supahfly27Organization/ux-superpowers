@@ -226,7 +226,7 @@ About 40 ms of each call is the start of Node.js. Where there is no project, a h
 The line about the clients and the errors in a component came later. Measured against the version before them, both in turns: a
 session start took as long as before in a small project and 0.3 seconds longer in one with 12,000 folders. An edit of a component
 of 300 lines took 0.06 to 0.1 seconds longer, also in a feature with 200 components, and 1.1 seconds longer when 50 features list the
-file.
+file. In a real project with 52,000 files it took 0.25 seconds, 0.09 of them for the errors.
 
 ## How to turn them off
 
