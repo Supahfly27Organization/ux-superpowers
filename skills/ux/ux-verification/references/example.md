@@ -32,6 +32,13 @@ What `ux-qa` returned for the repair screen, and what the main session did with 
 The other nine, `answering`, `not-sent`, `thanks`, `destructive-action`, `disabled`, `success`, `empty`, `error` and `partial-data`:
 nothing found. `permission-denied` does not apply.
 
+## Is it true?
+
+| Message | How the app knows it | What was tried |
+|---|---|---|
+| "Thursday" | The last answer of the shop's server | Lost the connection, then changed the day: the old day stands there as if it were new. First finding |
+| "Thank you. We replace the chain too" | The server confirmed the yes | Delayed and refused the answer: the message waits for it. Nothing found |
+
 ## Findings
 
 | Severity | Node | Evidence | Recommendation |

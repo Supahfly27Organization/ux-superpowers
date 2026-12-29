@@ -101,6 +101,18 @@ describe('skills', () => {
     assert.deepEqual([...markdown, STANDARD].flatMap((file) => linkProblems(REPO, file)), []);
   });
 
+  it('the rule for when to stop reviewing is short, stands once, and every skill that starts reviews links to it', () => {
+    const rule = 'skills/orchestration/using-ux-superpowers/references/review-rounds.md';
+    assert.ok(countWords(read(rule)) <= 400, `${countWords(read(rule))} words`);
+    for (const name of ['ux/prototype-design', 'ux/ux-verification', 'frontend/design-to-code']) {
+      assert.match(read(`skills/${name}/SKILL.md`), /\]\(\.\.\/\.\.\/orchestration\/using-ux-superpowers\/references\/review-rounds\.md\)/, name);
+    }
+    // A small failure of WCAG can mean `fail` too, so "critical and major" would leave it open.
+    const others = ['skills/ux/prototype-design/SKILL.md', 'skills/ux/ux-verification/references/recording.md',
+      'skills/orchestration/using-ux-superpowers/references/file-formats.md'];
+    for (const file of [rule, ...others]) assert.match(read(file).replace(/\s+/g, ' '), /each finding that means `fail`/, file);
+  });
+
   it('every ux command and option in the texts exists', (t) => {
     // Without a project a correct command stops at "no project", and a wrong one before that.
     const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'ux skills '));
