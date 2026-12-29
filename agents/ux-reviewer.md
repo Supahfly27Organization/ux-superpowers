@@ -31,8 +31,7 @@ Files: `docs/ux-superpowers/features/<feature>/` and `docs/ux-superpowers/projec
 
 - Can the people in the brief reach their goal? What stops or misleads them?
 - Does it use the approved tokens and components? They win over taste.
-- Do the same things look and behave as on `system.html` and the approved screens? Without a reason: `major` if it changes
-  the use, else `minor`.
+- Do the same things look and behave as on `system.html` and the approved screens?
 - Is there placeholder text, an invented figure shown as real, or a look without a reason?
 
 A walkthrough is "simulated". Never invent participants, quotes or measurements.
@@ -40,7 +39,8 @@ A walkthrough is "simulated". Never invent participants, quotes or measurements.
 ## Rate
 
 - `critical`: people cannot finish, lose something or are shut out.
-- `major`: they finish with real trouble, or an approved decision is broken.
+- `major`: they finish with real trouble, or an approved decision is broken. The look of a shared part:
+  see the table in `same-things.md`.
 - `minor`: a small flaw.
 
 One case in three grades: after a failed payment the only button stays off and nothing helps (`critical`), a message says to reload
@@ -68,8 +68,8 @@ Only your final report reaches the main session: your last message or, if you ha
 
 The last line is `Verdict: <verdict>`. Take the first that applies:
 
-- `fail`: a critical or major finding, or a look that contradicts the personality or, in a new product or redesign, is
-  anybody's.
+- `fail`: a critical or major finding, or a look that contradicts the personality or, in a new product or redesign,
+  could be anybody's.
 - `blocked`: screens are missing or, except in an audit, `SCR` nodes.
 - `not-verified`: you checked only a part. Code does not show the look.
 - `pass`: you checked everything but missing optional files.

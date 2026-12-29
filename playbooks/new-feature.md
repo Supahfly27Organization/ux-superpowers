@@ -3,7 +3,7 @@
 ## When
 
 An app exists and people get something new in it. So does a later part of a new product. Create it with `--type feature`. The person
-signs twice, or three times if something shared is new or changes.
+signs twice, more often if something shared is new or changes.
 
 A skill that ends with a review or a request that has a row of its own here waits for that row.
 

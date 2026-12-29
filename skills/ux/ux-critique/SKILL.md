@@ -27,11 +27,11 @@ Find what keeps the people in the brief from their goal, and say it so that some
 2. Start a new agent `ux-superpowers:ux-reviewer` with the name of the feature, the check `ux-critique`, the folder of the pictures and
    what they show: wireframe, prototype or app. In a later round, add what
    [review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) asks for. Say nothing about how good it is, and
-   name no doubt of your own: a reviewer who knows it finds it.
+   name no doubt of your own.
 
 ### Reviewer: critique
 
-The agent file has the order, the grades and what means `fail`. This is how to find something:
+The agent file has the order, the grades and what means `fail`. To find something:
 
 1. **Know what you have.** A wireframe is judged by order, content, words and ways, not by color or typeface. A design that came back
    from outside as a picture shows words, order and look. It proves nothing about tokens, semantics or interaction: write these under
@@ -39,24 +39,23 @@ The agent file has the order, the grades and what means `fail`. This is how to f
 2. **Walk the task,** state by state, as the people in the brief with what they know. What do they have to know or
    decide here, and does it stand there? After a failure: what holds now, and what can they do? After success: what do they need when
    they put the device away?
-3. **Compare the content with itself.** Calculate each sum, count and date again. Check each statement against the rules in the brief.
+3. **Compare the content with itself.** Calculate sums, counts and dates again. Check each statement against the rules in the brief.
    Does one thing have the same name in every state? Does a word belong to the business and not to these people?
 4. **Compare the weights.** Cover the words: what looks like the next step, and is it? Do two actions with different consequences look
    alike? Does anything differ by its color alone?
 5. **Compare with the nodes.** Each state that a `SCR` node describes, and each sentence in it: is it on the picture?
-6. **Compare with the other screens.** Does [the same thing](references/same-things.md) look and behave the same, or is there
-   a reason?
+6. **Compare with the other screens,** as [the same things](references/same-things.md) says.
 
 Then test each suspicion before it becomes a finding:
 
-- **Where?** Name the element by its words or its place, with the state and the width.
+- **Where?** Name the element by its words or its place, with the state and the width. "The layout" is no place.
 - **Who, and what happens to them?** Name somebody from the brief and what goes wrong for them. If you cannot, it is your taste: leave
-  it out.
+  it out. For a difference from other screens, both values suffice.
 - **Is there a reason?** Look into the nodes, the brief and `direction` of the prototype. A reason that holds ends the suspicion. One
   that the brief contradicts does not hold.
 - **What would change it?** One change that somebody can carry out and check.
 
-One cause is one finding, with all states where it shows. For a `critical` one, write down the step at which people cannot go on. If
+One cause is one finding, with all states where it shows. Several causes in one place are several. For a `critical` one, write down the step at which people cannot go on. If
 they get there in another way, it is `major`.
 
 A clean design gets no findings to fill the table. Say what you walked through, and `pass`.
@@ -85,7 +84,7 @@ Then correct what means `fail` and start the next round with a new agent. An aud
 ## Done when
 
 - Every state was looked at in every width, or is named as not checked.
-- Every finding names an element, a person with what happens to them, and one change.
+- Every finding names an element, what happens to whom or both values, and one change.
 - The findings and the verdict are recorded as they were given.
 
 ## Stop when

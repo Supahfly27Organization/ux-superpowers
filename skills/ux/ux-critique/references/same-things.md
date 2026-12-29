@@ -36,7 +36,11 @@ one: a table with one row needs no sorting. "It looks better here" is none.
 |---|---|
 | has a reason that holds | no finding |
 | changes how something is used: another place, another word for the same action, another way to sort or to go back | `major` |
-| is only seen: a size, a distance, a corner, a weight | `minor` |
+| makes a part look like another kind of part, such as a choice that looks like a button | `major` |
+| is only seen: a size, a distance, a corner, a weight, the form of a date or an amount | `minor` |
+
+The table also grades a difference from a signed `CMP`, `TOK` or `COPY` node. That it is signed does not make a look `major`.
+Of a wireframe, compare only order, words and behavior.
 
 Name both places and both values: "Rows are 40 pixels high here and 48 in orders." What the older screen does worse is no finding on this one: propose a change
 of the system. Other content is no difference, and neither is a part that only one of them has.
