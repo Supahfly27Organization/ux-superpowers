@@ -14,11 +14,11 @@ const { createRequest } = require('../../scripts/lib/requests.cjs');
 const { claudeAvailable, runClaude } = require('./mock-api.cjs');
 
 const PLUGIN = path.join(__dirname, '..', '..');
-const SKILLS = ['design-to-code', 'prototype-design', 'using-ux-superpowers', 'ux-blueprint', 'ux-brief', 'ux-handoff', 'ux-verification',
-  'ux-writing'].map((name) => `ux-superpowers:${name}`);
+const SKILLS = ['design-system', 'design-to-code', 'prototype-design', 'using-ux-superpowers', 'ux-blueprint', 'ux-brief', 'ux-handoff',
+  'ux-research', 'ux-verification', 'ux-writing', 'visual-design'].map((name) => `ux-superpowers:${name}`);
 const NAMES = ['ux-superpowers:approve', 'ux-superpowers:reject', ...SKILLS].sort();
 const REVIEWERS = ['ux-superpowers:frontend-reviewer', 'ux-superpowers:ux-qa', 'ux-superpowers:ux-reviewer'];
-const MAKERS = ['ux-superpowers:ux-content-designer'];
+const MAKERS = ['ui-designer', 'ux-architect', 'ux-content-designer', 'ux-researcher'].map((name) => `ux-superpowers:${name}`);
 const available = claudeAvailable();
 const skip = available.ok ? false : `live tests need Claude Code. ${available.reason}`;
 
