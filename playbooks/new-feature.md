@@ -3,7 +3,7 @@
 ## When
 
 An app exists and people get something new in it. So does a later part of a new product. Create it with `--type feature`. The person
-signs twice, or three times if something shared is new or changes.
+signs twice, more often if something shared is new or changes.
 
 A skill that ends with a review or a request that has a row of its own here waits for that row.
 
@@ -46,15 +46,15 @@ Skip what is there. `ux status` does not ask for these rows.
 | 9 | `interaction-design` | ux | `ux-architect` | What each screen shows and does in every state and window | – |
 | 10 | `wireframe-design` | ux | `ux-architect` | Grey pages. For a small change only the part that changes | Signs `structure`, with the brief in it |
 
-A row with "if" that does not apply is left out without asking. Say in one sentence which ones you left out.
+A row with "if" that does not apply is left out without asking. Say in one sentence which you left out.
 
-**Shared components.** Before `structure` is signed, compare the wireframes with `project/system.html`, if the project has it. If a part is
-missing that a second screen could use, add it with `design-system`, say why no existing part does, and name it in the `deps` of the
-screen. Then the person signs `foundation` and `structure`, in this order.
+**Shared components.** Before `structure` is signed, compare the wireframes with `project/system.html`, if there is one. If a part is
+missing that a second screen could use, add it with `design-system`, say why no other does, and name it in the `deps` of the
+screen. Then the person signs `foundation` and `structure`, in this order. A changed shared part reopens the `structure` of every feature that uses it.
 
-**The look is not chosen again.** The new screen looks like the app. A wish for another look is a redesign.
+**The look is not chosen again.** A wish for another look is a redesign.
 
-**If somebody outside draws,** the request carries nothing of the app by itself. Tell the person to add pictures of two or three existing
+**If somebody outside draws,** the request shows nothing of the app. Tell the person to add pictures of two or three
 screens, those closest to the new one and one with the menu, and of `project/system.html`.
 
 ## From the texts to the running app

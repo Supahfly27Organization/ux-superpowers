@@ -245,6 +245,16 @@ test('the title, the text and the button of one error are judged together', (t) 
   assert.match(found[0].message, /"errorLostTitle".*what to do/);
 });
 
+test('the first line of an error is one of its parts, whatever it is called', (t) => {
+  for (const part of ['lead', 'headline']) {
+    const lead = { [`error.${part}`]: { text: 'The plan could not be loaded.' }, 'error.body': { text: 'Nothing was changed.' } };
+    assert.equal(problemsIn(t, lead).length, 1, 'nothing says what to do');
+    assert.deepEqual(problemsIn(t, { ...lead, 'error.retry': { text: 'Load it' } }), [], part);
+    // The button of another error is no way out of this one.
+    assert.equal(problemsIn(t, { ...lead, 'error.save.retry': { text: 'Save it' } }).length, 1, part);
+  }
+});
+
 test('one case of an error does not hide another, and a button of the case counts for all below it', (t) => {
   const keysOf = (strings) => problemsIn(t, strings).map(({ message }) => /^"([^"]+)"/.exec(message)[1]);
   assert.deepEqual(keysOf({ 'error.field.number': { text: 'The number is not complete' }, 'error.field.expiry': { text: 'Enter a later date' },

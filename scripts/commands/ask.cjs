@@ -105,6 +105,8 @@ function describe(root, { code, feature, checkpoint, kind, covers, shown, reason
     `Checkpoint: ${checkpoint} of ${feature}`,
     ...(kind === 'approve' ? [] : [`Reason: ${cleanText(reason, 1000)}`]),
     words.end(until),
+    ...section('Open this page in a browser. It shows every token and every component:',
+      feature === PROJECT && nodes.has('DOC-system-root') ? [cleanText(nodes.get('DOC-system-root').file)] : []),
     ...section(words.covers, isEmpty ? ['nothing yet: it ends as soon as something is added'] : covered),
     ...section('New since the last decision:', newItems(covers, shown.needs).map((id) => cleanText(id))),
     ...section('Changed since the last decision:', idsOf('changed')),

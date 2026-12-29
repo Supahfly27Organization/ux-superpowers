@@ -23,11 +23,11 @@ Asked on 4 May, the chair of the garden:
 
 ## Traits
 
-| Is | Is not | In the picture, after five seconds | Also in |
-|---|---|---|---|
-| Brief | Curt | One word for each bed, never a second line | Wording: no sentence over eight words |
-| Hearty | Cute | Whole areas in full green or beet red, thick letters. No pastels, no faces | Imagery: no badges |
-| Patient | Slow | Few things, each as large as three fingers, with much ground around it. Nothing counts or warns | Behavior: nothing disappears by itself |
+| Is | Is not | In the picture, after five seconds | Could also be read as | Also in |
+|---|---|---|---|---|
+| Brief | Curt | One word for each bed, never a second line | "Unfinished", if words were cut. They are whole | Wording: no sentence over eight words |
+| Hearty | Cute | Whole areas in full green or beet red, thick letters. No pastels, no faces | "Loud". Only the areas are strong, no word is in capitals | Imagery: no badges |
+| Patient | Slow | Few things, each as large as three fingers, with much ground around it. Nothing counts or warns | "Empty". The ground is the garden itself, with its paths | Behavior: nothing disappears by itself |
 
 ## Signature
 
