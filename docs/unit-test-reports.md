@@ -19,30 +19,32 @@ The tag says what a test is for. It does not prove the criterion: that takes a [
 
 ## Run them and record the result
 
-Each line deletes the old report, runs the tests and prints the exit code. For Jest, the command in the middle is
-`npx --no-install jest --ci --json --outputFile=unit-report.json`.
+Each line runs the tests, writes a report and prints the exit code. For Jest, the command is
+`npx --no-install jest --ci --json --outputFile=unit-report-1.json`.
 
 ```bash
-rm -f unit-report.json; npx --no-install vitest run --reporter=json --outputFile=unit-report.json > unit-report.txt 2>&1; echo "exit code $?"
+npx --no-install vitest run --reporter=json --outputFile=unit-report-1.json > unit-report-1.txt 2>&1; echo "exit code $?"
 ```
 
 ```powershell
-Remove-Item unit-report.json -ErrorAction Ignore; npx --no-install vitest run --reporter=json --outputFile=unit-report.json > unit-report.txt 2>&1; "exit code $LASTEXITCODE"
+npx --no-install vitest run --reporter=json --outputFile=unit-report-1.json > unit-report-1.txt 2>&1; "exit code $LASTEXITCODE"
 ```
 
 Then record the result, with the number that was printed:
 
 ```bash
-node <plugin>/scripts/ux.cjs evidence <feature> engineering-tests --tool <vitest|jest> --report unit-report.json --exit-code=<n> --by <role>
+node <plugin>/scripts/ux.cjs evidence <feature> engineering-tests --tool <vitest|jest> --report unit-report-1.json --exit-code=<n> --by <role>
 ```
 
-- **Delete the old report first.** A run that breaks off writes none, and the old one would be judged.
+- **Take a number that is not there yet,** for the report and the output. A run that breaks off writes no report, and an old one would be
+  judged in its place. After a result that is no pass, `ux` names the next free number. Add `unit-report-*` to the `.gitignore` of the project.
 - **Send the output to a file, not through a pipe.** After `| tail` or `| Select-Object -First 1` it is another number,
   mostly 0, whatever the tests did.
 - **Read the number in the same call.** In the next one it is lost. In PowerShell `$?` is only True or False: use `$LASTEXITCODE`.
 - **Write `--exit-code=` with the equals sign,** so that an empty variable is noticed.
 
-Run all tests at once: name no file, no test and no shard, also when only some of them belong to the feature. The author of the code may record this check.
+Run all tests at once: name no file, no test and no shard, also when only some of them belong to the feature.
+The author of the code may record this check.
 
 The record keeps the path and hash of the report, the exit code, and how many tests passed, failed and did not run.
 
@@ -69,8 +71,10 @@ A run does not count, whatever its tests say, when one of these is true:
 
 - It started before the last change of a covered file or of a test file in the report, or it lies in the future. A report that joins
   several runs is as old as the oldest of them.
-- A test file of the feature is not in the report. Tests for a browser are left out here: files that name Playwright or Cypress, or have
-  a test whose function takes `{ page }` or `{ browser }`, and import neither Vitest, `@jest/globals` nor Testing Library.
+- A test file of the feature is not in the report. Tests for a browser are left out here. A file counts as one when it imports
+  `@playwright/…`, `playwright` or `cypress`, or imports by a relative path a file that does, at most two files away. Names that need the
+  configuration, such as `@/fixtures`, are not followed. A file that itself imports Vitest, `@jest/globals` or Testing Library never counts
+  as one.
 - Snapshots were new or replaced. They were compared with nothing. Read them and run again.
 - The report names no test file of this project, or one that is gone.
 - Vitest is older than 2.1. Its report does not say anything about snapshots.

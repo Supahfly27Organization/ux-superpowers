@@ -113,7 +113,7 @@ function judgeWithTool(root, { tool, slug, check, given, nodes, sources, source,
   return {
     verdict, details, lines, fields: { tool, report: { path: report, sha256 } },
     next: computed === 'pass' ? null
-      : isUnit ? describeUnitRerun({ tool, slug, check, report, source }) : describeRerun(root, { slug, check, report, source }),
+      : isUnit ? describeUnitRerun(root, { tool, slug, check, report, source }) : describeRerun(root, { slug, check, report, source }),
   };
 }
 

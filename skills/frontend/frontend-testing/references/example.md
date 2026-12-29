@@ -28,10 +28,10 @@ test.each([
 ## Run
 
 ```bash
-rm -f unit-report.json; npx --no-install vitest run --reporter=json --outputFile=unit-report.json > unit-report.txt 2>&1; echo "exit code $?"
+npx --no-install vitest run --reporter=json --outputFile=unit-report-1.json > unit-report-1.txt 2>&1; echo "exit code $?"
 ```
 
-- 21 passed, exit code 0. The report is `unit-report.json`
+- 21 passed, exit code 0. The report is `unit-report-1.json`
 - `npx --no-install playwright test`: 3 passed, 1 failed. Type check and build pass
 
 ## Findings
@@ -54,7 +54,8 @@ A real server: the test gives all answers, in the form that `API-repair-w2ns` de
 The report and the exit code were good, but a browser test had failed. So it recorded both findings and this:
 
 ```bash
-ux evidence repair-status engineering-tests --tool vitest --report unit-report.json --exit-code=0 --verdict fail --by frontend-qa:<agent-id>
+ux evidence repair-status engineering-tests --tool vitest --report unit-report-1.json --exit-code=0 --verdict fail --by frontend-qa:<agent-id>
 ```
 
-The developer added the time. After that all tests ran again. The same command without `--verdict`, with the new exit code, recorded `pass`.
+The developer added the time. After that all tests ran again. The same command with the new report and exit code, without `--verdict`,
+recorded `pass`.

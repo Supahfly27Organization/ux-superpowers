@@ -394,8 +394,8 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
 
   it('records a fail or blocked with what to run next', async (t) => {
     const commands = {
-      vitest: /: .*npx --no-install vitest run --reporter=json --outputFile="reports\/unit\.json"/,
-      jest: /: .*npx --no-install jest --ci --json --outputFile="reports\/unit\.json"/,
+      vitest: /: .*npx --no-install vitest run --reporter=json --outputFile="reports\/unit-1\.json" >/,
+      jest: /: .*npx --no-install jest --ci --json --outputFile="reports\/unit-1\.json" >/,
     };
     for (const tool of TOOLS) {
       for (const [name, verdict] of [['failed', 'fail'], ['flaky', 'fail'], ['no-tests', 'blocked']]) {
@@ -404,15 +404,34 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
         assert.equal(exit, 0, out);
         assert.match(out, new RegExp(`Recorded engineering-tests for checkout: ${verdict}\\n`));
         assert.match(out, commands[tool]);
-        assert.match(out, /Bash: rm -f "reports\/unit\.json"; npx .* > "reports\/unit\.txt" 2>&1; echo "exit code \$\?"/);
-        assert.match(out, /PowerShell: Remove-Item -LiteralPath "reports\/unit\.json" -ErrorAction Ignore; npx .* 2>&1; "exit code \$LASTEXITCODE"/);
-        assert.match(out, new RegExp(`evidence checkout engineering-tests --tool ${tool} --report "reports/unit\\.json" --exit-code=<n> --by <role>`));
+        assert.match(out, /Bash: npx .* > "reports\/unit-1\.txt" 2>&1; echo "exit code \$\?"/);
+        assert.match(out, /PowerShell: npx .* > "reports\/unit-1\.txt" 2>&1; "exit code \$LASTEXITCODE"/);
+        assert.doesNotMatch(out, /\brm\b|Remove-Item/);
+        assert.match(out, new RegExp(`evidence checkout engineering-tests --tool ${tool} --report "reports/unit-1\\.json" --exit-code=<n> --by <role>`));
         const [record] = records(feature);
         assert.equal(record.verdict, verdict);
         // Messages of a report can hold personal paths, and records are committed.
         assert.doesNotMatch(JSON.stringify(record), /adds the prices|project/);
       }
     }
+  });
+
+  it('names a report that is not there yet for the next run', async (t) => {
+    const feature = setup(t);
+    const next = async (report, ...taken) => {
+      for (const file of [report, ...taken]) feature.write(file, fixture('vitest-no-tests'));
+      const { out } = await ux(feature.root, 'evidence', 'checkout', 'engineering-tests', '--tool', 'vitest', '--report', report,
+        '--exit-code=0', '--by', 'developer');
+      const names = [...out.matchAll(/(?:--outputFile=|--report |> )"([^"]+)"/g)].map(([, name]) => name);
+      assert.deepEqual(names.length, 5, out);
+      const [name] = names;
+      assert.deepEqual(names, [name, name.replace('.json', '.txt'), name, name.replace('.json', '.txt'), name]);
+      return name;
+    };
+    assert.equal(await next('unit-report-1.json'), 'unit-report-2.json');
+    assert.equal(await next('unit-report-2.json', 'unit-report-3.json', 'unit-report-4.txt'), 'unit-report-5.json');
+    assert.equal(await next('out/result.json'), 'out/result-1.json');
+    assert.equal(await next('out/result-99999999999999999999.json'), 'out/result-99999999999999999999-1.json');
   });
 
   it('a verdict that is better than the computed one is refused, a worse one is recorded', async (t) => {
@@ -441,6 +460,8 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
   });
 
   it('a run without a test file that belongs to the feature is blocked', async (t) => {
+    const PAYS = "test('pays @AC-pay-aaaa', async ({ page }) => {});";
+    const PLAYWRIGHT = "import { test as base } from '@playwright/test';\nexport const test = base.extend({});";
     const cases = [
       ['src/PayForm.test.tsx', undefined, true],
       ['src/__tests__/PayForm.js', '', true],
@@ -449,9 +470,27 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
       ['src/Header.test.tsx', undefined, false],
       ['src/PayFormat.test.tsx', undefined, false],
       ['tests/rules.spec.ts', "test('no empty field @AC-pay-aaaab', () => {});", false],
-      // The tests in a browser are run by Playwright.
+      // The tests in a browser are run by Playwright or Cypress. Their file, or one that it imports, says so.
       ['e2e/pay.spec.ts', "import { test } from '@playwright/test';\ntest('pays', { tag: '@AC-pay-aaaa' }, async () => {});", false],
-      ['e2e/pay.spec.ts', "import { test } from './support.ts';\ntest('pays @AC-pay-aaaa', async ({ page, server }) => {});", false],
+      ['e2e/pay.spec.ts', "import { test } from '@playwright/experimental-ct-react';\ntest('pays @AC-pay-aaaa', async ({ mount }) => {});", false],
+      ['e2e/pay.spec.js', "const { chromium } = require('playwright');\ntest('pays @AC-pay-aaaa', async () => {});", false],
+      ...[
+        "test('pays @AC-pay-aaaa', async ({ page, server }) => {});", "test('pays @AC-pay-aaaa', async ({ page }, testInfo) => {});",
+        "test('pays @AC-pay-aaaa', async ({ form }) => {});", "test('pays @AC-pay-aaaa', async function ({ page }) {});",
+        "test('pays @AC-pay-aaaa', async ({ request }) => {});", "test.beforeEach(async ({ page }) => {});\ntest('pays @AC-pay-aaaa', async () => {});",
+      ].map((code) => ['e2e/pay.spec.ts', `import { test } from './support.ts';\n${code}`, false, { 'e2e/support.ts': PLAYWRIGHT }]),
+      ['e2e/pay.spec.ts', `import { test } from './support';\n${PAYS}`, false, { 'e2e/support/index.ts': PLAYWRIGHT }],
+      ['e2e/pay.spec.ts', `import { test } from './support.js';\n${PAYS}`, false, { 'e2e/support.ts': PLAYWRIGHT }],
+      ['e2e/pay/pay.spec.ts', `import { test } from '../support';\n${PAYS}`, false,
+        { 'e2e/support.ts': "export * from './base';", 'e2e/base.ts': PLAYWRIGHT }],
+      ['e2e/pay.spec.ts', `import { test } from './a';\n${PAYS}`, true,
+        { 'e2e/a.ts': "export * from './b';", 'e2e/b.ts': "export * from './c';", 'e2e/c.ts': PLAYWRIGHT }],
+      ['e2e/pay.spec.ts', `import { test } from './a';\n${PAYS}`, true,
+        { 'e2e/a.ts': "export * from './b';\nimport './pay.spec';", 'e2e/b.ts': "export * from './a';" }],
+      ['e2e/pay.spec.ts', `import { test } from './gone';\nimport '../../outside';\n${PAYS}`, true],
+      ['tests/pay.spec.ts', `import { expect } from 'vitest';\nimport './support';\n${PAYS}`, true, { 'tests/support.ts': PLAYWRIGHT }],
+      ['tests/pay.spec.js', "test.each([{ page: 1 }, { page: 2 }])('page %o @AC-pay-aaaa', ({ page }) => { show(page); });", true],
+      ['tests/pay.spec.js', "on('x', ({ page }) => page);\ntest('pays @AC-pay-aaaa', () => {});", true],
       // A component test takes such names too, from a made-up server or from its own code.
       ['tests/pay.spec.tsx', "import { http } from 'msw';\nhttp.get('/pay', ({ request }) => answer(request)); // @AC-pay-aaaa", true],
       ['tests/pay.spec.tsx', "test('pays @AC-pay-aaaa', () => { use(({ context }) => context); });", true],
@@ -464,12 +503,14 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
       ['.claude/worktrees/other/pay.test.js', '// @AC-pay-aaaa', false],
       ['node_modules/x/PayForm.test.js', '// @AC-pay-aaaa', false],
     ];
-    await Promise.all(cases.map(async ([file, text, isLeftOut]) => {
+    await Promise.all(cases.map(async ([file, text, isLeftOut, helpers = {}]) => {
       const feature = setup(t);
+      for (const [name, code] of Object.entries(helpers)) writeTest(feature, name, code);
       writeTest(feature, file, text);
       const { out } = await check(feature, 'vitest-passed');
       assert.match(out, isLeftOut ? /checkout: blocked/ : /checkout: pass/, `${file}\n${out}`);
       assert.equal(out.includes(file), isLeftOut, out);
+      assert.equal(/for a browser, it has to import Playwright, or a file that does/.test(out), isLeftOut, out);
     }));
   });
 
@@ -489,6 +530,9 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
     const options = setup(t);
     writeTest(options, 'tests/fails-option.test.js', "test('adds the prices @AC-pay-aaaa', { timeout: 100, fails: true }, () => {});");
     assert.match((await check(options, 'vitest-fails-option')).out, /checkout: fail[^]*tests\/fails-option\.test\.js .*expected to fail/);
+    const nested = setup(t);
+    writeTest(nested, 'tests/fails-option.test.js', "const slash = /^\\/*/;\ntest('adds @AC-pay-aaaa', { meta: { a: 1 }, fails: true }, () => {});");
+    assert.match((await check(nested, 'vitest-fails-option')).out, /checkout: fail[^]*expected to fail/);
     for (const text of ["test('says when it fails @AC-pay-aaaa', () => { expect(answer.fails).toBe(true); });",
       "// test.fails( would hide this\n/* it.failing('x') */ test('pays @AC-pay-aaaa', () => { get('http://x'); });",
       "test.each([{ fails: false }, { fails: true }, ['x', { fails: true }, 3]])('pays @AC-pay-aaaa', () => {});",
@@ -542,7 +586,7 @@ describe('ux evidence --tool vitest and jest', { concurrency: 8 }, () => {
       run(feature, 'engineering-tests', '--tool', 'vitest', '--report', 'ok.json', '--verdict', 'good'),
     ]);
     const expected = [
-      [2, /--report is missing/], [1, /gone\.json cannot be read/], [1, /cut\.json is not a JSON report of Vitest[^]*--outputFile/],
+      [2, /--report is missing/], [1, /gone\.json cannot be read/], [1, /cut\.json is not a JSON report of Vitest[^]*--outputFile="cut-1\.json"/],
       [1, /browser\.json is not a JSON report of Vitest/], [1, /jest\.json is a report of Jest[^]*--tool jest/],
       [1, /ok\.json is a report of Vitest[^]*--tool vitest/], [2, /--tool vitest gives the verdict of engineering-tests/],
       [2, /--tool playwright gives the verdict of ux-verification/], [1, /--source/], [2, /--verdict/],

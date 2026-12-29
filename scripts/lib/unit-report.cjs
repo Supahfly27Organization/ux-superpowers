@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { findFiles, pathKey, quotedPath, realPath, toRel, uxCommand } = require('./paths.cjs');
 const { assertSources, findNewest, findWrongTime, list, readReport, refuseReport, settleVerdict, show } = require('./report-file.cjs');
+const { hasExpectedToFail, isBrowserTest, readTest } = require('./test-code.cjs');
 const { cleanText } = require('./text.cjs');
 
 // The verdict of the unit and component tests, computed from the JSON report of Vitest or Jest. Both write
@@ -12,8 +13,6 @@ const { cleanText } = require('./text.cjs');
 
 const MAX_LISTED = 20;
 const MAX_FILES = 5;
-/** Test files above this size are generated, and nobody marked a test in them by hand. */
-const MAX_TEST_BYTES = 1024 * 1024;
 /** The name of each tool, and the command that writes its report. */
 const TOOLS = {
   vitest: { name: 'Vitest', run: 'npx --no-install vitest run --reporter=json --outputFile=' },
@@ -36,17 +35,6 @@ const ONLY_OURS = ['expected-to-fail', 'todo', 'skipped'];
 
 const TEST_FILE = /^(.+)\.(?:test|spec)\.[cm]?[jt]sx?$/i;
 const IN_TESTS_FOLDER = /(?:^|\/)__tests__\/(?:.*\/)?[^/]+\.[cm]?[jt]sx?$/;
-/** A test for a browser: it names its tool, or its function takes a page after the title: `test('…', async ({ page }) => …)`. */
-const BROWSER_TEST = /@playwright\/test|\bcypress\b|,\s*(?:async\s*)?\(\s*\{[^{}()]{0,200}\b(?:page|browser)\b[^{}()]{0,200}\}\s*\)\s*=>/;
-/** A test with one of these packages runs in Vitest or Jest, whatever else it looks like. */
-const UNIT_TEST = /['"](?:vitest|@jest\/globals|@testing-library\/(?!cypress\b)[\w.-]+)['"]/;
-/** `test.fails(…)`, or the options `{ fails: true }` between the title and the function of a test. */
-const EXPECTED_TO_FAIL = [
-  /\b(?:test|it)(?:\s*\.\s*\w+){0,4}\s*\.\s*(?:fails|failing)\b/,
-  /['"`]\s*,\s*\{[^{}]{0,200}\bfails\s*:\s*true\b[^{}]{0,200}\}\s*,\s*(?:async\b|function\b|\(|\w+\s*=>)/,
-];
-/** A string or a comment. Each also matches without its end, so that no text is searched twice. */
-const STRING_OR_COMMENT = /'(?:\\.|[^'\\\n])*'?|"(?:\\.|[^"\\\n])*"?|`(?:\\.|[^`\\])*`?|(\/\/[^\n]*|\/\*(?:[^]*?\*\/|[^]*))/g;
 
 /** A time that a date can hold. */
 const isTime = (value) => typeof value === 'number' && Math.abs(value) <= 8.64e15;
@@ -64,8 +52,6 @@ function outcomeOf(test) {
   const isClean = Array.isArray(test.failureMessages) && !test.failureMessages.length && !(test.invocations > 1);
   return isClean ? 'passed' : 'flaky';
 }
-
-const withoutComments = (code) => code.replace(STRING_OR_COMMENT, (text, comment) => (comment ? ' ' : text));
 
 function nameFiles(files) {
   const more = files.length > MAX_FILES ? ` and ${files.length - MAX_FILES} more` : '';
@@ -139,7 +125,8 @@ function judgeUnitReport(report, { newestSource, exitCode, isOurs = () => true, 
   const invalid = [...wrongTimes, ...findWrongSnapshots(report), ...others];
   if (report.wasInterrupted === true) invalid.push('The run was interrupted: run the tests again');
   if (leftOut.length) {
-    invalid.push(`Not every test of this feature was run: ${nameFiles(leftOut)} is missing. Run all tests at once, without naming files`);
+    invalid.push(`Not every test of this feature was run: ${nameFiles(leftOut)} is missing. Run all tests at once, without naming files. `
+      + 'If it is a test for a browser, it has to import Playwright, or a file that does');
   }
   const { skipped = 0, todo = 0, ...ran } = tests;
   const hasRun = Object.keys(ran).length > 0;
@@ -160,15 +147,6 @@ function judgeUnitReport(report, { newestSource, exitCode, isOurs = () => true, 
     verdict = 'blocked';
   }
   return { verdict, problems, elsewhere: [...elsewhere], tests };
-}
-
-/** The text of a test file, or an empty one when it cannot be read or is too large. */
-function readTest(file) {
-  try {
-    return fs.statSync(file).size > MAX_TEST_BYTES ? '' : fs.readFileSync(file, 'utf8');
-  } catch {
-    return '';
-  }
 }
 
 /**
@@ -210,8 +188,7 @@ function findLeftOut(root, ran, belongs) {
     if (seen.has(pathKey(path.join(root, rel)))) continue;
     const text = readTest(path.join(root, rel));
     if (!belongs(rel, text)) continue;
-    const code = withoutComments(text);
-    if (UNIT_TEST.test(code) || !BROWSER_TEST.test(code)) leftOut.push(rel);
+    if (!isBrowserTest(root, rel, text)) leftOut.push(rel);
   }
   return leftOut;
 }
@@ -239,7 +216,7 @@ function judgeUnitReportFile(root, rel, { tool, criteria, sources, given, exitCo
   assertSources(sources);
   const { report, sha256 } = readReport(root, rel, {
     isReport: isUnitReport,
-    hint: `is not a JSON report of ${TOOLS[tool].name}, or it is damaged. Write it with: ${TOOLS[tool].run}${quotedPath(rel)}`,
+    hint: `is not a JSON report of ${TOOLS[tool].name}, or it is damaged. Write a new one with: ${TOOLS[tool].run}${quotedPath(`${nameNextReport(root, rel)}.json`)}`,
   });
   const other = toolOf(report);
   if (other !== tool) throw refuseReport(rel, `is a report of ${TOOLS[other].name}. Use --tool ${other}`);
@@ -260,10 +237,7 @@ function judgeUnitReportFile(root, rel, { tool, criteria, sources, given, exitCo
   const titlesOf = (file) => list(file?.assertionResults).map((test) => test?.fullName).filter((title) => typeof title === 'string');
   const ours = new Set(report.testResults.map((file) => [rels.get(file?.name), titlesOf(file)])
     .filter(([file, titles]) => texts.has(file) && belongs(file, [texts.get(file), ...titles].join('\n'))).map(([file]) => file));
-  const marked = ran.filter((file) => {
-    const code = withoutComments(texts.get(file));
-    return EXPECTED_TO_FAIL.some((pattern) => pattern.test(code));
-  });
+  const marked = ran.filter((file) => hasExpectedToFail(texts.get(file)));
   const { verdict: computed, problems, elsewhere, tests } = judgeUnitReport(report, {
     newestSource: newest.time, exitCode, invalid,
     isOurs: (file) => typeof file?.name !== 'string' || ours.has(rels.get(file.name)),
@@ -277,15 +251,28 @@ function judgeUnitReportFile(root, rel, { tool, criteria, sources, given, exitCo
   return { verdict, computed, problems, notes, sha256, details: { computed, tests, exitCode } };
 }
 
-/** The lines that tell how to get a new report after one that is not a pass. A run that writes none would leave the old one there. */
-function describeUnitRerun({ tool, slug, check, report, source }) {
+/** The name of a report that is not there yet: the next number that neither a report nor an output has. */
+function nameNextReport(root, report) {
+  const [, base, number = '0'] = report.match(/^(.*?)(?:-(\d{1,6}))?(?:\.json)?$/is);
+  const isTaken = (n) => ['json', 'txt'].some((ending) => fs.existsSync(path.join(root, `${base}-${n}.${ending}`)));
+  let next = Number(number) + 1;
+  while (isTaken(next)) next += 1;
+  return `${base}-${next}`;
+}
+
+/**
+ * The lines that tell how to get a new report after one that is not a pass. Each run gets a new name: one that
+ * breaks off writes no report, and the old one must not be taken for it.
+ */
+function describeUnitRerun(root, { tool, slug, check, report, source }) {
   const globs = source.length ? ` --source ${source.map(quotedPath).join(' ')}` : '';
-  const [file, output] = [report, `${report.replace(/\.json$/i, '')}.txt`].map(quotedPath);
-  const run = `${TOOLS[tool].run}${file} > ${output} 2>&1`;
+  const name = nameNextReport(root, report);
+  const file = quotedPath(`${name}.json`);
+  const run = `${TOOLS[tool].run}${file} > ${quotedPath(`${name}.txt`)} 2>&1`;
   const lines = [
     'Next: solve this and run all tests again. Use one of these lines as it is: after a pipe, or in the next call, the exit code is lost',
-    `Bash: rm -f ${file}; ${run}; echo "exit code $?"`,
-    `PowerShell: Remove-Item -LiteralPath ${file} -ErrorAction Ignore; ${run}; "exit code $LASTEXITCODE"`,
+    `Bash: ${run}; echo "exit code $?"`,
+    `PowerShell: ${run}; "exit code $LASTEXITCODE"`,
     `Then, with that number: ${uxCommand(`evidence ${slug} ${check} --tool ${tool} --report ${file}${globs} --exit-code=<n> --by <role>`)}`,
   ];
   return lines.map((line) => cleanText(line, 2000));
