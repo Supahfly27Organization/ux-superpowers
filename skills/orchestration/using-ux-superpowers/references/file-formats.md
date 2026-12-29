@@ -709,7 +709,7 @@ has is one note for each file.
 
 | Found | Result |
 |---|---|
-| A text size or a typeface that no token has, such as `font-size: 23px`, `fontSize: 23` or `text-[23px]` | Error, if a `TOK` node or `@theme` has values of that kind, or a variable that the styles use. With other variables a note. Without any token of that kind one note for the whole project |
+| A text size or a typeface that no token has, such as `font-size: 23px`, `fontSize: 23` or `text-[23px]` | Error, if a `TOK` node or `@theme` has values of that kind, or a variable that the styles use. A size that stands in `tailwind.config` or in a Sass variable is a note. With other variables a note. Without any token of that kind one note for the whole project |
 | A size or typeface that is the value of a token, but not its name. Without `TOK` nodes for it also one that only a variable of another place has, such as one in `.card` | Note |
 | A weight, a line height or a corner that no token has | One note for each kind and file |
 | Where it may be right: `0.9em`, `clamp()`, `system-ui`, the element of an icon, print, an email, the options of a chart | Note |

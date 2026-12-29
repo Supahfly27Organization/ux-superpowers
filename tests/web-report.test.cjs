@@ -461,6 +461,15 @@ describe('ux evidence --tool playwright', { concurrency: 8 }, () => {
     assert.equal(failed.details.computed, 'pass');
   });
 
+  it('says so when blocked is recorded in place of not-verified', async (t) => {
+    const feature = setup(t);
+    const { exit, out } = await check(feature, 'no-tests', '--verdict', 'not-verified');
+    assert.equal(exit, 0, out);
+    assert.match(out, /checkout: blocked\n[^\n]*blocked is recorded and not your not-verified, because the report does not count/);
+    assert.equal(records(feature)[0].verdict, 'blocked');
+    assert.doesNotMatch((await check(feature, 'no-tests', '--verdict', 'blocked')).out, /not-verified/);
+  });
+
   it('asks for the verdict of the reviewer, whatever the report shows', async (t) => {
     const feature = setup(t);
     for (const name of ['passed', 'failed']) {

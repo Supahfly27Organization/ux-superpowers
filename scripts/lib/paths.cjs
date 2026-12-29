@@ -244,9 +244,12 @@ function unmatchedGlobs(globs, files) {
   return [...left];
 }
 
-/** The files that can be UI: the plugin's own documents never are. */
+/** The folder with the plugin's own documents. They are never UI. */
+const DOCUMENTS = 'docs/ux-superpowers';
+
+/** The files that can be UI. */
 function* withoutDocuments(files) {
-  for (const file of files) if (!matchGlob(file, 'docs/ux-superpowers/**')) yield file;
+  for (const file of files) if (!matchGlob(file, `${DOCUMENTS}/**`)) yield file;
 }
 
 /**
@@ -291,6 +294,9 @@ function withoutSlash(rest) {
  */
 function doubtfulEntry(glob) {
   const explain = (why) => matchesNone(glob, why);
+  if (`${fold(glob).replace(/^(?:\.?\/)+/, '')}/`.startsWith(`${DOCUMENTS}/`)) {
+    return explain(`what is in ${DOCUMENTS}/ never counts as UI, because it belongs to this plugin. Take the entry out`);
+  }
   if (path.sep === '/' && glob.includes('\\')) return explain('a backslash is part of a name here. Use "/" between folders');
   if (glob.startsWith('/')) {
     return explain('it is matched against the path from the project folder. Write it without the leading "/": '

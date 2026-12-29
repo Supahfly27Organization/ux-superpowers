@@ -182,6 +182,8 @@ test('a new table beside two older ones, which no feature lists, is one note for
   const more = f.problems();
   assert.equal(more.length, 1);
   assert.equal(['src/a/CustomerList.tsx', 'src/b/BillsPage.tsx', 'src/c/C.tsx', 'src/c/D.tsx', 'src/c/E.tsx'].filter((file) => more[0].message.includes(file)).length, 3);
+  // It can also come through an index file.
+  assert.deepEqual(f.found('src/new/ReturnsPage.tsx', `import { E } from '../c';\n${list('ReturnsPage', '<E />')}`), []);
   // A page without a table of its own, a feature that uses one of the older ones, or says so, and a shared one.
   assert.deepEqual(f.found('src/new/ReturnsPage.tsx', 'export const ReturnsPage = () => <ul />;'), []);
   assert.deepEqual(f.found('src/new/ReturnsPage.tsx', `import { E } from '../c/E';\n${list('ReturnsPage', '<E />')}`), []);
@@ -211,6 +213,21 @@ test('an older table counts only if it is one of the app that this file can use'
   const config = JSON.parse(f.read('docs/ux-superpowers/config.json'));
   f.write('docs/ux-superpowers/config.json', { ...config, ui: { ...config.ui, exclude: ['src/b/**'] } });
   assert.deepEqual(f.problems(), []);
+});
+
+test('a file that a tool made, or that is too large for a person, is no older table', (t) => {
+  const f = setup(t);
+  for (const file of ['src/ui/DataTable.tsx', 'src/orders/OrdersTable.tsx']) f.write(file, '');
+  f.write('src/a/CustomerList.tsx', ORDERS);
+  for (const text of [`/* @generated */\n${ORDERS}`, `${ORDERS}${'// x\n'.repeat(300_000)}`]) {
+    f.write('public/chart.js', text);
+    assert.deepEqual(f.found('src/new/ReturnsPage.tsx', ORDERS), [], text.slice(0, 20));
+  }
+  f.write('public/chart.js', ORDERS);
+  assert.equal(f.problems().length, 1);
+  // A shared one that a tool made is there to be used.
+  f.write('src/ui/DataTable.tsx', `/* @generated */\n${TABLE}`);
+  assert.match(f.problems()[0].message, /the project has src\/ui\/DataTable\.tsx/);
 });
 
 test('buttons and fields with a purpose, and a choice of several, are different jobs', (t) => {
