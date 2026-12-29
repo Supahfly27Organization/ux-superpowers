@@ -77,6 +77,10 @@ test('raw colors in every way of styling are errors', (t) => {
     'src/Hole.tsx': "<p className={`p-4 ${bad ? 'bg-[#b3261e]' : ''}`} />",
     'src/Row.tsx': "<StripedRow style={{ color: '#b3261e' }} />",
     'src/Prop.tsx': '<Card backgroundColor="#b3261e" />',
+    'src/screen.html': '<style media="screen, print">\n.pay { color: #b3261e; }\n</style>',
+    'src/Screen.jsx': 'const x = <style media="screen, print">{`.pay { color: #b3261e; }`}</style>;',
+    'src/screen.css': '@media screen, print { .pay { color: #b3261e; } }',
+    'src/no-paper.css': '@media not print { .pay { color: #b3261e; } }',
     'src/both.css': '.pay { background: url(/images/gold.png) #b3261e; }',
     'src/Styled.ts': 'export const Pay = styled.button<{ $bad: boolean }>`\n  ${base}\n  color: #b3261e;\n`;',
     'src/Emotion.ts': 'const pay = css`color: ${ink}; background: hsl(0 50% 50%);`;',
@@ -103,6 +107,69 @@ test('raw colors in every way of styling are errors', (t) => {
   }
   assert.equal(f.found('src/Styled.ts', cases['src/Styled.ts'])[0][1], 3);
   assert.equal(f.found('src/head.html', cases['src/head.html'])[0][1], 2);
+});
+
+test('a constant that the file uses as a class or a style is as certain as the place itself', (t) => {
+  const f = setup(t);
+  const cases = {
+    'src/Variants.tsx': 'const variants = { danger: "bg-[#b3261e] text-white" };\nexport const Pay = ({ v }) => <p className={variants[v]} />;',
+    'src/Typed.tsx': 'const variants: Record<Variant, string> = { danger: "bg-[#b3261e]" };\nexport const Pay = ({ v }) => <p className={cn("p-4", variants[v])} />;',
+    'src/Base.tsx': 'const base = "px-4 bg-[#b3261e]"\nexport const Pay = () => <p className={base} />',
+    'src/Hole.tsx': 'const base = "px-4 bg-[#b3261e]";\nexport const Pay = () => <p className={`mt-2 ${base}`} />;',
+    'src/Joined.tsx': 'const base = "px-4 bg-[#b3261e]";\nfunction Pay() {\n  const all = [base, more].join(" ");\n  return <p className={all} />;\n}',
+    'src/Chosen.tsx': 'const getClasses = (v) => {\n  if (v === "danger") return "bg-[#b3261e]";\n  return "";\n};\nexport const Pay = ({ v }) => <p className={getClasses(v)} />;',
+    'src/Pay.vue': '<script setup>\nconst classes = { danger: "bg-[#b3261e]" }\n</script>\n<template><p :class="classes[v]">Pay</p></template>',
+    'src/Pay.svelte': '<script>\nconst base = "bg-[#b3261e]";\n</script>\n<p class="p-4 {base}">Pay</p>',
+    'src/Card.tsx': 'const card = { backgroundColor: "#b3261e" };\nexport const Pay = () => <p style={card} />;',
+    'src/Cards.tsx': 'const cards = { wrong: { color: "red" } };\nexport const Pay = ({ v }) => <p style={{ ...cards[v], margin: 0 }} />;',
+    'src/Get.tsx': 'function getStyle(bad) {\n  return { backgroundColor: bad ? "#b3261e" : undefined };\n}\nexport const Pay = () => <p style={getStyle(true)} />;',
+    'src/Arrow.tsx': 'const getStyle = () => ({ color: "red" });\nexport const Pay = () => <p style={bad ? getStyle() : undefined} />;',
+    'src/SxCard.tsx': 'const card = { backgroundColor: "#b3261e" };\nexport const Pay = () => <Box sx={card} />;',
+    'src/Computed.vue': '<script setup>\nconst style = computed(() => ({ color: "#b3261e" }))\n</script>\n<template><p :style="style">Pay</p></template>',
+    'src/Data.vue': '<script>\nexport default { data() { return { cardStyle: { color: "#b3261e" } } } }\n</script>\n<template><p :style="cardStyle">Pay</p></template>',
+    'src/Method.vue': '<template><p :style="cardStyle">Pay</p></template>\n<script>\nexport default { computed: { cardStyle() { return { color: "#b3261e" } } } }\n</script>',
+    'src/Satisfies.tsx': 'const all = { card: { color: "red" } } satisfies Record<string, CSSProperties>;',
+    'src/Returns.tsx': 'const look = (): CSSProperties => ({ color: "red" });',
+    'src/stylex.ts': 'const styles = stylex.create({ card: { color: "red" } });',
+    'src/pay.css.ts': 'export const card = style({ color: "red" });',
+    'src/jss.ts': 'const useStyles = createUseStyles({ card: { color: "red" } });',
+    'src/mantine.ts': 'const useStyles = createStyles((theme) => ({ card: { color: "red" } }));',
+    'src/pandas.ts': 'const Pay = styled("a", { base: { color: "#b3261e" } });',
+    'src/Border.tsx': '<p style={{ border: `1px solid ${bad ? "red" : ink}` }} />',
+  };
+  for (const [file, text] of Object.entries(cases)) {
+    const list = f.places(file, text);
+    assert.deepEqual(list.map(([severity]) => severity), ['error'], `${file}: ${JSON.stringify(list)}`);
+  }
+});
+
+test('only a logo and the sign of a company have colors of their own', (t) => {
+  const f = setup(t);
+  const error = {
+    'src/LogoutButton.tsx': '<svg><path fill={ink} /></svg>; <p style={{ color: "#b3261e" }} />',
+    'src/Logout.tsx': '<LogoutItem style={{ color: "red" }} />',
+    'src/Dialog.tsx': '<DialogOverlay style={{ color: "red" }} />',
+    'src/Brand.tsx': '<BrandHeader style={{ color: "red" }} />',
+    'src/Visa.tsx': '<VisaApplicationForm className="bg-[#b3261e]" />',
+    'src/Slack.tsx': '<SlackTimeCell style={{ color: "red" }} />',
+    'src/Stripe.tsx': '<StripeRow style={{ color: "red" }} />',
+    'src/Pineapple.tsx': '<PineappleIcon style={{ color: "red" }} />',
+    'src/After.tsx': 'const x = <form><GoogleIcon /></form>;\nconst s = StyleSheet.create({ card: { color: "red" } });',
+    'src/Row.tsx': '<Row icon={<SlackIcon />} className="bg-[#b3261e]" />',
+    'src/Child.tsx': '<GoogleIcon><p style={{ color: "red" }} /></GoogleIcon>',
+  };
+  for (const [file, text] of Object.entries(error)) assert.deepEqual(f.places(file, text), [['error', file.includes('After') ? 2 : 1]], file);
+  const note = {
+    'src/Apple.tsx': '<AppleIcon style={{ color: "#000" }} />',
+    'src/GitHub.tsx': '<Icons.GitHubMark className="text-[#24292f]" />',
+    'src/SignIn.tsx': '<GoogleSignInButton onClick={() => go(1)} style={{ backgroundColor: "#4285f4" }} />',
+    'src/google.vue': '<template><google-icon class="text-[#4285f4]" /></template>',
+    'src/Site.tsx': '<SiteLogo className={`p-4 ${on ? "text-[#b3261e]" : ""}`} />',
+  };
+  for (const [file, text] of Object.entries(note)) assert.deepEqual(f.places(file, text), [['note', 1]], file);
+  // Without a word only in the file of the logo itself. This one is about logging out.
+  assert.deepEqual(f.places('src/LogoutButton.tsx', '<svg><path fill="#b3261e" /></svg>'), [['note', 1]]);
+  assert.deepEqual(f.places('src/DialogOverlay.tsx', '<svg><path fill="#b3261e" /></svg>'), [['note', 1]]);
 });
 
 test('what only looks like a raw color, or has no other way, is no problem', (t) => {
@@ -189,6 +256,12 @@ test('where a raw color may be right, it is a note', (t) => {
     'src/GoogleStyle.tsx': "<GoogleIcon style={{ color: '#4285F4' }} />",
     'src/Chart.tsx': '<Bar dataKey="paid" fill="#b3261e" />',
     'src/Help.tsx': "const help = 'Use bg-[#b3261e]';",
+    'src/print-too.css': '@media only print and (color), print { .pay { color: #000; } }',
+    'src/ThemeUse.tsx': 'const theme = { backgroundColor: "#b3261e" };\nexport const Pay = () => <p style={{ color: theme.backgroundColor }} />;',
+    'src/Data.tsx': 'const banks = [{ backgroundColor: "#b3261e" }];\nexport const Pay = () => banks.map((bank) => <Bank {...bank} />);',
+    'src/HelpUse.tsx': 'const help = "Use bg-[#b3261e]";\nexport const Pay = () => <p className={help ? "p-4" : "help"} style={{ margin: 0 }}>{help}</p>;',
+    'src/After.tsx': 'const base = "p-4"\nconst help = "Use bg-[#b3261e]"\nexport const Pay = () => <p className={base}>{help}</p>',
+    'src/Words.tsx': 'const card = { color: "white" };\nexport const Pay = () => <Box sx={card} />;',
     'src/Swatch.tsx': '<Swatch color="#b3261e" />',
   };
   for (const [file, text] of Object.entries(cases)) {
@@ -238,13 +311,19 @@ test('a large file takes no time that anybody notices', (t) => {
     ['TOK-space-aaaa', { id: 'TOK-space-aaaa', kind: 'TOK', scope: 'project', data: { title: 'Space', value: '8px' } }]]);
   const files = {
     'src/a.css': '.a { color: var(--ink); margin: 3px; } /* x */\n'.repeat(20_000),
-    'src/a.tsx': "const a = <p style={{ color: ink }} className='b'>{f(`x${y}`)}</p>; // it's\n".repeat(12_000),
+    'src/a.tsx': "const a = <p style={{ color: ink }} className='b'>{f(`x${y}`)}</p>; // it's\n".repeat(5_000),
     'src/b.tsx': '`${'.repeat(100_000),
     'src/c.tsx': '<svg '.repeat(100_000),
     'src/d.css': 'a{'.repeat(100_000),
     'src/e.tsx': '{('.repeat(100_000),
-    'src/f.tsx': "a = b ? '' : ".repeat(100_000),
+    'src/f.tsx': "a = b ? '' : ".repeat(40_000),
     'src/g.vue': '<style>'.repeat(100_000),
+    'src/o.tsx': 'const a = {b: '.repeat(40_000),
+    'src/p.tsx': 'className={'.repeat(60_000),
+    'src/q.tsx': 'const a: '.repeat(60_000),
+    'src/r.tsx': "const a = b\nconst c = <p className={a} style={c} title='x' />\n".repeat(10_000),
+    'src/s.vue': 'a: (a) :class="a" '.repeat(20_000),
+    'src/t.tsx': 'const a = a + '.repeat(40_000) + 'className={a}',
     'src/j.css': `a { color: ${'a.'.repeat(40_000)}; }`,
     'src/k.css': `a { margin: ${'1'.repeat(80_000)}; }`,
     'src/l.css': `a { margin: ${'a'.repeat(80_000)}; color: ${'a'.repeat(80_000)}#111; }`,

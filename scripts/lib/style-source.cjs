@@ -2,6 +2,7 @@
 
 const path = require('node:path');
 const { colorsIn } = require('./raw-colors.cjs');
+const { findUses } = require('./style-uses.cjs');
 
 // Finds the places in a file that set how something looks. It knows no language completely: what it does not understand, it
 // leaves out. So a color can be missed, but a word in a text or an address never counts as one.
@@ -21,13 +22,17 @@ const COLOR_PROPERTY = new RegExp(`^(?:-webkit-|-moz-)?(?:${[
   'outline(?:-color)?', 'fill', 'stroke', '(?:box-|text-)?shadow', 'filter', 'backdrop-filter', 'column-rule(?:-color)?',
   'text-decoration(?:-color)?', '(?:caret|accent|flood|stop|lighting|scrollbar|shadow|tap-highlight|text-fill|text-stroke|text-emphasis)-color',
 ].join('|')})$`);
+const SPACE_PROPERTY = /^(?:margin|padding|(?:row-|column-)?gap)\b/;
 /** The color of a mask only says how much shows through. */
 const IS_MASK = /^(?:-webkit-)?mask\b/;
 /** Attributes and fields that hold an address, a name or something that a person chose. */
 const NO_STYLE = /^(?:href|xlink:href|to|id|for|html-for|hash|url|path|key|target|selector|content|value|default-value|placeholder|aria-[\w-]+)$/;
-const LOGO = /logo|wordmark/i;
-/** Elements that show another company, whose colors are its own. */
-const BRAND = /logo|wordmark|brand|google|facebook|instagram|whatsapp|github|gitlab|twitter|linkedin|youtube|microsoft|paypal|stripe(?!d|s)|klarna|visa|mastercard|slack|discord|spotify/i;
+/** The CSS name of a field such as `backgroundColor`, `style.color` or `style:color`. */
+const cssName = (key) => key.split(/[.:]/).at(-1).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+/** "SiteLogo" and "logo.tsx", not "Logout" or "DialogOverlay". */
+const LOGO = /(?:(?<![A-Za-z])logo|Logo)(?:s|type|mark)?(?![a-z])|LOGO|[Ww]ordmark/;
+/** Elements that show the sign of another company, whose colors are its own. */
+const BRAND = /(?:^|-)(?:apple|google|facebook|instagram|whats-?app|git-?hub|git-?lab|twitter|linked-?in|you-?tube|microsoft|pay-?pal|stripe|klarna|visa|master-?card|slack|discord|spotify)-(?:[\w-]*-)?(?:icon|logo|mark|sign-in-button)$/;
 /** Attributes for a part of a drawing. A part can stand in a component of its own, without its `<svg>`. */
 const DRAWING_NAME = /^(?:fill|stroke|(?:stop|flood|lighting)-color)$/;
 
@@ -35,8 +40,6 @@ const TAILWIND_COLOR = /^(?:bg|text|border(?:-[xytrblse])?|fill|stroke|ring(?:-o
 const TAILWIND_SPACE = /^(?:[mp][xytrblse]?|gap(?:-[xy])?|space-[xy])$/;
 
 const blank = (text) => text.replace(/[^\n]/g, ' ');
-/** The CSS name of a field such as `backgroundColor`, `style.color` or `style:color`. */
-const cssName = (key) => key.split(/[.:]/).at(-1).replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 // ---- CSS
 
@@ -48,6 +51,9 @@ const maskCss = (css) => css.replace(CSS_SKIPPED, (text) => (/^[#@]\{/.test(text
 const ROOT_PART = /^(?:&|:root|html|body|:host(?:\([^()]*\))?|\.(?:dark|light)|\.theme[\w-]*|\[[\w-]*(?:theme|mode|scheme)[^\]]*\]|:(?:where|is|not)\([^()]*\)|\s)+$/;
 const isRoot = (selector) => selector.split(',').every((part) => ROOT_PART.test(part.trim()));
 
+/** True for "print" and "print and (color)", not for "screen, print". */
+const isPrintOnly = (media) => media.split(',').every((part) => /^\s*(?:only\s+)?print\b/i.test(part));
+
 /** The block that a line such as "@media print" or ".button" opens inside another block. */
 function openBlock(prelude, above) {
   const text = prelude.trim();
@@ -56,7 +62,7 @@ function openBlock(prelude, above) {
     ...above,
     isTop: false,
     isRoot: above.isRoot || /^@(?:theme|property)\b/.test(text),
-    isPrint: above.isPrint || /^@media\b.*\bprint\b/s.test(text),
+    isPrint: above.isPrint || (/^@media\b/.test(text) && isPrintOnly(text.slice('@media'.length))),
   };
 }
 
@@ -192,14 +198,16 @@ function findDrawings(code, masked) {
 }
 
 /** The end of the code before a bracket in which every field is a style, exactly as in CSS. */
-const PLAIN_STYLE = /(?:(?:^|[\s:])style\s*=|\bCSSProperties\b[^=;{}]*=|\b(?:globalStyle|StyleSheet\.create|makeStyles)\s*\(|\bObject\.assign\(\s*[\w.$]+\.style\s*,)\s*$/;
+const PLAIN_STYLE = /(?:(?:^|[\s:])style\s*=|\bCSSProperties\b[^=;{}]*=(?:>\s*\(?)?|(?<![\w$.])(?:globalStyle|style|styleVariants|makeStyles|createStyles|createUseStyles)\s*\(|\b(?:StyleSheet|stylex)\.create\s*\(|\bObject\.assign\(\s*[\w.$]+\.style\s*,)\s*$/;
 /** The same, where a library may look a word up in a theme first: "white" can be the name of a token. */
-const THEMED_STYLE = /(?:(?:^|[\s:])(?:styles|sx|css|[a-z]+Styles?)\s*=|\b(?:css|keyframes)\s*\(|\bstyled(?:\.\w+|\([^()]*\))\s*\()\s*$/;
+const THEMED_STYLE = /(?:(?:^|[\s:])(?:styles|sx|css|[a-z]+Styles?)\s*=|\b(?:css|keyframes)\s*\(|\bstyled(?:\.\w+|\([^()]*\))\s*\(|\bstyled\([^(){}]*,)\s*$/;
 /** The end of the code before a bracket or a template in which every text is a list of classes. */
 const CLASS_OPENER = /(?:\bclass(?:Names?|:list)?\s*=|[a-z]ClassNames?\s*=|\b(?:cn|cx|clsx|classNames|classnames|cva|tv|twMerge|twJoin)\s*\(|\bclassList\.\w+\s*\(|\btw(?:\.\w+|\([^()]*\))?)\s*$/;
 const CLASS_NAME = /(?:^|-|:)class(?:-names?|:list)?$/;
+/** What the last `<style>` in the code says about its media. */
+const STYLE_MEDIA = /<style\b[^<>]*\bmedia\s*=[\s{"'`]*([^"'`<>{}]*)[^<>]*>?\s*\{?\s*$/i;
+const isPrintTag = (code) => isPrintOnly(STYLE_MEDIA.exec(code)?.[1] ?? '');
 /** The end of the code before a template that holds CSS. */
-const PRINT_TAG = /<style\b[^<>]*\bmedia\s*=[^<>]*\bprint\b[^<>]*>?\s*\{?\s*$/i;
 const CSS_TAG = /(?:\b(?:css|keyframes|createGlobalStyle|injectGlobal)|\bstyled(?:\.\w+|\([^()]*\))(?:\.\w+\([^()]*\))*(?:<[^`]*>)?|<style[^<>]*>\s*\{)\s*$/;
 
 /** The name that a text belongs to: an attribute, a field or what it is assigned to. `before` is the code up to the text. */
@@ -213,10 +221,22 @@ function findKey(before, masked, opener) {
   return { key: opener ?? '', isAttribute: Boolean(opener) };
 }
 
-/** The name of the element whose attribute is at the end of this code. */
+/** The name of the element whose attribute is at the end of this code. Empty after its `>`. */
 function tagBefore(masked) {
-  const [, tag] = /<([A-Za-z][\w.-]*)(?![^]*<[A-Za-z])/.exec(masked) ?? [];
-  return tag ?? '';
+  const open = [];
+  for (const { 0: sign, 1: tag } of masked.matchAll(/<([A-Za-z][\w.-]*)|=>|[{}()[\]>]/g)) {
+    if (tag || '{(['.includes(sign)) open.push(tag ?? sign);
+    else if (sign === '>' && !'{(['.includes(open.at(-1))) open.pop();
+    else if (sign !== '>' && sign !== '=>') while (open.length && !'{(['.includes(open.pop()));
+  }
+  return open.findLast((one) => !'{(['.includes(one)) ?? '';
+}
+
+/** True in an attribute of a logo or of the sign of a company. */
+function hasOwnColors(masked) {
+  if (!/<[^]*(?:logo|wordmark|icon|mark|button)/i.test(masked)) return false;
+  const tag = tagBefore(masked);
+  return LOGO.test(tag) || BRAND.test(cssName(tag));
 }
 
 /** The whole text as one color, where the name does not say that it is a style. A number or an address can look the same. */
@@ -229,18 +249,20 @@ function isLikelyColor(text, name) {
 }
 
 /** Adds what a text in the code sets. */
-function addText(add, content, { at, key, isAttribute, style, isClass, drawing, tag, depth }) {
+function addText(add, content, { at, key, isAttribute, style, isUsed, isClass, isOwn, drawing, depth }) {
   if (drawing?.isLogo) return;
   const name = cssName(key);
   const isCanvas = /^(?:fill|stroke)-style$/.test(name);
-  const place = drawing || BRAND.test(tag) ? 'unsure' : 'style';
+  const place = drawing || isOwn ? 'unsure' : 'style';
+  // A constant can hold other things too, such as a label.
+  const isStyleField = style && (!isUsed || COLOR_PROPERTY.test(name) || SPACE_PROPERTY.test(name));
   const addHere = (one) => add(one.place === 'style' ? { ...one, place } : one);
   // Elsewhere it can be a text about classes.
   addClasses(isClass || CLASS_NAME.test(cssName(key.replace(/:list$/, ''))) ? addHere : (one) => add({ ...one, place: 'unsure' }), content, at);
   if (name === 'style' || name === 'css-text') {
     if (/^\s*[{[]/.test(content)) readCode(addHere, content, { at, style: 'plain', depth: depth + 1 });
     else readCss(addHere, content, at);
-  } else if (style || /(?:^|[.:])style[.:][\w-]+$/.test(key) || isCanvas) {
+  } else if (isStyleField || /(?:^|[.:])style[.:][\w-]+$/.test(key) || isCanvas) {
     // A custom property can be a value that the style sheet of the component uses, as in CSS.
     const isProperty = name && !name.startsWith('--');
     const names = (isCanvas || COLOR_PROPERTY.test(name)) && (style === 'themed' ? 'unsure' : true);
@@ -262,10 +284,13 @@ function addTemplate(add, code, { start, end, holes }, { before, at, depth, ...c
     content = content.slice(0, from - start - 1) + '$'.repeat(to - from) + content.slice(to - start - 1);
   }
   const place = at + start + 1;
-  if (CSS_TAG.test(before)) readCss(add, content, place, PRINT_TAG.test(code.slice(Math.max(0, start - LOOK_BACK), start)));
+  if (CSS_TAG.test(before)) readCss(add, content, place, isPrintTag(code.slice(Math.max(0, start - LOOK_BACK), start)));
   else if (/<[a-z][\w-]*[\s>]/i.test(content)) readCode(add, content, { at: place, isMarkup: true, depth: depth + 1 });
   else addText(add, content, { ...context, at: place, depth });
-  for (const [from, to] of holes) readCode(add, code.slice(from + 2, to - 1), { at: at + from + 2, isClass: context.isClass, depth: depth + 1 });
+  // A text in a hole belongs to the same property.
+  const { key: opener, style, isUsed, isClass, isOwn } = context;
+  const inherited = { isClass, isOwn, ...(style && { style, isUsed, opener }) };
+  for (const [from, to] of holes) readCode(add, code.slice(from + 2, to - 1), { ...inherited, at: at + from + 2, depth: depth + 1 });
 }
 
 /** Reads the `<style>` blocks of markup and gives the rest, with these blocks blank. */
@@ -279,7 +304,7 @@ function takeStyleBlocks(add, code, at) {
     if (open < 0 || end < 0) break;
     // Sass without braces and Stylus have another grammar.
     const tag = lower.slice(start, open);
-    if (!/\blang=["']?(?:sass|styl)/.test(tag)) readCss(add, code.slice(open + 1, end), at + open + 1, PRINT_TAG.test(tag));
+    if (!/\blang=["']?(?:sass|styl)/.test(tag)) readCss(add, code.slice(open + 1, end), at + open + 1, isPrintTag(tag));
     parts.push(code.slice(done, start), blank(code.slice(start, end)));
     done = end;
   }
@@ -292,17 +317,29 @@ function styleOf(code) {
   return THEMED_STYLE.test(code) ? 'themed' : null;
 }
 
+/** A function that says whether a place is in one of these parts. It has to be asked in the order of the places. */
+function partFinder(parts) {
+  let next = 0;
+  return (at) => {
+    while (parts[next]?.[1] < at) next += 1;
+    return parts[next]?.[0] <= at;
+  };
+}
+
 /**
- * Adds every style that code or markup sets, with the texts in it. `at` is where the text starts. `style` and `isClass` say what
- * the code around it is.
+ * Adds every style that code or markup sets, with the texts in it. `at` is where the text starts. The other fields say what the
+ * code around it is: a `style`, a constant that `isUsed` as one, a list of classes, the sign of a company, the property `opener`.
  */
-function readCode(add, source, { at = 0, isMarkup = false, style = null, isClass = false, depth = 0 } = {}) {
+function readCode(add, source, context = {}) {
+  const { at = 0, isMarkup = false, style = null, isUsed = false, isClass = false, isOwn = false, opener = null, depth = 0 } = context;
   if (depth > MAX_DEPTH) return;
   const text = isMarkup ? takeStyleBlocks(add, source, at) : source;
   const { masked, literals } = readLiterals(text);
   const drawings = findDrawings(text, masked);
   const before = (index, from = 0) => Math.max(from, index - LOOK_BACK);
-  const open = [{ start: 0, style, isClass, opener: null }];
+  const open = [{ start: 0, style, isClass, opener }];
+  const uses = depth ? {} : findUses(text, masked, isMarkup);
+  const [inClass, inPlain, inThemed] = [uses.class, uses.plain, uses.themed].map((parts) => partFinder(parts ?? []));
   const signs = masked.matchAll(/[{}()[\],;]/g);
   let sign = signs.next();
   let nextDrawing = 0;
@@ -332,12 +369,18 @@ function readCode(add, source, { at = 0, isMarkup = false, style = null, isClass
     // A color that something is compared with is not shown.
     if (/[=!]=\s*$/.test(segment) || /^\s*[=!]==?/.test(masked.slice(end, end + 10))) continue;
     const isStart = from === top.start;
-    const context = {
-      ...findKey(isStart ? text.slice(from, start) : '', segment, top.opener), style: top.style, isClass: top.isClass, drawing,
-      tag: tagBefore(masked.slice(before(start), start)), depth,
+    const isPlain = top.style !== 'plain' && inPlain(start);
+    const isThemed = !top.style && inThemed(start);
+    const around = {
+      ...findKey(isStart ? text.slice(from, start) : '', segment, top.opener),
+      style: isPlain ? 'plain' : top.style ?? (isThemed ? 'themed' : null),
+      isUsed: isUsed || isPlain || isThemed,
+      isClass: top.isClass || inClass(start),
+      isOwn: isOwn || hasOwnColors(masked.slice(before(start), start)),
+      drawing, depth,
     };
-    if (literal.isTemplate) addTemplate(add, text, literal, { ...context, before: masked.slice(before(start), start), at });
-    else addText(add, text.slice(start + 1, end - 1), { ...context, at: at + start + 1 });
+    if (literal.isTemplate) addTemplate(add, text, literal, { ...around, before: masked.slice(before(start), start), at });
+    else addText(add, text.slice(start + 1, end - 1), { ...around, at: at + start + 1 });
   }
 }
 
