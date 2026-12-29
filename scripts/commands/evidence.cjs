@@ -50,12 +50,20 @@ function collectSources(root, check, nodes, globs) {
   }));
 }
 
+function readAuthors(root, covers, files) {
+  try {
+    return authorship(root, covers, files);
+  } catch (error) {
+    throw error.isLogProblem ? misuse(`No evidence was recorded. ${error.message}`) : error;
+  }
+}
+
 /**
  * Whether the reviewer is someone other than the authors. Throws when the reviewer is one of them.
  * An ID that the log does not know may be a mistyped or invented one, so it proves nothing.
  */
 function checkIndependence(root, id, covers, sources) {
-  const { authors, unknown, agents } = authorship(root, covers, Object.keys(sources));
+  const { authors, unknown, agents } = readAuthors(root, covers, Object.keys(sources));
   const key = agentKey(id);
   if (key && authors.some((author) => agentKey(author) === key)) {
     throw refusal(`No evidence was recorded: ${id} wrote part of what this review covers. Let another agent review it, `

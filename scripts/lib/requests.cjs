@@ -10,7 +10,7 @@ const { appendEvent, ensureLocal } = require('./events.cjs');
 const { CHECKPOINTS, isOpenCritical, neverWaivedBy, openCriticalFindings } = require('./gates.cjs');
 const { canonicalJson } = require('./hash.cjs');
 const nodeStatus = require('./node-status.cjs');
-const { layout, toRel, uxCommand } = require('./paths.cjs');
+const { cannotRead, isMissing, layout, toRel, uxCommand } = require('./paths.cjs');
 const { pause } = require('./records.cjs');
 const { validate } = require('./schema.cjs');
 const {
@@ -22,8 +22,7 @@ const decisionSchema = require('../../schemas/decision.schema.json');
 const CODE = /^[a-z2-7]{6}$/;
 const LIFETIME_MS = 72 * 3_600_000;
 // How long to wait for the record of a session that is using the same code.
-const RECORD_WAIT_ATTEMPTS = 50;
-const RECORD_WAIT_MS = 20;
+const RECORD_WAIT = { all: 5000, step: 50 };
 const KINDS = ['approve', 'waive', 'exception'];
 /** How each kind of request is called in messages. */
 const NAMES = { approve: 'approval', waive: 'waiver', exception: 'exception' };
@@ -210,7 +209,7 @@ function readRequest(root, code) {
     text = fs.readFileSync(requestFile(root, code), 'utf8');
   } catch (error) {
     // Windows answers with a permission error while another session deletes the request that it used.
-    if (error.code === 'ENOENT' || isUsed(root, code)) return null;
+    if (isMissing(error) || isUsed(root, code)) return null;
     throw error;
   }
   let request;
@@ -320,14 +319,14 @@ const unknownCode = (code) =>
  */
 function explainUsed(root, code) {
   let request;
-  for (let attempt = 0; attempt < RECORD_WAIT_ATTEMPTS; attempt += 1) {
+  for (const end = Date.now() + RECORD_WAIT.all; Date.now() < end;) {
     request = readRequest(root, code);
     if (!request || !isUsed(root, code)) return unknownCode(code);
     if (readFolder(root, request.feature, 'decisions').some(({ data }) => data.request === code)) return unknownCode(code);
-    pause(RECORD_WAIT_MS); // Another session may be writing it right now.
+    pause(RECORD_WAIT.step); // Another session may be writing it right now.
   }
-  return refusal(`The session that used the code ${code} stopped before it wrote the decision, so there is none. `
-    + `Ask for a new code: ${requestAgain(request)}`);
+  return refusal(`Another session used the code ${code}, and no decision of it has been found. It may have stopped before it wrote `
+    + `one, or still be writing. Look at ${uxCommand(`status ${request.feature}`)} before you ask again: ${requestAgain(request)}`);
 }
 
 /**
@@ -361,7 +360,7 @@ function pendingRequests(root, { now = new Date() } = {}) {
   try {
     names = fs.readdirSync(layout(root).requests);
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    if (!isMissing(error)) throw error;
   }
   const codes = names.filter((name) => name.endsWith('.json')).map((name) => name.slice(0, -5));
   return codes.filter((code) => CODE.test(code) && !isUsed(root, code)).flatMap((code) => {
@@ -372,6 +371,15 @@ function pendingRequests(root, { now = new Date() } = {}) {
       return []; // Used in the meantime, expired, damaged or out of date.
     }
   });
+}
+
+/** The pending requests, and as `problem` what is wrong with their folder, for those who can go on without them. */
+function readPending(root, options) {
+  try {
+    return { pending: pendingRequests(root, options), problem: null };
+  } catch (error) {
+    return { pending: [], problem: { file: toRel(root, layout(root).requests), message: cannotRead(error) } };
+  }
 }
 
 // ---- Decisions
@@ -498,5 +506,5 @@ function decideByHuman(root, options) {
 
 module.exports = {
   NAMES, assertRequestable, assertWaivable, createRequest, decideByHuman, misuse, openRejections, openRequest,
-  pendingRequests, refusal,
+  pendingRequests, readPending, refusal,
 };

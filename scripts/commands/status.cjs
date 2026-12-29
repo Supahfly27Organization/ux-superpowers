@@ -3,11 +3,11 @@
 const { PROJECT, hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
 const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
-const { featureNames } = require('../lib/events.cjs');
+const { featureNames, findLogProblem } = require('../lib/events.cjs');
 const { REPAIRS, isSettled, leftFindings, openCriticalFindings, openOtherFindings, shownCheckpoints } = require('../lib/gates.cjs');
 const { availableSkillFor } = require('../lib/next-skill.cjs');
 const { CI_GUIDE, describeUnmatched, findFiles, toRel, unmatchedEntries, uxCommand } = require('../lib/paths.cjs');
-const { NAMES, pendingRequests } = require('../lib/requests.cjs');
+const { NAMES, readPending } = require('../lib/requests.cjs');
 const {
   LEFT_FINDINGS, bullets, describeFinding, describeLeftFinding, describeNeeds, isOpenToAgents, isSettledByApproval, isWaiverNote,
   misuse, readFolder,
@@ -168,7 +168,11 @@ function describeDamage(root, { config, errors }, statuses) {
     const unmatched = config.ui.include.flatMap((entry) => describeEntry(root, entry));
     if (unmatched.length) lines.push(...cleanSentences(unmatched), '');
   }
+  const { problem } = readPending(root);
+  if (problem) files.add(`${problem.file}: ${problem.message}`);
   if (files.size) lines.push('Files to repair:', ...bullets(cleanSentences([...files])), '');
+  const logProblem = findLogProblem(root);
+  if (logProblem) lines.push(...cleanSentences([logProblem.message]), '');
   return lines;
 }
 
@@ -180,7 +184,7 @@ function showStatus({ root, args: [owner], options: { json } }) {
   const project = deriveProject(root);
   const settings = loadConfig(root);
   const viewOf = (isOverview) =>
-    ({ root, project, pending: pendingRequests(root), config: settings.config, configErrors: settings.errors, isOverview });
+    ({ root, project, pending: readPending(root).pending, config: settings.config, configErrors: settings.errors, isOverview });
   const toData = (status, view) => ({ ...status, findings: findingsOf(root, status), skill: findNext(status, view).skill });
   if (owner !== undefined) {
     const status = owner === PROJECT ? project : deriveFeature(root, owner);
