@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { loadFeature } = require('../scripts/lib/artifacts.cjs');
 const { loadConfig } = require('../scripts/lib/config.cjs');
 const { readEvents } = require('../scripts/lib/events.cjs');
 const { createRequest, pendingRequests } = require('../scripts/lib/requests.cjs');
@@ -14,6 +15,7 @@ const preToolUse = require('../scripts/hooks/pre-tool-use.cjs');
 const {
   UX, at, beforeEdit, beforeShell, contextOf, denialOf, edit, eventsOf, hook, review, setup, setupEdited, start, type,
 } = require('./hooks-helpers.cjs');
+const { authorsOf } = require('./helpers.cjs');
 
 const BLOCK = { config: { enforcement: 'block' } };
 const FORM = 'src/PayForm.tsx';
@@ -109,11 +111,12 @@ const NEEDS_MODES = { skip: (process.platform === 'win32' || process.getuid() ==
 async function withLocked(make, relOf, check) {
   const cleanups = [];
   const project = await make({ after: (fn) => cleanups.push(fn) });
-  const absPath = at(project, relOf(project));
+  const rel = relOf(project);
+  const absPath = at(project, rel);
   const { mode } = fs.statSync(absPath);
   fs.chmodSync(absPath, 0o000);
   try {
-    await check(project);
+    await check(project, rel);
   } finally {
     fs.chmodSync(absPath, mode);
     for (const cleanup of cleanups) cleanup();
@@ -222,8 +225,11 @@ for (const [rel, named] of [
   test(`without permission for ${rel}, nothing passes in silence`, NEEDS_MODES, async () => {
     for (const [enforcement, read] of [['block', denialOf], ['warn', contextOf]]) {
       await withLocked((t) => setup(t, { config: { enforcement } }), () => rel, async (project) => {
-        assert.match(read(await beforeEdit(project, FORM)) ?? '', named);
-        assert.match(read(await release(project)) ?? '', /^gh pr create: .*docs\/ux-superpowers\/features/);
+        const [edited, released] = [read(await beforeEdit(project, FORM)) ?? '', read(await release(project)) ?? ''];
+        assert.match(edited, named);
+        assert.match(released, /^gh pr create: .*docs\/ux-superpowers\/features/);
+        // Nobody can repair a file in a locked folder.
+        if (!rel.endsWith('.json')) assert.doesNotMatch(edited + released, /feature\.json/);
         const { stdout, stderr } = await start([UX, 'status'], project.root, '');
         assert.match(stdout + stderr, /cannot be read \(EACCES\)/);
         assert.doesNotMatch(stdout + stderr, /\n\s+at /);
@@ -232,11 +238,52 @@ for (const [rel, named] of [
   });
 }
 
+test('a release names a damaged file that can claim the edited code', async (t) => {
+  const project = setup(t, BLOCK);
+  project.edit('feature.json', (data) => { data.sources = []; });
+  project.passUpTo('handoff');
+  await edit(project, FORM, 'export const PayForm = () => 1;\n');
+  assert.match(denialOf(await release(project)), /checkout has not passed/);
+  project.write(`${project.dir}/handoff.json`, '{');
+  assert.match(denialOf(await release(project)) ?? '', /Nobody knows whether some features.*features\/checkout\/handoff\.json/);
+});
+
+for (const rel of [FEATURES, `${FEATURES}/checkout`]) {
+  test(`the author of an edit is kept when ${rel} can be entered but not listed`, NEEDS_MODES, async () => {
+    const [screens, id] = [`${FEATURES}/checkout/screens.json`, 'SCR-pay-aaaa'];
+    const save = async (project, agent, title) => {
+      const originalFile = project.read(screens);
+      project.editNode('screens.json', id, { title });
+      await edit(project, screens, undefined, { agent_id: agent, tool_response: { originalFile } });
+    };
+    const cleanups = [];
+    const project = setup({ after: (fn) => cleanups.push(fn) });
+    try {
+      await save(project, 'first', 'One');
+      fs.chmodSync(at(project, rel), 0o311);
+      await save(project, 'hidden', 'Two');
+      fs.chmodSync(at(project, rel), 0o755);
+      await save(project, 'last', 'Three');
+      const { own } = loadFeature(project.root, 'checkout').nodes.get(id);
+      assert.deepEqual(authorsOf(project.root, { [id]: own }), ['first', 'hidden', 'last']);
+    } finally {
+      fs.chmodSync(at(project, rel), 0o755);
+      for (const cleanup of cleanups) cleanup();
+    }
+  });
+}
+
 test('without permission for the log, a release is refused and the way out is named', NEEDS_MODES, async () => {
   for (const relOf of [() => '.ux-superpowers', () => EVENTS, () => `${EVENTS}/files`, logOf]) {
-    await withLocked((t) => setupEdited(t, BLOCK), relOf, async (project) => {
-      assert.match(denialOf(await release(project)) ?? '',
-        /\.ux-superpowers\/events .*cannot be read \(EACCES\).*permissions, or move it away/);
+    await withLocked((t) => setupEdited(t, BLOCK), relOf, async (project, rel) => {
+      // Any other place leads to a repair that fails with "Permission denied".
+      const sentence = `The event log in .ux-superpowers/events cannot be used: ${rel} cannot be read (EACCES). `
+        + `A person can repair ${rel} and its permissions, or move it away`;
+      const status = await start([UX, 'status'], project.root, '');
+      const evidence = await review(project, 'r', 'frontend-review');
+      for (const text of [denialOf(await release(project)), status.stdout, evidence.stderr]) {
+        assert.ok(text?.includes(sentence), `${rel}: ${text}`);
+      }
     });
   }
 });

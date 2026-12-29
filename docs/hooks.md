@@ -102,8 +102,9 @@ For shell commands, in `Bash`, `PowerShell` and `Monitor`:
 
 - `gh pr create`, `gh pr merge`, `gh release create` and `npm publish`, while a feature whose UI files Claude edited here is
   not verified: a note in `warn`, refused in `block`. When a part of the log of edits cannot be read, or one
-  of its files has no readable line, this goes for every feature that is not verified. It also goes for a feature whose
-  folder or `feature.json` cannot be read. A log that does not exist counts as "no edits".
+  of its files has no readable line, this goes for every feature that is not verified. It also goes for a feature
+  with a file that cannot be read or is damaged, because nobody knows which UI files it claims. A log that does not exist
+  counts as "no edits".
 - A command that starts `claude` with a typed approval or rejection: refused in every mode.
 - A command that runs `hook.cjs` with `user-prompt-expansion`, the hook that records a typed approval: refused in every mode.
   To test that hook, run it in a terminal of your own.

@@ -110,15 +110,17 @@ function describeReopening(root, owner, file, rel) {
     + `which reopens ${listOf(checkpoints)} and what comes after it.${direct}`;
 }
 
-/** The artifact files and folders that cannot be used, so that nobody knows which UI files they claim, as entries of `invalid`. */
-function unreadableArtifacts(root) {
-  const loaded = [loadProject(root), ...featureSlugs(root).map((name) => loadFeature(root, name, { withProject: false }))];
-  return loaded.flatMap(({ feature, nodes, invalid }) => {
-    const read = new Set([...nodes.values()].map((node) => node.file));
-    const isUnused = ({ file }) => file.endsWith('.json') && !read.has(file) && !(feature && file.endsWith('/feature.json'));
-    return invalid.filter((problem) => isLocked(problem) || isUnused(problem));
-  });
+/** The entries of `invalid` about files and folders that cannot be used, so that nobody knows which UI files they claim. */
+function findUnusable({ feature, nodes, invalid }) {
+  const read = new Set([...nodes.values()].map((node) => node.file));
+  const isUnused = ({ file }) => file.endsWith('.json') && !read.has(file) && !(feature && file.endsWith('/feature.json'));
+  const unusable = invalid.filter((problem) => isLocked(problem) || isUnused(problem));
+  // Nobody can repair a file in a folder that keeps everybody out, so then only the folder is named.
+  return unusable.filter(({ file }) => !unusable.some((other) => isLocked(other) && file.startsWith(`${other.file}/`)));
 }
+
+const unreadableArtifacts = (root) =>
+  [loadProject(root), ...featureSlugs(root).map((name) => loadFeature(root, name, { withProject: false }))].flatMap(findUnusable);
 
 function describeUnknown(root, config, rel) {
   const damaged = unreadableArtifacts(root);
@@ -257,13 +259,11 @@ function findBuilt(root, names, end) {
   return { built, gap };
 }
 
-/** The files of a feature that keep us from knowing which UI files it claims. */
-function damageOf(root, name) {
-  const { feature, invalid } = loadFeature(root, name, { withProject: false });
+/** The files of a feature that keep us from knowing which UI files it claims. Code of shared components is not its own. */
+const damageOf = (root, name) => findUnusable(loadFeature(root, name, { withProject: false }))
   // A folder without a feature.json is what a removed feature leaves behind.
-  const isUnusable = ({ file, message }) => !feature && file.endsWith('/feature.json') && message !== 'does not exist';
-  return invalid.filter((problem) => isLocked(problem) || isUnusable(problem)).map(({ file }) => file);
-}
+  .filter(({ file, message }) => !(file.endsWith('/feature.json') && message === 'does not exist'))
+  .map(({ file }) => file);
 
 /** The features with code that lack verified, as `held`, and as `gaps` a sentence about each reason why others could not be checked. */
 function findUnreleasable(root, limits) {

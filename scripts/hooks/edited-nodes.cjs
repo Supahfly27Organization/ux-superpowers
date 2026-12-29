@@ -117,6 +117,7 @@ function readEdit(root, file, { response, isArtifact }) {
   const unseen = before && isText ? findUnseen(root, file, before, old, isArtifact) : null;
   if (before && normalizeText(before.text) === normalizeText(content)) return { edit: null, unseen };
 
+  const parsed = isArtifact ? parseNodes(content) : [];
   const held = nodesOfFile(root, knownNodes(root), file);
   const isChanged = ({ id, data }) => {
     const item = old?.find((other) => other.id === id);
@@ -127,7 +128,8 @@ function readEdit(root, file, { response, isArtifact }) {
     loose: hashLoosely(bytes) ?? undefined,
     nodes: Object.fromEntries(held.filter(isChanged).map(({ id, own }) => [id, own])),
     definitions: Object.fromEntries(held.filter(({ kind }) => kind !== 'DOC').map(({ id, data }) => [id, hashDefinition(data)])),
-    isUnreadable: isArtifact && !parseNodes(content),
+    // Also when its nodes are not known, because the folder around it cannot be listed.
+    isUnreadable: !parsed || parsed.some(({ id }) => !held.some((node) => node.id === id)),
   });
   return { edit, unseen };
 }

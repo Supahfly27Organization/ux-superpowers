@@ -201,12 +201,15 @@ function logError(root, problem) {
   { exitCode: 2, isLogProblem: true });
 }
 
-/** What the function returns. When the file system refuses, throws a logError about this place in the log. */
+/**
+ * What the function returns. When the file system refuses, throws a logError about this place in the log, or
+ * about the folder around it that keeps everybody out.
+ */
 function withPlace(root, absPath, read) {
   try {
     return read();
   } catch (error) {
-    throw error.isLogProblem ? error : logError(root, { place: toRel(root, absPath), why: cannotRead(error) });
+    throw error.isLogProblem ? error : findLogObstacle(root) ?? logError(root, { place: toRel(root, absPath), why: cannotRead(error) });
   }
 }
 

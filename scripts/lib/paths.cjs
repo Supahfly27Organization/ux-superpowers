@@ -54,14 +54,15 @@ function isThere(absPath) {
 }
 
 /**
- * What stands in the way at the first of these folders that is not one, as {path, why}. Null when all of them
- * are folders, and when one does not exist: then nothing is at the ones below it either. `folders` go from the
+ * What stands in the way at the first of these folders that is not one or cannot be opened, as {path, why}. Null
+ * when all of them can be used, and when one does not exist: then nothing is at the ones below it either. `folders` go from the
  * outside in. This tells a folder that somebody deleted from a file or a dead link in its place.
  */
 function findObstacle(folders) {
   for (const folder of folders) {
     try {
       if (!fs.statSync(folder).isDirectory()) return { path: folder, why: 'is not a folder' };
+      fs.accessSync(folder, fs.constants.R_OK | fs.constants.X_OK); // stat only needs the folder around it.
     } catch (error) {
       if (!isMissing(error)) return { path: folder, why: cannotRead(error) };
       return isThere(folder) ? { path: folder, why: 'is a link that leads nowhere' } : null;
