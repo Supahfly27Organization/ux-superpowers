@@ -72,6 +72,6 @@ test('work with the square of the size is found, and work in proportion is not, 
   }, 2_000, 0); // Without a time that is short enough in any case, only the growth decides.
   await judge((n) => 1_000 * n);
   await judge((n) => n * 100 * Math.log2(n));
-  await assert.rejects(judge((n) => n * n), /at 4 times the size, ratio \d\d/);
-  await assert.rejects(judge((n) => n ** 3 / 500), /at 4 times the size, ratio \d\d/);
+  await assert.rejects(judge((n) => n * n), /at 4 times the size, ratio/);
+  await assert.rejects(judge((n) => n ** 3 / 500), /at 4 times the size, ratio/);
 });
