@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { states } from './states.ts';
-import { at, button, expect, haveBirch, heading, more, names, result, rooms, status, test, tooWide } from './support.ts';
+import { at, button, expect, haveBirch, heading, linuxFont, more, names, result, rooms, status, test, tooWide } from './support.ts';
 
 const laptop = { width: 1280, height: 800 };
 const tablet = { width: 768, height: 1024 };
@@ -171,8 +171,12 @@ test('the phone stays as it was signed, and on its side the floors stand below e
   await page.setViewportSize(phone);
   await page.goto('/');
   await expect(names(page)).toHaveCount(7);
-  expect(await isInWindow(page, bookButtons(page))).toBe(true);
-  expect(new Set((await boxes(bookButtons(page))).map(({ width }) => Math.round(width))).size).toBe(1);
+  for (const typeface of [':root {}', linuxFont]) {
+    const style = await page.addStyleTag({ content: typeface });
+    expect(await isInWindow(page, bookButtons(page)), typeface).toBe(true);
+    expect(new Set((await boxes(bookButtons(page))).map(({ width }) => Math.round(width))).size).toBe(1);
+    await style.evaluate((tag) => (tag as Element).remove());
+  }
   // Only for a screen reader.
   const question = page.getByText('For how long?');
   await expect(question).toHaveCSS('clip-path', 'inset(50%)');

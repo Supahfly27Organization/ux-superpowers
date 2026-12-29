@@ -1,0 +1,14 @@
+{
+  "id": "FND-book-a-room-vypk",
+  "severity": "minor",
+  "status": "open",
+  "nodes": [
+    "PCMP-board-jt2t",
+    "CMP-board-z427"
+  ],
+  "evidence": "frontend-reviewer, after the change for wide typefaces: Board.css:157, a phone on its side with 1 to 3 free rooms. The lines get about 60 to 96 px high, the rule of the component says 3.5rem. The signed prototype has the same formula, so the two approved sources disagree",
+  "recommendation": "Fix the height in windows lower than 30rem, or correct the rule, with the next change that has to be signed",
+  "schema": "ux/finding@1",
+  "feature": "book-a-room",
+  "at": "2026-12-29T19:48:58.241Z"
+}

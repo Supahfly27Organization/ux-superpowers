@@ -45,7 +45,7 @@ const status = (root, feature) => spawnSync(process.execPath, [UX, 'status', fea
 test('the examples are what their READMEs say: everything passed', () => {
   const all = [
     [EXAMPLE, 'checkout', PASSED, /Next: nothing is open/, 0, []],
-    [BOOKING, 'book-a-room', PASSED, /Next: settle the open findings above/, 14, ['FND-book-a-room-psuh']],
+    [BOOKING, 'book-a-room', PASSED, /Next: settle the open findings above/, 20, ['FND-book-a-room-psuh']],
   ];
   for (const [root, feature, expected, next, open, left] of all) {
     const result = deriveFeature(root, feature);
@@ -113,7 +113,7 @@ test('the config and the README are what the tests and the reader rely on', () =
     'Only `verified` changes, to `stale`',
   ]) assert.ok(readme.includes(sentence), `README.md does not say: ${sentence}`);
   const booking = read(path.join(BOOKING, 'README.md')).replace(/\s+/g, ' ');
-  for (const sentence of ['**The approvals are samples.** No person approved anything.', '**The reviews really took place.**', 'Fourteen small findings are still open']) {
+  for (const sentence of ['**The approvals are samples.** No person approved anything.', '**The reviews really took place.**', 'Twenty small findings are still open']) {
     assert.ok(booking.includes(sentence), `README.md of the booking example does not say: ${sentence}`);
   }
 });

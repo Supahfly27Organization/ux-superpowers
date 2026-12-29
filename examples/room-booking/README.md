@@ -13,11 +13,11 @@ it, with its brief for a new product: `git log --diff-filter=D -- examples/room-
 `example-person`, who does not exist. They say `"assurance": "local-prompt"`, as real ones do, although nobody typed a command.
 The answers of "the person" in the files came from the agent that led this trial.
 
-**The reviews really took place.** Other agents (model Sonnet 5.6) made them, none of which wrote any of the design or the code. Each saw
+**The reviews really took place.** Other agents (Sonnet 5.6, for the last check of the running app Opus) made them, none of which wrote any of the design or the code. Each saw
 only the files and what the plugin says a reviewer gets. The IDs in `evidence/` are theirs. The results that said `fail` are still there, with
 what was changed because of them in `findings/`. The walk-through in `usability/` is simulated: no real person tried the app. The tests of the code were
 recorded by its author, as the role says, and the author approved the handoff, as `agent:ux-lead`: by default an agent signs it.
-Fourteen small findings are still open, and `ux status` lists them. One larger one was left as it is on purpose (`FND-book-a-room-psuh`): nobody who
+Twenty small findings are still open, and `ux status` lists them. One larger one was left as it is on purpose (`FND-book-a-room-psuh`): nobody who
 needs a room for longer than 60 minutes learns how to keep it. No screen reader took part, and the tests ran in Chromium only. Nothing here
 says that the app conforms to WCAG.
 
@@ -37,6 +37,8 @@ and new code reviewed again:
 - "Somebody else was faster", when nobody was. The window has been open for a while, and the next meeting in the room is near. The person books 30
   minutes, only 25 are left, and the server says no. Nothing was booked, that much is true. What a real server answers here is question 9 in
   `openapi.json`.
+- On a device with wide typefaces, such as some computers with Linux, a window of 377 to 394 pixels: pressing "Book" widens the button, and the
+  rooms below can move down.
 - "The server did not confirm the booking", when it did, but its answer got lost on the way or the page was loaded again before it came. The app
   then sends the person to Outlook, where the booking stands.
 - "No answer yet" can stay without a button, when the clock of the device is set back in the seconds after a booking without an answer. It
