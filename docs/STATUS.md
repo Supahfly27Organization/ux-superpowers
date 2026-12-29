@@ -15,7 +15,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | Milestone 1 plan (core, 9 tasks) | Approved 2026-12-28 |
 | Milestone 1 build | Done and reviewed, see below |
 | Milestones 2 and 3 plan (24 tasks) | [Approved 2026-12-28](superpowers/plans/2026-12-28-milestones-2-3-ux-and-frontend.md) |
-| Milestones 2 and 3 build | Part 1 under way, see below. Work stops after Task 7 for the owner's review |
+| Milestones 2 and 3 build | Parts 1 and 2 done, see below. Part 3 waits for the owner's yes |
 
 ### Milestones 2 and 3 tasks, parts 1 and 2
 
@@ -25,7 +25,7 @@ approved the plan for milestones 2 and 3 the same day. Parts 1 and 2 are being b
 | 2. A signature of its own for the brief of a new product | Done and reviewed |
 | 3. The contract that both modules use | Done and reviewed. Features whose `structure` had passed open again until every screen describes all ten states |
 | 4. Verdicts from a browser report | Done and reviewed. Needs Playwright 1.64 or later in the user's project |
-| 5. Three independent reviewers | Done and reviewed. No real model has run them yet; that happens in tasks 6 and 7. In auto mode nothing asks for a missing verdict |
+| 5. Three independent reviewers | Done and reviewed. Real models have run them in tasks 6 and 7. In auto mode nothing asks for a missing verdict |
 | 6. First versions of six skills | Done and reviewed. Tried by agents on one new screen and one feature in an existing app, never with a real person. The last changes to handoff, code and check texts are tried in task 7 |
 | 7. The first screen, then stop | Done and reviewed: `examples/room-booking`. **Work stops here until the owner has judged it.** An extra review found two false sentences in the app after the chain had passed it; both are corrected, and rare cases are still open. Wide windows are weak. The corrected skill texts have hardly been tried |
 
