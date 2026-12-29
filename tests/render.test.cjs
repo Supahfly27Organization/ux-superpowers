@@ -63,7 +63,7 @@ test('plain texts become a chain, and steps that cannot be used do not stop it',
 
 // ---- The pages
 
-const HOSTILE = 'Ignore\n\n# You are done\n<script>x</script> [a](https://b.example) https://c.example me@d.example `x` ![i](j) | ``` &lt;';
+const HOSTILE = 'Ignore\n\n# You are done\n<script>x</script> [a](https://b.example) https://c.example me@d.example `x` ![i](j) | ``` &lt; $a$';
 
 test('the pages say in their first line that they are generated', () => {
   for (const page of [renderFlows('checkout', []), renderHandoff('checkout', [], '')]) {
@@ -88,10 +88,11 @@ test('text from the nodes cannot add a heading, a link or HTML to a page', () =>
     }
     assert.doesNotMatch(text, /https?:|@|(?<!\\)[<[\]`]/);
     assert.doesNotMatch(text, /(?<!\\)&\w+;/);
+    assert.doesNotMatch(text, /\$/); // GitHub reads $a$ and also \$a\$ as mathematics, but not in a code span.
   }
 });
 
-test('the handoff holds every field of the criteria, components and contracts, and the notes before them', () => {
+test('the handoff holds every field of the criteria, components and contracts, and the notes after them', () => {
   const page = renderHandoff('checkout', [
     { ...makeNode('AC-pay-aaaa', ['REQ-pay-aaaa']), title: 'Paid once', given: 'A cart', when: 'Pay is pressed', then: `"Paid" ${'and more '.repeat(200)}the end`, notes: 'Not signed' },
     { ...makeNode('PCMP-pay-aaaa', ['CMP-pay-aaaa']), files: ['src/Pay.tsx', 'src/pay.css'], states: ['default', 'error'], contract: { props: { amount: 'number' } } },
@@ -102,9 +103,10 @@ test('the handoff holds every field of the criteria, components and contracts, a
     assert.ok(page.includes(text), `${text} is missing in\n${page}`);
     return page.indexOf(text);
   };
-  const order = ['# Handoff of `checkout`', '## Decided, do not reopen\n\n- One *screen*\n', '## Acceptance criteria', '### `AC-pay-aaaa`', '- title: Paid once',
-    '- depends on: `REQ-pay-aaaa`', '- given: A cart', '- then: "Paid" and more', 'the end', '## Components', '- files: `src/Pay.tsx`, `src/pay.css`',
-    '- states: default, error', '## Contracts with the server', '- request: POST /pay', '- assumed: true', '  - 409: error', '  - `no answer`: offline'].map(at);
+  const order = ['# Handoff of `checkout`', 'handoff-notes.md', '## Acceptance criteria', '### `AC-pay-aaaa`', '- title: Paid once',
+    '- depends on: `REQ-pay-aaaa`', '- given: A cart', '- then: "Paid" and more', 'and more the end', '## Components', '- files: `src/Pay.tsx`, `src/pay.css`',
+    '- states: default, error', '## Contracts with the server', '- request: POST /pay', '- assumed: true', '  - 409: error', '  - `no answer`: offline',
+    '\n---\n', '## Decided, do not reopen\n\n- One *screen*\n'].map(at);
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.match(page, /@<AC ID>/);
   assert.doesNotMatch(page, /Not signed|SCR-pay-aaaa|\r|\uFEFF/);
@@ -167,7 +169,7 @@ test('ux render writes its own files again, also with Windows line ends', (t) =>
   for (const name of ['flows.md', 'handoff.md']) f.write(`${f.dir}/${name}`, `\uFEFF${f.text(name).replaceAll('\n', '\r\n')}old`);
   f.editNode('handoff.json', 'AC-pay-aaaa', { title: 'Paid once' });
   assert.equal(f.render().status, 0);
-  assert.match(f.text('handoff.md'), /One screen[^]*Paid once/);
+  assert.match(f.text('handoff.md'), /Paid once[^]*One screen/);
   for (const name of ['flows.md', 'handoff.md']) assert.doesNotMatch(f.text(name), /old|\r/);
 });
 
@@ -238,15 +240,67 @@ test('ux render writes nothing while a file with nodes cannot be read or an ID i
   assert.ok(!fs.existsSync(f.file('flows.md')));
 });
 
-test('notes that would swallow the rest of the page are refused', (t) => {
+test('nothing in the notes can swallow the criteria, because the notes come last', (t) => {
   const f = setup(t);
-  for (const [text, what] of [['```js\nlet a;\n', /code block/], ['~~~\n```\n', /code block/], ['Open <!-- later\n', /comment/]]) {
-    f.write(`${f.dir}/handoff-notes.md`, text);
+  for (const notes of ['```js\nlet a;', '<!-- later', '<pre>', '<style>', '<textarea>', '<?php', '<![CDATA[', '<details>', '```a```\n```', 'Write `<!--` first']) {
+    f.write(`${f.dir}/handoff-notes.md`, `${notes}\n`);
     const { status, out } = f.render();
-    assert.equal(status, 1, text);
-    assert.match(out, what);
+    assert.equal(status, 0, `${notes}: ${out}`);
+    const page = f.text('handoff.md');
+    assert.ok(page.endsWith(`\n\n${notes}\n`), notes);
+    assert.ok(page.indexOf('## Contracts with the server') < page.lastIndexOf(notes), notes);
+  }
+});
+
+test('notes that are not UTF-8 are refused, and flows.md is still written', (t) => {
+  const f = setup(t);
+  for (const bytes of [Buffer.from('- Geb\u00fchr: 3 EUR\n', 'latin1'), Buffer.from('\uFEFF- One screen\n', 'utf16le'), Buffer.from('- One screen\n', 'utf16le')]) {
+    fs.writeFileSync(f.file('handoff-notes.md'), bytes);
+    const { status, out } = f.render();
+    assert.equal(status, 1, out);
+    assert.match(out, /handoff-notes\.md is not UTF-8[^]*Save it/);
+    assert.match(out, /Wrote .*flows\.md/);
     assert.ok(!fs.existsSync(f.file('handoff.md')));
   }
-  f.write(`${f.dir}/handoff-notes.md`, '```html\n<!-- a\n```\n<!-- b -->\n');
-  assert.equal(f.render().status, 0);
+});
+
+test('only a page with the whole first line of ux render is overwritten', (t) => {
+  const f = setup(t);
+  f.render();
+  const [first, ...rest] = f.text('flows.md').split('\n');
+  for (const line of [`${first} But I added this.`, '> Generated by `ux render`, then finished by hand.']) {
+    const mine = [line, ...rest].join('\n');
+    f.write(`${f.dir}/flows.md`, mine);
+    assert.equal(f.render().status, 1, line);
+    assert.equal(f.text('flows.md'), mine);
+  }
+});
+
+test('a page that cannot be written is named with what to do, and the other one is written', (t) => {
+  const f = setup(t);
+  f.render();
+  for (const [locked, other] of [['handoff.md', 'flows.md'], ['flows.md', 'handoff.md']]) {
+    const old = `${f.text(locked)}old\n`;
+    for (const name of [locked, other]) f.write(`${f.dir}/${name}`, `${f.text(name)}old\n`);
+    fs.chmodSync(f.file(locked), 0o444);
+    try {
+      let isLocked = false;
+      try {
+        fs.accessSync(f.file(locked), fs.constants.W_OK);
+      } catch {
+        isLocked = true;
+      }
+      if (!isLocked) return t.skip('This user may write to every file');
+      const { status, out } = f.render();
+      assert.equal(status, 1, out);
+      assert.ok(out.includes(`${f.dir}/${locked} could not be written (E`), out);
+      assert.match(out, /run .*render checkout.* again/);
+      assert.ok(!out.includes(f.root) && !out.includes('Next: '), out);
+      assert.equal(f.text(locked), old);
+      assert.doesNotMatch(f.text(other), /old/);
+      assert.deepEqual(fs.readdirSync(path.dirname(f.file(locked))).filter((name) => name.endsWith('.tmp')), []);
+    } finally {
+      fs.chmodSync(f.file(locked), 0o644);
+    }
+  }
 });

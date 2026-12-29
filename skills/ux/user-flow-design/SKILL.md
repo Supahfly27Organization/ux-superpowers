@@ -25,7 +25,8 @@ Write the way from a goal to its end as steps that a script can follow, so that 
 5. Go through the steps that ask the server or wait. Each way in which one can fail is a step of the kind `failure`, not a remark on
    another step. Its text says what counts now and what was kept. Refused, nothing sent, no answer, and only a part done are different
    failures, because the person has to do something different in each.
-6. Lead each failure back into the usual way. After "no answer", first look at what counts, then send again.
+6. Lead each failure back into the usual way. After "no answer", first look at what counts, then send again. When looking fails too, it
+   is still unknown: say so, and lead back to looking.
 7. Compare with the states of the screens. A failure that no state shows, or a state that says something else, is a gap: name it in your
    answer, with the text that you propose. Change no `SCR` node.
 

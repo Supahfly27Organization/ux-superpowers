@@ -104,4 +104,4 @@ A bad criterion: "The page handles slow connections well." No test can say yes o
 Ticket 4127, a blue city bike, 45 EUR for the brakes, 73 EUR with the chain. A `given` says only what differs.
 ```
 
-`ux render repair` puts these notes first in `handoff.md` and adds the criteria, the components with their files and the contracts.
+`ux render repair` writes the criteria, the components with their files and the contracts into `handoff.md`, and these notes at the end.

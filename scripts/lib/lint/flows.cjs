@@ -39,7 +39,8 @@ function explainStep({ kind, text, screen, next }, nodes) {
   if (!STEP_KINDS.includes(kind)) problems.push(`needs a "kind": ${STEP_KINDS.join(', ')}`);
   if (!isText(text)) problems.push('needs a "text" that says what happens');
   const isList = Array.isArray(next) && next.every(isText);
-  if (!isList && !(kind === 'end' && next === undefined)) problems.push('needs "next", a list of the IDs of the steps that can follow');
+  if (kind === 'end' && Array.isArray(next) && next.length) problems.push('is an end, but "next" names more: empty "next", or give the step another kind');
+  else if (!isList && !(kind === 'end' && next === undefined)) problems.push('needs "next", a list of the IDs of the steps that can follow');
   if (screen !== undefined && nodes.get(screen)?.kind !== 'SCR') {
     problems.push(`names a "screen" that is no SCR node: ${isText(screen) ? cleanText(screen, 80) : 'it is not a text'}. Use the ID of a screen`);
   }
@@ -112,7 +113,8 @@ function judge(list, nodes) {
   });
   for (const id of doubles) problems.push(['error', `The ID ${quote(id)} is there more than once: give each step its own`]);
 
-  const arrows = new Map([...steps].map(([id, { next }]) => {
+  const arrows = new Map([...steps].map(([id, { kind, next }]) => {
+    if (kind === 'end') return [id, []];
     const named = Array.isArray(next) ? next.filter(isText) : [];
     const unknown = named.filter((one) => !steps.has(one));
     if (unknown.length) problems.push(['error', `Step ${quote(id)} leads to ${quoteAll(unknown)}, which is no step of this flow`]);
