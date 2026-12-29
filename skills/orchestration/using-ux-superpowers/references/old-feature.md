@@ -12,7 +12,7 @@ when a finding needs it.
 Change these in the folder of the old feature:
 
 1. `handoff.json`: take the files that the redesign lists out of the `PCMP` nodes, and remove a node that has none left. Remove the `AC` nodes
-   of the redesigned screens.
+   of the redesigned screens. Their tests go with the old code, or get the tags of the new criteria.
 2. `feature.json`: let `sources` match only the code that stays.
 3. `requirements.json`: a requirement that has no `AC` left gets `"outOfScope": true`. Then the person signs `structure` of the old
    feature again.
@@ -27,13 +27,17 @@ as `fixed`. That does not hold up the redesign.
 Its folder holds what a person signed, and what is still wrong. No gate notices when that is lost. So delete it only like this:
 
 1. **No screen is left:** the redesign replaces or drops each one.
-2. **No code is left without an owner:** each of its files, by its contract and by its `sources`, is in a `PCMP` node of the redesign, or is deleted
-   too. Nothing reports the others now, and afterwards they belong to no feature.
+2. **No code is left without an owner:** each of its files, by its contract and by its `sources`, is in a `PCMP` node of the redesign or belongs to
+   another feature too. Delete only what nothing uses any more: wide `sources` such as `src/**` also match files of other features and files that all
+   share. Name to the person the files that stay and belong to no feature afterwards. Nothing reports them.
 3. **No open finding is lost:** `ux status <old>` lists them. Record each one that is still true in the audit: `ux finding <audit>`, for the `SCR` node of that
-   screen, with the severity, evidence and recommendation it has. It is recorded there as `fixed` once the redesign has solved it.
+   screen, with the severity, evidence and recommendation it has. If the audit has no such node, add it first. It is recorded there as `fixed`
+   once the redesign has solved it. If the new design does not solve a critical one, record that in the redesign instead: only there it stops
+   the code.
 4. **Commit** the folder as it is, so that git keeps the signatures.
-5. **Ask the person,** with the name of the feature, what they signed in it, and which findings moved. Without a yes the folder stays:
-   take all files out of its contract and its `sources`. Its checkpoints are open then, which holds up nothing.
+5. **Ask the person,** with the name of the feature, what they signed in it, which findings moved, and which you left out as no longer true.
+   Without a yes the folder stays: take all files out of its contract and its `sources`. Its checkpoints are open then, which holds up
+   nothing.
 6. `git rm -r docs/ux-superpowers/features/<old>`. It refuses files with changes that are not committed: do not force it. If files are
    still there afterwards, git does not know them. Show them to the person before anybody deletes them.
 

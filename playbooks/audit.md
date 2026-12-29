@@ -8,7 +8,7 @@ Somebody wants to know how good a UI is. An audit changes nothing: no code, no d
 
 | Step | Skill | Module | Who | What comes out | The person |
 |---|---|---|---|---|---|
-| 1 | Prepare | all | Main session | One `SCR` node for each screen, and pictures of every state that can be reached | Says which screens, and what worries them |
+| 1 | Prepare | all | Main session | One `SCR` node for each screen, and pictures in three widths of every state that can be reached | Says which screens, and what worries them |
 | 2 | `ux-research`, if there are complaints or figures | ux | `ux-researcher` | `research.md`: what people really stumble over | Hands over the data |
 | 3 | `ux-critique` | ux | `ux-reviewer` | Findings: is it clear, does it look right? | – |
 | 4 | `accessibility-review` | ux | `ux-qa` | Findings: can everybody use it? | – |

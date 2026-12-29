@@ -357,12 +357,21 @@ describe('what is special about one kind of work', () => {
       .map((step) => gone.search(step));
     assert.ok(!steps.includes(-1), String(steps));
     assert.deepEqual(steps, [...steps].sort((x, y) => x - y));
+    // Wide sources match files of other features. Nobody may be led to delete those.
+    assert.match(gone, /Delete only what nothing uses any more.*`src\/\*\*`.*files of other features/);
+    assert.match(gone, /does not solve a critical one.*in the redesign instead/);
+  });
+
+  it('the pictures for the reviews are asked for in the widths that the critique needs', () => {
+    assert.match(flat(read('skills/ux/ux-critique/SKILL.md')), /each state at a narrow .* a medium .* and a wide width/);
+    for (const name of BUILDING) assert.match(partOf(name, 'From the texts to the running app'), /pictures of each state in three widths/, name);
+    assert.match(partOf('audit', 'The steps'), /pictures in three widths of every state/);
   });
 
   it('an audit changes nothing: its skills write no design and no code, and nobody signs', () => {
     const rows = rowsOf('audit');
-    // Notes of a session with people, and what is known about them.
-    const allowed = ['usability/', 'research.md', 'feature.json'];
+    // Results of a review or a session with people, and what is known about them.
+    const allowed = ['accessibility/', 'usability/', 'research.md', 'feature.json'];
     for (const row of rows) {
       for (const skill of row.skills) assert.deepEqual(skillOf(skill).writes.filter((item) => !allowed.includes(item)), [], skill);
       assert.deepEqual(signaturesIn(row), []);

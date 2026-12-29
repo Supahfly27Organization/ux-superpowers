@@ -59,8 +59,8 @@ screens, those closest to the new one and one with the menu, and of `project/sys
 
 ## From the texts to the running app
 
-Reviews need pictures of every screen, and the last rows an app that runs. Find out early whether you can make both, and ask the person
-for what has to be installed. Agree who builds what the server lacks: no skill here does.
+Reviews need pictures of each state in three widths, the last rows an app that runs. Find out early whether both are possible, and ask
+the person to install what is missing. Agree who builds what the server lacks: no skill here does.
 
 With Superpowers installed, the handoff goes to superpowers:brainstorming, and its plan leads `design-to-code`. The rows after
 it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-frameworks.md).
@@ -73,7 +73,7 @@ it stay: [order](../skills/orchestration/using-ux-superpowers/references/other-f
 | 14 | `ux-critique` | ux | `ux-reviewer` | Findings and a verdict: is it clear, does it look right? | – |
 | 15 | `accessibility-review` | ux | `ux-qa` | Findings and a verdict: can everybody use it? | Signs `design`, when both reviews have passed |
 | 16 | `ux-handoff` | ux | `ux-architect` | `handoff.md`: criteria to test, components with their files, what the server answers | Nothing: an agent signs the handoff, unless `config.json` names a person |
-| 17 | `design-to-code`, with `component-development`, `client-state-management` and `api-integration` where they are needed | frontend | `frontend-developer` | The code with its tests | Decides only where the design has a gap |
+| 17 | `design-to-code`, with `component-development`, `client-state-management` and `api-integration` where they are needed | frontend | `frontend-developer` | The code with its tests | Decides about gaps and what cannot be built as drawn |
 | 18 | `frontend-performance`, if something is slow or a limit in time was agreed | frontend | `frontend-developer` | Measurements before and after | – |
 | 19 | `frontend-testing` | frontend | `frontend-qa` | The result of all tests | – |
 | 20 | Review of the code | all | `frontend-reviewer` | Findings and a verdict | – |
