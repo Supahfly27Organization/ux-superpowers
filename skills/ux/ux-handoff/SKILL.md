@@ -33,6 +33,7 @@ Turn an approved design into something that can be built and tested without aski
    which states of the screen it shows.
 4. Write the contract with the server. One `API` for each request: what is sent, what comes back, every way it can fail, and which
    state of the screen each failure leads to. If nobody has confirmed it, say `"assumed": true`.
+   If the server has an OpenAPI file, name the operation in `contract`: adding it later reopens the handoff.
 5. Write `handoff-notes.md` with what no node says: **Decided** (do not reopen, with the ID of each), **Open for the build** (data,
    state, libraries, rollout), **Questions** (who has to answer, and what waits for it) and **Test data**. Do not repeat the nodes:
    `ux render` puts both together in `handoff.md`, which nobody edits. **Questions** is only for points that change no screen, such as an
