@@ -36,6 +36,9 @@ Decide which screens there are and what each one shows, before anybody decides h
    such as when it will be possible.
 5. Give each `SCR` node all ten states. For each one ask what really causes it here, then write what the person sees, what they can
    do next, and what happened to what they had already done. `notApplicable` needs a reason in the product, not "not needed".
+6. Then mix them. Take what a person can already have, such as a booking, a typed text or a request on its way, and go through the
+   states again: the list fails, they press the way back, they reload, they start a second one. Can they still find what they have? Write
+   each answer into the state that it belongs to.
 
 ## Write
 
@@ -54,6 +57,7 @@ Main session: `ux lint <feature>`, then `ux status <feature>`. When only the app
 - Every requirement in scope is in the `deps` of a screen, and every screen serves one.
 - Each state names something that can happen in this product, and what the person can do next.
 - The wireframes contain every action that a state mentions.
+- For everything that a person can have or be waiting for, a state says how they find it again after going back and after a reload.
 - `ux lint` has no error, and `structure` waits only for the approval.
 
 ## Stop when

@@ -97,6 +97,15 @@ describe('what the reviewers are told', () => {
     }
   });
 
+  // The critique once called a major gap `pass`, and the accessibility review a small one `fail`.
+  it('a major finding on the design is a fail, whoever finds it, unless a named person left it', () => {
+    for (const name of ['ux-reviewer', 'ux-qa']) {
+      const text = textOf(fileOf(name));
+      assert.match(text, /critical or major finding[^.]* means `fail`|`fail`: a critical or major finding/, name);
+      assert.match(text, /`wont-fix` passes only if its `reason` names the person/, name);
+    }
+  });
+
   it('the checks of a repair can be done without a design', () => {
     for (const name of ['ux-qa', 'frontend-reviewer']) {
       const text = textOf(fileOf(name));

@@ -443,7 +443,7 @@ function describeOutcome(root, request, record, now) {
     exception: `Exception until ${until}: ${feature} may go on, whatever changes. The missing checks are still owed.`,
   };
   const denied = kind === 'approve'
-    ? `Rejected: ${what}. Reason: ${cleanText(record.reason)}.`
+    ? `Rejected: ${what}. Reason: ${cleanText(record.reason).replace(/([^.!?])$/, '$1.')}`
     : `The ${NAMES[kind]} was refused: ${what} still has to pass.`;
   const overrides = record.supersedes ? ` This overrides ${record.supersedes.length} earlier rejection(s).` : '';
   const { status, missing } = statusOf(root, feature, now).checkpoints[checkpoint];

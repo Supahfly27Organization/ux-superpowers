@@ -355,6 +355,14 @@ test('a rejection needs a reason', (t) => {
   assert.equal(deriveFeature(feature.root, 'checkout').checkpoints.structure.status, 'rejected');
 });
 
+test('a reason that is a whole sentence does not end with two full stops', (t) => {
+  for (const [reason, shown] of [['Too many steps.', 'Too many steps.'], ['Too many steps', 'Too many steps.'], ['Why so many?', 'Why so many?']]) {
+    const feature = setup(t);
+    const { message } = reject(feature, createRequest(feature.root, structure).code, { reason });
+    assert.ok(message.includes(`Reason: ${shown} The checkpoint is now rejected.`), message);
+  }
+});
+
 test('approving rejected content lists the rejection in supersedes and overrides it', (t) => {
   const feature = setup(t);
   reject(feature, createRequest(feature.root, structure).code, { reason: 'Too many steps' });

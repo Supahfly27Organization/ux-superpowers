@@ -46,6 +46,8 @@ docs/ux-superpowers/              commit this folder
 - Every `*.json` file directly in the feature folder, except `feature.json`, must be a nodes file. You choose the file names
   and how the nodes are spread over them. Files in subfolders are not read as nodes.
 - The fields `notes`, `rationale` and `comment` of a node can change without a new approval. Any other field cannot.
+- What a person decides in the chat after a signature goes into the `notes` of the node that it is about, with who said it. Otherwise
+  no reviewer can find it. If it changes what was signed, change the node too.
 
 ## 1. Set up the project
 
@@ -106,8 +108,8 @@ before it: a screen that uses an unapproved shared component waits for that comp
 Create the folder `docs/ux-superpowers/project/` if it is not there.
 
 `docs/ux-superpowers/project/frontend-architecture.md` is needed for every handoff while the `frontend` module is on. Describe
-the framework, folders, state, data access, styling and testing as they are. It is loaded automatically: do not list it under
-`documents` in `feature.json`.
+the framework, folders, state, data access, styling and testing as they are, with the browser that the tests use here and in CI. It
+is loaded automatically: do not list it under `documents` in `feature.json`.
 
 `docs/ux-superpowers/project/personality.md` is optional: how the product looks, sounds and behaves, and why. It is loaded in the same
 way, with the ID `DOC-personality-root`. Name that ID in the `deps` of a node that should be looked at again when the personality changes.
@@ -336,6 +338,9 @@ Give a reviewer what it cannot find out itself:
 - `ux-verification`: the address of the running app, or the command that starts it, and the changed files
 - for a bug fix, a refactor or an emergency: the behavior that is expected, and the feature that owns the component, if there is one
 
+Reviewers can work at the same time as long as nobody edits the files. Two that both start the app or its browser tests go one after the
+other, because they use the same ports and the same build.
+
 Do not describe the design or its personality: the reviewer reads the files itself. It returns a table of findings and, as its last
 line, `Verdict: <verdict>`. It records nothing, so do that yourself: each row with `ux finding`, as below, and the verdict with
 `ux evidence`. Without a verdict, record none: ask the same agent for it. The ID of the agent is the `agentId` that Claude Code
@@ -368,7 +373,8 @@ ux finding reorder --id <finding-id> --status fixed
 in the feature that owns the component, with a node of that feature.
 
 `--severity` is `critical`, `major` or `minor`. `--status` is `fixed` or `wont-fix`; a critical finding cannot be `wont-fix`.
-Use `wont-fix` only when a person decided it. A `major` one needs the reason, with the person, and `ux status` goes on listing it:
+Use `wont-fix` only when a person decided it, and say who: a role or a name, not "the person". A `major` one needs the reason, and
+`ux status` goes on listing it:
 
 ```bash
 ux finding reorder --id <finding-id> --status wont-fix --reason "The product owner: it is rare, and the next version replaces it"
@@ -376,8 +382,11 @@ ux finding reorder --id <finding-id> --status wont-fix --reason "The product own
 
 Fixing a finding changes the design, so both reviews have to be done and recorded again.
 
-`major` and `minor` findings stop nothing. `ux status <feature>` lists all open ones, and the person who signs sees them in the
-request, with the latest result of each review. A code stays valid when a review or a finding that is not critical is recorded later.
+A finding on the design is `fixed` only when the design shows the answer. One that is settled only in the code stays open, also when the
+person agreed to that, and goes into the design with its next change. Otherwise the signed prototype and the app differ, and nobody sees it.
+
+In the tool, `major` and `minor` findings stop nothing, but a review with an open `major` one says `fail`, and that does.
+`ux status <feature>` lists all open ones, and the person who signs sees them in the request, with the latest result of each review. A code stays valid when a review or a finding that is not critical is recorded later.
 
 When both reviews have passed, ask for the approval:
 
