@@ -213,6 +213,8 @@ test('a large file takes no time that anybody notices', (t) => {
     'src/e.tsx': '{('.repeat(100_000),
     'src/f.tsx': "a = b ? '' : ".repeat(100_000),
     'src/g.vue': '<style>'.repeat(100_000),
+    'src/h.css': `:root ${' '.repeat(28)}.a { color: var(--ink); }`,
+    'src/i.css': `:root /* ${'x'.repeat(50_000)} */ .a { color: var(--ink); }`,
   };
   for (const [file, text] of Object.entries(files)) {
     const start = performance.now();

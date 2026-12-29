@@ -42,7 +42,7 @@ const CSS_SKIPPED = /\/\*[^]*?(?:\*\/|$)|(?<=^|[\s;{}])\/\/[^\n]*|"(?:\\.|[^"\\\
 const maskCss = (css) => css.replace(CSS_SKIPPED, (text) => (/^[#@]\{/.test(text) ? '$'.repeat(text.length) : blank(text)));
 
 /** A selector for the whole page or for a theme, where the values of tokens stand. */
-const ROOT_PART = /^(?:&|:root|html|body|:host(?:\([^()]*\))?|\.(?:dark|light)|\.theme[\w-]*|\[[\w-]*(?:theme|mode|scheme)[^\]]*\]|:(?:where|is|not)\([^()]*\)|\s+)+$/;
+const ROOT_PART = /^(?:&|:root|html|body|:host(?:\([^()]*\))?|\.(?:dark|light)|\.theme[\w-]*|\[[\w-]*(?:theme|mode|scheme)[^\]]*\]|:(?:where|is|not)\([^()]*\)|\s)+$/;
 const isRoot = (selector) => selector.split(',').every((part) => ROOT_PART.test(part.trim()));
 
 /** The block that a line such as "@media print" or ".button" opens inside another block. */
