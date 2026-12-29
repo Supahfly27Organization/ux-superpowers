@@ -154,13 +154,15 @@ test('the authors of old work are still known after an update, in whichever orde
   const covers = () => ({ [SCREEN]: ownOf(project, SCREEN) });
   assert.deepEqual(authorsOf(project.root, covers()), ['writer']);
 
-  const save = async (id, title) => {
+  const saveAs = async (id, title) => {
     const before = project.read(screens);
     project.editNode('screens.json', SCREEN, { title });
     await edit(project, screens, undefined, { agent_id: id, tool_response: { originalFile: before } });
   };
-  await save('newer', 'New');
-  // An older session does not know that edit: it calls the version unseen, and then logs its own.
+  await saveAs('newer', 'New');
+  assert.deepEqual(authorsOf(project.root, covers()), ['newer', 'writer']);
+  // An older session does not know that edit: it calls the version unseen, and then logs its own. All authors
+  // stay known, but the review is not independent for certain, because nobody can tell this from a real unseen edit.
   const seen = versionOf(project, [SCREEN]);
   project.editNode('screens.json', SCREEN, { title: 'Old session' });
   const time = new Date().toISOString();
@@ -168,9 +170,8 @@ test('the authors of old work are still known after an update, in whichever orde
     { at: time, subject: screens, data: seen },
     { at: time, subject: screens, actor: by('older'), data: versionOf(project, [SCREEN]) },
   ]);
-  assert.deepEqual(authorsOf(project.root, covers()), ['newer', 'older', 'writer']);
-  await save('last', 'Last');
-  assert.deepEqual(authorsOf(project.root, covers()), ['last', 'newer', 'older', 'writer']);
+  await saveAs('last', 'Last');
+  assert.deepEqual(reviewed(project, SCREEN), { authors: ['last', 'newer', 'older', 'writer'], isUnknown: true });
   assert.ok(authorship(project.root, covers()).agents.has('reader'));
 
   // The reviewer from before the update counts too.
@@ -191,4 +192,153 @@ test('a change through a shell is noticed against the last version of either for
   assert.deepEqual([unseen.actor, Object.keys(unseen.data.nodes)], [undefined, [FLOW]]);
   assert.deepEqual([edited.actor.id, Object.keys(edited.data.nodes)], ['newer', [SCREEN]]);
   assert.deepEqual(authorship(project.root, { [FLOW]: ownOf(project, FLOW) }).unknown, [FLOW]);
+});
+
+// ---- Whoever the log cannot name is never left out in silence
+
+const reviewed = (project, id) => {
+  const { authors, unknown } = authorship(project.root, { [id]: ownOf(project, id) });
+  return { authors, isUnknown: unknown.length > 0 };
+};
+/** Saves an artifact file in this process as this agent. */
+function save(project, name, id, change) {
+  const rel = `${project.dir}/${name}`;
+  const before = project.read(rel);
+  change();
+  handle({ session_id: 's', agent_id: id, tool_response: { originalFile: before } },
+    { places: [{ root: project.root, files: [at(project, rel)] }] });
+}
+/** Changes the lines of a log, without the empty ones. */
+function rewrite(file, change) {
+  const lines = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean);
+  fs.writeFileSync(file, change(lines).map((line) => `\n${line}\n`).join(''));
+}
+const tear = ([first, ...others]) => [first.slice(0, 60), ...others];
+const moveFlow = (project, node) => {
+  save(project, 'requirements.json', 'mover', () => project.removeNode('requirements.json', node.id));
+  save(project, 'design.json', 'mover', () => project.addNodes('design.json', [node]));
+};
+
+test('the writer of a node that was moved stays an author when the clock is set back', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-29T10:05:00Z') });
+  const project = setup(t);
+  const node = makeNode('FLOW-new-aaaa');
+  save(project, 'requirements.json', 'writer', () => project.addNodes('requirements.json', [node]));
+  t.mock.timers.setTime(Date.parse('2026-12-29T09:55:00Z'));
+  moveFlow(project, node);
+  assert.deepEqual(reviewed(project, node.id), { authors: ['mover', 'writer'], isUnknown: false });
+});
+
+test('the same holds in the old form, when the clock is set back to the day before', (t) => {
+  const project = setup(t);
+  const data = versionOf(project, [SCREEN]);
+  logInOldForm(project, [
+    { at: '2026-12-28T00:05:00.000Z', subject: `${project.dir}/design.json`, actor: by('writer'), data },
+    { at: '2026-12-27T23:55:00.000Z', subject: `${project.dir}/screens.json`, actor: by('mover'), data },
+  ]);
+  assert.deepEqual(reviewed(project, SCREEN).authors, ['mover', 'writer']);
+});
+
+test('a line without a time, or with a wrong one, moves no other line', (t) => {
+  for (const line of ['{}', '{"type":"artifact.revised","at":"soon"}', '{"type":"artifact.revised","at":"9999-99-99T00:00:00Z"}']) {
+    const project = setup(t);
+    const node = makeNode('FLOW-new-aaaa');
+    fs.mkdirSync(path.join(eventsDir(project), 'files'), { recursive: true });
+    const log = editLog(project.root, `${project.dir}/requirements.json`);
+    fs.writeFileSync(log, `\n${line}\n`);
+    save(project, 'requirements.json', 'writer', () => project.addNodes('requirements.json', [node]));
+    moveFlow(project, node);
+    assert.deepEqual(reviewed(project, node.id).authors, ['mover', 'writer']);
+    const subjects = eventsOf(project).filter(({ actor }) => actor).map(({ subject }) => path.basename(subject));
+    assert.deepEqual(subjects, ['requirements.json', 'requirements.json', 'design.json']);
+  }
+});
+
+/** Five edits of screens.json. The second and the fourth do not touch the screen, and the third leaves a broken file. */
+function editFiveTimes(project) {
+  const change = (id, title) => () => project.editNode('screens.json', id, { title });
+  save(project, 'screens.json', 'first', change(SCREEN, 'One'));
+  save(project, 'screens.json', 'second', change(FLOW, 'Two'));
+  const good = project.read(`${project.dir}/screens.json`);
+  save(project, 'screens.json', 'breaker', () => project.write(`${project.dir}/screens.json`, `${good}]`));
+  save(project, 'screens.json', 'fixer', () => project.write(`${project.dir}/screens.json`, good.replace('Two', 'Three')));
+  save(project, 'screens.json', 'late', change(SCREEN, 'Four'));
+  return editLog(project.root, `${project.dir}/screens.json`);
+}
+
+test('an edit that left a broken file counts when the line that its definitions build on is damaged', (t) => {
+  const project = setup(t);
+  const log = editFiveTimes(project);
+  const all = reviewed(project, SCREEN);
+  assert.deepEqual(all, { authors: all.authors, isUnknown: false });
+  for (const name of ['first', 'breaker', 'late']) assert.ok(all.authors.includes(name), name);
+
+  rewrite(log, tear);
+  const { authors, isUnknown } = reviewed(project, SCREEN);
+  assert.ok(authors.includes('breaker'));
+  assert.ok(isUnknown); // Nobody can tell who wrote the line.
+  // The next version is written in full, so it does not build on what is missing.
+  save(project, 'screens.json', 'after', () => project.editNode('screens.json', FLOW, { title: 'Five' }));
+  assert.deepEqual(eventsOf(project).at(-1).data.definitions, versionOf(project, []).definitions);
+  assert.equal(eventsOf(project).at(-1).isIncomplete, undefined);
+});
+
+test('a damaged line is an edit by somebody unknown, also of a node that has left the file', (t) => {
+  const project = setup(t);
+  const node = makeNode('FLOW-new-aaaa');
+  project.write(`${project.dir}/design.json`, { schema: 'ux/nodes@1', nodes: [] });
+  const add = (title) => () => project.edit('design.json', (data) => { data.nodes = [{ ...node, title }]; });
+  save(project, 'design.json', 'writer', add('One'));
+  save(project, 'design.json', 'mover', () => project.edit('design.json', (data) => { data.nodes = []; }));
+  save(project, 'screens.json', 'mover', () => project.addNodes('screens.json', [{ ...node, title: 'One' }]));
+  assert.deepEqual(reviewed(project, node.id), { authors: ['mover', 'writer'], isUnknown: false });
+  rewrite(editLog(project.root, `${project.dir}/design.json`), tear);
+  assert.ok(reviewed(project, node.id).isUnknown);
+});
+
+test('a damaged line makes only what it can be about unknown', (t) => {
+  const project = setup(t);
+  save(project, 'screens.json', 'writer', () => project.editNode('screens.json', SCREEN, { title: 'One' }));
+  save(project, 'requirements.json', 'other', () => project.editNode('requirements.json', 'REQ-pay-aaaa', { title: 'One' }));
+  assert.equal(reviewed(project, 'REQ-pay-aaaa').isUnknown, false);
+  // A crash tears the last line, so no other builds on it.
+  fs.appendFileSync(editLog(project.root, `${project.dir}/requirements.json`), '\n{"schema":"ux/event@1","id":"0');
+  assert.ok(reviewed(project, 'REQ-pay-aaaa').isUnknown);
+  assert.deepEqual(reviewed(project, SCREEN), { authors: ['writer'], isUnknown: false });
+
+  // In the old form a line can be about any file, unless it still says that it is no edit.
+  const day = path.join(eventsDir(project), dayOf(YESTERDAY));
+  fs.writeFileSync(day, '\n{"schema":"ux/event@1","type":"agent.started","at":"20\n');
+  assert.equal(reviewed(project, SCREEN).isUnknown, false);
+  for (const line of ['{"schema":"ux/event@1","type":"artifact.rev', '\0\0\0', '{}']) {
+    fs.writeFileSync(day, `\n${line}\n`);
+    assert.deepEqual(reviewed(project, SCREEN), { authors: ['writer'], isUnknown: true });
+  }
+});
+
+test('an old line that is no JSON does not stop an edit', (t) => {
+  const project = setup(t);
+  fs.mkdirSync(eventsDir(project), { recursive: true });
+  const day = path.join(eventsDir(project), dayOf(YESTERDAY));
+  fs.writeFileSync(day, `\n{"type":"artifact.revised","at":"${YESTERDAY}","subject":"src/\0\u0001","data":{}}\n`);
+  readBy(t, project, FORM, 'export const n = 1;\n');
+  assert.equal(eventsOf(project).at(-1).actor.id, 'new');
+});
+
+test('a version that an old session calls unseen has an unknown author', (t) => {
+  // Its content was logged, but whoever put it back was not.
+  const project = setup(t);
+  const screens = `${project.dir}/screens.json`;
+  const versions = ['One', 'Two', 'One'].map((title) => {
+    if (title) project.editNode('screens.json', SCREEN, { title });
+    return versionOf(project, [SCREEN]);
+  });
+  const log = (id, data) => appendEvent(project.root, { type: 'artifact.revised', subject: screens, actor: by(id), data });
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-29T10:00:00Z') });
+  log('writer', versions[0]);
+  t.mock.timers.setTime(Date.parse('2026-12-29T10:06:00Z'));
+  log('editor', versions[1]);
+  // The clock was set back in between.
+  logInOldForm(project, [{ at: '2026-12-29T10:03:00.000Z', subject: screens, data: versions[2] }]);
+  assert.deepEqual(reviewed(project, SCREEN), { authors: ['editor', 'writer'], isUnknown: true });
 });

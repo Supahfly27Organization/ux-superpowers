@@ -36,9 +36,18 @@ function ensureLocal(root) {
  *
  * Lines are only ever appended, each in one write that starts and ends with a newline: a line torn by a crash
  * cannot damage the next one, and sessions can write at the same time.
+ *
+ * A reviewer counts as independent only when the log names everyone who wrote what is reviewed. So nothing here
+ * may leave somebody out in silence. Where the log cannot tell, it names one author too many, or nobody
+ * (`unknown`). Two things cannot be relied on: that every line can be read, and the order of events of different
+ * files, because the clock can be set back. The order within one file is that of the lines.
  */
 const EDITS = ['artifact.created', 'artifact.revised'];
 const DAY_LOG = /^events-(\d{8})\.jsonl$/;
+/** The type of what stands for a line that cannot be read. Somebody edited something there. */
+const LOST = 'lost';
+/** The start of a damaged line that still says that it was no edit. */
+const NO_EDIT = /^\{"schema":"ux\/event@1",(?:"id":"[^"]*",)?"type":"(?!artifact\.)[\w.]+"/;
 
 /** The log of the edits of one file. One name for each spelling of its path, on every system. */
 function editLog(root, file) {
@@ -56,7 +65,10 @@ function namesIn(folder) {
   }
 }
 
-/** The readable events in a file of the log, in the order in which they were added. `isWanted` can rule lines out unread. */
+/**
+ * The events in a file of the log, in the order in which they were added, with {type: LOST} for a line that
+ * cannot be read. `isWanted` can rule lines out unread.
+ */
 function readLog(file, isWanted = () => true) {
   let text;
   try {
@@ -66,13 +78,12 @@ function readLog(file, isWanted = () => true) {
     throw error;
   }
   return text.split('\n').flatMap((line) => {
-    if (!line || !isWanted(line)) return [];
+    if (!line.trim() || !isWanted(line)) return [];
     try {
       const event = JSON.parse(line);
-      return event !== null && typeof event === 'object' ? [event] : [];
-    } catch {
-      return []; // A torn line.
-    }
+      if (typeof event?.type === 'string') return [event];
+    } catch { /* A damaged line. */ }
+    return NO_EDIT.test(line) ? [] : [{ type: LOST }];
   });
 }
 
@@ -85,27 +96,35 @@ function changedDefinitions(before, now) {
 /**
  * The edits of one file with all definitions, as appendEvent got them. An event with a `base` holds only
  * what differs from the event with that ID. It is named, because two sessions can add to the same version.
+ * When the line of the base is damaged, the event and all that build on it get `isIncomplete`: the file can
+ * have held more nodes than their definitions say.
  */
 function restoreDefinitions(events) {
   const known = new Map();
-  let latest = {};
   return events.map((event) => {
     const { base, ...data } = event.data ?? {};
+    let isIncomplete = false;
     if (base !== undefined) {
-      const changes = data.definitions ?? {};
-      const before = known.get(base) ?? latest; // The line of the base can be torn.
-      const all = { ...before, ...changes };
-      for (const id of Object.keys(changes)) if (changes[id] === null) delete all[id];
-      data.definitions = Object.keys(changes).length ? all : before;
+      const before = known.get(base);
+      const changes = Object.entries(data.definitions ?? {});
+      const all = { ...before?.definitions, ...data.definitions };
+      for (const [id, hash] of changes) if (hash === null) delete all[id];
+      data.definitions = before && !changes.length ? before.definitions : all;
+      isIncomplete = !before || before.isIncomplete;
     }
     if (!data.definitions) return event;
-    latest = data.definitions;
-    if (event.id) known.set(event.id, latest);
-    return { ...event, data };
+    if (event.id) known.set(event.id, { definitions: data.definitions, isIncomplete });
+    return { ...event, data, ...(isIncomplete && { isIncomplete }) };
   });
 }
 
-const readEditLog = (file) => restoreDefinitions(readLog(file));
+/** The log of the edits of one file. A lost edit was one of that file, when another line still names it. */
+function readEditLog(file) {
+  const events = readLog(file);
+  const isNamed = ({ subject }) => typeof subject === 'string';
+  const subject = events.find(isNamed)?.subject;
+  return restoreDefinitions(events).map((event) => (isNamed(event) ? event : { type: LOST, subject, data: { unreadable: true } }));
+}
 
 /**
  * Adds one event to the log. An edit has `subject` = the project-relative path behind links and in `data`:
@@ -120,8 +139,10 @@ const readEditLog = (file) => restoreDefinitions(readLog(file));
 function appendEvent(root, { type, feature, subject, actor, data }) {
   const isEdit = EDITS.includes(type) && typeof subject === 'string';
   const file = isEdit ? editLog(root, subject) : path.join(layout(root).events, 'other.jsonl');
-  const last = data?.definitions && isEdit ? readEditLog(file).findLast((event) => event.id && event.data?.definitions) : null;
-  const changes = last && changedDefinitions(last.data.definitions, data.definitions);
+  // Without definitions, a file that can be used holds no nodes. For most files that was never different.
+  const last = isEdit && !data?.unreadable
+    ? readEditLog(file).findLast((event) => event.id && event.data?.definitions && !event.isIncomplete) : null;
+  const changes = last && changedDefinitions(last.data.definitions, data?.definitions ?? {});
   const written = last ? { ...data, base: last.id, definitions: Object.keys(changes).length ? changes : undefined } : data;
   ensureLocal(root);
   fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -131,15 +152,18 @@ function appendEvent(root, { type, feature, subject, actor, data }) {
   fs.appendFileSync(file, `\n${JSON.stringify(event)}\n`);
 }
 
+/** The time of an event as appendEvent writes it, or an empty text. */
+const timeOf = ({ at }) => (/^\d{4}-\d\d-\d\dT[\d:.]+Z$/.test(at) && !Number.isNaN(Date.parse(at)) ? at : '');
+
 /**
- * The events of several parts of the log, oldest first. Within a part the order stays, also where the
- * clock was set back.
+ * The events of several files of the log, oldest first. Within a file the order stays, also where the clock
+ * was set back. Between files it is only as good as the clock.
  */
-function inOrder(parts) {
-  const timed = parts.flatMap((events) => {
+function inOrder(logs) {
+  const timed = logs.flatMap((events) => {
     let time = '';
     return events.map((event) => {
-      if (String(event.at) > time) time = String(event.at);
+      if (timeOf(event) > time) time = timeOf(event);
       return { time, event };
     });
   });
@@ -149,16 +173,19 @@ function inOrder(parts) {
 
 const dayLogs = (root) => namesIn(layout(root).events).filter((name) => DAY_LOG.test(name));
 
-/** All readable events, oldest first. */
-function readEvents(root) {
+/** The events of each file of the log. */
+function readLogs(root) {
   const { events } = layout(root);
   const files = path.join(events, 'files');
-  return inOrder([
-    dayLogs(root).flatMap((name) => readLog(path.join(events, name))),
-    readLog(path.join(events, 'other.jsonl')),
+  return [
+    ...dayLogs(root).map((name) => readLog(path.join(events, name))),
+    readLog(path.join(events, 'other.jsonl')).filter(({ type }) => type !== LOST), // No edits are written there.
     ...namesIn(files).filter((name) => name.endsWith('.jsonl')).map((name) => readEditLog(path.join(files, name))),
-  ]);
+  ];
 }
+
+/** All events, oldest first. */
+const readEvents = (root) => inOrder(readLogs(root));
 
 /**
  * The latest edits of a file, oldest first, with the last one that logged its content if there is one. It
@@ -175,10 +202,14 @@ function readLatestEdits(root, absPath) {
   // Quicker than parsing the line. The first match is the subject, because nothing before it holds free text.
   const isWanted = (line) => {
     const [, subject] = /"subject":("(?:[^"\\]|\\.)*")/.exec(line) ?? [];
-    return subject !== undefined && isFile(JSON.parse(subject));
+    try {
+      return subject !== undefined && isFile(JSON.parse(subject));
+    } catch {
+      return false; // A damaged line.
+    }
   };
   const own = readEditLog(editLog(root, absPath)).filter(isOfFile);
-  const since = String(own.at(-1)?.at ?? '').slice(0, 10).replaceAll('-', '');
+  const since = timeOf(own.findLast(timeOf) ?? {}).slice(0, 10).replaceAll('-', '');
   const older = [];
   for (const name of dayLogs(root).reverse()) {
     if (since > DAY_LOG.exec(name)[1]) break;
@@ -209,55 +240,55 @@ function looseHashOf(root, rel) {
 }
 
 /**
- * The events that left the file of this node unusable. Nobody can tell what they changed, so they count
- * as edits of the node when the file had it before or has it afterwards.
+ * The events that left the file of this node unusable, and the lost ones. Nobody can tell what they changed,
+ * so they count as edits of the node when the file had it before or has it afterwards, or may have had it.
+ * `events` are those of one file. Where they come from several files of the log, their order is not certain,
+ * so there it is enough that the file had the node at any time.
  */
-function findUnreadable(events, id, isInFileNow) {
-  const has = (event) => (event ? Object.hasOwn(event.data?.definitions ?? {}, id) : false);
-  return [...Map.groupBy(events, ({ subject }) => subject).values()].flatMap((list) => list.filter((event, i) => {
-    if (event.data?.unreadable !== true) return false;
-    const isReadable = ({ data }) => data?.unreadable !== true;
-    const next = list.slice(i).find(isReadable);
-    return has(list.slice(0, i).findLast(isReadable)) || (next ? has(next) : isInFileNow(event));
-  }));
-}
-
-/**
- * The events without those that call a version unseen although it was logged just before. A session from
- * before an update writes them, because it does not know the logs of newer sessions.
- */
-function withoutRepeats(events) {
-  const versions = new Map();
-  return events.filter(({ subject, actor, data }) => {
-    if (typeof subject !== 'string' || typeof data?.sha256 !== 'string') return true;
-    const isRepeat = !actor && versions.get(subject) === data.sha256;
-    versions.set(subject, data.sha256);
-    return !isRepeat;
+function findUnreadable(events, id, { isInFileNow, isOrdered }) {
+  const has = ({ data, isIncomplete }) => Boolean(isIncomplete) || Object.hasOwn(data?.definitions ?? {}, id);
+  const isReadable = ({ data }) => data?.unreadable !== true;
+  if (!isOrdered) return isInFileNow || events.some(has) ? events.filter((event) => !isReadable(event)) : [];
+  return events.filter((event, i) => {
+    if (isReadable(event)) return false;
+    const last = events.slice(0, i).findLast(isReadable);
+    const next = events.slice(i).find(isReadable);
+    return Boolean(last && has(last)) || (next ? has(next) : isInFileNow);
   });
 }
 
 /**
  * Everyone who wrote any version of the covered content and of the given files, as far as the log
  * knows. `unknown` names the files and nodes whose current version has no event, or with an event that
- * has no actor. A version that differs from the last logged one only in its form counts as logged.
+ * has no actor or cannot be read. A version that differs from the last logged one only in its form counts as logged.
  * `agents` holds the keys of all agents in the log. `covers` maps node IDs, or `file:<path>`, to a
  * hash or to {own}.
  */
 function authorship(root, covers, files = []) {
-  const events = withoutRepeats(readEvents(root));
+  const logs = readLogs(root);
+  const events = inOrder(logs);
+  const logOf = new Map(logs.flatMap((list) => list.map((event) => [event, list])));
+  const isInOneLog = (list) => list.every((event) => logOf.get(event) === logOf.get(list[0]));
+  // A line that names no file can be about any.
+  const isAnyLost = events.some(({ type, subject }) => type === LOST && subject === undefined);
   const fileEvents = events.filter(({ subject }) => typeof subject === 'string');
   const keyOf = new Map(fileEvents.map(({ subject }) => [subject, pathKey(path.resolve(root, subject))]));
+  const eventsOfFiles = [...Map.groupBy(fileEvents, ({ subject }) => keyOf.get(subject))]
+    .map(([key, list]) => ({ key, list, isOrdered: isInOneLog(list) }));
   const nodes = allNodes(root).filter(({ id }) => Object.hasOwn(covers, id));
 
-  // An event of an artifact file names all its nodes. Only a new value means that this node was edited.
+  // An event can name nodes that it did not edit. Only a new value means that this node was edited. After a move the
+  // events are in several files of the log, and nobody can tell for certain which value was there before.
   const editsOfNode = (id, own, matching) => {
     const named = events.filter(({ data }) => typeof data?.nodes?.[id] === 'string');
-    const edits = named.filter((event, i) => event.data.nodes[id] !== named[i - 1]?.data.nodes[id]);
+    const edits = isInOneLog(named) ? named.filter((event, i) => event.data.nodes[id] !== named[i - 1]?.data.nodes[id]) : named;
     // The files of a prototype or wireframe are looked at one by one, so here only its definition has to be known.
     const current = matching.filter((node) => node.own === own).map((node) => hashDefinition(node.data));
     const isLogged = edits.some(({ data }) => data.nodes[id] === own || current.includes(data.definitions?.[id]));
-    const isInFile = ({ subject }) => matching.some(({ file }) => fileKeys(root, file).includes(keyOf.get(subject)));
-    return { edits: [...edits, ...findUnreadable(fileEvents, id, isInFile)], isLogged };
+    const keys = matching.flatMap(({ file }) => fileKeys(root, file));
+    const unreadable = eventsOfFiles.flatMap(({ key, list, isOrdered }) =>
+      findUnreadable(list, id, { isInFileNow: keys.includes(key), isOrdered }));
+    return { edits: [...edits, ...unreadable], isLogged };
   };
   const editsOfFile = (rel, hash) => {
     const keys = fileKeys(root, rel);
@@ -292,7 +323,7 @@ function authorship(root, covers, files = []) {
     if (!authors.has(key)) authors.set(key, String(actor?.id ?? '').trim());
   }
   authors.delete('');
-  const isUnknown = ({ edits, isLogged }) => !isLogged || edits.some(({ actor }) => !agentKey(actor?.id));
+  const isUnknown = ({ edits, isLogged }) => isAnyLost || !isLogged || edits.some(({ actor }) => !agentKey(actor?.id));
   const unknown = [...new Set(found.filter(isUnknown).map(({ name }) => name))];
   return {
     authors: [...authors.values()].sort(),
