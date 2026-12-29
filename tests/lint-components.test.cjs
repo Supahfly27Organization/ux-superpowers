@@ -8,6 +8,7 @@ const { performance } = require('node:perf_hooks');
 const { DESIGNED } = require('../scripts/lib/gates.cjs');
 const { lint } = require('../scripts/lib/lint.cjs');
 const { check } = require('../scripts/lib/lint/components.cjs');
+const { maskCode, maskCss } = require('../scripts/lib/style-source.cjs');
 const { assertGrowsInProportion, makeFeature, makeNode } = require('./helpers.cjs');
 
 const PCMP = 'PCMP-payform-aaaa';
@@ -371,6 +372,39 @@ test('broken code is no reason to fail', (t) => {
   for (const text of ['/* open', 'a { content: "#fff', '}}} a { color: ((( }', '`${`${', "<p style={{ color: '", 'url(', '${', '<style>', '<svg']) {
     for (const file of ['src/a.css', 'src/a.scss', 'src/a.tsx', 'src/a.vue', 'src/a.html']) {
       assert.deepEqual(f.found(file, text), [], `${file}: ${text}`);
+    }
+  }
+});
+
+test('an address that never ends holds nothing up, and one that ends is still no color', async (t) => {
+  const tails = { lines: '.c{color:#123456;padding:4px}\n', letters: 'x', spaces: ' ', addresses: 'url(a ', texts: 'url("a" ' };
+  for (const start of ['.b{background:url( img.png;}\n', '.b{background:url("a.png" ', ".b{background:url('a.png' "]) {
+    for (const [name, part] of Object.entries(tails)) {
+      const mask = (length) => {
+        const css = start + part.repeat(length / part.length);
+        return () => maskCss(css);
+      };
+      await assertGrowsInProportion(t, `${start.slice(14, 26)}, ${name}`, mask, 60_000, 60);
+    }
+  }
+  for (const address of ['url(a.png#fff)', 'url( a.png )', 'url("a)b.png")', "url('a(b.png')", 'url( "a" format )', 'url()', 'url(a "b" c)', 'URL(\n a\n)', 'url(data:x,%23fff;y)']) {
+    assert.equal(maskCss(`a{b:${address} red}`), `a{b:${address.replace(/[^\n]/g, ' ')} red}`, address);
+  }
+  // What stands after one that never ends is still read.
+  assert.equal(maskCss('a{b:url(a;}\nc{d:#fff}'), 'a{b:url(a;}\nc{d:#fff}');
+});
+
+test('a quote after a backslash starts no text, and very many of them hold nothing up', async (t) => {
+  assert.equal(maskCode(String.raw`a.replace(/\"/g, 'b') + "c"`), String.raw`a.replace(/\"/g, '_') + "_"`);
+  assert.equal(maskCode(String.raw`"a\"b" + 'c\\' + 'd'`), String.raw`"____" + '___' + '_'`);
+  assert.equal(maskCode('`${a.replace(/\\"/g, "}")} b` + "c"'), `\`${'_'.repeat(26)}\` + "_"`);
+  for (const [name, start] of [['code', 'const a = '], ['the code in a template', 'const a = `${']]) {
+    for (const sign of [String.raw`\"`, String.raw`\'`]) {
+      const mask = (length) => {
+        const code = start + sign.repeat(length / 2);
+        return () => maskCode(code);
+      };
+      await assertGrowsInProportion(t, `${name}, ${sign}`, mask, 40_000, 60);
     }
   }
 });

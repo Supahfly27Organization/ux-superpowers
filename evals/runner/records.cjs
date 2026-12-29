@@ -3,7 +3,8 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { EVALS, REPOSITORY, copyFolder, readJson, runNode, writeFile } = require('./files.cjs');
+const { EVALS, REPOSITORY, copyFolder, listFiles, packTexts, readJson, runNode, writeFile } = require('./files.cjs');
+const { copyLayer } = require('./fixture.cjs');
 
 // Makes the records of the plugin that lie in the folders of the tasks, with its real commands: "node run.cjs records". What comes out is
 // stored in fixtures/records/ and frozen, so that no run and no grade depends on the scripts of today. Run it again only before the first run.
@@ -47,18 +48,17 @@ function openProject(root, plugin) {
   return { root, ux, sign, nodes, write: (rel, content) => writeFile(path.join(root, HOME, rel), content) };
 }
 
-/** Takes what stands under docs/ux-superpowers/ out of the folder where it was made. */
+/** Takes what stands under docs/ux-superpowers/ out of the folder where it was made, into one file. */
 function store(root, name) {
-  const target = path.join(RECORDS, name);
-  fs.rmSync(target, { recursive: true, force: true });
-  copyFolder(path.join(root, HOME), path.join(target, HOME));
+  const texts = Object.fromEntries(listFiles(path.join(root, HOME)).map((rel) => [`${HOME}/${rel}`, fs.readFileSync(path.join(root, HOME, rel), 'utf8')]));
+  writeFile(path.join(RECORDS, `${name}.json`), packTexts(texts));
 }
 
 /** Runs `make` in a folder of its own that holds these layers. */
 function inFolder(layers, make) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ux records '));
   try {
-    for (const layer of layers) copyFolder(path.join(EVALS, 'fixtures', layer), root);
+    for (const layer of layers) copyLayer(layer, root);
     make(root);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

@@ -9,7 +9,7 @@ const test = require('node:test');
 const { MARK, makeWatch, unify } = require('../evals/runner/access.cjs');
 const { makeBlind } = require('../evals/runner/blind.cjs');
 const { explainCopy, explainPerson, explainStops } = require('../evals/runner/check.cjs');
-const { EVALS, REPOSITORY, copyFolder, hashFolder, listFiles, readJson, runNode, writeFile } = require('../evals/runner/files.cjs');
+const { EVALS, REPOSITORY, copyFolder, hashFolder, hashOfAll, listFiles, readJson, runNode, writeFile } = require('../evals/runner/files.cjs');
 const { buildFixture, loadTask, taskFolder } = require('../evals/runner/fixture.cjs');
 const { assemble } = require('../evals/runner/grade-app.cjs');
 const { gradeChoice } = require('../evals/runner/grade-choice.cjs');
@@ -649,6 +649,24 @@ test('the side with the plugin has to read the skill, and the other side must no
   assert.equal(fs.existsSync(runs.without.folder), false, 'a run that does not count is no help for the next one either');
 });
 
+test('what a run leaves behind lies in one file, however long its paths are', (t) => {
+  const store = openStore(path.join(makeFolder(t), 'results'));
+  const rel = `docs/ux-superpowers/features/${'a-long-name/'.repeat(12)}screen.html`;
+  const files = { [rel]: '<p>One</p>\n\n  <p>Two</p>  \n', 'src/a.ts': 'no line at the end', 'src/b.ts': 'one\r\ntwo\r\n', 'src/empty.ts': '' };
+  store.saveFiles('c5.x.with.1', files);
+  assert.deepEqual(store.files('c5.x.with.1'), files);
+  assert.deepEqual(fs.readdirSync(store.dirOf('c5.x.with.1')), ['files.json']);
+  assert.deepEqual(store.files('c5.y.with.1'), {}, 'a run without files');
+});
+
+test('a task gives the same folder as when the pilot ran', (t) => {
+  const { given, task } = openStore().run('c5.p1-label-sheet.with.0');
+  const root = path.join(makeFolder(t), 'job');
+  fs.mkdirSync(root);
+  buildFixture(root, 'c5', loadTask('c5', task));
+  assert.equal(hashOfAll(hashFolder(root)), given);
+});
+
 test('the time of a run starts with its prompt, not with what the session said hours before', () => {
   const said = (text) => JSON.stringify({ type: 'attachment', timestamp: '2026-12-30T07:49:00.000Z', isMeta: true, attachment: { type: 'queued_command', prompt: text } });
   const steps = writeSteps({ prompt: 'Do it.', calls: [['Bash', { command: 'ls' }]] });
@@ -857,6 +875,20 @@ test('the report shows every run, also those that do not count, and what was not
   assert.match(text, /find-skill says something about names and descriptions/);
   for (const id of ['C2', 'C3', 'C4', 'C6', 'C7']) assert.match(text, new RegExp(`\\| ${id}, .* \\| 0 \\| not run \\|`));
   for (const { id } of others) assert.ok(text.includes(id));
+});
+
+test('the report says why a set was not run, and calls no case covered by it', (t) => {
+  const { store } = makeBench(t);
+  const text = renderReport(store);
+  // Two reasons, each only for its own sets: C8 had no pilot run, so nobody can say that its tasks are too easy.
+  assert.match(text, /\n- C1 and C5 are not run\. [^\n]*pilot[^\n]*every point[^\n]*too easy/);
+  assert.match(text, /\n- C8 is not run\. (?![^\n]*too easy)[^\n]*costs the most[^\n]*only describes/);
+  assert.match(text, /\| B14 \| [^|]+ \| not run \(planned in c5, all tasks\) \|/);
+  // As soon as one of them has a run, the sentence would be wrong.
+  const [run] = runsOf('c1');
+  store.save(run.id, 'run.json', { ...run, isPilot: false, tries: 1, status: 'incomplete', reason: 'x', kit: {} });
+  assert.match(renderReport(store), /\n- C5 is not run\./);
+  assert.doesNotMatch(renderReport(store), /C1 and C5 are not run/);
 });
 
 test('the runner stops when a task, a grader or an installed program is not the one that was written down', (t) => {

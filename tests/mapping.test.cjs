@@ -2,12 +2,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 const { classify, openIssues } = require('../scripts/lib/mapping.cjs');
 const { findRoot, uxCommand } = require('../scripts/lib/paths.cjs');
 const { makeFeature, makeApprovedFeature, makeNode } = require('./helpers.cjs');
 
+const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
 const CONFIG = 'docs/ux-superpowers/config.json';
 const UI = { include: ['**/*.tsx', '**/*.html'], exclude: ['**/*.test.*'] };
 const IGNORES_CASE = process.platform === 'win32' || process.platform === 'darwin';
@@ -328,8 +330,17 @@ test('a new product is asked for its brief first, and a signed brief alone opens
   feature.decide('checkout', 'brief');
   const [second] = issuesFor(feature, 'src/New.tsx');
   assert.match(second.message, /its structure checkpoint is awaiting-approval/);
+  // The look comes before the signature, and `ux status` says the same.
+  const stepOf = () => {
+    const { next } = issuesFor(feature, 'src/New.tsx')[0];
+    const { stdout } = spawnSync(process.execPath, [UX, 'status', 'checkout'], { cwd: feature.root, encoding: 'utf8' });
+    assert.equal(/^Next: (.*)$/m.exec(stdout)[1], next);
+    return next;
+  };
+  assert.match(stepOf(), /^make project\/system\.html.*before anybody signs the structure$/);
+  feature.write('docs/ux-superpowers/project/system.html', '<!doctype html>\n');
   // The screen uses a shared button that nobody has signed yet.
-  assert.equal(second.next, uxCommand('request project foundation'));
+  assert.equal(stepOf(), uxCommand('request project foundation'));
   feature.decide('project', 'foundation');
   assert.equal(issuesFor(feature, 'src/New.tsx')[0].next, uxCommand('request checkout structure'));
 });

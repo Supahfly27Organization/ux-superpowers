@@ -1,6 +1,6 @@
 ---
 name: api-integration
-description: "Use when the app has to talk to a server: typed requests from a contract such as OpenAPI, failures, sign-in, time limits, repeating, paging, answers in the wrong order."
+description: "Use when a browser app talks to a server: typed requests from a contract such as OpenAPI, failures, sign-in, time limits, repeating, paging, answers in the wrong order."
 ---
 
 # API integration

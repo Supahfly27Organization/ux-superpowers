@@ -9,6 +9,10 @@
     "c8": { "title": "The whole plugin", "skill": "skills/orchestration/using-ux-superpowers/SKILL.md", "repeats": 3 },
     "find-skill": { "title": "Finding the right skill", "repeats": 1 }
   },
+  "notRun": [
+    { "sets": ["c1", "c5"], "why": "The owner decided that on 2026-12-29, after the pilot and before any run that counts. In the pilot, with one task for each set, both sides got every point, with the skill and without it. So the tasks are probably too easy for this model to show a difference." },
+    { "sets": ["c8"], "why": "The owner decided that on the same day. It costs the most, and it only describes four tasks. It had no pilot run, so nothing is known about how hard its tasks are." }
+  ],
   "allSkills": [
     "accessibility-review", "api-integration", "client-state-management", "component-development", "design-system", "design-to-code",
     "frontend-architecture", "frontend-performance", "frontend-testing", "information-architecture", "interaction-design", "prototype-design",

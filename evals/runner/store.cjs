@@ -3,9 +3,9 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { EVALS, LIMITS, REPOSITORY, hashOfAll, hashFolder, readJson, sha256, writeFile } = require('./files.cjs');
+const { EVALS, LIMITS, REPOSITORY, hashOfAll, hashFolder, packTexts, readJson, sha256, unpackTexts, writeFile } = require('./files.cjs');
 
-// What is kept: evals/results/runs/<id>/ with run.json, message.md, the files that the agent wrote, and grade.json. All of it is committed,
+// What is kept: evals/results/runs/<id>/ with run.json, message.md, files.json with what the agent wrote, and grade.json. All of it is committed,
 // after each batch, so that everybody can grade again and nobody can drop a run without a trace. evals/results/tmp/ is only for this computer.
 
 /** Everything that must not change after the first run. */
@@ -38,12 +38,11 @@ function openStore(folder = path.join(EVALS, 'results')) {
     message: (id) => fs.readFileSync(path.join(dirOf(id), 'message.md'), 'utf8'),
     all: () => (fs.existsSync(runs) ? fs.readdirSync(runs).sort().map((id) => read(id, 'run.json')).filter(Boolean) : []),
     save: (id, name, content) => writeFile(path.join(dirOf(id), name), content),
-    clear: (id) => fs.rmSync(path.join(dirOf(id), 'files'), { recursive: true, force: true }),
+    clear: (id) => fs.rmSync(path.join(dirOf(id), 'files.json'), { force: true }),
+    // In one file, so that no path gets too long, and no tool of this repository takes a stored test or package.json for its own.
+    saveFiles: (id, files) => writeFile(path.join(dirOf(id), 'files.json'), packTexts(files)),
     /** The files that the agent wrote, as {path: text}. */
-    files: (id) => {
-      const top = path.join(dirOf(id), 'files');
-      return Object.fromEntries((read(id, 'run.json')?.changed ?? []).filter((rel) => fs.existsSync(path.join(top, `${rel}.txt`))).map((rel) => [rel, fs.readFileSync(path.join(top, `${rel}.txt`), 'utf8')]));
-    },
+    files: (id) => unpackTexts(read(id, 'files.json') ?? {}),
   };
 }
 
