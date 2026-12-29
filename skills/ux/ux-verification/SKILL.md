@@ -21,13 +21,18 @@ Find out whether the running app is what was approved. Someone who made neither 
 ### Main session: start the review
 
 Start the agent `ux-superpowers:ux-qa` with the name of the feature, the check `ux-verification`, the address or start command and the
-changed files. For a repair, add the behavior that is expected. Say nothing about how good the result is.
+changed files. For a repair, add the behavior that is expected. In a later round, say that it is one and add the findings of the
+last review, also those recorded as `fixed`, what changed since, and what it did not cover:
+[review rounds](../../orchestration/using-ux-superpowers/references/review-rounds.md) says when to stop. Say nothing about how good
+the result is.
 
 ### Reviewer: check
 
-1. **Tests.** Run the tests of this feature with the project's Playwright and keep the JSON report. Then read each test that carries
-   `@<AC ID>`: does it do what `when` says and check all of `then`? A test that would pass without the behavior proves nothing:
-   that is a finding.
+Stop only an app that you started.
+
+1. **Tests.** In every round, run all tests of this feature with the project's Playwright and keep the JSON report. Then read each
+   test that carries `@<AC ID>`: does it do what `when` says and check all of `then`? A test that would pass without the behavior
+   proves nothing: that is a finding.
 2. **States.** Bring the app into every state of the `SCR` nodes yourself, by answering its requests from the outside: slow, failed,
    refused, empty, long, no connection. For each state take a picture of the app and of the prototype at the same width, and open
    both. Compare words, order, what is biggest, typeface, color and spacing. Say what differs, not that it "matches". A screen, state
@@ -39,7 +44,8 @@ changed files. For a repair, add the behavior that is expected. Say nothing abou
 5. **axe-core** in every state, not only the first. No violation means "no violation found", never "conforms to WCAG".
 6. **In between.** Press twice. Reload while it works. Let the answer come late, or the request after it fail. Leave the tab and
    return.
-7. **Is it true?** For each message that states a fact, ask how the app knows it, and try the case in which it is false.
+7. **Is it true?** List every message that states a fact, good news too, and put the list into the report. For each: how does the app
+   know it? What makes it false at once, and what makes it false later, while it still stands there, in the app or outside? Try both.
 
 A criterion counts as met only with a passed, tagged test. Without one it is not proven: name the test to write, with its `given`,
 `when` and `then`. For a repair or an emergency without criteria of its own, your own steps with pictures are enough.
@@ -54,26 +60,20 @@ form that the agent file asks for. A finished one: [example](references/example.
 
 `ux <args>` means `node "${CLAUDE_PLUGIN_ROOT}/scripts/ux.cjs" <args>`.
 
-1. Each finding: `ux finding <feature>`, as step 5 of
-   [file formats](../../orchestration/using-ux-superpowers/references/file-formats.md#5-design) says.
-2. The verdict that `ux-qa` gave, always, also with a report: passed tests alone would make a `pass` of its `fail`.
-   `ux evidence <feature> ux-verification --tool playwright --report <path> --verdict <verdict> --by ux-qa:<agent-id>`.
-   The tool refuses `--tool` without it. Without a report, leave out `--tool` and `--report`. A `pass` without one counts only in work without criteria.
-3. Before you call a feature verified, run `ux status <feature>` and tell the person the open findings, and critical and major ones left
-   as they are.
+Each finding, and always the verdict that `ux-qa` gave, also when all tests passed: [recording](references/recording.md) has the
+commands. Before you call a feature verified, run `ux status <feature>` and tell the person the open findings, and critical and major
+ones left as they are.
 
 ## Done when
 
 - Every criterion has a passed, tagged test, or is named as not proven.
-- Every state was seen in the app next to the prototype, at three widths, or is named as not covered.
+- Every state was seen in the app next to the prototype, at three widths, or is named as not covered. In a later round: all
+  that the task names, and each state that the change touches.
 - Every finding names the place, the state and what the person sees.
 
 ## Stop when
 
 - The app does not start, or shows another version than the changed files.
 - A tool is missing. Finish what works without it.
-- The design itself is wrong. Report it as a finding on the design. Only a `minor` flaw that the approved prototype has too is no
-  reason for a `fail`. A critical or major finding, an unmet criterion, a contradiction to the `SCR` node or a failure of WCAG A or AA
-  is a `fail`, also when the prototype has it. The way out is a changed design, or a person who decides to leave a major finding as
-  it is: only then `ux finding <feature> --id <finding-id> --status wont-fix --reason <who decided it, and why>`. The reviewer lists
-  each one that it let pass for this reason. One that does not say which person decided it counts as open.
+- The design itself is wrong. Report it as a finding on the design. The agent file says what means `fail`, also when the
+  approved prototype has the flaw too. Any other `minor` flaw is no reason for one.

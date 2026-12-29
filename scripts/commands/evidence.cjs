@@ -5,14 +5,17 @@ const path = require('node:path');
 const { hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
 const { agentKey, authorship } = require('../lib/events.cjs');
 const { EVIDENCE_COVERS, VERIFIED_CHECKS, nodesForCheck } = require('../lib/gates.cjs');
-const { findFiles, toRel, uxCommand } = require('../lib/paths.cjs');
-const { assertOneOf, bullets, isBlank, misuse, now, readFeature, refusal, saveRecord } = require('../lib/support.cjs');
+const { canonicalJson } = require('../lib/hash.cjs');
+const { REVIEW_ROUNDS, findFiles, toRel, uxCommand } = require('../lib/paths.cjs');
+const { assertOneOf, bullets, isBlank, misuse, now, readFeature, readFolder, refusal, saveRecord } = require('../lib/support.cjs');
 const { cleanText } = require('../lib/text.cjs');
 const { describeRerun, judgeReportFile } = require('../lib/web-report.cjs');
 const evidenceSchema = require('../../schemas/evidence.schema.json');
 
-/** The one check that the author of the work may run. */
+/** The one check that the author of the work may run. It is a test run, not a review. */
 const SELF_CHECK = 'engineering-tests';
+/** After this many failed reviews in a row, a person decides how to go on. */
+const MAX_FAILED = 3;
 /** The tools whose report gives the verdict, and the check that each of them is for. */
 const TOOL_CHECKS = { playwright: 'ux-verification' };
 
@@ -104,6 +107,38 @@ function describeReport(root, typed) {
   return { path: file, sha256 };
 }
 
+/**
+ * How often this check of the feature has failed without a pass between, up to this record. The time in the records decides,
+ * because their order in the folder can differ after a merge. Records that cannot be read are left out: `ux status` names them.
+ * A result that was recorded again only to correct the ID of the agent counts once.
+ */
+function countFailed(root, { check, feature, verdict, at }) {
+  if (verdict !== 'fail') return 0;
+  const time = (record) => Date.parse(record.at);
+  const { agents } = authorship(root, {});
+  const isKnown = ({ producer }) => agents.has(agentKey(producer.id));
+  const contentOf = (record) => canonicalJson([record.verdict, record.covers, record.sources]);
+  const isCorrected = (record, next) => next && !isKnown(record) && isKnown(next) && contentOf(record) === contentOf(next);
+  const verdicts = readFolder(root, feature, 'evidence').map(({ data }) => data)
+    .filter((record) => record.check === check && ['pass', 'fail'].includes(record.verdict) && time(record) <= Date.parse(at))
+    .sort((a, b) => time(a) - time(b))
+    .filter((record, i, sorted) => !isCorrected(record, sorted[i + 1])).map((record) => record.verdict);
+  return verdicts.length - 1 - verdicts.lastIndexOf('pass');
+}
+
+/** The line that asks for a person after too many failed reviews. The result is already recorded, so nothing here may fail. */
+function describeRounds(root, record) {
+  if (record.check === SELF_CHECK) return [];
+  let count = 0;
+  try {
+    count = countFailed(root, record);
+  } catch (error) {
+    return [`The failed reviews could not be counted: ${cleanText(error.message)}. The rule for when to stop: ${REVIEW_ROUNDS}`];
+  }
+  if (count < MAX_FAILED) return [];
+  return [`This is failed review ${count} of ${record.check} in a row. Ask the person before another round. The rule: ${REVIEW_ROUNDS}`];
+}
+
 function recordEvidence({ root, args: [slug, check], options: { verdict: given, source = [], report, tool, by } }) {
   assertOneOf('The check', check, Object.keys(EVIDENCE_COVERS));
   if (tool !== undefined) {
@@ -146,7 +181,7 @@ function recordEvidence({ root, args: [slug, check], options: { verdict: given, 
   }
   lines.push(`Covers: ${cleanText([...Object.keys(covers), ...Object.keys(sources)].join(', '), 2000)}`);
   const next = judged?.next ?? [`Next: ${uxCommand(`status ${slug}`)}`];
-  return [...lines, `Record: ${saveRecord(root, slug, 'evidence', record)}`, ...next];
+  return [...lines, `Record: ${saveRecord(root, slug, 'evidence', record)}`, ...next, ...describeRounds(root, record)];
 }
 
 module.exports = { recordEvidence };

@@ -37,9 +37,8 @@ Decide which screens there are and what each one shows, before anybody decides h
 5. Give each `SCR` node all ten states. For each one ask what really causes it here, then write what the person sees, what they can
    do next, and what happened to what they had already done. `notApplicable` needs a reason in the product, not "not needed".
 6. Then mix them. Take what a person can already have, such as a booking, a typed text or a request on its way, and go through the
-   states again: the list fails, they press the way back, they reload, they start a second one, or it is changed elsewhere, as in
-   another program. Can they still find what they have, and is what the screen says still true? Write each answer into the state that
-   it belongs to.
+   states again: the list fails, they press the way back, they reload, they start a second one, or it is changed elsewhere. Can
+   they still find what they have, and is the screen still true? Write each answer into the state that it belongs to.
 
 ## Write
 
