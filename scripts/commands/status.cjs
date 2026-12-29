@@ -1,6 +1,7 @@
 'use strict';
 
-const { ARCHITECTURE_FILE, PROJECT, hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
+const { PROJECT, hashProjectFile, loadFeature } = require('../lib/artifacts.cjs');
+const { beforeStructure } = require('../lib/before-structure.cjs');
 const { loadConfig } = require('../lib/config.cjs');
 const { deriveFeature, deriveProject } = require('../lib/derive.cjs');
 const { featureNames, findLogProblem } = require('../lib/events.cjs');
@@ -17,7 +18,6 @@ const { findUnwritten } = require('../lib/unwritten.cjs');
 const { outdatedPages } = require('./render.cjs');
 
 const CONFIG_FILE = 'docs/ux-superpowers/config.json';
-const SYSTEM_PAGE = 'docs/ux-superpowers/project/system.html';
 
 // Longer than usual, because these sentences are ours and only quote text from outside.
 const cleanSentences = (texts) => texts.map((text) => cleanText(text, 600));
@@ -70,25 +70,6 @@ function runCheck({ root, config }, { feature, checkpoints }, need, more = '') {
   const skill = usableSkill('design-to-code', config.modules);
   const how = [...(skill ? [skill] : []), 'if Superpowers is installed, by its plan, which superpowers:brainstorming starts'].join('; ');
   return { text: `write what the handoff changes in the code, if that is not done yet (${how}). Then ${run}`, need };
-}
-
-/**
- * What a new product needs before its structure is signed, as {text, skill}, or null. The look is tried on the drafted screens, and
- * `foundation` with the look, the system and the architecture is signed first, because the screens use its components.
- * A foundation that was signed without the page of its system stays signed, so nobody is asked for the page then.
- */
-function beforeStructure({ root, project, config: { modules } }) {
-  const has = (pattern) => Object.keys(project.nodes).some((id) => pattern.test(id));
-  const hasSystem = has(/^(?:TOK|CMP)-/);
-  const hasPage = isSettled(project.checkpoints.foundation) || hashProjectFile(root, SYSTEM_PAGE) !== null;
-  const steps = [
-    { isMissing: !hasSystem && !has(/^DOC-personality-/), skill: 'visual-design', text: 'choose the look on the hardest of these screens' },
-    { isMissing: !hasSystem, skill: 'design-system', text: 'once personality.md names the choice of the person, write down the tokens and components of that look' },
-    { isMissing: !hasPage, skill: 'design-system', text: 'make project/system.html, the page that shows all tokens and components' },
-    { isMissing: !has(/^DOC-frontend-architecture-/), skill: 'frontend-architecture', text: `write project/${ARCHITECTURE_FILE}` },
-  ];
-  const step = steps.find(({ isMissing, skill }) => isMissing && usableSkill(skill, modules));
-  return step ? { text: `${step.text}, before anybody signs the structure`, skill: step.skill } : null;
 }
 
 /**
