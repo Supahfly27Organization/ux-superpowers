@@ -288,6 +288,31 @@ test('the timeout ends the process that was started', live, async (t) => {
   assert.throws(() => process.kill(spawn.mock.calls[0].result.pid, 0), { code: 'ESRCH' });
 });
 
+test('a shell command ends with the run that started it, whether the run is killed or done', live, async (t) => {
+  // Without that these would write for a minute: one below two more shells, and one whose shell has ended.
+  const beat = (name) => `node -e "setInterval(() => require('node:fs').appendFileSync('${name}', '.'), 100); setTimeout(process.exit, 60000)"`;
+  const runBeats = async (script, timeoutMs) => {
+    const { cwd, configDir } = workspace(t);
+    fs.writeFileSync(path.join(cwd, 'inner.sh'), `${beat('chain.txt')}\necho done\n`);
+    fs.writeFileSync(path.join(cwd, 'beat.sh'), script);
+    const scenario = ({ tools, counts }) => (tools.includes('Bash')
+      ? { key: 'main', c: counts.main ? ['Done.'] : [{ n: 'Bash', i: { command: 'sh beat.sh', description: 'Write until stopped' } }] }
+      : null);
+    const run = await mock.runClaude({ cwd, configDir, prompt: 'go', scenario, args: ['--allowedTools', 'Bash'], timeoutMs });
+    const sizes = () => fs.readdirSync(cwd).filter((name) => name.endsWith('.txt')).map((name) => fs.statSync(path.join(cwd, name)).size);
+    const before = sizes();
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.deepEqual(sizes(), before);
+    return { ...run, files: before.length };
+  };
+  const inBackground = `(${beat('behind.txt')} > /dev/null 2>&1 &)\n`;
+  const killed = await runBeats(`${inBackground}bash -c "sh inner.sh; echo done"\n`, 20000);
+  assert.deepEqual([killed.exitCode, killed.files], [null, 2]);
+  // Time enough for the command in the background to start.
+  const done = await runBeats(`${inBackground}sleep 2\n`);
+  assert.deepEqual([done.exitCode, done.files], [0, 1]);
+});
+
 const userText = (requests) => requests.flatMap((r) => r.messages).filter((m) => m.role === 'user')
   .flatMap((m) => [].concat(m.content)).map((c) => (typeof c === 'string' ? c : c.text || ''));
 

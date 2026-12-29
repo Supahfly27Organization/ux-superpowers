@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
+const { createScope, windowsPowerShell } = require('./run-scope.cjs');
 
 const DUMMY_KEY = 'dummy-local-mock';
 
@@ -106,8 +107,7 @@ function registryValueExists(hive, key, name) {
   // reg.exe gives the same exit code for "missing" and "access denied"; this does not.
   const script = `$ErrorActionPreference='Stop'; $k=[Microsoft.Win32.Registry]::${root}.OpenSubKey('${key}'); `
     + `if ($k -and ($k.GetValueNames() -contains '${name}')) { 'present' } else { 'absent' }`;
-  const powershell = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-  const run = childProcess.spawnSync(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
+  const run = childProcess.spawnSync(windowsPowerShell(), ['-NoProfile', '-NonInteractive', '-Command', script], {
     encoding: 'utf8', timeout: 30000, windowsHide: true,
   });
   const answer = (run.stdout || '').trim();
@@ -315,10 +315,11 @@ function parseEvents(stdout) {
   });
 }
 
-// Kills only the process started here, never its process group or other claude processes.
-function run(command, args, options, timeoutMs) {
+// Kills only the process started here, never its process group or other claude processes. `onStart` gets its ID.
+function run(command, args, options, { timeoutMs, onStart }) {
   return new Promise((resolve, reject) => {
     const child = childProcess.spawn(command, args, { ...options, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    if (child.pid) onStart(child.pid);
     let stdout = '';
     let stderr = '';
     let timedOut = false;
@@ -349,7 +350,7 @@ function run(command, args, options, timeoutMs) {
   });
 }
 
-// exitCode is null when the run was killed because it exceeded timeoutMs.
+// exitCode is null when the run was killed because it exceeded timeoutMs. Whatever Claude Code started has ended too.
 async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutMs = 60000 }) {
   cwd = path.resolve(cwd);
   configDir = path.resolve(configDir);
@@ -362,8 +363,13 @@ async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutM
 
   const home = makeHome();
   let api;
+  let scope;
   try {
-    api = await startMockApi(scenario);
+    // Claude Code runs no command before the first answer, so by then every command belongs to the scope.
+    api = await startMockApi(async (request) => {
+      await scope.ready;
+      return scenario(request);
+    });
     const result = await run(claude.command, [
       ...claude.prefix, '-p',
       // WebFetch contacts api.anthropic.com whatever the base URL is. Repeated flags add up.
@@ -372,7 +378,7 @@ async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutM
       '--output-format', 'stream-json', '--verbose', '--include-hook-events',
       ...args,
       '--', prompt,
-    ], { cwd, env: buildEnv({ url: api.url, configDir, home }) }, timeoutMs);
+    ], { cwd, env: buildEnv({ url: api.url, configDir, home }) }, { timeoutMs, onStart: (pid) => { scope = createScope(pid, home); } });
     if (api.errors.length) throw api.errors[0];
     const turns = result.events.find((event) => event.type === 'result')?.num_turns;
     if (turns > 0 && !api.requests.length) {
@@ -380,6 +386,7 @@ async function runClaude({ cwd, configDir, prompt, scenario, args = [], timeoutM
     }
     return { ...result, requests: api.requests };
   } finally {
+    await scope?.close();
     await api?.close();
     removeHome(home);
   }
