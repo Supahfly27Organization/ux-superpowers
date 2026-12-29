@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
 const path = require('node:path');
 const { loadProject } = require('../scripts/lib/artifacts.cjs');
 const { deriveFeature, deriveProject } = require('../scripts/lib/derive.cjs');
@@ -25,6 +26,10 @@ const TOKENS = [
 const EXAMPLES = `<div data-show-variant="primary" data-show-state="default"><button class="button">Send</button></div>
 <div data-show-variant="quiet" data-show-state="focus"><button class="button is-focus">Back</button></div>`;
 const STYLE = '.button { color: var(--color-paper); background: var(--color-ink); font: 1em var(--font-body); padding: var(--space-2); }';
+/** Nothing that this line does not name is loaded or run. */
+const POLICY = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:; font-src data:; '
+  + 'media-src data:; base-uri \'none\'; form-action \'none\'">';
+const MARKS = '<!-- ux:tokens -->\n<!-- /ux:tokens -->';
 const entry = ({ id = BUTTON, style = STYLE, examples = EXAMPLES } = {}) =>
   `<section id="${id}">\n<h2>Button</h2>\n<style>\n${style}\n</style>\n${examples}\n</section>\n`;
 
@@ -43,11 +48,19 @@ function setup(t, { changeType = 'greenfield', page = null, button = {} } = {}) 
   const render = () => run('render', 'project');
   const found = () => lint(f.root, 'project').filter(({ rule }) => rule === 'system-page');
   if (page !== null) {
-    f.write(PAGE, `<!doctype html>\n<title>System</title>\n<!-- ux:tokens -->\n<!-- /ux:tokens -->\n${page}`);
+    f.write(PAGE, `<!doctype html>\n<meta charset="utf-8">\n${POLICY}\n<title>System</title>\n${MARKS}\n${page}`);
     const { status, out } = render();
     assert.equal(status, 0, out);
   }
-  return { ...f, run, render, found };
+  /** The problems with something else below the tokens. This is faster than a new project. */
+  const foundWith = (body) => {
+    const text = f.read(PAGE);
+    f.write(PAGE, `${text.slice(0, text.indexOf('<!-- /ux:tokens -->'))}<!-- /ux:tokens -->\n${body}`);
+    return found();
+  };
+  const setTokens = (nodes) => f.write(`${DIR}/tokens.json`, { schema: 'ux/nodes@1', nodes });
+  const setButton = (more) => f.editNode('components.json', BUTTON, more, 'project');
+  return { ...f, run, render, found, foundWith, setTokens, setButton };
 }
 const messages = (problems, severity = 'error') => {
   assert.deepEqual(problems.filter((problem) => problem.severity !== severity), []);
@@ -102,6 +115,39 @@ test('an example that is empty, in a comment, in a template or in another entry 
   assert.equal(isMissing(entry({ examples: first }) + entry({ id: 'CMP-link-aaaa', examples: second })), true);
 });
 
+test('a component without variants and states needs one example too', (t) => {
+  const f = setup(t, { page: entry() });
+  const head = `<section id="${BUTTON}"><h2>Page header</h2></section>\n`;
+  const shown = `<section id="${BUTTON}"><h2>Page header</h2><div data-show-state="default"><p>Orders</p></div></section>\n`;
+  for (const fields of [{ variants: undefined, states: undefined }, { variants: [], states: [] }]) {
+    f.setButton(fields);
+    assert.match(messages(f.foundWith(head)).join(), /no example.*data-show-state="default"/);
+    assert.deepEqual(f.foundWith(shown), []);
+  }
+  assert.match(messages(f.foundWith(shown.replace('default', 'busy'))).join(), /shows the state "busy"/);
+});
+
+test('variants, states and widths that are no lists of texts are named', (t) => {
+  const f = setup(t, { page: entry() });
+  for (const [field, value] of [['variants', [{ name: 'primary' }]], ['states', { default: 'x' }], ['widths', 'narrow'], ['states', ['default', ' ']]]) {
+    f.setButton({ variants: ['primary', 'quiet'], states: ['default', 'focus'], widths: undefined, [field]: value });
+    assert.ok(messages(f.found()).some((message) => message.includes(`"${field}"`) && /list of texts/.test(message)), field);
+  }
+});
+
+test('an example counts only with something in it that people see', (t) => {
+  const f = setup(t, { page: entry() });
+  f.setButton({ variants: undefined, states: ['default', 'busy'] });
+  const isShown = (inner, box = 'div') => !f.foundWith(entry({ examples: `<div data-show-state="default"><p>Send</p></div><${box} data-show-state="busy">${inner}</${box}><p>After</p>` })).length;
+  for (const inner of ['<span></span>', '<button></button>', '<div><div></div></div>', '<br>', '<input type="hidden">']) assert.equal(isShown(inner), false, inner);
+  assert.equal(isShown('', 'button'), false);
+  for (const inner of ['Sending', '<div><span></span><b>Sending</b></div>', '<input>', '<svg><path d="M0 0h9"/></svg>', '<span role="status" aria-label="Sending"></span>',
+    '<div></div><div>Sending</div>']) assert.equal(isShown(inner), true, inner);
+  // One box in another: the text belongs to both.
+  f.setButton({ variants: ['quiet'], states: ['default', 'busy'] });
+  assert.deepEqual(f.foundWith(entry({ examples: '<div data-show-variant="quiet"><div data-show-state="default"><i></i>A</div><div data-show-state="busy">B</div></div>' })), []);
+});
+
 test('what the page shows and no node names is a problem too', (t) => {
   const odd = `${EXAMPLES}<div data-show-state="blinking"><button>Send</button></div>`;
   assert.match(messages(setup(t, { page: entry({ examples: odd }) }).found()).join(), /shows the state "blinking", which.*components\.json/);
@@ -136,6 +182,7 @@ test('a variable that no token has, or that gets another value on the page, is a
   const of = (style) => messages(setup(t, { page: entry({ style: `${STYLE}\n${style}` }) }).found()).join();
   assert.match(of('.odd { color: var(--color-red); }'), /--color-red.*no token/);
   assert.match(of('.odd { --color-ink: var(--color-paper); }'), /--color-ink.*tokens\.json/);
+  assert.match(of('@property --color-ink { syntax: "<length>"; inherits: true; initial-value: 0; }'), /--color-ink.*tokens\.json/);
   assert.match(of('.odd { --edge: 13px; }'), /--edge/);
   assert.equal(of('.odd { --edge: var(--space-2); --columns: 3; margin: var(--edge); }'), '');
 });
@@ -159,7 +206,10 @@ test('a token that changed, and a list that somebody edited, are errors until ux
   assert.match(f.read(PAGE), /--color-ink: #101010;/);
 
   f.write(PAGE, f.read(PAGE).replace('--color-ink: #101010;', '--color-ink: #202020;'));
-  assert.match(messages(f.found()).join(), /edited by hand.*render project/);
+  const [edited, ...rest] = messages(f.found());
+  assert.deepEqual(rest, []);
+  assert.match(edited, /not written by ux.*Move it below the end mark/);
+  assert.doesNotMatch(edited, /Run ux render project/); // It refuses, so nobody is sent there first.
   f.write(PAGE, entry());
   assert.match(messages(f.found()).join(), /no place for the tokens.*<!-- ux:tokens -->/s);
 });
@@ -189,7 +239,173 @@ test('a second value for one name needs its theme, and a value that CSS cannot t
   assert.ok(messages(f.found()).some((message) => /as it stands in CSS/.test(message)));
 });
 
+test('what CSS hides from a simple reader is found: a style without quotes, entities, and CSS in an HTML comment', (t) => {
+  const f = setup(t, { page: entry() });
+  for (const [more, expected] of [['<p style=color:#b4232c>No</p>', /#b4232c/], ['<p style="colo&#114;: #b4232c">No</p>', /#b4232c/],
+    ['<style><!--\n.odd { color: #b4232c; }\n--></style>', /#b4232c/], ['<p style=\'font-family: "Lato"\'>No</p>', /Lato/],
+    ['<p style=color:var(--color-red)>No</p>', /--color-red/], ['<style>.odd { --edge: red; color: var(--edge); }</style>', /--edge to red/]]) {
+    const problems = f.foundWith(`${entry()}\n${more}`);
+    assert.equal(problems.length, 1, `${more}: ${JSON.stringify(problems)}`);
+    assert.match(messages(problems).join(), expected);
+    const line = f.read(PAGE).split('\n').findIndex((text) => /No<|odd/.test(text)) + 1;
+    assert.equal(problems[0].line, line, more);
+  }
+  for (const more of ['<p title="color: #b4232c">Don\'t</p>', '<!-- <p style="color: #b4232c">Old</p> -->']) assert.deepEqual(f.foundWith(entry() + more), [], more);
+});
+
+test('an escape in CSS is an error where it can hide a name, and not in a text or before the colon of a class', (t) => {
+  const f = setup(t, { page: entry() });
+  for (const style of [':root { --\\63olor-ink: red; }', '.odd { background: \\72 ed; }', '.odd { background: u\\rl(x.png); }']) {
+    assert.match(messages(f.foundWith(entry({ style: `${STYLE}\n${style}` }))).join(), /backslash/, style);
+  }
+  assert.match(messages(f.foundWith(`${entry()}<p style="background: \\72 ed">No</p>`)).join(), /backslash/);
+  assert.deepEqual(f.foundWith(entry({ style: `${STYLE}\n.md\\:odd::before { content: "\\2192"; } /* a\\b */` })), []);
+});
+
+test('no CSS outside of the marks can repaint or hide the list of tokens', (t) => {
+  const f = setup(t, { page: entry() });
+  for (const style of ['#TOK-ink-aaaa .ux-sample { background: var(--color-paper); }', '.ux-tokens { display: none; }', '[id^="TOK"] { display: none; }', '[class*="ux-sample"] { display: none; }',
+    '@media (min-width: 1px) { .ux-token { order: 2; } }']) {
+    const problems = f.foundWith(entry({ style: `${STYLE}\n${style}` }));
+    assert.equal(problems.length, 1, style);
+    assert.match(messages(problems).join(), /the list of tokens/, style);
+  }
+  assert.deepEqual(f.foundWith(entry({ style: `${STYLE}\n#${BUTTON} .button { margin: 0; }` })), []);
+});
+
+test('nothing runs or loads, in whatever way it is written', (t) => {
+  const f = setup(t, { page: entry() });
+  for (const more of ['<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onerror="alert(1)">', '<button onclick="go()">Go</button>', '<a href="javascript:go()">Go</a>',
+    '<a href="java&#10;script:go()">Go</a>', '<a href="javascript&colon;go()">Go</a>', '<a href="https://example.com/" ping="https://example.com/seen">Go</a>',
+    '<link rel="stylesheet" href="data:text/css,.button{color:red}">', '<link rel="preconnect" href="#">', '<base href="#">',
+    '<style>@import url(data:text/css,.button{});</style>', '<style>@import "#a";</style>', '<meta http-equiv="refresh" content="0;url=#x">',
+    '<img srcset="data:image/gif;base64,R0lGODlhAQABAAAAACw= 1x, big.png 2x">', '<table background="x.png"><tr><td>1</td></tr></table>',
+    '<style>.a { background: image-set("x.png" 1x); }</style>', '<style>.a { background: -webkit-image-set("x.png" 1x); }</style>',
+    '<style>.a { background: URL( "x.png" ); }</style>', '<p style=background:url(x.png)>No</p>', '<img src="data:text/html,x">',
+    '<svg><use href="kit.svg#mark"></use></svg>', '<svg><image xlink:href="x.png"></image></svg>', '<embed src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">']) {
+    const text = messages(f.foundWith(entry() + more)).join();
+    assert.match(text, /loads nothing and runs nothing/, more);
+  }
+  for (const more of ['<style>.a::before { content: "url(x.png) @import"; } /* url(x.png) */</style>', '<a href="mailto:help@example.com">Write</a>',
+    '<a href="../../src/ui/Button.tsx?a=1&amp;b=2">Code</a>', '<a href="#CMP-button-aaaa">Up</a>',
+    '<style>.a { background: url("data:image/svg+xml,%3Csvg/%3E"); }</style>']) assert.deepEqual(f.foundWith(entry() + more), [], more);
+});
+
+test('the page itself tells the browser to load and run nothing, before anything else stands on it', (t) => {
+  const f = setup(t);
+  f.render();
+  const text = f.read(PAGE);
+  assert.ok(text.includes(POLICY));
+  assert.doesNotMatch(messages(f.found()).join(), /Content-Security-Policy/);
+  for (const other of [text.replace(`${POLICY}\n`, ''), text.replace(POLICY, POLICY.replace("default-src 'none'", 'default-src *')),
+    text.replace(POLICY, `<style></style>${POLICY}`), text.replace(POLICY, `<!-- ${POLICY} -->`)]) {
+    f.write(PAGE, other);
+    assert.ok(messages(f.found()).some((message) => message.includes(POLICY)), other.slice(0, 300));
+  }
+});
+
+test('two values for one name in one theme are a problem, and the page shows the first', (t) => {
+  const f = setup(t, { page: entry() });
+  f.setTokens([...TOKENS, token('TOK-night-aaaa', '--color-ink', 'color', '#eeeeee', { theme: 'dark' }), token('TOK-dusk-aaaa', '--color-ink', 'color', '#dddddd', { theme: 'Dark' })]);
+  f.render();
+  const [problem, ...others] = f.found();
+  assert.deepEqual([problem.id, problem.severity, others], ['TOK-dusk-aaaa', 'error', []]);
+  assert.match(problem.message, /--color-ink.*TOK-night-aaaa.*dark/);
+  assert.match(f.read(PAGE), /:checked\) \{\n--color-ink: #eeeeee;\n\}/);
+});
+
+test('a theme that swaps two tokens shows the value of the token that is named, not what the name means there', (t) => {
+  const f = setup(t, { page: entry() });
+  f.setTokens([...TOKENS, token('TOK-inkdark-aaaa', '--color-ink', 'color', '{TOK-paper-aaaa}', { theme: 'dark', deps: ['TOK-paper-aaaa'] }),
+    token('TOK-paperdark-aaaa', '--color-paper', 'color', '{TOK-ink-aaaa}', { theme: 'dark', deps: ['TOK-ink-aaaa'] }),
+    token('TOK-edge-aaaa', '--edge', 'border', '1px solid var(--color-ink)', { theme: 'dark' }),
+    token('TOK-soft-aaaa', '--soft', 'color', 'var(--none, rgb(0 0 0 / 0.5))')]);
+  f.render();
+  assert.deepEqual(f.found(), []);
+  assert.match(f.read(PAGE), /:checked\) \{\n--color-ink: #fdfcf8;\n--color-paper: #23211c;\n--edge: 1px solid #fdfcf8;\n\}/);
+  assert.match(f.read(PAGE), /--soft: rgb\(0 0 0 \/ 0\.5\);/);
+  assert.doesNotMatch(f.read(PAGE).split('</style>')[0], /: [^;]*var\(--color/);
+  assert.ok(f.read(PAGE).includes('<code>#fdfcf8, as {TOK-paper-aaaa}</code>'));
+});
+
+test('a value that CSS cannot take is reported and does not touch the other tokens', (t) => {
+  const f = setup(t, { page: entry() });
+  const values = ['x[ 3px', ') 3px (', '(3px]', "O'Reilly", '"open', 'red !important', 'var(--nowhere)', 'var(--color-odd)', 'a\fb', 'url(https://example.com/x.png)', 'url(photo.png)',
+    'image-set("x.png" 1x)', 'linear-gradient(red, blue), src("x.png")'];
+  f.setTokens([...values.map(($value, i) => token(`TOK-odd${'abcdefghijklmnop'[i]}-aaaa`, `--color-odd${i || ''}`, 'color', $value)), ...TOKENS]);
+  f.render();
+  assert.equal(messages(f.found()).filter((message) => /as it stands in CSS/.test(message)).length, values.length);
+  const [css] = f.read(PAGE).split('</style>');
+  assert.match(css, /:root \{\n--color-paper: #fdfcf8;/);
+  assert.doesNotMatch(f.read(PAGE), /--ux: [^"]*(?:example|\.png|3px [([])/);
+  f.setTokens([...TOKENS, token('TOK-dots-aaaa', '--dots', 'gradient', 'url("data:image/gif;base64,R0lGODlhAQABAAAAACw=")')]);
+  f.render();
+  assert.deepEqual(f.found(), []);
+});
+
+test('the name of a typeface gets quotes when it is no name in CSS, and a variable keeps its letters', (t) => {
+  const f = setup(t, { page: entry() });
+  f.setTokens([...TOKENS, token('TOK-sans-aaaa', '--font-sans', 'fontFamily', "O'Reilly Sans, 'Source Serif 4', 8bit, sans-serif"),
+    token('TOK-size-aaaa', '--größe', 'dimension', '18px', { title: 'Text size of a head' })]);
+  f.render();
+  assert.match(f.read(PAGE), /\n--font-sans: "O'Reilly Sans", 'Source Serif 4', "8bit", sans-serif;\n--größe: 18px;\n/);
+  assert.deepEqual(f.foundWith(entry({ style: `${STYLE}\n.big { font-size: var(--größe); }` })), []);
+});
+
 // ---- What ux writes
+
+test('ux render project never deletes what somebody wrote between the marks', (t) => {
+  const f = setup(t);
+  const before = `<!doctype html>\n${POLICY}\n`;
+  const refused = (text) => {
+    f.write(PAGE, text);
+    const { status, out } = f.render();
+    assert.equal(status, 1, out);
+    assert.equal(f.read(PAGE), text);
+    assert.match(out, /not written by ux.*Move it below the end mark/);
+    assert.ok(out.includes(MARKS), out);
+    assert.doesNotMatch(messages(f.found()).join(), /Run ux render project/);
+  };
+  refused(`${before}<!-- ux:tokens -->\n${entry()}<!-- /ux:tokens -->\n`);
+  refused(`${before}<!-- ux:tokens my own note -->\n<!-- /ux:tokens -->\n`);
+  f.write(PAGE, `${before}${MARKS}\n`);
+  f.render();
+  const page = f.read(PAGE);
+  refused(page.replace('<!-- /ux:tokens -->', `${entry()}<!-- /ux:tokens -->`));
+  f.editNode('tokens.json', 'TOK-ink-aaaa', { $value: '#101010' }, 'project');
+  refused(page.replace('--color-ink: #23211c', '--color-ink: #202020'));
+  // The way out that the message names.
+  f.write(PAGE, `${page.replace(/<!-- ux:tokens[^]*<!-- \/ux:tokens -->/, MARKS)}${entry()}`);
+  assert.match(messages(f.found()).join(), /Run ux render project/);
+  assert.equal(f.render().status, 0);
+  assert.deepEqual(f.found(), []);
+  assert.ok(f.read(PAGE).endsWith(entry()));
+});
+
+test('ux render project does not touch a page that is not UTF-8', (t) => {
+  const f = setup(t);
+  for (const bytes of [Buffer.from(`<p>Größe für Müller</p>\n${MARKS}\n`, 'latin1'), Buffer.from(`${MARKS}\n`, 'utf16le')]) {
+    f.write(PAGE, '');
+    fs.writeFileSync(path.join(f.root, PAGE), bytes);
+    const { status, out } = f.render();
+    assert.equal(status, 1, out);
+    assert.match(out, /system\.html is not UTF-8\. Save it with that encoding/);
+    assert.deepEqual(fs.readFileSync(path.join(f.root, PAGE)), bytes);
+  }
+});
+
+test('a page is made for components alone, and stays right when the last token is gone', (t) => {
+  const f = setup(t);
+  f.setTokens([]);
+  assert.match(f.render().out, /Wrote/);
+  assert.match(messages(f.found()).join(), /^has no entry on the page[^]*$/);
+  f.setTokens(TOKENS);
+  f.render();
+  f.setTokens([]);
+  assert.match(messages(f.found()).join(), /older than tokens\.json/);
+  assert.match(f.render().out, /Wrote/);
+  assert.doesNotMatch(messages(f.found()).join(), /older/);
+});
 
 test('ux render project makes the page, keeps what a person wrote, and changes one line for one token', (t) => {
   const f = setup(t);
@@ -207,7 +423,7 @@ test('ux render project makes the page, keeps what a person wrote, and changes o
   assert.ok(after.join('\n').endsWith(entry()));
   // The variable, its row, and the line with the hashes.
   assert.equal(after.filter((line) => !before.includes(line)).length, 3);
-  assert.ok(after.includes('--color-line: var(--color-ink);'));
+  assert.ok(after.includes('--color-line: #23211c;'));
 });
 
 test('no text of a token can become HTML or CSS of the page', (t) => {
@@ -230,8 +446,11 @@ test('ux render project does not touch a page without a place for the tokens, or
   assert.equal(f.read(PAGE), '<p>Mine</p>\n');
   f.write(`${DIR}/tokens.json`, '{');
   assert.equal(f.render().status, 2);
-  f.write(`${DIR}/tokens.json`, { schema: 'ux/nodes@1', nodes: [] });
-  assert.match(f.render().out, /no TOK node/);
+  for (const name of ['tokens.json', 'components.json']) f.write(`${DIR}/${name}`, { schema: 'ux/nodes@1', nodes: [] });
+  fs.rmSync(path.join(f.root, PAGE));
+  const nothing = f.render();
+  assert.deepEqual([nothing.status, fs.existsSync(path.join(f.root, PAGE))], [0, false]);
+  assert.match(nothing.out, /no TOK and no CMP node/);
 });
 
 // ---- The signature

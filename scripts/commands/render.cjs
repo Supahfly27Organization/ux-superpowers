@@ -18,6 +18,13 @@ function explainFileError(error, what, slug) {
   return `${what} (${error.code}). Close the program that uses it and check its access rights, then run ${uxCommand(`render ${slug}`)} again`;
 }
 
+/** The text of a file, or null when it is not UTF-8: written back, it would lose its letters. */
+function readUtf8(file) {
+  const bytes = fs.readFileSync(file);
+  // Text in UTF-16 can pass as UTF-8, but it is full of zeros.
+  return isUtf8(bytes) && !bytes.includes(0) ? bytes.toString('utf8') : null;
+}
+
 /** The notes as { text, problem }. Without a file both are null. A link could bring a file from anywhere into the page. */
 function readNotes(file, slug) {
   const refuse = (problem) => ({ text: null, problem: `handoff.md was not written: ${problem}` });
@@ -25,10 +32,8 @@ function readNotes(file, slug) {
     const stat = fs.lstatSync(file, { throwIfNoEntry: false });
     if (!stat) return { text: null, problem: null };
     if (!stat.isFile()) return refuse(`${NOTES} is not a plain file. Put the text itself there`);
-    const bytes = fs.readFileSync(file);
-    // Text in UTF-16 can pass as UTF-8, but it is full of zeros.
-    if (!isUtf8(bytes) || bytes.includes(0)) return refuse(`${NOTES} is not UTF-8. Save it with that encoding`);
-    return { text: bytes.toString('utf8'), problem: null };
+    const text = readUtf8(file);
+    return text === null ? refuse(`${NOTES} is not UTF-8. Save it with that encoding`) : { text, problem: null };
   } catch (error) {
     return refuse(explainFileError(error, `${NOTES} could not be read`, slug));
   }
@@ -83,21 +88,23 @@ function renderSystem(root) {
   assertComplete(loaded);
   const file = path.join(layout(root).project, 'system.html');
   const name = toRel(root, file);
-  if (![...loaded.nodes.values()].some(({ kind }) => kind === 'TOK')) return [`There is no TOK node, so ${name} was not written. Write tokens.json first`];
   const next = `See what the page does not show yet: ${uxCommand('lint project')}`;
+  const refuse = (...lines) => ({ lines, exitCode: 1 });
   try {
     const stat = fs.lstatSync(file, { throwIfNoEntry: false });
-    if (stat && !stat.isFile()) return { lines: [`${name} is not a plain file. Move it away`], exitCode: 1 };
-    const text = stat ? fs.readFileSync(file, 'utf8') : null;
-    const page = text === null ? newPage(loaded.nodes) : putTokens(text, loaded.nodes);
-    if (page === null) {
-      return { lines: [`${name} has no place for the tokens, so it was left as it is. Add these two lines once, before the components:`, EMPTY_PLACE], exitCode: 1 };
+    if (!stat && ![...loaded.nodes.values()].some(({ kind }) => ['TOK', 'CMP'].includes(kind))) {
+      return [`There is no TOK and no CMP node, so ${name} was not written. Write tokens.json first`];
     }
+    if (stat && !stat.isFile()) return refuse(`${name} is not a plain file. Move it away`);
+    const text = stat ? readUtf8(file) : null;
+    if (stat && text === null) return refuse(`${name} is not UTF-8. Save it with that encoding, then run ${uxCommand(`render ${PROJECT}`)} again`);
+    const { page, problem } = stat ? putTokens(text, loaded.nodes) : { page: newPage(loaded.nodes) };
+    if (problem) return refuse(`${name} ${problem}`, EMPTY_PLACE);
     if (page === text) return [`${name} is up to date`, next];
     replacePage(file, page);
     return [`Wrote ${name}`, next];
   } catch (error) {
-    return { lines: [explainFileError(error, `${name} could not be written`, PROJECT)], exitCode: 1 };
+    return refuse(explainFileError(error, `${name} could not be written`, PROJECT));
   }
 }
 

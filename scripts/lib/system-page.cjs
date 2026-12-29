@@ -2,6 +2,7 @@
 
 const { parseColor } = require('./color.cjs');
 const { canonicalJson, normalizeText, sha256 } = require('./hash.cjs');
+const { POLICY, cssLoads } = require('./page-loads.cjs');
 const { cleanText } = require('./text.cjs');
 const { rawOf, referenceIn, textOf } = require('./token-values.cjs');
 const { kindsByWords } = require('./type-tokens.cjs');
@@ -13,6 +14,8 @@ const { kindsByWords } = require('./type-tokens.cjs');
 const EMPTY_PLACE = '<!-- ux:tokens -->\n<!-- /ux:tokens -->';
 const START = /<!-- ux:tokens(?: ([0-9a-f]{12}) ([0-9a-f]{12})\b)?[^\n]*?-->/g;
 const END = '<!-- /ux:tokens -->';
+/** No value is longer, unless tokens name each other again and again. */
+const MAX_VALUE = 100_000;
 const HINT = 'Up to the end mark, ux render project writes this from tokens.json. Do not edit it here.';
 
 const shortHash = (text) => sha256(normalizeText(text)).slice(0, 12);
@@ -20,28 +23,79 @@ const escapeHtml = (text) => text.replace(/[&<>"]/g, (character) => `&#${charact
 
 // ---- Tokens as CSS
 
+/** Whatever cannot stand in a name of CSS. All letters can, also those with an accent. */
+const NO_NAME = /[^\w\u{a1}-\u{10ffff}-]+/gu;
+
 /** The variable of a token. A name from a token file, such as color.ink, becomes one, and a token without a name has its ID. */
 function variableOf({ id, data: { name } }) {
-  if (typeof name !== 'string' || !name.trim()) return `--${id}`;
-  const text = name.trim();
-  return /^--[\w-]+$/.test(text) ? text : `--${text.replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '')}`;
+  const text = typeof name === 'string' ? cleanText(name, 1000) : '';
+  if (!text) return `--${id}`;
+  const plain = text.replace(NO_NAME, '-');
+  if (plain === text && /^--./.test(text)) return text;
+  return `--${plain.replace(/^-+|-+$/g, '') || id}`;
 }
 
-const themeOf = ({ data: { theme } }) => (typeof theme === 'string' ? theme.trim().toLowerCase().replace(/[^\w-]+/g, '-') : '');
+const themeOf = ({ data: { theme } }) => (typeof theme === 'string' ? cleanText(theme, 100).toLowerCase().replace(NO_NAME, '-') : '');
 
-/** Names of typefaces in quotes, because "Source Serif 4" without them is no CSS. */
-const quoteFamilies = (text) => (/["']/.test(text) ? text
-  : text.split(',').map((one) => one.trim()).map((one) => (one.includes(' ') ? `"${one}"` : one)).join(', '));
+/** A list of typefaces with quotes around each name that is none in CSS, such as Source Serif 4 or O'Reilly Sans. */
+const quoteFamilies = (text) => [...text.matchAll(/\s*("[^"]*"|'[^']*'|[^,]+?)\s*(?:,|$)/gy)]
+  .map(([, one]) => (/^["'].*["']$|^-?[a-z_\u{a1}-\u{10ffff}][\w\u{a1}-\u{10ffff}-]*$/iu.test(one) ? one : `"${one.replaceAll('"', '')}"`)).join(', ');
 
-/** The value of a token as it stands on the page, or null when CSS cannot take it. A token that names another one follows it. */
+/** Whether quotes and brackets close in their order. Otherwise a value would take the next ones with it. */
+function isClosed(text) {
+  const open = [];
+  for (const [part] of text.matchAll(/"[^"]*"|'[^']*'|[^]/g)) {
+    if (part === '(' || part === '[') open.push(part === '(' ? ')' : ']');
+    else if (part === ')' || part === ']') {
+      if (open.pop() !== part) return false;
+    } else if (['"', "'", '!'].includes(part)) return false;
+  }
+  return !open.length;
+}
+
+/** The innermost `var()` of a value, with its name and what counts without a value for it. */
+const VARIABLE = /var\(\s*(--[^\s,()]+)\s*(?:,((?:(?!var\()[^()]|\((?:(?!var\()[^()]|\([^()]*\))*\))*))?\)/gi;
+
+const isToken = ({ kind }) => kind === 'TOK';
+/** For each Map of nodes: the values that are known, and the tokens by their variable. */
+const caches = new WeakMap();
+
+/**
+ * The value of a token as it stands on the page, or null when CSS cannot take it. A token that names others gets their values, because a name has
+ * another value in each theme.
+ */
 function cssValue(node, nodes) {
-  const text = textOf(node);
+  if (!caches.has(nodes)) caches.set(nodes, { values: new Map(), byName: Map.groupBy([...nodes.values()].filter(isToken), variableOf) });
+  const { values, byName } = caches.get(nodes);
+  if (!values.has(node)) {
+    values.set(node, null); // For a token that leads back to itself.
+    values.set(node, isToken(node) ? readValue(node, nodes, byName) : null);
+  }
+  return values.get(node);
+}
+
+function readValue(node, nodes, byName) {
+  let text = textOf(node);
   const other = nodes.get(referenceIn(text));
-  if (other) return other.kind === 'TOK' ? `var(${variableOf(other)})` : null;
-  if (!text || /[{}<>;\\\n]|\/\*|^\[/.test(text) || (text.match(/"/g) ?? []).length % 2) return null;
-  if ((text.match(/\(/g) ?? []).length !== (text.match(/\)/g) ?? []).length) return null;
+  if (other) return cssValue(other, nodes);
+  for (let isLost = false; /var\(/i.test(text);) {
+    const next = text.replace(VARIABLE, (_, name, fallback) => {
+      // The token of the same theme, or else the one without a theme.
+      const named = byName.get(name) ?? [];
+      const found = named.find((one) => themeOf(one) === themeOf(node)) ?? named.find((one) => !themeOf(one));
+      const value = found ? cssValue(found, nodes) : fallback?.trim();
+      isLost ||= !value;
+      return value;
+    });
+    if (isLost || next === text || next.length > MAX_VALUE) return null;
+    text = next;
+  }
+  if (!text || /[<>\\\n\r\f\0]|\/\*|^\[/.test(text)) return null;
+  // In quotes and in an address these end nothing.
+  if (/[{};]/.test(text.replace(/"[^"]*"|'[^']*'|url\([^()"'\s]*\)/gi, ' '))) return null;
   if (node.data.$type === 'cubicBezier' && Array.isArray(rawOf(node))) return `cubic-bezier(${text})`;
-  return node.data.$type === 'fontFamily' ? quoteFamilies(text) : text;
+  const value = node.data.$type === 'fontFamily' ? quoteFamilies(text) : text;
+  return value && isClosed(value) && !cssLoads(value).length ? value : null;
 }
 
 // ---- The list
@@ -61,7 +115,7 @@ function groupOf({ id, data: { $type, name, title } }, value) {
 }
 
 /** Everything about the tokens that the page shows. */
-const itemsOf = (nodes) => [...nodes.values()].filter(({ kind }) => kind === 'TOK').map((node) => {
+const itemsOf = (nodes) => [...nodes.values()].filter(isToken).map((node) => {
   const value = cssValue(node, nodes);
   return {
     id: node.id, name: variableOf(node), theme: themeOf(node), title: cleanText(node.data.title), value, written: cleanText(textOf(node), 200), group: groupOf(node, value),
@@ -97,7 +151,8 @@ const SAMPLES = { family: 'Aa Gg 123', size: 'Aa', weight: 'Aa' };
 function toRow({ id, name, theme, title, value, written, group }) {
   const sample = value === null ? '<span class="ux-sample"></span>'
     : `<span class="ux-sample ux-${group}" style="--ux: ${escapeHtml(value)}">${SAMPLES[group] ?? ''}</span>`;
-  const shown = value === null ? `${written || 'no value'} (cannot be shown)` : written;
+  // A token that names another one has its value.
+  const shown = value === null ? `${written || 'no value'} (cannot be shown)` : written.startsWith('{') ? `${value}, as ${written}` : written;
   return `<div class="ux-token" id="${id}">${sample}<code>${escapeHtml(name)}</code><code>${escapeHtml(shown)}</code>`
     + `<span>${escapeHtml(theme ? `${title} (${theme})` : title)}</span></div>`;
 }
@@ -106,12 +161,13 @@ function toRow({ id, name, theme, title, value, written, group }) {
 function renderTokens(nodes) {
   const items = itemsOf(nodes);
   const shown = items.filter(({ value }) => value !== null);
-  // Of two values without a theme for one name, the first one counts. Lint asks about the other.
-  const first = [...Map.groupBy(shown.filter(({ theme }) => !theme), ({ name }) => name).values()].map(([one]) => one);
+  // Of two values for one name in the same theme, the first one counts. Lint asks about the other.
+  const first = (list) => [...Map.groupBy(list, ({ name }) => name).values()].map(([one]) => one);
   const themes = Map.groupBy(shown.filter(({ theme }) => theme), ({ theme }) => theme);
   const groups = Map.groupBy(items, ({ group }) => group);
   const content = [
-    '<style>', ...block(':root', first), ...[...themes].flatMap(([theme, list]) => block(`:root:has(#ux-theme-${theme}:checked)`, list)), FRAME, '</style>',
+    '<style>', ...block(':root', first(shown.filter(({ theme }) => !theme))),
+    ...[...themes].flatMap(([theme, list]) => block(`:root:has(#ux-theme-${theme}:checked)`, first(list))), FRAME, '</style>',
     '<div class="ux-tokens">',
     ...[...themes.keys()].map((theme) => `<label><input type="checkbox" id="ux-theme-${theme}"> ${theme}</label>`),
     ...Object.entries(GROUPS).filter(([group]) => groups.has(group))
@@ -123,32 +179,43 @@ function renderTokens(nodes) {
 
 // ---- The page
 
-/** The place for the tokens as {from, to, tokens, isIntact}, or null when it is not there exactly once. */
+/**
+ * The place for the tokens as {from, to, tokens, isWritten, isFree}, or null when it is not there exactly once. `isWritten` says that it is as ux
+ * wrote it. When it is not free, somebody else wrote something there.
+ */
 function findPlace(text) {
   const starts = [...text.matchAll(START)];
   const at = text.indexOf(END);
   if (starts.length !== 1 || at < starts[0].index || text.indexOf(END, at + 1) >= 0) return null;
   const [{ 0: mark, 1: tokens = null, 2: written, index: from }] = starts;
   const content = text.slice(from + mark.length, at).replaceAll('\r\n', '\n').replace(/^\n|\n$/g, '');
-  return { from, to: at + END.length, tokens, isIntact: shortHash(content) === written };
+  const isWritten = shortHash(content) === written;
+  const isEmpty = !content.trim() && (tokens !== null || EMPTY_PLACE.startsWith(`${mark}\n`));
+  return { from, to: at + END.length, tokens, isWritten, isFree: isWritten || isEmpty };
 }
+
+/** What to do with something between the marks that ux did not write. */
+const KEEP_ADVICE = 'has something between the marks of the tokens that was not written by ux. Move it below the end mark, and change values in tokens.json. '
+  + 'Then put these two lines in the place of the marks and all that is left between them, and run ux render project:';
 
 /** Whether the list on the page is that of the tokens. */
 const isCurrent = ({ tokens }, nodes) => tokens === shortHash(canonicalJson(itemsOf(nodes)));
 
-/** The page with the tokens of today, or null when it has no place for them. Line ends stay as they are. */
+/** The page with the tokens of today as {page}, or as {problem} when that would delete something or there is no place. Line ends stay as they are. */
 function putTokens(text, nodes) {
   const place = findPlace(text);
-  if (!place) return null;
-  if (place.isIntact && isCurrent(place, nodes)) return text;
+  if (!place) return { problem: 'has no place for the tokens, so it was left as it is. Add these two lines once, before the components:' };
+  if (!place.isFree) return { problem: `was left as it is, because it ${KEEP_ADVICE}` };
+  if (place.isWritten && isCurrent(place, nodes)) return { page: text };
   const written = renderTokens(nodes);
-  return text.slice(0, place.from) + (text.includes('\r\n') ? written.replaceAll('\n', '\r\n') : written) + text.slice(place.to);
+  return { page: text.slice(0, place.from) + (text.includes('\r\n') ? written.replaceAll('\n', '\r\n') : written) + text.slice(place.to) };
 }
 
 /** A page without components. */
 const newPage = (nodes) => `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+${POLICY}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The system: tokens and components</title>
 <body>
@@ -157,4 +224,4 @@ ${renderTokens(nodes)}
 <!-- The components, in the order in which they were made. A new one goes to the end of the page. -->
 `;
 
-module.exports = { EMPTY_PLACE, cssValue, findPlace, isCurrent, newPage, putTokens, themeOf, variableOf };
+module.exports = { EMPTY_PLACE, KEEP_ADVICE, cssValue, findPlace, isCurrent, newPage, putTokens, themeOf, variableOf };
