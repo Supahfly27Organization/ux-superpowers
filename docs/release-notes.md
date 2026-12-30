@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.2.1 (2026-12-30)
+
+Small corrections. Nothing has to be changed in a project.
+
+- **Wide typefaces:** `ux-verification` no longer calls the check "not covered" when the app is already as wide as Verdana or DejaVu
+  Sans, as on many Linux computers. Its script now tells "missing" from "already there".
+- **Sketches:** `visual-design` asks each direction for one short row of distances.
+- **`ux lint` with long chains of variables:** 1,500 tokens that each name the next one take less than a second. They took about 45.
+- **Evaluation runner:** a stored path that leads out of the graded folder is refused, and a run that cannot be graded again keeps
+  its old grade. All 64 stored runs were graded again, and no grade changed.
+
 ## 0.2.0 (2026-12-29)
 
 0.1.0 recorded approvals and checks. In 0.2.0 Claude also gets the skills for the work itself, from the first idea to tested code.

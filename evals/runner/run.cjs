@@ -7,7 +7,7 @@ const { parseArgs } = require('node:util');
 const { EVALS, REPOSITORY, listFiles, readJson, stop, writeFile } = require('./files.cjs');
 const { makeBlind } = require('./blind.cjs');
 const { buildFixture, loadTask } = require('./fixture.cjs');
-const { gradeRun } = require('./grade.cjs');
+const { gradeRun, nextGrade } = require('./grade.cjs');
 const { linkPackages, placesOf } = require('./places.cjs');
 const { SETS, plan, runsOf, tasksOf } = require('./plan.cjs');
 const { makeRecords } = require('./records.cjs');
@@ -108,11 +108,9 @@ function grade([name], { again }) {
   return open.map((run) => {
     const { side, ...plain } = run;
     const found = gradeRun(plain, { files: store.files(run.id), message: store.message(run.id), bench: work, folder: path.join(placesOf(work).office, 'grading', run.name) });
-    const old = store.grade(run.id);
-    // After a repair of a grader, the old number stays visible.
-    const earlier = [...(old?.earlier ?? []), ...(old?.score !== undefined && old.score !== found.score ? [old.score] : [])];
-    store.save(run.id, 'grade.json', { ...found, ...(earlier.length ? { earlier } : {}), ...(tools && ['c5', 'c8'].includes(run.set) ? { tools } : {}) });
-    return `${run.name}: ${found.status === 'done' ? 'graded' : `could not be graded: ${found.reason}`}`;
+    const next = nextGrade(store.grade(run.id), found, ['c5', 'c8'].includes(run.set) ? tools : null);
+    if (next) store.save(run.id, 'grade.json', next);
+    return `${run.name}: ${found.status === 'done' ? 'graded' : `could not be graded${next ? '' : ', so its old grade stays'}: ${found.reason}`}`;
   });
 }
 

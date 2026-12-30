@@ -4,7 +4,7 @@ A Claude Code plugin for work on user interfaces. It leads Claude from an idea t
 and keeps in your project what you signed. It is for people who build an app, a website or a tool with Claude Code and want to decide themselves
 what it does and how it looks. You need no knowledge of design and no design tool.
 
-This is an early version, 0.2.0. If you used 0.1.0 before, read [Update](#update) first.
+This is an early version, 0.2.1. If you used 0.1.0 before, read [Update](#update) first.
 
 ## Install
 

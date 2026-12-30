@@ -20,6 +20,19 @@ function writeFile(file, content) {
   fs.writeFileSync(file, typeof content === 'string' || Buffer.isBuffer(content) ? content : `${JSON.stringify(content, null, 2)}\n`);
 }
 
+/** A mistake of whoever calls the runner. Its message says what to do, so no stack is shown. */
+const stop = (message) => Object.assign(new Error(message), { isExpected: true });
+
+/** The place of a stored path in a folder. Only a path as listFiles() gives it is taken, so that a changed file of results reaches nothing else. */
+function placeIn(root, rel) {
+  const place = path.resolve(root, rel);
+  const inside = path.relative(root, place);
+  if (!rel || path.isAbsolute(inside) || inside.split(path.sep)[0] === '..' || inside.replaceAll(path.sep, '/') !== rel) {
+    throw stop(`${JSON.stringify(rel)} is no plain path in the folder. Look at the stored file that names it: nothing was written there`);
+  }
+  return place;
+}
+
 const sha256 = (input) => createHash('sha256').update(input).digest('hex');
 /** The hash of a file. Line ends and spaces at the end of a line do not count, so that a checkout on Windows gives the same. */
 const hashBuffer = (buf) => sha256(buf.includes(0) ? buf : buf.toString('utf8').replace(/^\uFEFF/, '').normalize('NFC').split('\n').map((line) => line.trimEnd()).join('\n'));
@@ -62,7 +75,4 @@ function runNode(args, { cwd, env = {}, timeout = 180_000 }) {
   return { exit: status ?? 1, out: `${stdout ?? ''}${stderr ?? ''}${error ? String(error.message) : ''}` };
 }
 
-/** A mistake of whoever calls the runner. Its message says what to do, so no stack is shown. */
-const stop = (message) => Object.assign(new Error(message), { isExpected: true });
-
-module.exports = { EVALS, LIMITS, NOT_A_RESULT, REPOSITORY, canonicalJson, compareFolder, copyFolder, hashBuffer, hashFolder, hashOfAll, listFiles, packTexts, readJson, runNode, sha256, stop, unpackTexts, writeFile };
+module.exports = { EVALS, LIMITS, NOT_A_RESULT, REPOSITORY, canonicalJson, compareFolder, copyFolder, hashBuffer, hashFolder, hashOfAll, listFiles, packTexts, placeIn, readJson, runNode, sha256, stop, unpackTexts, writeFile };

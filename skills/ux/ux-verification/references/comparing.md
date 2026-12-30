@@ -31,22 +31,26 @@ token.
 On another system the app can get a wider typeface, and people may set wider spacing. In a script with Playwright, for each width:
 
 ```js
-const typeface = '* { font-family: Verdana, "DejaVu Sans" !important }';
+const missing = '* { font-family: "No such typeface", monospace !important }';
+const typeface = '* { font-family: Verdana, "DejaVu Sans", monospace !important }';
 const spacing = '* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important } p { margin-bottom: 2em !important }';
 const width = () => page.locator('h1').evaluate((element) => {
   const range = document.createRange();
   range.selectNodeContents(element);
   return range.getBoundingClientRect().width;
 });
-const before = await width();
+const own = await width();
+await page.addStyleTag({ content: missing });
+const without = await width();
 await page.addStyleTag({ content: typeface });
-console.log(before, await width());
+console.log({ own, without, wide: await width() });
 await page.addStyleTag({ content: spacing });
 ```
 
-- **Measure one text before and after the typeface: it has to get wider.** Take one that stays on one line, and measure before you add the
-  spacing, which widens every text. If it does not get wider, the typeface is missing: a browser takes another one without a word, and
-  `getComputedStyle()` still names the one that you asked for. Then write "not covered".
+- **`wide` has to differ from `without`.** If both are the same, the wide typeface is missing: the browser takes the last one without a word, and
+  `getComputedStyle()` still names the one that you asked for. Then write "not covered". Take a text that stays on one line, and
+  measure before you add the spacing, which widens every text.
+- **If `wide` is there and no wider than `own`,** the app has a typeface as wide already. That is covered: go on with the spacing.
 - If the app forbids foreign styles, open it in a context with `bypassCSP: true`. Icons that are a font keep theirs: leave them out with `:not()`.
 - **The grade:** what is lost with the spacing alone, in the app's own typeface, fails WCAG 1.4.12. What is lost only with the wide typeface
   too is a finding by what the person loses, and no failure of WCAG. So if something is lost, try the spacing alone.
