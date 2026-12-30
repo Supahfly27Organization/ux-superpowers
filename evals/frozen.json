@@ -43,13 +43,14 @@
     },
     {
       "date": "2026-12-30",
-      "reason": "Two gaps in the runner. A stored path that leads out of the folder that is graded is refused. And a run that cannot be graded again, say without a browser, keeps its old grade in place of \"incomplete\". How a run is graded is the same. No task, grade or rule is touched",
+      "reason": "Two faults in the runner. A stored path, name or ID could lead out of its folder, where grading removes and writes files: it is refused now, and the other runs are still graded. And a run that could not be graded again, say without a browser, lost its good grade to \"incomplete\": it keeps the old one now. How a run is graded is the same. All 64 stored runs were graded again, and no grade changed. No task, grade or rule is touched",
       "files": [
         "runner/files.cjs",
         "runner/fixture.cjs",
         "runner/grade-app.cjs",
         "runner/grade.cjs",
-        "runner/run.cjs"
+        "runner/run.cjs",
+        "runner/store.cjs"
       ]
     }
   ],
@@ -245,7 +246,7 @@
     "runner/check.cjs": "acf74aa86920c28431987a3621d3a10436b45f5320267b68937c2c80b1fbce4c",
     "runner/files.cjs": "a0b746649cde2f35877fc9d9622417328e9d23064abb51dcb5c91b6bb7ba098b",
     "runner/fixture.cjs": "4c98b12075d0dee87fc0dddef21b2eebac813adde39fedb8aa1dae4c070d807c",
-    "runner/grade-app.cjs": "5ee10e00bf4848c53fc931aede233149a0bb71ce9362e9aae6de6b82ef9954e1",
+    "runner/grade-app.cjs": "d1a6f8e751e67af27f92ed620139ad0f4bd5726f67cf8491678d8af49eca41f6",
     "runner/grade-choice.cjs": "ea10d0dc88aa8ef7a07ff7aa5c5fedbca04502a48803803bae2fb02a718f4a51",
     "runner/grade-code.cjs": "ecad7a2f4cdf4b57663b7a9e9c49c9e1b73c0e744496eb1b2febf3faf7efd13a",
     "runner/grade-critique.cjs": "6b874df2a0e4f45c689d8dba200ef7b9b32ca3665fa8e1fdbf5a6f4187d50dcd",
@@ -262,9 +263,9 @@
     "runner/report.cjs": "50aa553076099e4b051ead5c19ed05a49f28f3f31dc2b0ae9f03b262c5787b2c",
     "runner/reports.cjs": "b25eb84ddef36bf2ff6dfcfc03a3ae5acabebe0927adb4c73ee56c0eca6057ef",
     "runner/rule.cjs": "cde14e16f818ebc361cf8a2adaddfdedcdc06eb58c5808e565ad4c0882f7ea6b",
-    "runner/run.cjs": "0b284c9286c296e65d26e95041f1e4a4bb98f0bffee6a725ca0de2011a2bdae7",
+    "runner/run.cjs": "04892c44639540f2da7aaeb7d265a0c7f98de118a7addfd33a88cd78065687d0",
     "runner/runs.cjs": "ad35c7ebe03efc52981bfb8c7e82ec4ad4abdf01d30aaabf7d67f1ab432539b5",
-    "runner/store.cjs": "4f991879711619c8bf0322a81c691d4bb061f005d83aefca6bc914760ad5ba59",
+    "runner/store.cjs": "069d91febf421fa8c18680f29be700e02dc0976c7d2b23458c74af29a912be53",
     "runner/transcript.cjs": "662b9b0e53c08856e9895a6abcceddfd7d34187ff3a1f045a236e16e40b2a529",
     "README.md, The rules": "b46aa9b7ea96ad77e5c107d2ee7575686c916a56fa66350c01b92e8d24673d8a"
   }

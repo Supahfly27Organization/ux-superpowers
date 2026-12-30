@@ -20,7 +20,7 @@ built and reviewed. The final review is done and its corrections are merged. Rel
 | Final review | Done, nothing critical. Its corrections are merged. The changes of the look after it had reviews of their own |
 | User guides | Checked against the code on 2026-12-29, and corrected |
 | Release 0.2.0 | Merged into `main` with the owner's approval, 2026-12-29 |
-| Release 0.2.1 | Four [small corrections](release-notes.md), asked for by the owner. On the branch `small-corrections`, waits for the owner's approval |
+| Release 0.2.1 | Four [small corrections](release-notes.md), asked for by the owner. Merged into `main` with the owner's approval, 2026-12-30 |
 
 ### Milestones 2 and 3 tasks, parts 1 and 2
 
