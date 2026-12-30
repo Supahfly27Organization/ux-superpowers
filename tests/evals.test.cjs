@@ -9,11 +9,11 @@ const test = require('node:test');
 const { MARK, makeWatch, unify } = require('../evals/runner/access.cjs');
 const { makeBlind } = require('../evals/runner/blind.cjs');
 const { explainCopy, explainPerson, explainStops } = require('../evals/runner/check.cjs');
-const { EVALS, REPOSITORY, copyFolder, hashFolder, hashOfAll, listFiles, readJson, runNode, writeFile } = require('../evals/runner/files.cjs');
+const { EVALS, REPOSITORY, copyFolder, hashFolder, hashOfAll, listFiles, placeIn, readJson, runNode, writeFile } = require('../evals/runner/files.cjs');
 const { buildFixture, loadTask, taskFolder } = require('../evals/runner/fixture.cjs');
 const { assemble } = require('../evals/runner/grade-app.cjs');
 const { gradeChoice } = require('../evals/runner/grade-choice.cjs');
-const { findViolations, gradeRun } = require('../evals/runner/grade.cjs');
+const { findViolations, gradeRun, nextGrade } = require('../evals/runner/grade.cjs');
 const { gradeCode, rawShare } = require('../evals/runner/grade-code.cjs');
 const { KINDS, MOST, gradeCritique } = require('../evals/runner/grade-critique.cjs');
 const { listSkills, placeKit } = require('../evals/runner/kit.cjs');
@@ -397,6 +397,51 @@ test('an app is graded with the old tests and settings, whatever the agent did t
   assemble(root, 'c8', task, { files: { [old]: '// gone', 'package.json': '{}', 'src/new.test.ts': '// new' }, removed: ['vite.config.ts', 'index.html'] });
   assert.deepEqual([old, 'package.json'].map((rel) => fs.readFileSync(path.join(root, rel), 'utf8')), texts);
   assert.deepEqual(['vite.config.ts', 'src/new.test.ts', 'index.html'].map((rel) => fs.existsSync(path.join(root, rel))), [true, true, false]);
+});
+
+test('no path in a stored result leads out of the folder that is graded', (t) => {
+  const top = makeFolder(t);
+  const root = path.join(top, 'app');
+  const task = loadTask('c8', 'p1-overdue');
+  const outside = path.join(top, 'outside.txt');
+  fs.writeFileSync(outside, 'mine');
+  for (const rel of ['../outside.txt', 'src/../../outside.txt', 'src/../package.json', './src/a.ts', '..', '.', '', outside, ...(process.platform === 'win32' ? ['..\\outside.txt'] : [])]) {
+    assert.throws(() => assemble(root, 'c8', task, { files: { [rel]: 'theirs' } }), /is no plain path/, `writes ${rel}`);
+    assert.throws(() => assemble(root, 'c8', task, { files: {}, removed: [rel] }), /is no plain path/, `removes ${rel}`);
+  }
+  // An old test of the app is left alone, but not one that lies outside.
+  fs.writeFileSync(path.join(top, 'x.test.ts'), 'mine');
+  assert.throws(() => assemble(root, 'c8', task, { files: { '../x.test.ts': 'theirs' } }), /is no plain path/);
+  assert.equal(fs.readFileSync(outside, 'utf8'), 'mine');
+  for (const rel of ['src/a.ts', '..a/b.ts', 'package.json']) assert.equal(placeIn(root, rel), path.join(root, rel), rel);
+});
+
+test('a stored run whose name or ID leads out of its folder is refused by name, and the others are graded', (t) => {
+  const top = path.join(makeFolder(t), 'repository');
+  copyFolder(EVALS, path.join(top, 'evals'));
+  const runs = path.join(top, 'evals/results/runs');
+  const [bad, good, other] = fs.readdirSync(runs).filter((id) => id.startsWith('find-skill.')).sort();
+  for (const id of fs.readdirSync(runs)) if (![bad, good, other].includes(id)) fs.rmSync(path.join(runs, id), { recursive: true });
+  const change = (id, more) => writeFile(path.join(runs, id, 'run.json'), { ...readJson(path.join(runs, id, 'run.json')), ...more });
+  change(bad, { name: '../../precious' });
+  change(other, { id: '../../out' });
+  writeFile(path.join(top, 'evals/results/tmp/work.json'), { work: path.join(path.dirname(top), 'work') });
+  const { out } = runNode([path.join(top, 'evals/runner/run.cjs'), 'grade', '--again'], { cwd: top });
+  assert.match(out, /^\.\.\/\.\.\/precious: could not be graded.*"\.\.\/\.\.\/precious" is no plain path/m);
+  assert.match(out, /could not be graded.*"\.\.\/\.\.\/out" is no plain path/);
+  assert.equal(out.match(/: graded$/gm)?.length, 1, out);
+  assert.equal(fs.existsSync(path.join(top, 'evals/out')), false);
+});
+
+test('a grade stays when the run cannot be graded again', () => {
+  const tools = { node: 'v22' };
+  const done = { status: 'done', score: 100 };
+  const broken = { status: 'incomplete', reason: 'There is no browser' };
+  assert.equal(nextGrade(done, broken, tools), null, 'a good grade is kept');
+  assert.deepEqual(nextGrade(null, broken, tools), { ...broken, tools }, 'the first try is written down');
+  assert.deepEqual(nextGrade(broken, done, tools), { ...done, tools });
+  assert.deepEqual(nextGrade(done, { status: 'done', score: 90 }, null), { status: 'done', score: 90, earlier: [100] }, 'after a repair of a grader');
+  assert.deepEqual(nextGrade({ ...done, earlier: [70] }, done, null), { ...done, earlier: [70] });
 });
 
 test('a new package, a changed design and failing tests break a rule, and a new script does not', () => {

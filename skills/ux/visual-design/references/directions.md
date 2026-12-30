@@ -132,7 +132,8 @@ In each picture of yours:
 2. **Order.** Squint. One thing comes first, one second, all else is quiet. What repeats on every item drowns the items: make the
    thing itself the target, or the control quiet. Only the next step is strong. On a phone, what leads begins in the first view.
 3. **Twice.** Cross out every word, line and mark that says what is said already, in the row or the heading above it.
-4. **Distance.** Things that belong together stand closer than things that do not.
+4. **Distance.** Things that belong together stand closer than things that do not. All distances come from one short row that the page
+   sets once, such as 4, 8, 16, 24 and 48 pixels: no gap by accident.
 5. **Small things.** No text below 14 pixels, figures of equal width in columns.
 
 Then ask: would this page look poor next to the products that the person likes? Correct that first.

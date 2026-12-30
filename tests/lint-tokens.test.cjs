@@ -8,6 +8,7 @@ const path = require('node:path');
 const { declarationsIn } = require('../scripts/lib/css.cjs');
 const { lint } = require('../scripts/lib/lint.cjs');
 const { readExistingTokens } = require('../scripts/lib/existing-tokens.cjs');
+const { resolveToken } = require('../scripts/lib/token-values.cjs');
 const { assertGrowsInProportion, makeFeature, makeNode, makeProject, nodesFile } = require('./helpers.cjs');
 
 const UX = path.join(__dirname, '..', 'scripts', 'ux.cjs');
@@ -110,6 +111,35 @@ test('every kind of value in the new form is fine', (t) => {
     ['shadow', '0 1px 2px {TOK-ink-aaaa}']];
   const nodes = values.map(([$type, $value], i) => makeNode(`TOK-v${'abcdefghijk'[i]}-aaaa`, [], { $type, $value }));
   assert.deepEqual(feature(t, [INK, ...nodes]).found('tokens'), []);
+});
+
+/** A token as the rules get it. */
+const loaded = (node) => ({ id: node.id, kind: 'TOK', data: node });
+
+test('a long chain of variables is followed in a time that grows with its length', async (t) => {
+  const chainOf = (length, last) => {
+    const nodes = Array.from({ length }, (_, i) => color(`TOK-c${i}-aaaa`, i < length - 1 ? `var(--c${i + 1})` : last, { name: `--c${i}` })).map(loaded);
+    return new Map(nodes.map((node) => [node.id, node]));
+  };
+  const resolveAll = (nodes) => [...nodes.values()].map((node) => resolveToken(node, nodes));
+  assert.deepEqual([...new Set(resolveAll(chainOf(50, '#123456')).map(({ text, reason }) => `${text} ${reason}`))], ['#123456 undefined']);
+  // Each token says its own value when the chain ends in a circle, also one that only leads into it.
+  assert.deepEqual(resolveAll(chainOf(4, 'var(--c2)')).map(({ text, reason }) => [text, /itself/.test(reason)]),
+    [['var(--c1)', true], ['var(--c2)', true], ['var(--c3)', true], ['var(--c2)', true]]);
+  assert.match(resolveAll(chainOf(4, 'var(--gone)'))[0].reason, /no token has the name of var\(--gone\)/);
+  await assertGrowsInProportion(t, 'a chain of variables', (size) => {
+    const nodes = chainOf(size, '#123456');
+    // A new Map each time, because what was found is kept for each.
+    return () => resolveAll(new Map(nodes));
+  }, 800, 100);
+});
+
+test('a token that is added later is found', () => {
+  const link = loaded(color('TOK-link-aaaa', 'var(--ink)', { name: '--link' }));
+  const nodes = new Map([[link.id, link]]);
+  assert.match(resolveToken(link, nodes).reason, /no token has the name/);
+  nodes.set(INK.id, loaded(INK));
+  assert.deepEqual(resolveToken(link, nodes), { text: '#222' });
 });
 
 test('a token that contradicts itself or leads nowhere is an error', (t) => {

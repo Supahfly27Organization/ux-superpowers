@@ -35,6 +35,19 @@ const textOf = (node) => (rawOf(node) === null ? '' : valueText(rawOf(node)));
 /** The ID in "{TOK-ink-aaaa}", or null. */
 const referenceIn = (text) => /^\{\s*([^{}\s]+)\s*\}$/.exec(text)?.[1] ?? null;
 
+const LOOP = { reason: 'the tokens lead back to itself' };
+/** What was found for each Map of nodes: {size, byName, ends}. A chain of tokens would be read again for each of its tokens otherwise. */
+const found = new WeakMap();
+
+/** `byName` holds the tokens by the name of their variable, `ends` where each token leads. Both are made anew when nodes were added. */
+function lookIn(nodes) {
+  if (found.get(nodes)?.size !== nodes.size) {
+    const byName = Map.groupBy([...nodes.values()].filter(({ kind }) => kind === 'TOK'), ({ data }) => data.name);
+    found.set(nodes, { size: nodes.size, byName, ends: new Map() });
+  }
+  return found.get(nodes);
+}
+
 /** The token that a text names, as {next} or as {reason} when there is none. A text that names none gives {}. */
 function follow(text, nodes) {
   const id = referenceIn(text);
@@ -44,26 +57,34 @@ function follow(text, nodes) {
   }
   const [, name] = /^var\(\s*(--[^\s,()]+)\s*\)$/.exec(text) ?? [];
   if (!name) return {};
-  const [next, ...others] = [...nodes.values()].filter(({ kind, data }) => kind === 'TOK' && data.name === name);
+  const [next, ...others] = lookIn(nodes).byName.get(name) ?? [];
   if (!next) return { reason: `no token has the name of ${text}` };
   return others.length ? { reason: `several tokens have the name of ${text}` } : { next };
 }
 
 /**
  * The value of a TOK node after following the tokens that it names by "{<ID>}" or var(<name>), as {text}, or as {text, reason} when that
- * leads nowhere.
+ * leads nowhere. The nodes must not change after the first call for them.
  */
 function resolveToken(node, nodes) {
+  const { ends } = lookIn(nodes);
   const seen = new Set();
-  for (let at = node; ;) {
-    if (seen.has(at)) return { text: textOf(node), reason: 'the tokens lead back to itself' };
+  let at = node;
+  while (!ends.has(at)) {
+    if (seen.has(at)) {
+      ends.set(at, LOOP);
+      break;
+    }
     seen.add(at);
     const text = textOf(at);
     // A value with parts can look like a reference as JSON.
     const { next, reason } = typeof rawOf(at) === 'string' ? follow(text, nodes) : {};
-    if (!next) return reason ? { text, reason } : { text };
-    at = next;
+    if (!next) ends.set(at, reason ? { text, reason } : { text });
+    else at = next;
   }
+  const end = ends.get(at);
+  for (const one of seen) ends.set(one, end);
+  return end === LOOP ? { text: textOf(node), ...LOOP } : { ...end };
 }
 
 /** Why a value that is no plain color cannot be compared with others. */

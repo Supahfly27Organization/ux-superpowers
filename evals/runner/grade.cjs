@@ -86,4 +86,14 @@ function gradeRun(run, { files, message, bench, folder }) {
   return gradeApp(set, task, { files, changed, removed }, { bench, folder });
 }
 
-module.exports = { findViolations, gradeRun };
+/**
+ * What is stored after grading, or null when the old grade stays: a run that could be graded once does not lose its grade because, say,
+ * the browser is missing today. After a repair of a grader the old number stays visible.
+ */
+function nextGrade(old, found, tools) {
+  if (old?.status === 'done' && found.status !== 'done') return null;
+  const earlier = [...(old?.earlier ?? []), ...(old?.score !== undefined && old.score !== found.score ? [old.score] : [])];
+  return { ...found, ...(earlier.length ? { earlier } : {}), ...(tools ? { tools } : {}) };
+}
+
+module.exports = { findViolations, gradeRun, nextGrade };

@@ -3,7 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { EVALS, LIMITS, REPOSITORY, hashOfAll, hashFolder, packTexts, readJson, sha256, unpackTexts, writeFile } = require('./files.cjs');
+const { EVALS, LIMITS, REPOSITORY, hashOfAll, hashFolder, packTexts, placeIn, readJson, sha256, unpackTexts, writeFile } = require('./files.cjs');
 
 // What is kept: evals/results/runs/<id>/ with run.json, message.md, files.json with what the agent wrote, and grade.json. All of it is committed,
 // after each batch, so that everybody can grade again and nobody can drop a run without a trace. evals/results/tmp/ is only for this computer.
@@ -28,7 +28,7 @@ function changedSinceFrozen() {
 
 function openStore(folder = path.join(EVALS, 'results')) {
   const runs = path.join(folder, 'runs');
-  const dirOf = (id) => path.join(runs, id);
+  const dirOf = (id) => placeIn(runs, id);
   const read = (id, name) => (fs.existsSync(path.join(dirOf(id), name)) ? readJson(path.join(dirOf(id), name)) : null);
   return {
     folder,

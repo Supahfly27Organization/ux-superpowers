@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { EVALS, copyFolder, readJson, runNode, writeFile } = require('./files.cjs');
+const { EVALS, copyFolder, placeIn, readJson, runNode, writeFile } = require('./files.cjs');
 const { buildFixture, taskFolder } = require('./fixture.cjs');
 const { readHidden, readUnit } = require('./reports.cjs');
 
@@ -37,6 +37,7 @@ function assemble(root, set, task, { files, removed = [] }) {
   fs.rmSync(root, { recursive: true, force: true });
   buildFixture(root, set, task);
   const isKept = (rel) => SETTINGS.includes(rel) || (/\.test\.tsx?$/.test(rel) && fs.existsSync(path.join(root, rel)));
+  for (const rel of [...removed, ...Object.keys(files)]) placeIn(root, rel);
   for (const rel of removed) if (!isKept(rel)) fs.rmSync(path.join(root, rel), { force: true });
   for (const [rel, content] of Object.entries(files)) if (!isKept(rel)) writeFile(path.join(root, rel), content);
 }

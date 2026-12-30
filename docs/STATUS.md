@@ -1,6 +1,6 @@
 # Project status
 
-Last updated: 2026-12-29. Update this file at the end of each work session.
+Last updated: 2026-12-30. Update this file at the end of each work session.
 
 ## Where we are
 
@@ -20,6 +20,7 @@ built and reviewed. The final review is done and its corrections are merged. Rel
 | Final review | Done, nothing critical. Its corrections are merged. The changes of the look after it had reviews of their own |
 | User guides | Checked against the code on 2026-12-29, and corrected |
 | Release 0.2.0 | Merged into `main` with the owner's approval, 2026-12-29 |
+| Release 0.2.1 | Four [small corrections](release-notes.md), asked for by the owner. Merged into `main` with the owner's approval, 2026-12-30 |
 
 ### Milestones 2 and 3 tasks, parts 1 and 2
 
@@ -149,6 +150,6 @@ Only when needed: the [main spec](../spec/ux-superpowers-spec.md) and its
 
 ## Repository
 
-- `Supahfly27Organization/ux-superpowers` on GitHub, private, branch `main`.
+- `Supahfly27Organization/ux-superpowers` on GitHub, public since 2026-12-28, branch `main`.
 - Milestone 1 came from the branch `milestone-1-core`. Merging later milestones into `main` needs the owner's approval too.
 - The upstream clones were temporary. The skill matrix lists each repository with its exact commit, so they can be cloned again.
